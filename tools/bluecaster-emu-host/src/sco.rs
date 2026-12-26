@@ -65,10 +65,9 @@ impl Host {
         let ticket = self.tickets.new_ticket();
         if self.links.get(&link).is_none_or(|l| l.link.le) {
             self.fail(ticket, Failure::LinkDown);
-        } else if self.sco.opening.contains_key(&link) {
+        } else if *self.sco.opening.entry(link).or_insert(ticket) != ticket {
             self.fail(ticket, Failure::Other("another voice connection is being opened".into()));
         } else {
-            self.sco.opening.insert(link, ticket);
             let parameters = [&link.to_le_bytes()[..], &parameters(voice)].concat();
             self.command(cmd::SETUP_SYNCHRONOUS_CONNECTION, &parameters, Then::UnlessRefused(ticket));
         }
