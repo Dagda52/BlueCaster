@@ -236,7 +236,12 @@ struct Timer {
 pub(crate) enum Stopped {
     /// The link went down (HCI reason)
     Down(u8),
-    Why(String),
+    /// It failed on a link that is up
+    Why {
+        why: String,
+        /// See [`LeCtx::setup_stage`]
+        stage: Option<String>,
+    },
 }
 
 /// A secured link, handed over to be set up
@@ -571,7 +576,8 @@ impl<'a> LeCtx<'a> {
         if self.device(id).is_some_and(|d| d.services_kept && !d.ready) {
             self.forget_kept_services(id, "the setup with them failed");
         }
-        self.end_setup(id, Err(Stopped::Why(why)));
+        let stage = self.setup_stage(id);
+        self.end_setup(id, Err(Stopped::Why { why, stage }));
     }
 
     fn end_setup(&mut self, id: LeDeviceId, result: Result<(), Stopped>) {
@@ -1534,7 +1540,7 @@ impl LeCore {
         self.rx = None;
         self.rx_producer = None;
         for (_, done) in self.setups.drain(..) {
-            let _ = done.send(Err(Stopped::Why("Bluetooth stopped".into())));
+            let _ = done.send(Err(Stopped::Why { why: "Bluetooth stopped".into(), stage: None }));
         }
         if let Some(b) = self.broadcast.take() {
             b.abandon();
