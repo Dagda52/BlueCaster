@@ -424,11 +424,15 @@ impl BtHost {
                 tracing::warn!("LE Audio: connecting to {addr} failed: {error}");
                 // Abandon the attempt: cancel the connect or drop the link
                 // (the id is read there: a merge may have moved it). The
-                // step it stopped at goes to the log first (issue #811).
+                // step it stopped at goes to the log (issue #811): the one
+                // it failed at, else the one it is at now.
                 let r = result.clone();
                 let stage = self.le_run(RUN_TIMEOUT, move |ctx| {
-                    let id = r.lock().unwrap_or_else(|e| e.into_inner()).id;
-                    let stage = id.is_some().then(|| ctx.connect_stage(id));
+                    let (id, failed_at) = {
+                        let mut r = r.lock().unwrap_or_else(|e| e.into_inner());
+                        (r.id, r.stage.take())
+                    };
+                    let stage = failed_at.or_else(|| id.is_some().then(|| ctx.connect_stage(id)));
                     ctx.abandon_connect(id);
                     stage
                 });

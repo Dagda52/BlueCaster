@@ -401,6 +401,9 @@ pub(crate) struct ConnectResult {
     pub error: String,
     /// The HCI status or reason that ended the attempt (0: none)
     pub reason: u8,
+    /// Where the setup failed ([`LeCtx::connect_stage`]), taken while the
+    /// link was still up
+    pub stage: Option<String>,
 }
 
 pub use bt_api::central::LeLinkParams;
@@ -438,6 +441,8 @@ struct ConnectAttempt {
     error: String,
     /// The HCI status or reason that ended the attempt (0: none)
     reason: u8,
+    /// See [`ConnectResult::stage`]
+    stage: Option<String>,
     /// No pairing or encryption: GATT discovery as soon as the link is up
     /// (the probe, for a receiver that pairs with its phone only)
     open: bool,
@@ -1307,6 +1312,7 @@ impl<'a> LeCtx<'a> {
             done,
             error: String::new(),
             reason: 0,
+            stage: None,
             open,
             bare,
             link,
@@ -1843,6 +1849,7 @@ impl<'a> LeCtx<'a> {
         if self.device(dev).is_some_and(|d| d.services_kept && !d.ready) {
             self.forget_kept_services(dev, "the setup with them failed");
         }
+        let stage = self.connect_stage(Some(dev.0));
         if let Some(d) = self.device(dev) {
             tracing::warn!("LE Audio: {}: {why}", d.shown());
             if d.connected() {
@@ -1851,6 +1858,7 @@ impl<'a> LeCtx<'a> {
         }
         if let Some(c) = self.core.connect.as_mut() {
             c.error = why;
+            c.stage = Some(stage);
         }
         self.finish_connect(dev, false);
     }
@@ -1868,6 +1876,7 @@ impl<'a> LeCtx<'a> {
             if !ok {
                 r.error = c.error;
                 r.reason = c.reason;
+                r.stage = c.stage;
             }
         }
         (c.done)(ok);
