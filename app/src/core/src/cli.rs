@@ -513,10 +513,10 @@ struct Args {
     sink_hci_tcp: Option<String>,
     /// --assist-hci-tcp: the assistants on a second virtual controller
     assist_hci_tcp: Option<String>,
-    /// --shared-radio-emu <port>: test switch of debug builds, the shared
+    /// --shared-radio-emu <port>|packets:<port>: test switch of debug builds, the shared
     /// radio of the settings on the emulator's controller (bluecaster-emu).
     /// Some(None), "system": the system itself gets the virtual controller
-    shared_radio_emu: Option<Option<u16>>,
+    shared_radio_emu: Option<Option<hci_transport::StandIn>>,
     /// --shared-radio-trace <file>: with it, what the broker did with each
     /// packet
     shared_radio_trace: Option<PathBuf>,
@@ -952,7 +952,7 @@ fn parse(args: &[String]) -> Result<Args, String> {
                 let v = value(&mut it, "--shared-radio-emu")?;
                 a.shared_radio_emu = Some(match v.as_str() {
                     "system" => None,
-                    port => Some(port.parse().map_err(|_| "bad --shared-radio-emu")?),
+                    stand_in => Some(stand_in.parse().map_err(|_| "bad --shared-radio-emu")?),
                 });
             }
             "--shared-radio-trace" => {
@@ -1356,7 +1356,7 @@ fn run_command(args: &[String]) -> i32 {
     // --assist-hci-tcp: the same for the Auracast assistants' process
     service.set_assist_tcp(a.assist_hci_tcp.clone());
     #[cfg(debug_assertions)]
-    service.set_shared_radio_emu(a.shared_radio_emu.map(|port| (port, a.shared_radio_trace.clone())));
+    service.set_shared_radio_emu(a.shared_radio_emu.map(|stand_in| (stand_in, a.shared_radio_trace.clone())));
     // Until the end of the run
     let _ipc = a.ipc.then(|| system::serve_ipc(service.clone(), a.sink));
     if !a.eq.is_empty() {
@@ -3916,7 +3916,9 @@ mod tests {
         // The shared radio's test route: never without the emulator
         let a =
             parse(&args("--cli --hci-tcp 127.0.0.1:1 --shared-radio-emu 9100 --shared-radio-trace t.jsonl")).unwrap();
-        assert_eq!(a.shared_radio_emu, Some(Some(9100)));
+        assert_eq!(a.shared_radio_emu, Some(Some(hci_transport::StandIn::UsbIp(9100))));
+        let a = parse(&args("--cli --hci-tcp 127.0.0.1:1 --shared-radio-emu packets:9100")).unwrap();
+        assert_eq!(a.shared_radio_emu, Some(Some(hci_transport::StandIn::Packets(9100))));
         let a = parse(&args("--cli --hci-tcp 127.0.0.1:1 --shared-radio-emu system")).unwrap();
         assert_eq!(a.shared_radio_emu, Some(None));
         assert!(parse(&args("--cli --shared-radio-emu 9100")).is_err());

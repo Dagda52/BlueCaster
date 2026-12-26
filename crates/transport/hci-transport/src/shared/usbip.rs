@@ -5,7 +5,8 @@
 //! HCI over USB: commands on the default pipe (class requests), events on
 //! interrupt IN 0x81, ACL on bulk OUT 0x02 / IN 0x82. The isochronous
 //! interface is there because BTHUSB selects one of its alternates even for
-//! LE; it carries nothing.
+//! LE; it carries nothing, so Windows is offered no voice links. An
+//! isochronous request would end the connection ([`read_urb`]).
 //!
 //! With a real adapter, only usbip-win2's driver may import the device
 //! (`presenter::windows`): it connects from kernel mode, so its socket
@@ -120,7 +121,7 @@ pub(crate) struct Urb {
 
 impl Urb {
     /// A whole H4 packet of the system's, from a presenter without USB
-    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "linux", debug_assertions)), allow(dead_code))]
     pub(crate) fn whole(h4: &[u8]) -> Self {
         Self {
             command: WHOLE_PACKET,
@@ -155,6 +156,12 @@ fn read_urb(r: &mut impl Read) -> io::Result<Urb> {
             let length = be32(&h, 24) as i32;
             if !(0..=65536).contains(&length) || direction > 1 {
                 return Err(bad("invalid USB/IP submit"));
+            }
+            // Isochronous: descriptors of the packets follow the data. They
+            // are not read here, so where the next request starts is unknown.
+            // (Other requests have 0 or -1 there)
+            if (1..=0xFFFF).contains(&be32(&h, 32)) {
+                return Err(bad("isochronous USB/IP submit"));
             }
             urb.length = length as usize;
             urb.setup.copy_from_slice(&h[40..48]);
@@ -234,6 +241,11 @@ impl<W: Conn> Radio<W> {
         self.vc.bd_addr = bd_addr;
         // The only system taken without USB
         self.vc.linux = true;
+    }
+
+    /// Whether voice data can go to the system: whole packets of any type
+    pub(crate) fn carries_voice(&self) -> bool {
+        self.link.is_some()
     }
 
     pub(crate) fn attached(&self) -> bool {
@@ -423,7 +435,7 @@ pub(crate) enum ToRadio {
     /// Windows imported the device: the connection, for the answers
     Attached(TcpStream),
     /// A system without USB took the device: whole packets go there
-    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "linux", debug_assertions)), allow(dead_code))]
     Taken(Box<dyn PacketLink>),
     /// The connection ended
     Detached,

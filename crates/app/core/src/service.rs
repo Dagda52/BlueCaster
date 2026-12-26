@@ -605,7 +605,7 @@ pub struct VoiceChange {
 /// The emulator's shared radio: the port its virtual controller is served on
 /// (None: the system gets it) and the file for the broker's trace
 #[cfg(debug_assertions)]
-type SharedRadioEmu = (Option<u16>, Option<std::path::PathBuf>);
+type SharedRadioEmu = (Option<hci_transport::StandIn>, Option<std::path::PathBuf>);
 
 /// A controller the command line names in place of a USB adapter
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1686,9 +1686,9 @@ impl Inner {
     #[cfg(debug_assertions)]
     fn emulated_share(&self, sharing: Option<&Sharing>) -> Option<hci_transport::EmulatedShare> {
         let Some(NamedController::Tcp(controller)) = self.opts.hci_tcp.clone() else { return None };
-        let (port, trace) = self.shared_radio_emu.lock().unwrap_or_else(|e| e.into_inner()).clone()?;
+        let (stand_in, trace) = self.shared_radio_emu.lock().unwrap_or_else(|e| e.into_inner()).clone()?;
         let Sharing { adapter, peers, all } = sharing?.clone();
-        Some(hci_transport::EmulatedShare { controller, adapter, peers, all, port, trace })
+        Some(hci_transport::EmulatedShare { controller, adapter, peers, all, stand_in, trace })
     }
 
     fn start_host(self: &Arc<Self>) -> Result<Arc<dyn Host>, Msg> {
@@ -3672,9 +3672,8 @@ impl Service {
     }
 
     /// The emulator tests' shared radio (debug builds, --shared-radio-emu,
-    /// only with hci_tcp): the virtual controller is served on this loopback
-    /// port for a stand-in for Windows, never to Windows. Without a port the
-    /// system itself gets it. And the file for the broker's trace
+    /// only with hci_tcp): a stand-in for the system takes the virtual
+    /// controller, never the system. Without a stand-in the system itself gets it. And the file for the broker's trace
     #[cfg(debug_assertions)]
     pub fn set_shared_radio_emu(&self, emu: Option<SharedRadioEmu>) {
         *self.inner.shared_radio_emu.lock().unwrap_or_else(|e| e.into_inner()) = emu;
