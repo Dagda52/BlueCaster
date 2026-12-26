@@ -18,6 +18,10 @@ use crate::{BLUECASTER_ADDRESS, SINK_ADDRESS, read_text, regex};
 pub const PEER_ADDRESS: &str = "00:A2:D0:00:00:20";
 /// The peer's random static address in some of the scenarios
 const STATIC_ADDRESS: &str = "F0:A2:D0:00:00:21";
+/// A hands-free headset for the stand-in
+const HANDS_FREE_ADDRESS: &str = "00:A2:D0:00:00:03";
+/// The options of an adapter with voice: its buffers, in bytes and packets
+const VOICE_ADAPTER: &str = "--sco-buffers 60 8";
 /// Keyboard lights BlueCaster is told to show: Num Lock and Scroll Lock
 const LIGHTS: &str = "5";
 /// Longer than any scenario: the core is stopped once the scenario ended
@@ -77,6 +81,12 @@ pub struct ShareCase {
     /// More options of the headset (`headphones.rs`) and of BlueCaster,
     /// which streams to it meanwhile. None: there is no headset
     audio: Option<[&'static [&'static str]; 2]>,
+    /// The adapters and the way to the stand-in carry voice, and there is a
+    /// hands-free headset for the stand-in
+    voice: bool,
+    /// BlueCaster wants voice, too, from time to time, and its music pauses
+    /// then
+    conflict: bool,
 }
 
 /// What a scenario of the shared adapter is about
@@ -107,7 +117,7 @@ pub enum Listed {
 
 impl ShareCase {
     pub const fn new(scenario: &'static str, what: Shared) -> ShareCase {
-        ShareCase { scenario, what, listed: Listed::Device, pairs: false, audio: None }
+        ShareCase { scenario, what, listed: Listed::Device, pairs: false, audio: None, voice: false, conflict: false }
     }
 
     pub const fn listed(self, listed: Listed) -> ShareCase {
@@ -125,6 +135,17 @@ impl ShareCase {
         ShareCase { audio: Some([&[], &[]]), ..self }
     }
 
+    pub const fn voice(self) -> ShareCase {
+        ShareCase { voice: true, ..self }
+    }
+
+    /// Beside a stream to a headset whose microphone BlueCaster turns on and
+    /// off, too
+    pub const fn both_want_voice(self) -> ShareCase {
+        const TURNS: &[&str] = &["--headset-mic-toggle", "3,15,25,29,40,60", "--mic-output", "{out}/mic.wav"];
+        ShareCase { audio: Some([&["--hfp"], TURNS]), conflict: true, ..self.voice() }
+    }
+
     /// The same, but the headset connects by itself after 12 s
     pub const fn headset_connects(self) -> ShareCase {
         ShareCase { audio: Some([&["--pages-first", "12"], &["--listen-idle"]]), ..self }
@@ -135,7 +156,7 @@ impl Listed {
     /// `state`: that of the device
     fn addresses(self, state: &Value) -> Vec<Value> {
         match self {
-            Listed::Device => vec![state["address"].clone(), STATIC_ADDRESS.into()],
+            Listed::Device => vec![state["address"].clone(), STATIC_ADDRESS.into(), HANDS_FREE_ADDRESS.into()],
             Listed::PrivateAddress => vec![state["private_address"].clone()],
             Listed::Another => vec![STATIC_ADDRESS.into()],
             Listed::All => Vec::new(),
@@ -162,13 +183,17 @@ pub fn run(stage: &Stage, case: PeerCase) -> Result<Outcome, String> {
 }
 
 /// Starts a debug peer and connects to it. `link`: the TCP address of its
-/// adapter, `usbip:...` or `usb:...`
+/// adapter, `usbip:...`, `packets:...` or `usb:...`
 pub(crate) fn start(stage: &Stage, name: &str, link: &str, more: &[&str]) -> Result<(Running, Client), String> {
     let files = stage.out.join(format!("{name}-files"));
     let mut args = vec!["--control-port".to_string(), "0".to_string()];
     args.extend(["--files".to_string(), files.to_string_lossy().into_owned()]);
     args.extend(more.iter().map(|a| a.to_string()));
-    let link = if link.starts_with("usb") { link.to_string() } else { format!("tcp:{link}") };
+    let link = if ["usb", "packets:"].iter().any(|kind| link.starts_with(kind)) {
+        link.to_string()
+    } else {
+        format!("tcp:{link}")
+    };
     let (running, ready) = stage.peer(name, &link, &args)?;
     let control = regex(r"control=(\S+)").captures(&ready).ok_or(format!("no control port in \"{ready}\""))?;
     Ok((running, Client::connect(&control[1])?))
@@ -194,6 +219,30 @@ pub(crate) fn device_and_headset(stage: &Stage, name: &str, options: &[&str]) ->
     let headset = stage.headset("headset", &format!("tcp:{}", local(ports[2])), &control, &describe(&options)?)?;
     let (running, client) = start(stage, name, &local(ports[1]), &[])?;
     Ok(Device { programs: vec![running, headset, controllers], client, port: ports[0] })
+}
+
+/// The device of a case with voice, beside a hands-free headset for the
+/// stand-in, and BlueCaster's headset if it has one
+fn devices_with_voice(stage: &Stage, case: &ShareCase) -> Result<Device, String> {
+    let le = [BLUECASTER_ADDRESS, PEER_ADDRESS].map(|a| format!("{a} --le {VOICE_ADAPTER}"));
+    let headsets = [HANDS_FREE_ADDRESS, SINK_ADDRESS].map(|a| format!("{a} {VOICE_ADAPTER}"));
+    let adapters = le.iter().chain(&headsets).map(String::as_str).collect::<Vec<_>>();
+    let (controllers, ports, control) = stage.controlled(&adapters)?;
+    let mut programs = Vec::new();
+    let mut headset = |name, port, options: &[&str]| {
+        let options: Vec<String> = ["--codecs", "sbc"].iter().chain(options).map(|o| o.to_string()).collect();
+        let link = format!("tcp:{}", local(port));
+        programs.push(stage.headset(name, &link, &control, &describe(&options)?)?);
+        Ok::<(), String>(())
+    };
+    headset("hands-free", ports[2], &["--hfp"])?;
+    if let Some([options, _]) = case.audio {
+        headset("headset", ports[3], options)?;
+    }
+    let (running, client) = start(stage, "device", &local(ports[1]), &[])?;
+    programs.insert(0, running);
+    programs.push(controllers);
+    Ok(Device { programs, client, port: ports[0] })
 }
 
 /// Runs a scenario of `tools/emu/peer/scenarios`; its steps go to
@@ -425,16 +474,18 @@ fn share(stage: &Stage, case: &ShareCase) -> Result<Outcome, String> {
     let trace = stage.out.join("broker.jsonl").to_string_lossy().into_owned();
     let tap = free_port()?;
     let device = match case.audio {
+        _ if case.voice => devices_with_voice(stage, case)?,
         Some([headset, _]) => device_and_headset(stage, "device", headset)?,
         None => device_beside(stage, "device")?,
     };
     let Device { mut programs, client: device, port } = device;
     let mut args = ["--cli", "--hci-tcp"].map(String::from).to_vec();
-    args.extend([local(port), "--shared-radio-emu".into(), tap.clone()]);
+    let stand_in = if case.voice { format!("packets:{tap}") } else { tap.clone() };
+    args.extend([local(port), "--shared-radio-emu".into(), stand_in]);
     args.extend(["--shared-radio-trace".to_string(), trace.clone()]);
     if let Some([_, options]) = case.audio {
         args.extend(["-d", SINK_ADDRESS, "-c", "sbc", "--test-tone", "--duration", SHARE_SECONDS].map(String::from));
-        args.extend(options.iter().map(|o| o.to_string()));
+        args.extend(options.iter().map(|o| o.replace("{out}", &stage.out.to_string_lossy())));
     } else {
         args.extend(["--scan", SHARE_SECONDS].map(String::from));
     }
@@ -454,7 +505,7 @@ fn share(stage: &Stage, case: &ShareCase) -> Result<Outcome, String> {
     let mut core = stage.core("bluecaster", &config, &args, &[("BLUECASTER_LOG", "debug")])?;
 
     let mut outcome = Outcome { detail: "no reports".to_string(), ..Outcome::default() };
-    let link = format!("usbip:127.0.0.1:{tap}");
+    let link = format!("{}:127.0.0.1:{tap}", if case.voice { "packets" } else { "usbip" });
     let windows = start(stage, "windows", &link, &["--broker-trace", &trace]);
     let played = windows.and_then(|(running, windows)| {
         programs.insert(0, running);
@@ -479,8 +530,21 @@ fn share(stage: &Stage, case: &ShareCase) -> Result<Outcome, String> {
     if text.contains("panicked at") {
         outcome.failures.push("BlueCaster panicked (see bluecaster.log)".to_string());
     }
-    if case.audio.is_some() {
+    if case.conflict {
+        outcome.failures.extend(stream_outlived_a_refusal(&text));
+    } else if case.audio.is_some() {
         outcome.failures.extend(stream_ran_through(&text));
+    }
+    if case.voice {
+        let (detail, failures) = judge_voice(&read_text(&stage.out.join("scenario.log")));
+        outcome.detail += &format!(", {detail}");
+        outcome.failures.extend(failures);
+        let own = if case.conflict { "headset" } else { "" };
+        for name in ["hands-free", own].iter().filter(|n| !n.is_empty()) {
+            let (detail, failure) = judge_headset(name, &read_text(&stage.out.join(format!("{name}.log"))));
+            outcome.detail += &detail;
+            outcome.failures.extend(failure);
+        }
     }
     Ok(outcome)
 }
@@ -497,6 +561,57 @@ fn stream_ran_through(log: &str) -> Option<String> {
     let starts = states.iter().filter(|s| *s == "Streaming").count();
     let right = starts == 1 && states.last().is_some_and(|s| s == "Streaming");
     (!right).then(|| format!("the stream did not run through: {states:?}"))
+}
+
+/// What came in over voice links, from the steps of a scenario that listened:
+/// what to report, and the failures. The steps themselves check the tone.
+fn judge_voice(steps: &str) -> (String, Vec<String>) {
+    let (mut heard, mut failures) = (Vec::new(), Vec::new());
+    for line in steps.lines().filter(|l| l.contains("(voice_listen): ")) {
+        let result =
+            line.split_once("): ").and_then(|(_, r)| serde_json::from_str::<Value>(r).ok()).unwrap_or_default();
+        let number = |name: &str| result[name].as_u64().unwrap_or_default();
+        let (good, blocks) = (number("good_blocks"), number("blocks"));
+        heard.push(format!("{good}/{blocks}"));
+        if number("bad") > 0 {
+            failures.push(format!("{} voice packets came in damaged", result["bad"]));
+        }
+        if number("sent") == 0 {
+            failures.push("no voice went out meanwhile".to_string());
+        }
+    }
+    (format!("voice blocks with the tone: {}", heard.join(" ")), failures)
+}
+
+/// What a headset heard last, if it had a voice link: the PC's tone. What to
+/// report, and the failure
+fn judge_headset(name: &str, log: &str) -> (String, Option<String>) {
+    let Some(last) = log.lines().rfind(|l| l.contains("HFP rx:")) else { return (String::new(), None) };
+    let failure = (!last.contains(" tone ok ")).then(|| format!("{name}: no tone from the PC: {last}"));
+    (format!(", {name}: {last}"), failure)
+}
+
+/// The stream to the headset never ended, and went on after the one time the
+/// headset's microphone was refused
+fn stream_outlived_a_refusal(log: &str) -> Option<String> {
+    const REFUSED: &str = "voice: the audio connection failed (0x0d), back to A2DP";
+    let states: Vec<_> = regex(r"(?m)^\[(\w+)\]").captures_iter(log).map(|c| c[1].to_string()).collect();
+    let started = states.iter().skip_while(|s| *s != "Streaming").collect::<Vec<_>>();
+    let refusals = log.matches(REFUSED).count();
+    let right = !started.is_empty() && started.iter().all(|s| *s == "Streaming") && refusals == 1;
+    (!right).then(|| format!("{refusals} refusals of the microphone, expected 1, and the states {states:?}"))
+}
+
+/// The part of the trace from the stand-in's voice link to BlueCaster's next
+/// one: its music plays all that time
+fn between_voice_links(trace: &[Value]) -> &[Value] {
+    let has = |e: &Value, to: &str, name: &str, value: &str| {
+        entries(&json!({"entries": e["out"]})).iter().any(|o| o["to"] == to && o[name] == value)
+    };
+    let start = trace.iter().position(|e| has(e, "windows", "event", "0x2c")).unwrap_or(trace.len());
+    let own = |e: &Value| e["from"] == "bluecaster" && has(e, "controller", "opcode", "0x0428");
+    let length = trace[start..].iter().position(own).unwrap_or(0);
+    &trace[start..start + length]
 }
 
 /// Enough audio packets in the broker's trace, and no long time without one:
@@ -631,7 +746,12 @@ fn share_input(
         outcome.failures.push(format!("the device sent {} reports", sent.len()));
     }
     if audio {
-        let trace = count(json!({"since": started, "source": "bluecaster"}))?;
+        let mut trace = count(json!({"since": started}))?;
+        if case.conflict {
+            trace = json!({"entries": between_voice_links(entries(&trace))});
+        }
+        let own = entries(&trace).iter().filter(|e| e["from"] == "bluecaster").collect::<Vec<_>>();
+        let trace = json!({"entries": own});
         let (detail, failures) = judge_audio(&trace);
         outcome.detail += &format!(", {detail}");
         outcome.failures.extend(failures);
@@ -671,6 +791,37 @@ mod tests {
     }
 
     #[test]
+    fn a_refused_microphone_must_not_end_the_stream() {
+        let refused = "x voice: the audio connection failed (0x0d), back to A2DP\n";
+        let log = |states: &str| format!("[Connecting] a\n[Streaming] b\n{refused}{states}");
+        assert_eq!(stream_outlived_a_refusal(&log("[Streaming] c\n")), None);
+        for wrong in [log("[Idle]\n"), log(refused), "[Streaming]\n".into(), refused.into()] {
+            assert!(stream_outlived_a_refusal(&wrong).is_some(), "{wrong}");
+        }
+    }
+
+    #[test]
+    fn the_music_between_two_voice_links_is_found() {
+        let out =
+            |from: &str, to: &str, name: &str, value: &str| json!({"from": from, "out": [{"to": to, name: value}]});
+        let own = |to: &str| out("bluecaster", to, "opcode", "0x0428");
+        let media = json!({"from": "bluecaster", "kind": "acl", "out": []});
+        let up = out("controller", "windows", "event", "0x2c");
+        // The refused try is in between
+        let trace = [own("controller"), up.clone(), own("bluecaster"), media, own("controller")];
+        assert_eq!(between_voice_links(&trace), &trace[1..4]);
+        assert_eq!(between_voice_links(&trace[..1]), &[] as &[Value]);
+        assert_eq!(between_voice_links(&[up]), &[] as &[Value]);
+    }
+
+    #[test]
+    fn a_headset_must_hear_the_tone() {
+        assert_eq!(judge_headset("a", "READY\n"), (String::new(), None));
+        assert_eq!(judge_headset("a", "HFP rx: tone FAIL x\nHFP rx: 9 tone ok y\n").1, None);
+        assert!(judge_headset("a", "HFP rx: tone ok y\nHFP rx: tone pending x\n").1.is_some());
+    }
+
+    #[test]
     fn a_slow_file_or_too_many_packets_fail() {
         let to_adapter = json!({"to": "controller", "kind": "acl", "handle": 1});
         let packet = json!({"from": "windows", "out": [to_adapter]});
@@ -707,6 +858,17 @@ mod tests {
             assert_eq!(judged(heard, told).1, Some(failure));
         }
         assert!(judge_crowd(&[]).1.is_some());
+    }
+
+    #[test]
+    fn voice_must_go_both_ways_undamaged() {
+        let step = |bad: u64, sent: u64| {
+            let result = json!({"good_blocks": 149, "blocks": 150, "bad": bad, "sent": sent});
+            judge_voice(&format!("step 1 (voice_open): {{}}\nstep 2 (voice_listen): {result}\n"))
+        };
+        assert_eq!(step(0, 800), ("voice blocks with the tone: 149/150".into(), vec![]));
+        assert_eq!(step(2, 800).1, ["2 voice packets came in damaged"]);
+        assert_eq!(step(0, 0).1, ["no voice went out meanwhile"]);
     }
 
     #[test]

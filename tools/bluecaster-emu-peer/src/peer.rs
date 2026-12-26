@@ -21,6 +21,7 @@ use crate::reports::{
     CONTROL_PSM, GAMEPAD, HID_RECORD, INTERRUPT_PSM, KEYBOARD_AND_MOUSE, LE_REPORTS, OBJECT_PUSH_RECORD, hid_record,
     object_push_record,
 };
+use crate::voice::VoiceLink;
 
 /// The address with `le_address` "static", and the key of the private ones
 const STATIC_ADDRESS: Address = Address { bytes: [0xF0, 0xA2, 0xD0, 0, 0, 0x21], random: true };
@@ -156,6 +157,7 @@ pub struct Peer {
     /// What came on the streams files are sent on
     pub answers: BTreeMap<StreamId, Answers>,
     pub central: Central,
+    pub voice: VoiceLink,
 }
 
 pub fn transport(link: &Link) -> &'static str {
@@ -205,6 +207,7 @@ impl Peer {
             receivers: BTreeMap::new(),
             answers: BTreeMap::new(),
             central: Central::default(),
+            voice: VoiceLink::default(),
         }
     }
 
@@ -611,12 +614,23 @@ impl Application for Peer {
             | Event::TrainLost { .. }
             | Event::GroupUp { .. }
             | Event::GroupDown { .. } => {}
-            // It refuses voice
-            Event::VoiceAsked { .. }
-            | Event::VoiceUp { .. }
-            | Event::VoiceFailed { .. }
-            | Event::VoiceDown { .. }
-            | Event::VoiceData { .. } => {}
+            Event::VoiceAsked { link, .. } => {
+                let taken = self.voice.asked(host, &link);
+                self.event("voice_asked", with(about(&link), json!({"taken": taken})));
+            }
+            Event::VoiceUp { link, voice, .. } => {
+                self.voice.up(&link, voice);
+                self.event("voice_up", about(&link));
+            }
+            Event::VoiceFailed { link, reason } => {
+                self.event("voice_failed", with(about(&link), json!({"reason": format!("0x{reason:02X}")})));
+            }
+            Event::VoiceDown { voice, reason } => {
+                if let Some(address) = self.voice.down(voice) {
+                    self.event("voice_down", json!({"address": address, "reason": format!("0x{reason:02X}")}));
+                }
+            }
+            Event::VoiceData { voice, status, data } => self.voice.data(voice, status, &data),
             Event::Problem(problem) => self.event("problem", json!({"error": problem})),
             // Not asked for here
             Event::ChannelRequested(_) | Event::CloseHeld(_) | Event::Searched(_) | Event::EarlySent { .. } => {}

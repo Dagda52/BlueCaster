@@ -5,11 +5,13 @@ use bluecaster_emu_host::{Address, IoCapability, PairingRules};
 use crate::usb::Choice;
 
 pub const USAGE: &str = "\
-bluecaster-emu-peer --transport tcp:HOST:PORT|usbip:HOST:PORT|usb:ADAPTER [options]
+bluecaster-emu-peer --transport tcp:HOST:PORT|usbip:HOST:PORT|packets:HOST:PORT|usb:ADAPTER [options]
 
   --transport tcp:HOST:PORT    a virtual adapter of bluecaster-emu
   --transport usbip:HOST:PORT  the virtual adapter BlueCaster shares its own through (--shared-radio-emu); the peer
                                stands in for the operating system
+  --transport packets:HOST:PORT
+                               the same over a link that carries voice, too (--shared-radio-emu packets:PORT)
   --transport usb:ADAPTER      a real Bluetooth adapter: its number, from 0, or its USB ID, such as 0a12:0001
   --pc ADDRESS                 the device under test, for commands that name no address
   --name NAME                  the name others see
@@ -33,6 +35,8 @@ pub const TOKEN_VARIABLE: &str = "BLUECASTER_PEER_TOKEN";
 pub enum Link {
     Tcp(String),
     UsbIp(String),
+    /// The adapter BlueCaster shares, as whole HCI packets
+    Packets(String),
     Usb(Choice),
 }
 
@@ -81,9 +85,10 @@ pub fn parse(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
                 parsed.link = match parsed.transport.split_once(':') {
                     Some(("tcp", address)) => Link::Tcp(address.into()),
                     Some(("usbip", address)) => Link::UsbIp(address.into()),
+                    Some(("packets", address)) => Link::Packets(address.into()),
                     Some(("usb", adapter)) => Link::Usb(adapter.parse()?),
                     _ => {
-                        let kinds = "tcp:HOST:PORT, usbip:HOST:PORT or usb:ADAPTER";
+                        let kinds = "tcp:HOST:PORT, usbip:HOST:PORT, packets:HOST:PORT or usb:ADAPTER";
                         return Err(format!("{}: expected {kinds}", parsed.transport));
                     }
                 };
@@ -139,6 +144,7 @@ mod tests {
         assert_eq!(link("--transport tcp:127.0.0.1:9002"), Ok(Link::Tcp("127.0.0.1:9002".into())));
         assert_eq!(link("--transport tcp:[::1]:1"), Ok(Link::Tcp("[::1]:1".into())));
         assert_eq!(link("--transport usbip:127.0.0.1:3240"), Ok(Link::UsbIp("127.0.0.1:3240".into())));
+        assert_eq!(link("--transport packets:127.0.0.1:9002"), Ok(Link::Packets("127.0.0.1:9002".into())));
         assert_eq!(link("--transport usb:0"), Ok(Link::Usb(Choice::Number(0))));
         assert!(link("--transport usb:").is_err());
         assert!(link("--transport serial:COM3").is_err());

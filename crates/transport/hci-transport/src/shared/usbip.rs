@@ -678,6 +678,18 @@ mod tests {
     }
 
     #[test]
+    fn an_isochronous_request_ends_the_connection() {
+        let mut request = submit(1, 1, 3, 27, [0; 8], &[]);
+        // As in a request that is not isochronous
+        for packets in [0, u32::MAX] {
+            request[32..36].copy_from_slice(&packets.to_be_bytes());
+            assert_eq!(urb(&request).length, 27);
+        }
+        request[32..36].copy_from_slice(&3u32.to_be_bytes());
+        assert_eq!(read_urb(&mut &request[..]).err().unwrap().kind(), ErrorKind::InvalidData);
+    }
+
+    #[test]
     fn get_descriptor_and_standard_requests() {
         let mut r = radio();
         r.urb(&urb(&submit(1, 1, 0, 9, [0x80, 6, 0, 2, 0, 0, 9, 0], &[]))).unwrap();

@@ -22,6 +22,7 @@ pub mod command {
     pub const AUTHENTICATE: u16 = 0x0411;
     pub const SET_ENCRYPTION: u16 = 0x0413;
     pub const REMOTE_NAME: u16 = 0x0419;
+    pub const SETUP_SYNCHRONOUS_CONNECTION: u16 = 0x0428;
     pub const ACCEPT_SYNCHRONOUS_CONNECTION: u16 = 0x0429;
     pub const REJECT_SYNCHRONOUS_CONNECTION: u16 = 0x042A;
     pub const IO_CAPABILITY_REPLY: u16 = 0x042B;
