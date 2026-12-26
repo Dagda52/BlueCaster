@@ -16,7 +16,8 @@ use crate::Time;
 use crate::hci::Commands;
 use crate::link::PACKET_TYPES;
 
-/// One round of readings; the channel map and the others take turns
+/// One round of readings. The first has them all; then the channel map and
+/// the others take turns.
 const POLL: Duration = Duration::from_millis(2500);
 /// How long the device may take to give up the central's role
 const CENTRAL_TIMEOUT: Duration = Duration::from_secs(1);
@@ -91,12 +92,19 @@ pub fn is_optional(opcode: u16) -> bool {
     COMMANDS.iter().any(|c| c.0 == opcode)
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Round {
+    First,
+    Channels,
+    Others,
+}
+
 #[derive(Debug)]
 struct Link {
     handle: u16,
     poll_at: Option<Time>,
-    /// The channel map is next
-    channels_next: bool,
+    /// What the next round reads
+    round: Round,
     clock_wanted: bool,
     /// The central's role was asked for: until when
     central_asked: Option<Time>,
@@ -156,7 +164,7 @@ impl Details {
         self.links.push(Link {
             handle,
             poll_at: None,
-            channels_next: false,
+            round: Round::First,
             clock_wanted: false,
             central_asked: None,
             sniff_off: false,
@@ -316,9 +324,12 @@ impl Details {
             }
             l.poll_at = Some(now + POLL);
             let clock = l.clock_wanted && l.central_asked.is_none();
-            l.channels_next = !l.channels_next;
-            if !l.channels_next {
+            let round = l.round;
+            l.round = if round == Round::Channels { Round::Others } else { Round::Channels };
+            if round != Round::Others {
                 self.send(opcode::READ_AFH_CHANNEL_MAP, handle, &[]);
+            }
+            if round == Round::Channels {
                 continue;
             }
             self.send(opcode::READ_RSSI, handle, &[]);
@@ -395,8 +406,12 @@ mod tests {
         d.on_connected(Time::ZERO, H);
         assert_eq!(opcodes(&mut d), [0x041D, 0x0C36, 0x041B]);
         d.on_timeout(POLL);
-        assert_eq!(opcodes(&mut d), [0x1405, 0x1401, 0x1403]);
+        assert_eq!(opcodes(&mut d), [0x1406, 0x1405, 0x1401, 0x1403], "nothing is missing after the first round");
         d.on_timeout(2 * POLL);
+        assert_eq!(opcodes(&mut d), [0x1406]);
+        d.on_timeout(3 * POLL);
+        assert_eq!(opcodes(&mut d), [0x1405, 0x1401, 0x1403]);
+        d.on_timeout(4 * POLL);
         assert_eq!(opcodes(&mut d), [0x1406]);
         d.on_link_down(H);
         assert_eq!(d.next_timeout(), None);
@@ -462,7 +477,7 @@ mod tests {
         // again. What was not answered is not.
         d.on_connected(Time::ZERO, H);
         d.on_timeout(POLL);
-        assert_eq!(opcodes(&mut d), [0x0C36, 0x041B, 0x1405, 0x1401, 0x1403]);
+        assert_eq!(opcodes(&mut d), [0x0C36, 0x041B, 0x1406, 0x1405, 0x1401, 0x1403]);
         d.on_refused(&command(0x1401), Some(1));
         assert_eq!(d.next_output(), Some(Output::Told { handle: H, detail: Detail::FailedContacts(None) }));
         d.on_timeout(3 * POLL);
