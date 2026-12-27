@@ -14,9 +14,11 @@ fn packets(lengths: &[u32]) -> (Packets, u32) {
     (Packets { start_frame: 5, count: list.len() as u32, list: Some(list) }, offset)
 }
 
+type Answer<'a> = ([u32; 6], Vec<u8>, Vec<[u32; 4]>, &'a [u8]);
+
 /// An answer: its header's fields after the first five, its data, and what
 /// each packet has
-fn parse(b: &[u8]) -> ([u32; 6], Vec<u8>, Vec<[u32; 4]>, &[u8]) {
+fn parse(b: &[u8]) -> Answer<'_> {
     assert_eq!((be32(b, 0), [be32(b, 8), be32(b, 12), be32(b, 16)]), (RET_SUBMIT, [0; 3]));
     let header = [4, 20, 24, 28, 32, 36].map(|at| be32(b, at));
     let count = header[4] as usize;
