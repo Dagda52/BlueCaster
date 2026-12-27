@@ -612,9 +612,10 @@ Bazı üreticilerin uygulamaları bir codec'i gizleyebilir (`vendor::APP_HINTS`)
 
 Düşük gecikme açık ve ABR kapalıyken geçerlidir.
 
+- **Başlangıç**: kodlayıcı 500 kbps ile başlar ve ilk düşüşe kadar, sakin geçen her 10 saniyenin ardından bir düzey yükselir.
 - **Düşürme**: gönderim kuyruğu bir saniye boyunca ortalama 12 veya daha fazla paket içerdiği sürece kodlayıcı, aralarında en az 2 s olacak şekilde bir düzey düşer (1000, 900, ardından 500 kbps).
-- **Yükseltme**: sakin geçen bir dakikanın ardından kodlayıcı bir düzey geri yükselir.
-- **Geri çekilme**: bir yükseltme 30 s dayanmazsa bekleme süresi iki katına çıkar (en fazla 10 dakika).
+- **Yükseltme**: bir düşüşten sonra kodlayıcı 20 saniyenin sakin geçmesini bekler ve bir düzey geri yükselir.
+- **Geri çekilme**: bir yükseltme 30 s dayanmazsa bekleme süresi iki katına çıkar (en fazla 10 dakika). Bir yükseltme dayandığında bekleme süresi yeniden 20 s olur.
 
 #### LHDC V5 ABR {#lhdc-v5-abr}
 

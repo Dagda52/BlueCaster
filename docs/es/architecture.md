@@ -612,9 +612,10 @@ A veces, el códec elegido se sustituye por otro y el Device ID o el servicio pr
 
 Se aplica cuando la baja latencia está activada y ABR está desactivado.
 
+- **Inicio**: el codificador empieza en 500 kbps y sube un nivel cada 10 segundos sin problemas, hasta la primera bajada.
 - **Bajada**: mientras la cola de envío tiene de media 12 paquetes o más durante un segundo, el codificador baja un nivel (1000, 900 y después 500 kbps), con al menos 2 s entre cambios.
-- **Subida**: tras un minuto sin problemas, el codificador vuelve a subir un nivel.
-- **Espera creciente**: si una subida no se mantiene 30 s, la espera se duplica, hasta un máximo de 10 minutos.
+- **Subida**: tras una bajada, el codificador espera 20 segundos sin problemas y vuelve a subir un nivel.
+- **Espera creciente**: si una subida no se mantiene 30 s, la espera se duplica, hasta un máximo de 10 minutos. Cuando una subida se mantiene, la espera vuelve a ser de 20 s.
 
 #### ABR de LHDC V5 {#lhdc-v5-abr}
 

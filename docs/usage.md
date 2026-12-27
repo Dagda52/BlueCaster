@@ -108,7 +108,7 @@ With Auto-select off, click a card to choose that device's codec.
 
 AAC's and LHDC V5's bit rates stay within the maximum the device lists.
 
-LHDC V5's **Low latency**: with ABR off, the bit rate steps down while the connection can't keep up (1000, 900, then 500 kbps), and back up after a minute without trouble.
+LHDC V5's **Low latency**: with ABR off, the bit rate starts at 500 kbps and steps up to 900, then 1000 kbps while the connection keeps up. When the connection can't keep up, the bit rate steps down, then back up after a while without trouble.
 
 Developer mode adds more codec options, such as the SBC frame setup (see [Codec Options](advanced#developer-codec-options)).
 

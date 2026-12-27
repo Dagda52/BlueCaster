@@ -612,9 +612,10 @@ Alguns fones são compatíveis com LE Audio, mas não anunciam isso. Se o paream
 
 Vale quando a baixa latência está ativada e a ABR está desativada.
 
+- **Início**: o codificador começa em 500 kbps e sobe um nível a cada 10 segundos sem problemas, até a primeira redução.
 - **Redução**: enquanto a fila de envio tiver média de 12 pacotes ou mais durante um segundo, o codificador desce um nível (1000, 900 e depois 500 kbps), com pelo menos 2 s entre as mudanças.
-- **Aumento**: após um minuto sem problemas, o codificador sobe um nível novamente.
-- **Espera crescente**: se um aumento não se mantiver por 30 s, a espera dobra, até 10 minutos.
+- **Aumento**: após uma redução, o codificador espera 20 segundos sem problemas e sobe um nível novamente.
+- **Espera crescente**: se um aumento não se mantiver por 30 s, a espera dobra, até 10 minutos. Quando um aumento se mantém, a espera volta a ser de 20 s.
 
 #### ABR do LHDC V5 {#lhdc-v5-abr}
 
