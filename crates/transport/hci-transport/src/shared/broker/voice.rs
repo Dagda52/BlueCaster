@@ -31,6 +31,11 @@
 //!
 //! All this applies while the adapter's transport carries voice data. Windows
 //! is offered voice only if the way to it does too ([`Broker::offer_voice`]).
+//!
+//! An adapter on USB ([`Way::Isochronous`]) needs no counting of its own: USB
+//! tells when each voice packet is out ([`super::super::voice_pipe`]). The
+//! flow control of such an adapter stays off, as without sharing, and the
+//! hosts share the queue in front of it instead of its buffers.
 
 use std::time::{Duration, Instant};
 
@@ -102,10 +107,26 @@ impl Default for Settings {
     }
 }
 
+/// How voice data gets to the adapter
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(crate) enum Way {
+    /// Not at all
+    #[default]
+    None,
+    /// As whole packets, which the adapter counts
+    Packets,
+    /// Over the isochronous interface, and the way counts them
+    Isochronous,
+}
+
+/// Packets in front of an isochronous interface: 24 ms of a usual size
+const ISOCHRONOUS_COUNT: u16 = 8;
+/// 3 ms of 16-bit samples: what the isochronous interface sends at a time
+const ISOCHRONOUS_LENGTH: u8 = 48;
+
 #[derive(Debug, Default)]
 pub(super) struct Voice {
-    /// The way to the adapter carries voice data
-    carried: bool,
+    way: Way,
     /// ...and the way to Windows
     offered: bool,
     /// The adapter's buffers: length and count
@@ -124,6 +145,10 @@ pub(super) struct Voice {
 impl Voice {
     pub(super) fn owner(&self, handle: u16) -> Option<Owner> {
         self.links.iter().find(|l| l.handle == handle & 0x0FFF).map(|l| l.owner)
+    }
+
+    fn carried(&self) -> bool {
+        self.way != Way::None
     }
 
     /// Another host than `owner` has voice, or is about to
@@ -159,16 +184,26 @@ fn failed(addr: Address, status: u8) -> Vec<u8> {
 }
 
 impl Broker {
-    /// The way to the adapter carries voice data. Told before this host sets
-    /// the adapter up
-    pub(crate) fn carry_voice(&mut self, carried: bool) {
-        self.voice.carried = carried;
+    /// How voice data gets to the adapter. Told before this host sets the
+    /// adapter up
+    pub(crate) fn carry_voice(&mut self, way: Way) {
+        self.voice.way = way;
+    }
+
+    /// Windows' voice packets that wait at the adapter; None: Windows has no
+    /// voice link, or they are not counted
+    pub(crate) fn windows_voice_queue(&self) -> Option<usize> {
+        let v = &self.voice;
+        let up = v.links.iter().any(|l| l.owner == Owner::Windows);
+        (up && v.counting).then(|| usize::from(v.at_adapter()))
     }
 
     /// Windows attached: whether voice data can go to it. Returns whether
     /// Windows gets voice links
     pub(crate) fn offer_voice(&mut self, possible: bool) -> bool {
-        self.voice.offered = possible && self.voice.carried;
+        // Known by then: Windows attaches to an adapter that is set up
+        let usable = self.voice.way != Way::Isochronous || self.voice.buffers.is_some_and(|(_, count)| count > 0);
+        self.voice.offered = possible && usable && self.voice.carried();
         self.voice.offered
     }
 
@@ -180,7 +215,11 @@ impl Broker {
         let on = Some(packet.to_vec());
         if op == OP_WRITE_FLOW_CONTROL && packet.len() == 5 {
             self.voice.host_counts = packet[4] != 0;
-            let keep = self.voice.carried && self.voice.buffers.is_some_and(|(_, count)| count > 0);
+            if self.voice.way == Way::Isochronous {
+                io.primary(&complete(op, 0));
+                return None;
+            }
+            let keep = self.voice.carried() && self.voice.buffers.is_some_and(|(_, count)| count > 0);
             return if keep { Some(cmd(op, &[1])) } else { on };
         }
         let addr = if is_setup(op) {
@@ -304,7 +343,9 @@ impl Broker {
         let v = &mut self.voice;
         let handle = u16_at(packet, 1) & 0x0FFF;
         let (length, count) = v.buffers.unwrap_or_default();
-        let whole = packet.len() > 4 && packet[3] <= length && packet.len() == 4 + usize::from(packet[3]);
+        // The isochronous interface gets packets of its own size
+        let fits = v.way == Way::Isochronous || packet.get(3).is_some_and(|n| *n <= length);
+        let whole = packet.len() > 4 && fits && packet.len() == 4 + usize::from(packet[3]);
         if !whole || v.owner(handle) != Some(Owner::Windows) {
             return true;
         }
@@ -331,12 +372,21 @@ impl Broker {
     }
 
     /// The adapter told its voice buffers to this host, which sets it up:
-    /// there is no connection yet, so it can start to count
-    pub(super) fn voice_adapter(&mut self, io: &mut dyn Io, length: u8, count: u16) {
+    /// there is no connection yet, so it can start to count. Returns the
+    /// buffers this host is told of
+    pub(super) fn voice_adapter(&mut self, io: &mut dyn Io, length: u8, count: u16) -> (u8, u16) {
+        if self.voice.way == Way::Isochronous {
+            // None of its own, or too small ones: it has no voice
+            let count = if length < ISOCHRONOUS_LENGTH || count == 0 { 0 } else { ISOCHRONOUS_COUNT };
+            self.voice.buffers = Some((length, count));
+            self.voice.counting = count > 0;
+            return (length, count);
+        }
         self.voice.buffers = Some((length, count));
-        if self.voice.carried && count > 0 && !self.voice.counting {
+        if self.voice.carried() && count > 0 && !self.voice.counting {
             self.queue(io, Origin::Internal, cmd(OP_WRITE_FLOW_CONTROL, &[1]));
         }
+        (length, count)
     }
 
     /// The adapter's answer to a command
@@ -344,7 +394,7 @@ impl Broker {
         if op == OP_WRITE_FLOW_CONTROL {
             // What goes to an adapter that carries voice always turns it on
             self.voice.counting =
-                self.voice.carried && status == 0 && (origin == Origin::Internal || self.voice.buffers.is_some());
+                self.voice.carried() && status == 0 && (origin == Origin::Internal || self.voice.buffers.is_some());
             return;
         }
         let owner = match origin {
@@ -386,7 +436,7 @@ impl Broker {
             *n = n.saturating_sub(count);
         }
         // An adapter that counts without being asked to: as without a broker
-        let told = self.voice.host_counts(owner) || (owner == Owner::BlueCaster && !self.voice.carried);
+        let told = self.voice.host_counts(owner) || (owner == Owner::BlueCaster && !self.voice.carried());
         Some((owner, told))
     }
 
@@ -504,7 +554,7 @@ impl Broker {
     /// This host reset the adapter: every link is gone, and Windows hears so
     pub(super) fn voice_reset(&mut self, io: &mut dyn Io) {
         let v = std::mem::take(&mut self.voice);
-        (self.voice.carried, self.voice.offered, self.voice.windows) = (v.carried, v.offered, v.windows);
+        (self.voice.way, self.voice.offered, self.voice.windows) = (v.way, v.offered, v.windows);
         for l in v.links.iter().filter(|l| l.owner == Owner::Windows) {
             let [lo, hi] = l.handle.to_le_bytes();
             io.guest(&[EVENT, 0x05, 4, 0, lo, hi, LOCAL_HOST_TERMINATED]);

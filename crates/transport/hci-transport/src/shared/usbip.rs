@@ -4,15 +4,17 @@
 //!
 //! HCI over USB: commands on the default pipe (class requests), events on
 //! interrupt IN 0x81, ACL on bulk OUT 0x02 / IN 0x82. The isochronous
-//! interface is there because BTHUSB selects one of its alternates even for
-//! LE; it carries nothing, so Windows is offered no voice links. An
-//! isochronous request would end the connection ([`read_urb`]).
+//! interface carries voice data ([`iso`]) if the shared radio has voice links
+//! for Windows. Without them it is still there, because BTHUSB selects one of
+//! its alternates even for LE, but its requests are refused.
 //!
 //! With a real adapter, only usbip-win2's driver may import the device
 //! (`presenter::windows`): it connects from kernel mode, so its socket
 //! belongs to System. A program of any user that connects to the port itself
 //! is refused, so it never becomes Windows' controller and never sees
 //! Windows' HCI traffic.
+
+mod iso;
 
 use std::collections::VecDeque;
 use std::io::{self, ErrorKind, Read, Write};
@@ -25,6 +27,7 @@ use std::time::{Duration, Instant};
 
 use super::VIRTUAL_CONTROLLER_USB_ID;
 use super::vhci::VirtualController;
+use iso::{Packets, Voice};
 
 pub(super) const BUSID: &str = "1-1";
 const VERSION: u16 = 0x0111;
@@ -61,7 +64,7 @@ fn config_descriptor() -> Vec<u8> {
         7, 5, 0x02, 2, 0x40, 0, 0, // bulk OUT, ACL
         7, 5, 0x82, 2, 0x40, 0, 0, // bulk IN, ACL
     ];
-    for (alt, size) in [0u16, 9, 17, 25, 33, 49, 63].into_iter().enumerate() {
+    for (alt, size) in iso::PACKET_SIZES.into_iter().enumerate() {
         interfaces.extend_from_slice(&[9, 4, 1, alt as u8, 2, 0xE0, 1, 1, 0]);
         for ep in [0x03u8, 0x83] {
             interfaces.extend_from_slice(&[7, 5, ep, 1]);
@@ -114,6 +117,8 @@ pub(crate) struct Urb {
     setup: [u8; 8],
     /// CMD_UNLINK: the request to cancel
     unlink: u32,
+    /// The packets of an isochronous request
+    packets: Option<Packets>,
     payload: Vec<u8>,
     /// When it arrived (transit times)
     pub received: Instant,
@@ -131,14 +136,12 @@ impl Urb {
             length: 0,
             setup: [0; 8],
             unlink: 0,
+            packets: None,
             payload: h4.to_vec(),
             received: Instant::now(),
         }
     }
 }
-
-/// The number of the isochronous endpoints (0x03 and 0x83)
-const ISO_ENDPOINT: u32 = 3;
 
 fn be32(b: &[u8], at: usize) -> u32 {
     u32::from_be_bytes([b[at], b[at + 1], b[at + 2], b[at + 3]])
@@ -151,28 +154,40 @@ fn read_urb(r: &mut impl Read) -> io::Result<Urb> {
     let received = Instant::now();
     let (command, seq, direction, ep) = (be32(&h, 0), be32(&h, 4), be32(&h, 12), be32(&h, 16));
     let bad = |what: &str| io::Error::new(ErrorKind::InvalidData, what.to_owned());
-    let mut urb =
-        Urb { command, seq, direction, ep, length: 0, setup: [0; 8], unlink: 0, payload: Vec::new(), received };
+    let mut urb = Urb {
+        command,
+        seq,
+        direction,
+        ep,
+        length: 0,
+        setup: [0; 8],
+        unlink: 0,
+        packets: None,
+        payload: Vec::new(),
+        received,
+    };
     match command {
         CMD_UNLINK => urb.unlink = be32(&h, 20),
         CMD_SUBMIT => {
-            let length = be32(&h, 24) as i32;
-            if !(0..=65536).contains(&length) || direction > 1 {
+            // Descriptors of the packets follow an isochronous request, and
+            // only that: what the field holds on another endpoint means
+            // nothing
+            let count = be32(&h, 32);
+            let isochronous = ep == iso::ENDPOINT && iso::has_packets(count);
+            // An isochronous request that asks too much is read, for the
+            // next one to be found, and refused
+            let most = if isochronous { iso::LENGTH_SKIPPED_MAX } else { 65536 };
+            urb.length = be32(&h, 24) as usize;
+            if urb.length > most || direction > 1 {
                 return Err(bad("invalid USB/IP submit"));
             }
-            // Isochronous: descriptors of the packets follow the data. They
-            // are not read here, so where the next request starts is unknown.
-            // (Other requests have 0 or -1 there.) Only on the isochronous
-            // endpoint: what the field holds elsewhere must never end the
-            // connection
-            if ep == ISO_ENDPOINT && (1..=0xFFFF).contains(&be32(&h, 32)) {
-                return Err(bad("isochronous USB/IP submit"));
-            }
-            urb.length = length as usize;
             urb.setup.copy_from_slice(&h[40..48]);
             if direction == 0 {
                 urb.payload = vec![0; urb.length];
                 r.read_exact(&mut urb.payload)?;
+            }
+            if isochronous {
+                urb.packets = Some(iso::read_packets(r, be32(&h, 28), count, urb.length)?);
             }
         }
         _ => return Err(bad("unknown USB/IP operation")),
@@ -206,6 +221,8 @@ pub(crate) struct Radio<W: Conn> {
     /// length)
     pending: [VecDeque<(u32, usize)>; 2],
     packets: [VecDeque<Vec<u8>>; 2],
+    /// The isochronous interface
+    voice: Voice,
     pub vc: VirtualController,
 }
 
@@ -216,6 +233,7 @@ impl<W: Conn> Default for Radio<W> {
             link: None,
             pending: Default::default(),
             packets: Default::default(),
+            voice: Voice::default(),
             vc: VirtualController::default(),
         }
     }
@@ -248,9 +266,24 @@ impl<W: Conn> Radio<W> {
         self.vc.linux = true;
     }
 
-    /// Whether voice data can go to the system: whole packets of any type
-    pub(crate) fn carries_voice(&self) -> bool {
+    /// The system takes whole packets, voice data like any other
+    pub(crate) fn takes_packets(&self) -> bool {
         self.link.is_some()
+    }
+
+    /// When [`Self::frames`] has something to do; None: no voice data moves
+    pub(crate) fn deadline(&self) -> Option<Instant> {
+        self.voice.deadline()
+    }
+
+    /// Moves the voice data of the USB frames that have passed, and gives
+    /// Windows' voice packets. `queued`: how many of them wait at the adapter
+    pub(crate) fn frames(&mut self, now: Instant, queued: Option<usize>) -> io::Result<Vec<Vec<u8>>> {
+        let passed = self.voice.pass(now, queued);
+        if !passed.answers.is_empty() {
+            self.write(&passed.answers)?;
+        }
+        Ok(passed.voice)
     }
 
     pub(crate) fn attached(&self) -> bool {
@@ -265,6 +298,7 @@ impl<W: Conn> Radio<W> {
         self.link = None;
         self.pending = Default::default();
         self.packets = Default::default();
+        self.voice = Voice::default();
     }
 
     fn write(&mut self, bytes: &[u8]) -> io::Result<()> {
@@ -288,7 +322,7 @@ impl<W: Conn> Radio<W> {
         self.write(&r)
     }
 
-    /// An H4 packet for Windows (an event, ACL)
+    /// An H4 packet for Windows (an event, ACL or voice data)
     pub(crate) fn deliver(&mut self, h4: &[u8]) -> io::Result<()> {
         if let Some(link) = &mut self.link {
             return link.send(h4);
@@ -299,6 +333,10 @@ impl<W: Conn> Radio<W> {
         let i = match h4[0] {
             4 => 0,
             2 => 1,
+            3 => {
+                self.voice.deliver(&h4[1..], Instant::now());
+                return Ok(());
+            }
             _ => return Ok(()),
         };
         // Only what a search finds (inquiry results, advertising reports) can
@@ -334,7 +372,7 @@ impl<W: Conn> Radio<W> {
             return Ok(Some(u.payload.clone()));
         }
         if u.command == CMD_UNLINK {
-            let mut cancelled = false;
+            let mut cancelled = self.voice.unlink(u.unlink);
             for q in &mut self.pending {
                 let before = q.len();
                 q.retain(|&(seq, _)| seq != u.unlink);
@@ -351,6 +389,17 @@ impl<W: Conn> Radio<W> {
         }
         if u.ep == 0 {
             return self.control(u);
+        }
+        if let Some(packets) = &u.packets {
+            let refused = if self.vc.voice {
+                self.voice.submit(u.seq, u.direction == 1, packets, &u.payload, u.received)
+            } else {
+                Some(iso::refusal(u.seq, packets))
+            };
+            if let Some(answer) = refused {
+                self.write(&answer)?;
+            }
+            return Ok(None);
         }
         match (u.direction, slot(u.ep)) {
             (1, Some(i)) if u.length > 0 => {
@@ -409,6 +458,14 @@ impl<W: Conn> Radio<W> {
                     return Ok(None);
                 }
             }
+            // SET_INTERFACE of the isochronous one
+            (1, 11) if s[4] == 1 => {
+                if let Some(ended) = self.voice.select(value) {
+                    self.write(&ended)?;
+                    self.reply(u.seq, &[], 0, 0)?;
+                    return Ok(None);
+                }
+            }
             // SET_CONFIGURATION, SET_INTERFACE, CLEAR_FEATURE
             (0, 9) | (1, 11) | (2, 1) => {
                 self.reply(u.seq, &[], 0, 0)?;
@@ -425,7 +482,8 @@ impl<W: Conn> Radio<W> {
                 return Ok(None);
             }
             (0x81, 10) => {
-                self.reply(u.seq, &cut(&[0]), 0, 0)?;
+                let alternate = if s[4] == 1 { self.voice.alternate() } else { 0 };
+                self.reply(u.seq, &cut(&[alternate]), 0, 0)?;
                 return Ok(None);
             }
             _ => {}
@@ -677,21 +735,18 @@ mod tests {
         r.urb(&urb(&u)).unwrap();
         let b = sent(&mut r);
         assert_eq!((be32(&b, 0), be32(&b, 4), be32(&b, 20) as i32), (RET_UNLINK, 5, UNLINKED));
-        // The isochronous endpoint stalls
+        // A request without packets on the isochronous endpoint stalls
         r.urb(&urb(&submit(6, 1, 3, 9, [0; 8], &[]))).unwrap();
         assert_eq!(parse_ret(&sent(&mut r)).1, STALL);
     }
 
     #[test]
-    fn an_isochronous_request_ends_the_connection() {
+    fn only_isochronous_requests_have_packets() {
         let mut request = submit(1, 1, 3, 27, [0; 8], &[]);
-        // As in a request that is not isochronous
         for packets in [0, u32::MAX] {
             request[32..36].copy_from_slice(&packets.to_be_bytes());
-            assert_eq!(urb(&request).length, 27);
+            assert_eq!(urb(&request).packets, None);
         }
-        request[32..36].copy_from_slice(&3u32.to_be_bytes());
-        assert_eq!(read_urb(&mut &request[..]).err().unwrap().kind(), ErrorKind::InvalidData);
         // The field on another endpoint is not looked at
         let mut bulk = submit(1, 0, 2, 0, [0; 8], &[]);
         bulk[32..36].copy_from_slice(&3u32.to_be_bytes());

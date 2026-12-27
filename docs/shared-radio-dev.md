@@ -34,7 +34,9 @@ and confirmed. Without a usable adapter, the section says so instead.
    eight). Or turn on **Let Windows see all nearby peripherals**: then none has to be
    on the list (see [Unlisted peripherals](#unlisted-peripherals)).
 3. Turn on **Share BLE peripherals with Windows**.
-4. Start a new classic connection and pair the peripherals in Windows Settings.
+4. To use calls and headset microphones while sharing, turn on **Allow calls and
+   headset microphones** (off by default, see [Voice links](#voice-links)).
+5. Start a new classic connection and pair the peripherals in Windows Settings.
 
 Windows can have up to three connections at a time, LE and classic combined
 (`MAX_LINKS` in `hci-transport/src/shared/broker.rs`). Classic devices don't need to be
@@ -247,20 +249,20 @@ Also check these:
 - **CSR and older Broadcom**: which message appears on an adapter without LE. For adapters with LE, note the buffer counts in the log (`shared_radio`, "the adapter can be shared").
 - **BlueCaster's own driver**: the same steps again, once a signed driver exists.
 
-Check these now, while voice links are not yet available to Windows:
+**With Allow calls and headset microphones off:**
 
 1. Pair a headset with Windows through the shared adapter. Windows may show it as a call device. Opening its microphone must fail without disturbing the stream or the other devices.
 2. Call a paired phone and choose the PC for the call audio, if the option is available. The audio must stay on the phone.
-3. Look in the log for "isochronous USB/IP submit". This message means that Windows sends isochronous requests even though no voice link exists. Sharing then stops, so fix this problem first.
 
-Once voice works with real adapters, also check these:
+**With Allow calls and headset microphones on.** Save your work first. The usbip-win2 driver runs in the Windows kernel, so a driver error during a call can cause a blue screen. Check the usbip-win2 page for known problems with Bluetooth adapters, and run the tests above before these:
 
-1. **Which requests Windows sends:** the alternate setting that it selects for CVSD and for mSBC, the number and size of the packets in a request, and how many requests are pending at a time.
-2. **Both directions:** a ten-minute call with a headset that Windows owns, first alone and then during BlueCaster's stream. Listen for gaps in the call and in the music.
+1. **BlueCaster alone:** turn on the microphone of BlueCaster's headset while Windows has no voice link. The log must show that the USB voice pipes start when the voice link opens and stop after it closes.
+2. **Both directions:** a ten-minute call with a headset that Windows owns, first alone and then during BlueCaster's stream. Listen for gaps in the call and in the music. Test one headset with CVSD and one with mSBC.
 3. **A call from the device:** a phone that opens the voice link itself.
 4. **Conflicts:** turn on the microphone of BlueCaster's headset during a call in Windows, then try the reverse order. The first voice link must continue, and the second must work after the first has ended.
 5. **Interruptions:** during a call, detach the virtual controller, turn off sharing or unplug the adapter. Try each one.
-6. **Adapters without voice flow control**, such as older CSR adapters: sharing must start, and the sound must play at the right speed.
+6. **Older adapters**, such as those from CSR: sharing must start, and the sound must play at the right speed.
+7. **What Windows asks for:** capture the USB traffic of the virtual controller with USBPcap. Note the alternate setting that Windows selects for CVSD and for mSBC, the number and size of the packets in a request, and how many requests are pending at a time. Compare them with the values assumed in `shared/usbip/iso.rs`.
 
 ## Classic devices
 
@@ -334,13 +336,14 @@ Windows' scans take airtime from audio, so they have limits. BlueCaster's own va
 
 ## Voice links
 
-A call needs a voice link (SCO or eSCO) in addition to the ordinary link to a headset or phone. The broker supports voice links for the operating system, but **so far only in the emulator**. On a real PC, neither the operating system nor BlueCaster can use voice links while sharing:
+A call needs a voice link (SCO or eSCO) in addition to the ordinary link to a headset or phone. With **Allow calls and headset microphones** on (`shared_radio_voice` in the settings), Windows and BlueCaster can both use voice links while sharing. The option is off by default because it has **only been tested in the emulator**, never with a real adapter or usbip-win2:
 
 | Setup | Voice while sharing |
 | --- | --- |
-| Emulator, stand-in connected with `packets:` | Works in both directions |
-| Emulator, stand-in connected with `usbip:` | BlueCaster only. Like Windows, the stand-in is told that none are available |
-| Windows with a real adapter | None. See [What is missing on Windows](#what-is-missing-on-windows) |
+| Emulator, stand-in connected with `packets:` | Works in both directions, with the option on or off |
+| Emulator, stand-in connected with `usbip:` | Works in both directions with the option on. With the option off, only BlueCaster can use voice |
+| Windows with a real adapter, option on | Not tested yet. See [Voice over USB](#voice-over-usb) |
+| Windows with a real adapter, option off | None. The broker tells Windows that the adapter has no voice buffers, and refuses voice links from Windows' devices |
 | Linux with a real adapter | None. The connection to the real adapter carries no voice while sharing |
 
 The rules are in `shared/broker/voice.rs`:
@@ -356,19 +359,29 @@ Allowing one side at a time keeps the design simple. Voice links reserve airtime
 **Settings and buffers:**
 
 - The adapter holds BlueCaster's voice setting. Windows reads back the setting it wrote. Each voice link opens with its own setting, so the two settings never conflict.
-- The broker turns on voice flow control when BlueCaster starts, because this setting cannot be changed while a voice link is open. The broker reports sent voice packets only to a side that turned on flow control itself.
+- In the emulator, the broker turns on voice flow control when BlueCaster starts, because this setting cannot be changed while a voice link is open. With a real adapter, the broker leaves the setting off, and the USB transport counts the packets instead. In both cases, the broker reports sent voice packets only to a side that turned on flow control itself.
 - Voice has its own buffers in the adapter and does not use Windows' share of the [data buffers](#data-buffers). The broker drops voice packets from Windows that are too long, or that arrive while the voice buffers are full.
 - The virtual controller does not support the Enhanced Setup and Accept commands. These commands could route the sound past the host.
 
-### What is missing on Windows
+### Voice over USB
 
-Sound over USB uses isochronous transfers. Three parts are missing:
+USB carries sound in isochronous transfers: one packet for each 1 ms frame of the bus. With a real adapter, a call from Windows crosses USB twice, once at the virtual controller and once at the adapter.
 
-1. **To the adapter:** the shared radio opens the adapter without its isochronous interface. The shared radio must also choose the alternate setting whenever a voice link starts or ends, and split the sound into packets of the right size.
-2. **To Windows:** the virtual controller has the isochronous endpoints, but they carry nothing. In USB/IP, a list of packet descriptors follows the data of an isochronous request. The public protocol description does not give the layout of these descriptors.
-3. **A test:** the emulator cannot show how usbip-win2 and Windows' Bluetooth driver time these transfers.
+**To the adapter** (`shared/voice_pipe.rs`, `usb.rs`):
 
-Until then, the virtual controller reports no voice buffers to Windows, and the broker refuses voice links from Windows' devices. An isochronous request ends the USB/IP connection, because the broker cannot find the start of the next request.
+- The shared radio opens the adapter with its isochronous interface. When a voice link starts or ends, the shared radio selects the alternate setting for the number of links and their format. This happens before either side is told about the link. The transfers themselves are the same as without sharing.
+- The voice data of both sides is split into packets that fill three frames: 48 bytes for 16-bit samples, 24 bytes for mSBC.
+- Up to eight voice packets can wait for the adapter. USB reports when a packet has been sent, and the shared radio then tells the packet's owner.
+- Voice is not available on an adapter whose voice buffers are smaller than 48 bytes.
+
+**To Windows** (`shared/usbip/iso.rs`):
+
+- USB/IP has no clock. Windows sends its next request when it gets an answer, so the answers set the pace. The virtual controller keeps a steady 1 ms clock for each direction, and a late answer does not shift that clock.
+- The clock for outgoing sound follows the adapter. It runs up to 1% faster when few packets wait at the adapter, and up to 1% slower when many do.
+- A frame without voice data is answered with an empty packet, as on a real bus.
+- The virtual controller refuses a request that has a wrong length or too many packets, but keeps the connection open. The connection ends only when the start of the next request cannot be found.
+
+**Still unknown:** how usbip-win2 and Windows' Bluetooth driver time these transfers. The [hardware checklist](#hardware-checklist) lists what to check.
 
 ## Data buffers
 
@@ -383,7 +396,7 @@ Windows is told of four classic buffers of the adapter's own size, up to 1021 by
 
 ## Known limits
 
-- The headset microphone and calls do not work while sharing with a real adapter (see [Voice links](#voice-links)).
+- The headset microphone and calls work while sharing only if **Allow calls and headset microphones** is on. This option has not been tested with a real adapter yet (see [Voice links](#voice-links)).
 - Sharing starts only when an LE peripheral is listed or Windows may see all of them, even if only classic devices are used.
 - Any program on this PC can connect to the USB/IP port and see that a virtual controller is there. Only the usbip-win2 driver can attach the controller. BlueCaster refuses all other programs.
 - The virtual controller is attached to Windows once per stack start. After Windows detaches it (`usbip detach`), sharing resumes only at the next stack start.
