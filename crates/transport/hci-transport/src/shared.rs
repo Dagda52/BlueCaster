@@ -341,8 +341,8 @@ impl SharedRadio {
         let controller = share.controller.clone();
         let mut radio = Self::new(&share.adapter, &share.peers, on_status).with_all(share.all);
         radio.opener = Box::new(move |_| Box::new(crate::TcpH4::new(controller.clone())));
-        if let Some(port) = share.port {
-            radio.presenter = Some(Box::new(presenter::Emulator { port }));
+        if let Some(stand_in) = share.stand_in {
+            radio.presenter = Some(Box::new(presenter::Emulator { stand_in }));
         }
         radio.trace.clone_from(&share.trace);
         radio
@@ -389,9 +389,11 @@ impl HciBackend for SharedRadio {
         false
     }
 
-    /// The adapter is opened without its isochronous interface
+    /// As the way to the adapter does. A real one is opened without its
+    /// isochronous interface, or through the system's driver: neither carries
+    /// voice data. The emulator's does
     fn carries_sco(&self) -> bool {
-        false
+        self.core.as_ref().is_some_and(|core| lock(core).wires.usb.as_ref().is_some_and(|usb| usb.carries_sco()))
     }
 
     fn open(&mut self, upstream: Upstream) -> Result<(), String> {
@@ -557,7 +559,10 @@ impl SharedRadio {
                 Err(e) => return Err(e),
             }
         };
-        lock(&core).wires.usb = Some(usb);
+        let mut c = lock(&core);
+        c.broker.carry_voice(usb.carries_sco());
+        c.wires.usb = Some(usb);
+        drop(c);
         Ok(core)
     }
 
@@ -655,6 +660,9 @@ fn run_radio(
                     ToRadio::Attached(stream) => radio.attach(stream),
                     ToRadio::Taken(link) => radio.attach_link(link),
                     _ => {}
+                }
+                if let Some(core) = core.upgrade() {
+                    radio.vc.voice = lock(&core).broker.offer_voice(radio.carries_voice());
                 }
                 status.update(|s| {
                     if s.state == SharedRadioState::Waiting {
@@ -790,6 +798,8 @@ mod tests {
             assert_eq!(kind, 1);
             let answer = match u16::from_le_bytes([packet[0], packet[1]]) {
                 0x1009 => vec![0x0E, 10, 1, 0x09, 0x10, 0, 1, 2, 3, 4, 5, 6],
+                // The broker's own: count voice packets
+                0x0C2F => vec![0x0E, 4, 1, 0x2F, 0x0C, 0],
                 op => self.0.answer(op).unwrap(),
             };
             let up = self.1.clone().unwrap();
@@ -822,7 +832,7 @@ mod tests {
             adapter: "1209:0001".into(),
             peers: vec!["00:A2:D0:00:00:20".into()],
             all: false,
-            port: Some(port),
+            stand_in: Some(crate::StandIn::UsbIp(port)),
             trace: None,
         };
         let (told, states) = mpsc::channel();

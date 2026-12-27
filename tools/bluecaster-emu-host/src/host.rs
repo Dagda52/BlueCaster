@@ -659,6 +659,7 @@ impl Host {
                     // Nothing more comes for it: the next try is a new one
                     self.classic.connecting.retain(|_, t| *t != ticket);
                     self.classic.names.retain(|_, t| *t != ticket);
+                    self.sco.opening.retain(|_, t| *t != ticket);
                     self.le.connecting.take_if(|t| *t == ticket);
                     self.fail(ticket, Failure::Status(status));
                 }
@@ -786,6 +787,7 @@ impl Host {
         let state = self.links.remove(&handle)?;
         self.channels_lost(handle);
         self.le_channels_lost(handle);
+        self.voice_link_lost(handle);
         self.database.forget_link(handle);
         let waiting = state.att.waiting.into_iter().map(|(ticket, _)| ticket);
         let tickets = [state.authenticating, state.encrypting, state.att.open, state.pairing.and_then(|p| p.ticket)];

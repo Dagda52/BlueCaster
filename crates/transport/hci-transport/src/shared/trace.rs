@@ -106,7 +106,7 @@ fn describe(line: &mut String, p: &[u8]) {
         Some(1) => {
             let op = u16_at(p, 1);
             let _ = write!(line, ",\"opcode\":\"0x{op:04x}\"");
-            if LINK_COMMANDS.contains(&op) {
+            if LINK_COMMANDS.contains(&op) || op == 0x0428 {
                 handle = Some(4);
             }
         }
@@ -123,7 +123,8 @@ fn describe(line: &mut String, p: &[u8]) {
                     let _ = write!(line, ",\"opcode\":\"0x{:04x}\"", u16_at(p, 5));
                     status = p.get(3);
                 }
-                0x03 | 0x05 | 0x06 | 0x08 | 0x0B | 0x0C | 0x0D | 0x14 | 0x1C | 0x1D | 0x23 | 0x30 | 0x59 => {
+                0x03 | 0x05 | 0x06 | 0x08 | 0x0B | 0x0C | 0x0D | 0x14 | 0x1C | 0x1D | 0x23 | 0x2C | 0x2D | 0x30
+                | 0x59 => {
                     (status, handle) = (p.get(3), Some(4));
                 }
                 0x01 | 0x07 | 0x12 | 0x36 => status = p.get(3),
@@ -184,6 +185,13 @@ mod tests {
         encrypt.extend_from_slice(&[0xBB; 26]);
         assert_eq!(described(&encrypt), "\"kind\":\"command\",\"length\":32,\"opcode\":\"0x2019\",\"handle\":65");
         assert_eq!(described(&[2, 0x41, 0x20, 2, 0, 9, 9]), "\"kind\":\"acl\",\"length\":7,\"handle\":65");
+        // Synchronous Connection Complete has an address too
+        let mut voice = vec![4, 0x2C, 17, 0, 0x43, 0];
+        voice.resize(20, 0xAA);
+        assert_eq!(
+            described(&voice),
+            "\"kind\":\"event\",\"length\":20,\"event\":\"0x2c\",\"status\":\"0x00\",\"handle\":67"
+        );
         assert_eq!(
             described(&[4, 0x0F, 4, 0x0C, 1, 0x05, 0x04]),
             "\"kind\":\"event\",\"length\":7,\"event\":\"0x0f\",\"opcode\":\"0x0405\",\"status\":\"0x0c\""

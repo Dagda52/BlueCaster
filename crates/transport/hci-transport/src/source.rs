@@ -52,6 +52,28 @@ impl TransportConfig {
     }
 }
 
+/// The loopback port where a program takes the virtual controller in place of
+/// an operating system, and how (`--shared-radio-emu`)
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StandIn {
+    /// Over USB/IP, as Windows does
+    UsbIp(u16),
+    /// Whole H4 packets, as Linux does. Only these include voice data
+    Packets(u16),
+}
+
+impl std::str::FromStr for StandIn {
+    type Err = std::num::ParseIntError;
+
+    /// "9002", or "packets:9002"
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
+        match text.strip_prefix("packets:") {
+            Some(port) => port.parse().map(Self::Packets),
+            None => text.parse().map(Self::UsbIp),
+        }
+    }
+}
+
 /// The emulator's shared radio (debug builds, bluecaster-core
 /// --shared-radio-emu): the same broker and virtual controller, without
 /// hardware and without Windows
@@ -66,9 +88,9 @@ pub struct EmulatedShare {
     pub peers: Vec<String>,
     /// It may see and connect to all others too
     pub all: bool,
-    /// The loopback port the virtual controller is served on (USB/IP).
-    /// None: the system gets it, as with a real adapter
-    pub port: Option<u16>,
+    /// Who gets the virtual controller. None: the system, as with a real
+    /// adapter
+    pub stand_in: Option<StandIn>,
     /// Where the broker's trace goes
     pub trace: Option<std::path::PathBuf>,
 }
@@ -136,7 +158,7 @@ impl TransportSource for Transport {
             // radio leaves the isochronous interface alone
             TransportConfig::SystemController(_) | TransportConfig::SharedRadio { .. } => false,
             #[cfg(debug_assertions)]
-            TransportConfig::EmulatedShare(_) => false,
+            TransportConfig::EmulatedShare(_) => true,
         }
     }
 
