@@ -97,9 +97,9 @@ controller only to the stand-in and never attaches it to Windows.
 (see [the sharing note](shared-radio-dev.md#linux)). With a
 real adapter, still only Windows' driver can use the virtual controller.
 
-USB/IP carries no voice links. To test them, use `--shared-radio-emu packets:9002`
-for BlueCaster and `--transport packets:127.0.0.1:9002` for the stand-in. They then
-exchange whole Bluetooth packets, as with `/dev/vhci` on Linux. Also add
+USB/IP carries no voice links. To test voice links, start BlueCaster with
+`--shared-radio-emu packets:9002` and the stand-in with `--transport packets:127.0.0.1:9002`.
+The two then exchange whole Bluetooth packets, as with `/dev/vhci` on Linux. Also add
 `--sco-buffers 60 8` to each adapter of `bluecaster-emu`.
 
 ### The broker's log
@@ -152,10 +152,10 @@ status codes and lengths, but never addresses, keys or packet contents.
   name and with the services of both. The device can then send a file to the
   stand-in.
 - With the `packets:` transport, voice links work in both directions. The stand-in
-  opens one to a hands-free headset, or a phone opens one to the stand-in. All sound
-  arrives in both directions, even while BlueCaster streams to another headset.
-- BlueCaster and the stand-in cannot use voice at the same time. The second one is
-  refused, and the first one's voice link and BlueCaster's stream continue.
+  can open a voice link to a hands-free headset, and a phone can open one to the stand-in.
+  No sound is lost in either direction, even while BlueCaster streams to another headset.
+- BlueCaster and the stand-in cannot use voice at the same time. The broker refuses
+  whichever asks second. The first voice link and BlueCaster's stream continue.
 
 The basic path through the broker therefore works. If a device fails
 on a real PC, first check what the emulation leaves out: Windows' own Bluetooth
@@ -164,7 +164,7 @@ driver, usbip-win2, the adapter's firmware and radio timing.
 ### What does not work, and why
 
 **Voice on a real PC.** Voice links work only with the `packets:` transport. Over USB/IP,
-Windows is told that none are available (see [Voice links](shared-radio-dev.md#voice-links)).
+the virtual controller tells Windows that none are available (see [Voice links](shared-radio-dev.md#voice-links)).
 
 Windows sees LE devices that aren't on BlueCaster's list only when **Let Windows see all
 nearby peripherals** is on (`shared_radio_all` in the settings).
@@ -284,7 +284,7 @@ command fails if the link is not encrypted. |
 | `voice_take` | `on`, `tone` | Accepts voice links from other devices and sends them a tone |
 | `voice_open` | `address`, `tone`, `connect_timeout` | Opens a voice link and sends a tone. Connects to the device and pairs first if needed. |
 | `voice_listen` | `tone`, `seconds` | Listens to the voice link and reports whether the tone arrives (`tone_ok`). Also returns the number of packets received, damaged and sent. |
-| `voice_close` | | Ends the voice link. The classic link stays. |
+| `voice_close` | | Ends the voice link. The classic link stays connected. |
 | `broker` | `since`, `source`, `opcode`, `limit`, `count_only` | Shows the broker's log |
 | `broker_wait` | `to`, `event`, `opcode`, `status`, `count`, `seconds` | Waits until the broker has sent `count` matching packets, counted from the start of the log |
 | `hci` | `hex`, `answer_timeout` | Sends a raw command to the virtual controller |
@@ -321,7 +321,7 @@ Notes on the arguments:
 | `file_received` | A file arrived completely |
 | `file_refused`, `file_aborted`, `obex_error` | A file did not arrive, with the reason |
 | `file_sent`, `file_not_sent` | A `push` ended |
-| `voice_asked` | Another device wants a voice link. `taken` shows whether the peer accepted the link. |
+| `voice_asked` | Another device requested a voice link. `taken` shows whether the peer accepted the link. |
 | `voice_up`, `voice_down`, `voice_failed` | A voice link started, ended or could not be opened |
 
 {: .note }
@@ -461,7 +461,7 @@ The suite `peer` has these cases:
 | `share-voice` | The stand-in opens voice links to a hands-free headset, and a tone arrives in each direction | a debug build |
 | `share-voice-incoming` | An unknown phone connects and opens voice links to the stand-in. Either side can end them. | a debug build |
 | `share-voice-audio` | Voice links in both directions while BlueCaster streams to a headset | a debug build |
-| `share-voice-conflict` | BlueCaster's own headset microphone and the stand-in's voice links take turns. The second one is refused, and the stream continues. | a debug build |
+| `share-voice-conflict` | BlueCaster's own headset microphone and the stand-in's voice links take turns. Whichever starts second is refused, and the stream continues. | a debug build |
 | `share-gaps` | Commands that the virtual controller does not support get an answer | a debug build |
 | `peer-dry-run` | With `--hci-tcp`, the settings cannot send input to Windows | BlueCaster |
 

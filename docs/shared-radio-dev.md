@@ -247,7 +247,7 @@ Check these now, while voice links are not yet available to Windows:
 
 1. Pair a headset with Windows through the shared adapter. Windows may show it as a call device. Opening its microphone must fail without disturbing the stream or the other devices.
 2. Call a paired phone and choose the PC for the call audio, if the option is available. The audio must stay on the phone.
-3. Look in the log for "isochronous USB/IP submit". This message means that Windows sends isochronous requests although no voice link exists. Sharing then stops, so this problem must be solved first.
+3. Look in the log for "isochronous USB/IP submit". This message means that Windows sends isochronous requests even though no voice link exists. Sharing then stops, so fix this problem first.
 
 Once voice works with real adapters, also check these:
 
@@ -255,7 +255,7 @@ Once voice works with real adapters, also check these:
 2. **Both directions:** a ten-minute call with a headset that Windows owns, first alone and then during BlueCaster's stream. Listen for gaps in the call and in the music.
 3. **A call from the device:** a phone that opens the voice link itself.
 4. **Conflicts:** turn on the microphone of BlueCaster's headset during a call in Windows, then try the reverse order. The first voice link must continue, and the second must work after the first has ended.
-5. **Interruptions:** detach the virtual controller, turn sharing off and unplug the adapter, each during a call.
+5. **Interruptions:** during a call, detach the virtual controller, turn off sharing or unplug the adapter. Try each one.
 6. **Adapters without voice flow control**, such as older CSR adapters: sharing must start, and the sound must play at the right speed.
 
 ## Classic devices
@@ -330,29 +330,29 @@ Windows' scans take airtime from audio, so they have limits. BlueCaster's own va
 
 ## Voice links
 
-A call needs a voice link (SCO or eSCO) in addition to the ordinary link to a headset or phone. The broker supports voice links for the operating system, but **so far only in the emulator**. On a real PC, voice links do not work while sharing, neither for the operating system nor for BlueCaster:
+A call needs a voice link (SCO or eSCO) in addition to the ordinary link to a headset or phone. The broker supports voice links for the operating system, but **so far only in the emulator**. On a real PC, neither the operating system nor BlueCaster can use voice links while sharing:
 
 | Setup | Voice while sharing |
 | --- | --- |
 | Emulator, stand-in connected with `packets:` | Works in both directions |
-| Emulator, stand-in connected with `usbip:` | BlueCaster only. The stand-in is told that none are available, like Windows |
+| Emulator, stand-in connected with `usbip:` | BlueCaster only. Like Windows, the stand-in is told that none are available |
 | Windows with a real adapter | None. See [What is missing on Windows](#what-is-missing-on-windows) |
 | Linux with a real adapter | None. The connection to the real adapter carries no voice while sharing |
 
 The rules are in `shared/broker/voice.rs`:
 
-- **The owner of the device owns its voice link.** Only the owner is told about the link, exchanges sound over it and can end it.
-- **Only one side can use voice at a time.** The first side keeps voice until its last voice link ends. If the other side tries to open or accept a voice link, the broker returns status 0x0D, Limited Resources. If one of the other side's devices asks for a voice link, the broker refuses with the same reason.
-- **Neither side can interrupt the other's call.** When BlueCaster is refused, its headset stays in music mode and the stream continues.
-- **A voice link that is still being set up counts too.** If no result arrives within 20 seconds, the broker stops waiting for it.
+- **The owner of the device owns its voice link.** Only the owner is notified of the link, exchanges sound over it and can end it.
+- **Only one side can use voice at a time.** The first side keeps voice until its last voice link ends. If the other side tries to open or accept a voice link, the broker returns status 0x0D, Limited Resources. If one of the other side's devices requests a voice link, the broker refuses it for the same reason.
+- **Neither side can interrupt the other's call.** When the broker refuses BlueCaster, the headset stays in music mode and the stream continues.
+- **A voice link that is still being set up counts too.** If no result arrives within 20 seconds, the broker stops waiting.
 - **When Windows disconnects or resets its controller**, the broker ends Windows' voice links. BlueCaster can use voice once those links have ended.
 
-Allowing one side at a time keeps the design simple. Voice links reserve airtime that the music needs. An adapter often has only a few voice buffers, and over USB it supports one voice format at a time.
+Allowing one side at a time keeps the design simple. Voice links reserve airtime that the music needs. An adapter often has only a few voice buffers and supports only one voice format at a time over USB.
 
 **Settings and buffers:**
 
-- The adapter holds BlueCaster's voice setting. Windows reads back the setting it wrote. Every voice link is opened with a setting of its own, so the two never conflict.
-- The broker turns on voice flow control when BlueCaster starts, because this setting cannot be changed while a voice link is open. Each side is told about sent voice packets only if it turned flow control on itself.
+- The adapter holds BlueCaster's voice setting. Windows reads back the setting it wrote. Each voice link opens with its own setting, so the two settings never conflict.
+- The broker turns on voice flow control when BlueCaster starts, because this setting cannot be changed while a voice link is open. The broker reports sent voice packets only to a side that turned on flow control itself.
 - Voice has its own buffers in the adapter and does not use Windows' share of the [data buffers](#data-buffers). The broker drops voice packets from Windows that are too long, or that arrive while the voice buffers are full.
 - The virtual controller does not support the Enhanced Setup and Accept commands. These commands could route the sound past the host.
 
@@ -360,11 +360,11 @@ Allowing one side at a time keeps the design simple. Voice links reserve airtime
 
 Sound over USB uses isochronous transfers. Three parts are missing:
 
-1. **To the adapter:** the shared radio opens the adapter without its isochronous interface. It must also choose the alternate setting whenever a voice link starts or ends, and split the sound into packets of the right size.
+1. **To the adapter:** the shared radio opens the adapter without its isochronous interface. The shared radio must also choose the alternate setting whenever a voice link starts or ends, and split the sound into packets of the right size.
 2. **To Windows:** the virtual controller has the isochronous endpoints, but they carry nothing. In USB/IP, a list of packet descriptors follows the data of an isochronous request. The public protocol description does not give the layout of these descriptors.
 3. **A test:** the emulator cannot show how usbip-win2 and Windows' Bluetooth driver time these transfers.
 
-Until then, Windows is told that there are no voice buffers, and the broker refuses voice links from Windows' devices. An isochronous request ends the USB/IP connection, because the broker could not find the start of the next request.
+Until then, the virtual controller reports no voice buffers to Windows, and the broker refuses voice links from Windows' devices. An isochronous request ends the USB/IP connection, because the broker cannot find the start of the next request.
 
 ## Data buffers
 

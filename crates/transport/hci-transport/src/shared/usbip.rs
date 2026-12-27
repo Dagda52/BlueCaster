@@ -137,6 +137,9 @@ impl Urb {
     }
 }
 
+/// The number of the isochronous endpoints (0x03 and 0x83)
+const ISO_ENDPOINT: u32 = 3;
+
 fn be32(b: &[u8], at: usize) -> u32 {
     u32::from_be_bytes([b[at], b[at + 1], b[at + 2], b[at + 3]])
 }
@@ -159,8 +162,10 @@ fn read_urb(r: &mut impl Read) -> io::Result<Urb> {
             }
             // Isochronous: descriptors of the packets follow the data. They
             // are not read here, so where the next request starts is unknown.
-            // (Other requests have 0 or -1 there)
-            if (1..=0xFFFF).contains(&be32(&h, 32)) {
+            // (Other requests have 0 or -1 there.) Only on the isochronous
+            // endpoint: what the field holds elsewhere must never end the
+            // connection
+            if ep == ISO_ENDPOINT && (1..=0xFFFF).contains(&be32(&h, 32)) {
                 return Err(bad("isochronous USB/IP submit"));
             }
             urb.length = length as usize;
@@ -687,6 +692,10 @@ mod tests {
         }
         request[32..36].copy_from_slice(&3u32.to_be_bytes());
         assert_eq!(read_urb(&mut &request[..]).err().unwrap().kind(), ErrorKind::InvalidData);
+        // The field on another endpoint is not looked at
+        let mut bulk = submit(1, 0, 2, 0, [0; 8], &[]);
+        bulk[32..36].copy_from_slice(&3u32.to_be_bytes());
+        assert_eq!(urb(&bulk).ep, 2);
     }
 
     #[test]
