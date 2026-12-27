@@ -70,6 +70,8 @@ OS_CRATES = {
     "input-helper",
     # The helper that opens a controller of the system's driver (Linux)
     "bluecaster-hci-open",
+    # The emulated devices' Bluetooth host: it can take an adapter from Linux
+    "bluecaster-emu-host",
     # The programs; ui-host is the window's process without its window
     "bluecaster-core-exe",
     "bluecaster-driver",

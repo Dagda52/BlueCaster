@@ -115,7 +115,7 @@ known to work well and where it does not.
   - Start with the UB500 / RTL8761BU from the 2026-10-17 test, then every other
     adapter at hand: Intel, Broadcom, CSR.
   - Use a copy of the settings folder via `BLUECASTER_CONFIG_DIR`, never the real one.
-- **Receiver**: `tools/linux_sink` on a Linux PC, as in
+- **Receiver**: `tools/bluecaster-sink` on a Linux PC, as in
   [Peer Receiver Test](advanced#receiver).
   - BlueCaster is the central, so the host classification applies just as it
     does with headphones.

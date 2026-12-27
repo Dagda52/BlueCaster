@@ -468,25 +468,26 @@ bluecaster_decode "%APPDATA%\BlueCaster\hci_20260925_120000.pklg" -o C:\temp\che
 {: .warning }
 「綜合」尚未在實際介面卡上測量過，可能比「自動」更差。繼續使用前，請以 [對端接收器測試](#receiver) 比較。
 
-## 對端接收器測試 (tools/linux_sink) {#receiver}
+## 對端接收器測試 (bluecaster-sink) {#receiver}
 
-連線品質畫面顯示的是 BlueCaster 傳送的內容。若要查看實際抵達的內容，請在另一台執行 Linux 的電腦上執行 `tools/linux_sink/bluecaster_sink.py`。
+連線品質畫面顯示的是 BlueCaster 傳送的內容。若要查看實際抵達的內容，請在另一台執行 Linux 的電腦上執行 `bluecaster-sink`。
 
-- 接收器會直接驅動該電腦的一般藍牙介面卡（內建的即可；透過 HCI user channel 使用 Bumble）。
+- 接收器會直接控制該電腦的一般藍牙介面卡，使用內建介面卡即可。
 - 它作為 A2DP 接收端，支援所有編解碼器，包括 LDAC。
 - 它會測量每個抵達的媒體封包，並透過網路提供統計資料。
 
 ### 從命令列執行 {#receiver-cli}
 
-1. 將 `tools/linux_sink` 資料夾複製到 Linux 電腦。只需要這個資料夾。
-2. 在 Linux 電腦上執行：
+1. 在 Linux 電腦上執行：
 
    ```bash
-   sh setup.sh      # once: decoder libraries, Python environment (Ubuntu / Debian, Python 3.11+)
-   sudo sh run.sh   # start the receiver (root: it takes the Bluetooth adapter)
+   git clone --depth 1 https://github.com/SeiyaFunaokaJP/BlueCaster
+   cd BlueCaster/tools/bluecaster-sink
+   sh setup.sh             # 僅首次：安裝缺少的元件並建置接收器（Ubuntu / Debian）
+   sudo ./bluecaster-sink  # 啟動接收器（需要 root，因為它會接管藍牙介面卡）
    ```
 
-3. 在 Windows 電腦上，結束 BlueCaster（系統匣 > **結束**），然後執行：
+2. 在 Windows 電腦上，結束 BlueCaster（系統匣 > **結束**），然後執行：
 
    ```bash
    bluecaster-core.exe --cli --remote-sink auto -c ldac --test-tone
@@ -524,7 +525,7 @@ bluecaster_decode "%APPDATA%\BlueCaster\hci_20260925_120000.pklg" -o C:\temp\che
 
 - 工具執行期間，接收端電腦本身的藍牙堆疊無法使用該介面卡。
 - 探索使用 UDP 連接埠 51201 的廣播，因此兩台電腦必須位於相同的網段。否則請輸入位址。
-- 所有選項與統計通訊協定請參閱 `tools/linux_sink/README.md`。
+- 所有選項與統計通訊協定請參閱 `tools/bluecaster-sink/README.md`。
 
 ## A2DP 接收器 {#a2dp-sink}
 
@@ -763,10 +764,9 @@ LE 金鑰的來源：
 | `bluecaster_decode`（串流檢查工具） | ✅ | ✅ | ✅ |
 | 端對端測試 `tools/bluecaster-emu-test` | ✅ | ✅ | ✅（部分測試需要 Windows） |
 | 虛擬介面卡 `bluecaster-emu --controller vhci` | ❌ | ❌ | ✅ |
-| [測量用接收器](#receiver) `tools/linux_sink` | ❌ | ❌ | ✅ |
+| [測量用接收器](#receiver) `tools/bluecaster-sink` | ❌ | ❌ | ✅ |
 
-- 測量用接收器需要 Python 3.11 以上（已在 Ubuntu 26.04 驗證）。
-- `setup.sh` 適用於 Ubuntu / Debian。其他發行版需手動安裝套件。
+- `setup.sh` 會安裝測量用接收器所需的 Rust 與解碼程式庫，支援 Ubuntu 和 Debian。其他發行版需手動安裝套件。
 - macOS 版尚未發行。您可以從原始碼建置應用程式（請參閱[建置](building#macos)）。
 
 ## 介面卡細節 {#adapter-details}
@@ -783,7 +783,7 @@ LE 金鑰的來源：
 
 | 項目 | 配置 | 編解碼器 | 結果 |
 |:--|:--|:--|:--|
-| 測量用接收器 [`tools/linux_sink`](#receiver) | TP-Link UB500 → Ubuntu 26.04（Intel AX201），透過無線傳輸 | SBC、AAC、aptX、aptX HD、aptX LL、LDAC | ✅ 接收無遺失 |
+| 測量用接收器 [`tools/bluecaster-sink`](#receiver)（先前以 Python 撰寫的版本） | TP-Link UB500 → Ubuntu 26.04（Intel AX201），透過無線傳輸 | SBC、AAC、aptX、aptX HD、aptX LL、LDAC | ✅ 接收無遺失 |
 | 虛擬連結 `tools/bluecaster-emu` | 無無線電 | 所有編解碼器，以及 LE Audio | ✅ 端對端測試通過 |
 
 ## 所有選項 {#all-options}

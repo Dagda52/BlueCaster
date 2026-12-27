@@ -87,7 +87,15 @@ pub fn suites(options: &Options) -> [Suite; 3] {
         needs: if skip.is_some() {
             Needs::default()
         } else {
-            Needs { controllers: true, headset: true, decoder: true, peer, hci_open: true, ..Needs::default() }
+            Needs {
+                controllers: true,
+                headset: true,
+                decoder: true,
+                peer,
+                hci_open: true,
+                receiver: true,
+                ..Needs::default()
+            }
         },
         cases,
     };
@@ -96,10 +104,12 @@ pub fn suites(options: &Options) -> [Suite; 3] {
     let mut usb: Vec<Case> = voice.collect();
     usb.push(case("usb-peer", SystemCase::Peer));
     let hci = HCI.iter().map(|&(name, what, helper)| case(name, SystemCase::Hci(what, helper)));
+    let mut hci: Vec<Case> = hci.collect();
+    hci.push(case("hci-receiver", SystemCase::Receiver));
     let share = SHARE.iter().map(|&(name, what, helper)| case(name, SystemCase::Share(what, helper)));
     [
         suite("usb", "cases over USB", true, usb),
-        suite("hci-socket", "cases through the system's driver", false, hci.collect()),
+        suite("hci-socket", "cases through the system's driver", false, hci),
         suite("share-linux", "cases of sharing with Linux", true, share.collect()),
     ]
 }

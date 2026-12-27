@@ -152,10 +152,10 @@ BlueCaster/
     ├── a2dp_decode/        bluecaster_decode: checks / decodes the media stream in an HCI capture (.pklg)
     ├── bluecaster-emu/     Virtual Bluetooth adapters for tests without hardware
     ├── bluecaster-emu-*/   Emulated Bluetooth devices, and the test runner (bluecaster-emu-test)
+    ├── bluecaster-sink/   Linux çalıştıran ikinci bir bilgisayar için ölçüm amaçlı A2DP alıcısı
     ├── bt-virtual-controller/ Virtual Bluetooth controllers, the library behind bluecaster-emu
     ├── emu/                Scenarios and virtual machine scripts for the emulator tests
     ├── lea_probe/          Logs what an LE Audio source requests from a headset (Python, Bumble)
-    ├── linux_sink/         bluecaster_sink: measuring A2DP receiver on Linux (Python, Bumble)
     ├── nrf5340-hci/        Firmware that turns an nRF5340 DK into an adapter for Auracast
     ├── sign-update/        Signs the installer for in-app updates
     ├── ui-shot/            Takes screenshots of the window's screens
@@ -270,7 +270,7 @@ Sanal bağlantı radyo sinyali kullanmaz. Testler, sinyal zayıfken BlueCaster'�
 
 ### Linux alıcısı {#linux-receiver}
 
-`bluecaster-emu`, Linux'un kendisine de sanal bir bağdaştırıcı sağlayabilir. Ölçüm alıcısı `tools/linux_sink` bu bağdaştırıcıyı gerçek bir bağdaştırıcı gibi kullanır. Böylece alıcıyı donanım olmadan test edebilirsiniz. Bkz. `tools/linux_sink/README.md`.
+`bluecaster-emu`, Linux'un kendisine de sanal bir bağdaştırıcı sağlayabilir. Ölçüm alıcısı `tools/bluecaster-sink` bu bağdaştırıcıyı gerçek bir bağdaştırıcı gibi kullanır. Böylece alıcıyı donanım olmadan test edebilirsiniz. Bkz. `tools/bluecaster-sink/README.md`.
 
 ## Bağımlılıklar {#dependencies}
 

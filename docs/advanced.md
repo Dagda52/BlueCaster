@@ -467,25 +467,26 @@ With **Adapters > Developer > Blend mode for avoiding Wi-Fi channels** on, **Avo
 {: .warning }
 Blend has not been measured on real adapters yet, and may make the link worse than Auto. Compare it with the [peer receiver test](#receiver) before keeping it.
 
-## Peer Receiver Test (tools/linux_sink) {#receiver}
+## Peer Receiver Test (bluecaster-sink) {#receiver}
 
-The link quality view shows what BlueCaster sends. To see what actually arrives, run `tools/linux_sink/bluecaster_sink.py` on a second PC running Linux.
+The link quality view shows what BlueCaster sends. To see what actually arrives, run `bluecaster-sink` on a second PC running Linux.
 
-- The receiver drives that PC's ordinary Bluetooth adapter directly (the built-in one is fine; Bumble over the HCI user channel).
+- The receiver drives that PC's ordinary Bluetooth adapter directly. A built-in adapter is fine.
 - It acts as an A2DP sink for every codec, including LDAC.
 - It measures every media packet that arrives, and serves the statistics over the network.
 
 ### From the command line {#receiver-cli}
 
-1. Copy the `tools/linux_sink` folder to the Linux PC. The folder alone is enough.
-2. On the Linux PC, run:
+1. On the Linux PC, run:
 
    ```bash
-   sh setup.sh      # once: decoder libraries, Python environment (Ubuntu / Debian, Python 3.11+)
-   sudo sh run.sh   # start the receiver (root: it takes the Bluetooth adapter)
+   git clone --depth 1 https://github.com/SeiyaFunaokaJP/BlueCaster
+   cd BlueCaster/tools/bluecaster-sink
+   sh setup.sh             # once: installs what is missing and builds the receiver (Ubuntu / Debian)
+   sudo ./bluecaster-sink  # start the receiver (root: it takes over the Bluetooth adapter)
    ```
 
-3. On the Windows PC, quit BlueCaster (tray > **Exit**) and run:
+2. On the Windows PC, quit BlueCaster (tray > **Exit**) and run:
 
    ```bash
    bluecaster-core.exe --cli --remote-sink auto -c ldac --test-tone
@@ -523,7 +524,7 @@ Notes:
 
 - While the tool runs, the receiver's adapter is not available to that PC's own Bluetooth stack.
 - Discovery uses a UDP broadcast on port 51201, so both PCs must be on the same network segment. Otherwise, enter the address.
-- See `tools/linux_sink/README.md` for all options and the statistics protocol.
+- See `tools/bluecaster-sink/README.md` for all options and the statistics protocol.
 
 ## A2DP Sink {#a2dp-sink}
 
@@ -762,10 +763,9 @@ Anyone with these keys can impersonate the device. Do not share them.
 | `bluecaster_decode` (stream checker) | ✅ | ✅ | ✅ |
 | End-to-end test `tools/bluecaster-emu-test` | ✅ | ✅ | ✅ (some cases need Windows) |
 | Virtual adapter `bluecaster-emu --controller vhci` | ❌ | ❌ | ✅ |
-| [Measuring receiver](#receiver) `tools/linux_sink` | ❌ | ❌ | ✅ |
+| [Measuring receiver](#receiver) `tools/bluecaster-sink` | ❌ | ❌ | ✅ |
 
-- The measuring receiver needs Python 3.11 or later (verified on Ubuntu 26.04).
-- `setup.sh` targets Ubuntu / Debian. Other distributions need the packages installed by hand.
+- `setup.sh` installs Rust and the decoder libraries of the measuring receiver. The script supports Ubuntu and Debian. On other distributions, install the packages yourself.
 - There is no macOS release yet. You can build the app from source (see [Building on macOS](building#macos)).
 
 ## Adapter details {#adapter-details}
@@ -782,7 +782,7 @@ Anyone with these keys can impersonate the device. Do not share them.
 
 | What | Setup | Codecs | Result |
 |:--|:--|:--|:--|
-| Measuring receiver [`tools/linux_sink`](#receiver) | TP-Link UB500 → Ubuntu 26.04 (Intel AX201) over the air | SBC, AAC, aptX, aptX HD, aptX LL, LDAC | ✅ Received without loss |
+| Measuring receiver [`tools/bluecaster-sink`](#receiver) (earlier version in Python) | TP-Link UB500 → Ubuntu 26.04 (Intel AX201) over the air | SBC, AAC, aptX, aptX HD, aptX LL, LDAC | ✅ Received without loss |
 | Virtual link `tools/bluecaster-emu` | No radio | Every codec, and LE Audio | ✅ End-to-end test passes |
 
 ## All Options {#all-options}

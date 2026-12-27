@@ -16,7 +16,7 @@ separate programs that share no code with BlueCaster.
 Build BlueCaster, the virtual adapters and the runner:
 
 ```
-cargo build --release -p bluecaster-core-exe -p bluecaster-emu -p bluecaster-emu-headset -p bluecaster-emu-le-headset -p bluecaster-emu-broadcast-sink -p bluecaster-emu-hearing-aid -p bluecaster-emu-peer -p bluecaster-emu-test
+cargo build --release -p bluecaster-core-exe -p bluecaster-emu -p bluecaster-emu-headset -p bluecaster-emu-le-headset -p bluecaster-emu-broadcast-sink -p bluecaster-emu-hearing-aid -p bluecaster-emu-peer -p bluecaster-sink -p bluecaster-emu-test
 ```
 
 Then run some cases:
@@ -38,6 +38,7 @@ target/release/bluecaster-emu-test "peer/*" --bluecaster target/debug/bluecaster
 | `codecs` | `bluecaster-emu`, `bluecaster-emu-headset` and `bluecaster_decode` (see [Building](building.md)) |
 | `link`, `scan` | `bluecaster-emu` and `bluecaster-emu-headset`. `link` also needs `bluecaster_decode`. |
 | `multi`, `sink` | `bluecaster-emu`, `bluecaster-emu-headset`, `bluecaster-emu-phone` and `bluecaster_decode`. `sink` also needs `bluecaster-emu-broadcast-sink`. |
+| `receiver` | `bluecaster-emu` and `bluecaster-sink`. `receiver-auto` does not run on Windows. |
 | `voice` | `bluecaster-emu`, `bluecaster-emu-headset` and `bluecaster_decode`. The `-agent` cases need Windows. |
 | `peer` | `bluecaster-emu`, `bluecaster-emu-peer`, and a debug build of `bluecaster-core` for most cases. The cases that stream audio, such as `share-audio`, also need `bluecaster-emu-headset`. |
 | `hid` | `bluecaster-emu`, `bluecaster-emu-peer` and Windows. The two `-helper` cases need a debug build. |
@@ -127,6 +128,18 @@ A2DP sink tool. The phone has no encoder. The runner first runs a case of the su
 `codecs` and takes the encoded audio from the headphones' recording. The phone
 then sends the same packets at the stream's average pace. If the codec case fails, the
 `sink` case fails too, and the result gives that reason.
+
+## The measuring receiver
+
+In the suite `receiver`, BlueCaster streams to
+[`bluecaster-sink`](advanced.md#receiver) and reads its statistics. The packets
+that BlueCaster sent, the packets that the receiver counted, and the numbers
+that BlueCaster read must match. The receiver must also find no errors in the
+stream. Dropouts do not count, because a busy PC can cause them. If the system
+has a decoder library for the codec, the runner checks the test tone too.
+
+`receiver-auto` finds the receiver with a broadcast. On Windows, this would open
+a firewall prompt, so the case is skipped there.
 
 ## The emulated LE Audio headphones
 
@@ -238,7 +251,7 @@ on Linux, as root, and with the `--system` option:
 | Suite | What it tests |
 |---|---|
 | `usb` | Voice connections and the debug peer on a USB adapter |
-| `hci-socket` | BlueCaster on an adapter that the system's driver controls, with the helper `bluecaster-hci-open` |
+| `hci-socket` | BlueCaster on an adapter that the system's driver controls, with the helper `bluecaster-hci-open`. `hci-receiver` runs `bluecaster-sink` on such an adapter. |
 | `share-linux` | Sharing the adapter with the system ([sharing note](shared-radio-dev.md#linux)) |
 
 The adapter is an emulated USB adapter that the runner attaches to the kernel.

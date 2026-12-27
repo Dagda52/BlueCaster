@@ -17,6 +17,7 @@ on:
       - "tools/emu/**"
       - "tools/bt-virtual-controller/**"
       - "tools/bluecaster-emu*/**"
+      - "tools/bluecaster-sink/**"
       - "tools/a2dp_decode/**"
       - "tools/check_lang.py"
       - "tools/check_layers.py"
@@ -35,6 +36,7 @@ on:
       - "tools/emu/**"
       - "tools/bt-virtual-controller/**"
       - "tools/bluecaster-emu*/**"
+      - "tools/bluecaster-sink/**"
       - "tools/a2dp_decode/**"
       - "tools/check_lang.py"
       - "tools/check_layers.py"
@@ -258,12 +260,14 @@ jobs:
           cargo build --release --locked -p bluecaster-emu -p bluecaster-emu-headset -p bluecaster-emu-test
           target/release/bluecaster-emu-test codecs/sbc codecs/aac codecs/sbc-system-sound codecs/sbc-own-device \
             --decoder build/a2dp_decode/bluecaster_decode --out emu-out-codecs
-      - name: bluecaster-emu-test b2b
-        # Two copies of the core on the virtual adapters
+      - name: bluecaster-emu-test b2b, receiver
+        # Two copies of the core on the virtual adapters, and the measuring
+        # receiver, which decodes what it has a library for
         if: ${{ !cancelled() }}
         run: |
-          cargo build --release --locked -p bluecaster-emu -p bluecaster-emu-test
-          target/release/bluecaster-emu-test "b2b/*" --out emu-out-b2b
+          sudo apt-get install -y libsbc1 libfreeaptx0 libopus0
+          cargo build --release --locked -p bluecaster-emu -p bluecaster-sink -p bluecaster-emu-test
+          target/release/bluecaster-emu-test "b2b/*" "receiver/*" --out emu-out-b2b
       # The emulated Share with Windows exists in debug builds only. The unit
       # tests left most of this one behind
       - name: bluecaster-core (debug)
@@ -365,11 +369,11 @@ jobs:
       # The other suites also run when an earlier one failed.
       # The A2DP sink tool (with its child process on a second controller)
       # and more headphones at once start further stacks and paths
-      - name: bluecaster-emu-test link, scan, multi, sink, voice, b2b
+      - name: bluecaster-emu-test link, scan, multi, sink, receiver, voice, b2b
         if: ${{ !cancelled() }}
         run: |
-          cargo build --release --locked -p bluecaster-emu -p bluecaster-emu-headset -p bluecaster-emu-broadcast-sink -p bluecaster-emu-test
-          target/release/bluecaster-emu-test.exe "link/*" "scan/*" "multi/*" "sink/*" "voice/*" "b2b/*" --jobs 4 --decoder build/a2dp_decode/Release/bluecaster_decode.exe --out emu-out-rust
+          cargo build --release --locked -p bluecaster-emu -p bluecaster-emu-headset -p bluecaster-emu-broadcast-sink -p bluecaster-sink -p bluecaster-emu-test
+          target/release/bluecaster-emu-test.exe "link/*" "scan/*" "multi/*" "sink/*" "receiver/*" "voice/*" "b2b/*" --jobs 4 --decoder build/a2dp_decode/Release/bluecaster_decode.exe --out emu-out-rust
       - name: bluecaster-emu-test le-audio, auracast, le-pairing, asha
         # LE Audio headphones, broadcasts, pairing over LE and hearing aids
         if: ${{ !cancelled() }}

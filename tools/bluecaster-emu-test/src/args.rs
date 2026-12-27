@@ -20,6 +20,7 @@ any text (\"huawei-*\"). SUITE/CASE selects from one suite only (\"b2b/*\").
   --hearing-aid FILE   bluecaster-emu-hearing-aid (default: like the others)
   --le-headset FILE    bluecaster-emu-le-headset, LE Audio headphones (default: like the others)
   --broadcast-sink FILE  bluecaster-emu-broadcast-sink, Auracast receivers (default: like the others)
+  --receiver FILE      bluecaster-sink, the measuring receiver (default: like the others)
   --stack-example FILE the example host_smoke of bt-stack-host (default: examples in those folders)
   --hci-open FILE      bluecaster-hci-open, BlueCaster's helper on Linux (default: like the others)
   --decoder FILE       bluecaster_decode (default: build/a2dp_decode, as CMake builds it)
@@ -45,6 +46,7 @@ pub struct Options {
     pub hearing_aid: PathBuf,
     pub le_headset: PathBuf,
     pub broadcast_sink: PathBuf,
+    pub receiver: PathBuf,
     /// `host_smoke` of `bt-stack-host`
     pub stack_example: PathBuf,
     pub hci_open: PathBuf,
@@ -104,6 +106,7 @@ impl Default for Options {
             hearing_aid: workspace_program(&repository, "bluecaster-emu-hearing-aid"),
             le_headset: workspace_program(&repository, "bluecaster-emu-le-headset"),
             broadcast_sink: workspace_program(&repository, "bluecaster-emu-broadcast-sink"),
+            receiver: workspace_program(&repository, "bluecaster-sink"),
             stack_example: workspace_program(&repository, "examples/host_smoke"),
             hci_open: workspace_program(&repository, "bluecaster-hci-open"),
             window: None,
@@ -141,6 +144,7 @@ pub fn parse(args: impl Iterator<Item = String>) -> Result<Request, String> {
             "--hearing-aid" => options.hearing_aid = path(&value()?)?,
             "--le-headset" => options.le_headset = path(&value()?)?,
             "--broadcast-sink" => options.broadcast_sink = path(&value()?)?,
+            "--receiver" => options.receiver = path(&value()?)?,
             "--stack-example" => options.stack_example = path(&value()?)?,
             "--hci-open" => options.hci_open = path(&value()?)?,
             "--window" => options.window = Some(path(&value()?)?),

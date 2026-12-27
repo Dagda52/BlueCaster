@@ -17,6 +17,7 @@ use crate::le_audio::LeAudioCase;
 use crate::le_pairing::LePairingCase;
 use crate::pairing::Look;
 use crate::peer::cases::PeerCase;
+use crate::receiver::ReceiverCase;
 use crate::sink::SinkCase;
 use crate::suites::multi_table::Row;
 use crate::suites::stack;
@@ -243,6 +244,8 @@ pub enum Steps {
     Multi(&'static Row),
     /// BlueCaster's A2DP sink tool (`crate::sink`)
     Sink(SinkCase),
+    /// The receiver that measures the stream (`crate::receiver`)
+    Receiver(ReceiverCase),
     /// The headset microphone (`crate::voice`)
     Voice(VoiceCase),
     /// Pairing over LE and what it leaves for BR/EDR

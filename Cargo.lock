@@ -1013,7 +1013,9 @@ dependencies = [
  "bt-virtual-controller",
  "cmac",
  "getrandom 0.3.4",
+ "hci-socket-sys",
  "p256",
+ "rustix",
  "serde_json",
 ]
 
@@ -1051,6 +1053,20 @@ dependencies = [
  "hci-open-proto",
  "hci-socket-sys",
  "rustix",
+]
+
+[[package]]
+name = "bluecaster-sink"
+version = "3.2.0-beta.1.alpha.1"
+dependencies = [
+ "bluecaster-emu-headset",
+ "bluecaster-emu-host",
+ "ctrlc",
+ "jiff",
+ "libloading 0.8.9",
+ "rustix",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

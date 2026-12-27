@@ -468,25 +468,26 @@ bluecaster_decode "%APPDATA%\BlueCaster\hci_20260925_120000.pklg" -o C:\temp\che
 {: .warning }
 «Поєднати» ще не перевіряли на справжніх адаптерах, і цей режим може погіршити з'єднання порівняно з «Авто». Перш ніж залишати його, порівняйте за допомогою [тесту з приймачем-партнером](#receiver).
 
-## Тест із приймачем-партнером (tools/linux_sink) {#receiver}
+## Тест із приймачем-партнером (bluecaster-sink) {#receiver}
 
-Екран якості зв'язку показує, що надсилає BlueCaster. Щоб побачити, що справді надходить, запустіть `tools/linux_sink/bluecaster_sink.py` на другому ПК з Linux.
+Екран якості зв'язку показує, що надсилає BlueCaster. Щоб побачити, що справді надходить, запустіть `bluecaster-sink` на другому ПК з Linux.
 
-- Приймач безпосередньо керує звичайним адаптером Bluetooth цього ПК (вбудований теж підійде; Bumble через користувацький канал HCI).
+- Приймач безпосередньо керує звичайним адаптером Bluetooth цього ПК. Вбудований адаптер теж підійде.
 - Він працює як A2DP-приймач для всіх кодеків, зокрема LDAC.
 - Він вимірює кожен медіапакет, що надходить, і надає статистику через мережу.
 
 ### З командного рядка {#receiver-cli}
 
-1. Скопіюйте папку `tools/linux_sink` на ПК з Linux. Достатньо самої папки.
-2. На ПК з Linux виконайте:
+1. На ПК з Linux виконайте:
 
    ```bash
-   sh setup.sh      # один раз: бібліотеки декодерів, середовище Python (Ubuntu / Debian, Python 3.11+)
-   sudo sh run.sh   # запустити приймач (root: він забирає адаптер Bluetooth)
+   git clone --depth 1 https://github.com/SeiyaFunaokaJP/BlueCaster
+   cd BlueCaster/tools/bluecaster-sink
+   sh setup.sh             # один раз: встановити все, чого бракує, і зібрати приймач (Ubuntu / Debian)
+   sudo ./bluecaster-sink  # запустити приймач (root: він забирає адаптер Bluetooth)
    ```
 
-3. На ПК з Windows закрийте BlueCaster (область сповіщень > **Вийти**) і виконайте:
+2. На ПК з Windows закрийте BlueCaster (область сповіщень > **Вийти**) і виконайте:
 
    ```bash
    bluecaster-core.exe --cli --remote-sink auto -c ldac --test-tone
@@ -524,7 +525,7 @@ bluecaster_decode "%APPDATA%\BlueCaster\hci_20260925_120000.pklg" -o C:\temp\che
 
 - Поки інструмент працює, адаптер приймача недоступний для власного стека Bluetooth того ПК.
 - Пошук використовує широкомовлення UDP на порту 51201, тож обидва ПК мають бути в одному сегменті мережі. Інакше введіть адресу.
-- Усі параметри й протокол статистики описано в `tools/linux_sink/README.md`.
+- Усі параметри й протокол статистики описано в `tools/bluecaster-sink/README.md`.
 
 ## Приймач A2DP {#a2dp-sink}
 
@@ -763,10 +764,9 @@ flowchart LR
 | `bluecaster_decode` (перевірка потоку) | ✅ | ✅ | ✅ |
 | Наскрізний тест `tools/bluecaster-emu-test` | ✅ | ✅ | ✅ (для деяких тестів потрібна Windows) |
 | Віртуальний адаптер `bluecaster-emu --controller vhci` | ❌ | ❌ | ✅ |
-| [Вимірювальний приймач](#receiver) `tools/linux_sink` | ❌ | ❌ | ✅ |
+| [Вимірювальний приймач](#receiver) `tools/bluecaster-sink` | ❌ | ❌ | ✅ |
 
-- Вимірювальному приймачу потрібен Python 3.11 або новіший (перевірено в Ubuntu 26.04).
-- `setup.sh` розрахований на Ubuntu / Debian. В інших дистрибутивах пакети доведеться встановити вручну.
+- `setup.sh` встановлює Rust і бібліотеки декодерів для вимірювального приймача. Підтримуються Ubuntu і Debian. В інших дистрибутивах встановіть пакети вручну.
 - Випуску для macOS ще немає. Програму можна зібрати з вихідного коду (див. [Збирання](building#macos)).
 
 ## Подробиці про адаптери {#adapter-details}
@@ -783,7 +783,7 @@ flowchart LR
 
 | Що | Конфігурація | Кодеки | Результат |
 |:--|:--|:--|:--|
-| Вимірювальний приймач [`tools/linux_sink`](#receiver) | TP-Link UB500 → Ubuntu 26.04 (Intel AX201) по радіоканалу | SBC, AAC, aptX, aptX HD, aptX LL, LDAC | ✅ Прийнято без втрат |
+| Вимірювальний приймач [`tools/bluecaster-sink`](#receiver) (попередня версія на Python) | TP-Link UB500 → Ubuntu 26.04 (Intel AX201) по радіоканалу | SBC, AAC, aptX, aptX HD, aptX LL, LDAC | ✅ Прийнято без втрат |
 | Віртуальне з'єднання `tools/bluecaster-emu` | Без радіоканалу | Усі кодеки та LE Audio | ✅ Наскрізний тест проходить |
 
 ## Усі параметри {#all-options}

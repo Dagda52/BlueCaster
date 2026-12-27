@@ -14,6 +14,7 @@
 //!   case
 //! - [`multi`]: several headphones at once, [`mod@sink`]: BlueCaster's A2DP sink
 //!   tool; [`replay`] and [`sound`] are theirs
+//! - [`receiver`]: the receiver that measures BlueCaster's stream
 //! - [`voice`]: the headset microphone
 //! - [`peer`]: a client of the debug peer, and its scenarios
 //! - [`hid`]: BlueCaster's keyboards and mice against that peer
@@ -44,6 +45,7 @@ pub mod peer;
 pub mod pipewire;
 pub mod pklg;
 pub mod process;
+pub mod receiver;
 pub mod replay;
 pub mod report;
 pub mod runner;

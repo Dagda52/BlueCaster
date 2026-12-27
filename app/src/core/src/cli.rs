@@ -130,7 +130,7 @@ Usage: bluecaster-core --cli [-d XX:XX:XX:XX:XX:XX] [options]
   --afh <policy>        auto, off or Wi-Fi channels to avoid such as 6,11;
                         blend-mild, blend-medium, blend-strong
   --remote-sink <host[:port]|auto>
-                        statistics of a measuring receiver (tools/linux_sink);
+                        statistics of a measuring receiver (tools/bluecaster-sink);
                         without -d, stream to that receiver
   --scan [seconds]      list nearby devices and exit (with --le-audio: the LE
                         Audio devices too; with --asha: scan first, then
