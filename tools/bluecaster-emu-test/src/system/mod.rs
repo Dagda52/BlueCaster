@@ -19,6 +19,7 @@ mod hci;
 mod input;
 #[cfg(target_os = "linux")]
 mod receiver;
+#[cfg(target_os = "linux")]
 mod rom;
 #[cfg(target_os = "linux")]
 mod share;
