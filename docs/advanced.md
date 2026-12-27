@@ -152,6 +152,10 @@ Streams to the measuring receiver on another PC and compares what was sent with 
 
 Plays a phone or another PC through this PC, as a Bluetooth speaker does (see [A2DP Sink](#a2dp-sink)).
 
+### LE Audio sink {#developer-le-sink}
+
+Plays audio from a phone or PC with LE Audio through this PC (see [LE Audio Sink](#le-audio-sink)).
+
 ### More headphones {#developer-more-headphones}
 
 Plays the stream on more headphones at the same time (see [More Headphones](#more-headphones)).
@@ -534,7 +538,7 @@ A phone or another PC streams to BlueCaster, and the audio plays on a Windows ou
 - For 3 minutes, other devices find the PC as an audio receiver. Pair and connect from the phone. A device that paired before can connect later while the tool is on.
 - Choose the output in the tool. The default output is used otherwise.
 - The phone's volume sets the playback volume (AVRCP absolute volume).
-- The codecs: SBC (with SBC XQ), AAC, aptX, aptX HD, aptX LL, FastStream, Opus, Opus 05 and SSC. BlueCaster has no decoder for LDAC, LHDC V5 or aptX Adaptive, so it doesn't offer them.
+- Supported codecs: SBC (with SBC XQ), AAC, aptX, aptX HD, aptX LL, FastStream, Opus, Opus 05, SSC, LDAC and LHDC V5. BlueCaster has no aptX Adaptive decoder, so phones can't choose that codec.
 - **Allowed codecs** sets which codecs the phone can choose. Change them while **Receive audio** is off. SBC is always allowed. Google's Opus is off by default: a Pixel switched between Opus and aptX HD each time playback started, and no sound played.
 - A stream to headphones keeps running while the tool receives. Both share one adapter's airtime: with a high bit rate codec on both, either stream may stutter. A lower quality for the headphones helps, or a [second adapter](#a2dp-sink-second-adapter).
 - Turning the tool off disconnects the device and makes the PC undiscoverable again. Restarting BlueCaster or Bluetooth turns it off too.
@@ -587,6 +591,23 @@ Receiving on a second USB adapter gives receiving and the stream to headphones a
 - This hasn't been tested with two real adapters yet.
 
 From the command line: add `--sink-adapter <instance ID>` to `--a2dp-sink`. The instance ID is the one `-u` takes.
+
+## LE Audio Sink {#le-audio-sink}
+
+A phone or another PC streams to BlueCaster over LE Audio, and the audio plays on a Windows output.
+
+- The adapter must support LE Audio (see [LE Audio](usage#le-audio)), and **LE Audio** must be on.
+- Open **Tools > Choose tools** and turn on **LE Audio sink**. Then turn on **Receive audio** in **Tools > LE Audio sink**.
+- On the phone, pair with **BlueCaster**. The PC stays discoverable while the tool is on.
+- The codec is LC3, up to 48 kHz stereo. The phone can't use the PC's microphone.
+- On one adapter, either this tool or the [A2DP sink](#a2dp-sink) can be on: turning one on turns the other off. An A2DP sink on a [second adapter](#a2dp-sink-second-adapter) stays on.
+- While the tool is on, devices can't connect to the PC over classic Bluetooth. Connect your headphones from BlueCaster instead.
+- Turning the tool off disconnects the phone.
+
+From the command line: `bluecaster-core.exe --cli --le-audio-sink`, optionally with `--sink-output <file>.wav`.
+
+{: .warning }
+While the tool is on, any nearby device can pair with the PC without a confirmation. Turn it off when you're done.
 
 ## More Headphones {#more-headphones}
 

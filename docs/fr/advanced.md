@@ -153,6 +153,10 @@ L'outil diffuse vers le récepteur de mesure sur un autre PC et compare ce qui a
 
 Lit sur ce PC le son d'un téléphone ou d'un autre PC, comme une enceinte Bluetooth (voir [Récepteur A2DP](#a2dp-sink)).
 
+### Récepteur LE Audio {#developer-le-sink}
+
+Lit sur ce PC le son d'un téléphone ou d'un PC compatible LE Audio (voir [Récepteur LE Audio](#le-audio-sink)).
+
 ### Casques supplémentaires {#developer-more-headphones}
 
 Diffuse le flux sur plusieurs casques à la fois (voir [Casques supplémentaires](#more-headphones)).
@@ -535,7 +539,7 @@ Un téléphone ou un autre PC diffuse vers BlueCaster, et le son est lu sur une 
 - Pendant 3 minutes, les autres appareils voient le PC comme un récepteur audio. Lancez l'association et la connexion depuis le téléphone. Un appareil déjà associé peut se connecter plus tard, tant que l'outil est activé.
 - Choisissez la sortie dans l'outil. À défaut, la sortie par défaut est utilisée.
 - Le volume du téléphone règle le volume de lecture (volume absolu AVRCP).
-- Les codecs pris en charge sont SBC (y compris SBC XQ), AAC, aptX, aptX HD, aptX LL, FastStream, Opus, Opus 05 et SSC. BlueCaster n'a pas de décodeur pour LDAC, LHDC V5 et aptX Adaptive, et ne les propose donc pas.
+- Les codecs pris en charge sont SBC (y compris SBC XQ), AAC, aptX, aptX HD, aptX LL, FastStream, Opus, Opus 05, SSC, LDAC et LHDC V5. BlueCaster n'a pas de décodeur pour aptX Adaptive, et ne le propose donc pas.
 - Sous **Codecs autorisés**, vous définissez les codecs que le téléphone peut choisir. La sélection ne peut être modifiée que lorsque **Recevoir l'audio** est désactivé. SBC est toujours autorisé. L'Opus de Google est désactivé par défaut : un Pixel alternait entre Opus et aptX HD à chaque démarrage de la lecture, sans aucun son.
 - Le flux vers le casque continue pendant la réception. Les deux partagent le temps radio d'un même adaptateur : avec des codecs à haut débit de part et d'autre, l'un ou l'autre peut saccader. Réduisez alors la qualité du casque ou utilisez un [second adaptateur](#a2dp-sink-second-adapter).
 - Désactiver l'outil déconnecte l'appareil et rend le PC de nouveau invisible. Redémarrer BlueCaster ou le Bluetooth désactive aussi l'outil.
@@ -588,6 +592,23 @@ Avec un second adaptateur USB pour la réception, la réception et le flux vers 
 - Cela n'a pas encore été testé avec deux vrais adaptateurs.
 
 En ligne de commande : ajoutez `--sink-adapter <ID d'instance>` à `--a2dp-sink`. L'ID d'instance est le même que pour `-u`.
+
+## Récepteur LE Audio {#le-audio-sink}
+
+Un téléphone ou un autre PC diffuse vers BlueCaster en LE Audio, et le son est lu sur une sortie Windows.
+
+- L'adaptateur doit prendre en charge LE Audio (voir [LE Audio](usage#le-audio)), et **LE Audio** doit être activé.
+- Ouvrez **Outils > Choisir les outils** et activez **Récepteur LE Audio**. Activez ensuite **Recevoir l'audio** dans **Outils > Récepteur LE Audio**.
+- Sur le téléphone, associez **BlueCaster**. Le PC reste visible tant que l'outil est activé.
+- Le codec est LC3, jusqu'à 48 kHz en stéréo. Le téléphone ne peut pas utiliser le micro du PC.
+- Sur un même adaptateur, seul cet outil ou le [récepteur A2DP](#a2dp-sink) peut être activé : activer l'un désactive l'autre. Un récepteur A2DP sur un [second adaptateur](#a2dp-sink-second-adapter) reste activé.
+- Tant que l'outil est activé, les appareils ne peuvent pas se connecter au PC en Bluetooth classique. Connectez votre casque depuis BlueCaster.
+- Désactiver l'outil déconnecte le téléphone.
+
+En ligne de commande : `bluecaster-core.exe --cli --le-audio-sink`, éventuellement avec `--sink-output <fichier>.wav`.
+
+{: .warning }
+Tant que l'outil est activé, tout appareil à proximité peut s'associer au PC sans confirmation. Désactivez-le quand vous avez terminé.
 
 ## Casques supplémentaires {#more-headphones}
 

@@ -35,5 +35,16 @@
 /app/src/ui/src/screens/auracast_mixer.rs
 /app/src/ui/src/screens/auracast_mixer/
 /tools/lea_probe/
+/tools/bluecaster-emu-le-headset/
+/tools/bluecaster-emu-broadcast-sink/
+/tools/bluecaster-emu-test/src/le_audio.rs
+/tools/bluecaster-emu-test/src/le_audio/
+/tools/bluecaster-emu-test/src/auracast.rs
+/tools/bluecaster-emu-test/src/auracast/
+/tools/bluecaster-emu-test/src/multi.rs
+/tools/bluecaster-emu-test/src/suites/le_audio.rs
+/tools/bluecaster-emu-test/src/suites/auracast.rs
+/tools/bluecaster-emu-test/src/suites/multi.rs
+/tools/bluecaster-emu-test/src/suites/multi_table.rs
 /tools/a2dp_decode/le_audio_decode.cpp
 /tools/a2dp_decode/le_game_codec.h

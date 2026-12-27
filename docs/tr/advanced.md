@@ -153,6 +153,10 @@ Araç, başka bir bilgisayardaki ölçüm alıcısına akış yapar ve gönderil
 
 Bir telefonun veya başka bir bilgisayarın sesini, Bluetooth hoparlör gibi bu bilgisayarda çalar (bkz. [A2DP alıcısı](#a2dp-sink)).
 
+### LE Audio alıcısı {#developer-le-sink}
+
+LE Audio destekli bir telefonun veya bilgisayarın sesini bu bilgisayarda çalar (bkz. [LE Audio alıcısı](#le-audio-sink)).
+
 ### Ek kulaklıklar {#developer-more-headphones}
 
 Akışı aynı anda birden çok kulaklıkta çalar (bkz. [Ek kulaklıklar](#more-headphones)).
@@ -535,7 +539,7 @@ Bir telefon veya başka bir bilgisayar BlueCaster'a ses gönderir, ses de bir Wi
 - Diğer cihazlar 3 dakika boyunca bu bilgisayarı ses alıcısı olarak bulabilir. Telefondan eşleştirip bağlanın. Önceden eşleştirilmiş bir cihaz, araç açık olduğu sürece daha sonra da bağlanabilir.
 - Çıkışı araçta seçin. Seçim yapmazsanız varsayılan çıkış kullanılır.
 - Çalma düzeyini telefonun ses düzeyi belirler (AVRCP mutlak ses düzeyi).
-- Desteklenen codec'ler: SBC (SBC XQ dahil), AAC, aptX, aptX HD, aptX LL, FastStream, Opus, Opus 05 ve SSC. BlueCaster'da LDAC, LHDC V5 ve aptX Adaptive için kod çözücü bulunmadığından bunlar sunulmaz.
+- Desteklenen codec'ler: SBC (SBC XQ dahil), AAC, aptX, aptX HD, aptX LL, FastStream, Opus, Opus 05, SSC, LDAC ve LHDC V5. BlueCaster'da aptX Adaptive için kod çözücü bulunmadığından bu codec sunulmaz.
 - **İzin verilen codec'ler**, telefonun hangi codec'leri seçebileceğini belirler. Bunlar yalnızca **Ses al** kapalıyken değiştirilebilir. SBC'ye her zaman izin verilir. Google'ın Opus codec'i varsayılan olarak kapalıdır: Bir Pixel, çalma her başladığında Opus ile aptX HD arasında geçiş yapıyor ve ses çıkmıyordu.
 - Araç ses alırken kulaklığa giden akış sürer. İkisi tek bir bağdaştırıcının yayın süresini paylaşır. Her ikisinde de yüksek bit hızlı codec varsa akışlardan biri takılabilir. Kulaklığın kalitesini düşürmek veya [ikinci bir bağdaştırıcı](#a2dp-sink-second-adapter) kullanmak yardımcı olur.
 - Aracı kapatmak cihazın bağlantısını keser ve bilgisayarı yeniden görünmez yapar. BlueCaster'ı veya Bluetooth'u yeniden başlatmak da aracı kapatır.
@@ -588,6 +592,23 @@ Sesi ikinci bir USB bağdaştırıcısıyla aldığınızda, ses alma ve kulakl�
 - Bu özellik iki gerçek bağdaştırıcıyla henüz denenmedi.
 
 Komut satırında: `--a2dp-sink` komutuna `--sink-adapter <örnek kimliği>` ekleyin. Bu, `-u` ile kullanılan örnek kimliğinin aynısıdır.
+
+## LE Audio alıcısı {#le-audio-sink}
+
+Bir telefon veya başka bir bilgisayar BlueCaster'a LE Audio ile ses gönderir, ses de bir Windows çıkışında çalar.
+
+- Bağdaştırıcının LE Audio'yu desteklemesi (bkz. [LE Audio](usage#le-audio)) ve **LE Audio** ayarının açık olması gerekir.
+- **Araçlar > Araçları seçin** bölümünde **LE Audio alıcısı** aracını açın. Ardından **Araçlar > LE Audio alıcısı** içinde **Ses al** ayarını açın.
+- Telefonu **BlueCaster** ile eşleştirin. Araç açık olduğu sürece bilgisayar bulunabilir.
+- Codec LC3'tür ve en fazla 48 kHz stereo destekler. Telefon, bilgisayarın mikrofonunu kullanamaz.
+- Aynı bağdaştırıcıda ya bu araç ya da [A2DP alıcısı](#a2dp-sink) açık olabilir: Birini açtığınızda diğeri kapanır. [İkinci bağdaştırıcıdaki](#a2dp-sink-second-adapter) A2DP alıcısı açık kalır.
+- Araç açıkken cihazlar bilgisayara klasik Bluetooth ile bağlanamaz. Kulaklığınızı BlueCaster'dan bağlayın.
+- Aracı kapattığınızda telefonun bağlantısı kesilir.
+
+Komut satırında: `bluecaster-core.exe --cli --le-audio-sink`. İsterseniz `--sink-output <dosya>.wav` ekleyebilirsiniz.
+
+{: .warning }
+Araç açıkken yakındaki herhangi bir cihaz onay gerekmeden bilgisayarla eşleşebilir. İşiniz bitince aracı kapatın.
 
 ## Ek kulaklıklar {#more-headphones}
 

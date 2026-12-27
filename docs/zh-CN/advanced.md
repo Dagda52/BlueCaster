@@ -153,6 +153,10 @@ nav_order: 2.3
 
 像蓝牙音箱一样，在这台电脑上播放手机或其他电脑的声音（请参阅[A2DP 接收器](#a2dp-sink)）。
 
+### LE Audio 接收器 {#developer-le-sink}
+
+在这台电脑上播放支持 LE Audio 的手机或电脑的声音（请参阅[LE Audio 接收器](#le-audio-sink)）。
+
 ### 更多耳机 {#developer-more-headphones}
 
 在更多耳机上同时播放音频流（请参阅[更多耳机](#more-headphones)）。
@@ -535,7 +539,7 @@ bluecaster_decode "%APPDATA%\BlueCaster\hci_20260925_120000.pklg" -o C:\temp\che
 - 开启后的 3 分钟内，其他设备可以发现这台电脑并将其识别为音频接收器。请从手机上配对并连接。已配对的设备在工具开启期间可以随时连接。
 - 在工具中选择输出设备。未选择时使用默认输出设备。
 - 播放音量由手机的音量决定（AVRCP 绝对音量）。
-- 支持的编解码器有 SBC（含 SBC XQ）、AAC、aptX、aptX HD、aptX LL、FastStream、Opus、Opus 05 和 SSC。BlueCaster 没有 LDAC、LHDC V5 和 aptX Adaptive 的解码器，因此不提供它们。
+- 支持的编解码器有 SBC（含 SBC XQ）、AAC、aptX、aptX HD、aptX LL、FastStream、Opus、Opus 05、SSC、LDAC 和 LHDC V5。BlueCaster 没有 aptX Adaptive 的解码器，因此不提供此编解码器。
 - **允许的编解码器**决定手机可以选择哪些编解码器，只能在**接收音频**关闭时更改。SBC 始终允许。Google 的 Opus 默认关闭：一部 Pixel 每次开始播放时都在 Opus 和 aptX HD 之间切换，结果没有声音。
 - 接收期间，发往耳机的音频流会继续。两者共用一个适配器的空口时间，如果都使用高比特率编解码器，任何一方都可能卡顿。降低耳机的音质或使用[第二个适配器](#a2dp-sink-second-adapter)会有帮助。
 - 关闭工具会断开设备，并使这台电脑不再可被发现。重新启动 BlueCaster 或蓝牙也会关闭工具。
@@ -588,6 +592,23 @@ flowchart LR
 - 尚未使用两个真实适配器测试。
 
 在命令行中，为 `--a2dp-sink` 加上 `--sink-adapter <实例 ID>`。该实例 ID 与 `-u` 使用的相同。
+
+## LE Audio 接收器 {#le-audio-sink}
+
+手机或其他电脑通过 LE Audio 向 BlueCaster 串流，音频在 Windows 输出设备上播放。
+
+- 适配器必须支持 LE Audio（请参阅[LE Audio](usage#le-audio)），并且必须开启**LE Audio**。
+- 打开**工具 > 选择工具**，开启**LE Audio 接收器**。然后在**工具 > LE Audio 接收器**中开启**接收音频**。
+- 在手机上与 **BlueCaster** 配对。工具开启期间，手机始终可以发现这台电脑。
+- 编解码器为 LC3，最高 48 kHz 立体声。手机无法使用电脑的麦克风。
+- 在同一个适配器上，此工具与 [A2DP 接收器](#a2dp-sink)只能开启一个：开启其中一个时，另一个会关闭。使用[第二个适配器](#a2dp-sink-second-adapter)的 A2DP 接收器会保持开启。
+- 工具开启期间，其他设备无法通过经典蓝牙连接这台电脑。请从 BlueCaster 连接耳机。
+- 关闭工具会断开手机的连接。
+
+在命令行中使用 `bluecaster-core.exe --cli --le-audio-sink`，可以加上 `--sink-output <文件>.wav`。
+
+{: .warning }
+工具开启期间，附近的任何设备都可以不经确认就与这台电脑配对。用完后请关闭工具。
 
 ## 更多耳机 {#more-headphones}
 

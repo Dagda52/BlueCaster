@@ -153,6 +153,10 @@ Das Tool streamt an den messenden Empfänger auf einem anderen PC und vergleicht
 
 Spielt den Ton eines Smartphones oder eines anderen PCs über diesen PC ab, wie ein Bluetooth-Lautsprecher (siehe [A2DP-Sink](#a2dp-sink)).
 
+### LE-Audio-Sink {#developer-le-sink}
+
+Spielt den Ton eines Smartphones oder PCs mit LE Audio über diesen PC ab (siehe [LE-Audio-Sink](#le-audio-sink)).
+
 ### Weitere Kopfhörer {#developer-more-headphones}
 
 Gibt den Stream gleichzeitig auf weiteren Kopfhörern wieder (siehe [Weitere Kopfhörer](#more-headphones)).
@@ -535,7 +539,7 @@ Ein Smartphone oder ein anderer PC streamt an BlueCaster, und der Ton kommt aus 
 - 3 Minuten lang finden andere Geräte den PC als Audioempfänger. Koppeln und verbinden Sie ihn vom Smartphone aus. Ein bereits gekoppeltes Gerät kann sich auch später verbinden, solange das Tool an ist.
 - Das Ausgabegerät wählen Sie im Tool. Ohne Auswahl wird das Standardausgabegerät verwendet.
 - Die Lautstärke des Smartphones bestimmt die Wiedergabelautstärke (AVRCP Absolute Volume).
-- Unterstützt werden SBC (auch SBC XQ), AAC, aptX, aptX HD, aptX LL, FastStream, Opus, Opus 05 und SSC. Für LDAC, LHDC V5 und aptX Adaptive hat BlueCaster keinen Decoder und bietet diese Codecs deshalb nicht an.
+- Unterstützt werden SBC (auch SBC XQ), AAC, aptX, aptX HD, aptX LL, FastStream, Opus, Opus 05, SSC, LDAC und LHDC V5. Für aptX Adaptive hat BlueCaster keinen Decoder und bietet diesen Codec deshalb nicht an.
 - Unter **Erlaubte Codecs** legen Sie fest, welche Codecs das Smartphone wählen kann. Ändern lässt sich die Auswahl nur, solange **Audio empfangen** aus ist. SBC ist immer erlaubt. Googles Opus ist standardmäßig aus: Ein Pixel wechselte bei jedem Wiedergabestart zwischen Opus und aptX HD, und es kam kein Ton.
 - Ein Stream an Kopfhörer läuft weiter, während das Tool empfängt. Beide teilen sich die Funkzeit eines Adapters. Bei Codecs mit hoher Bitrate auf beiden Seiten kann einer der Streams stocken. Dann hilft eine niedrigere Qualität für die Kopfhörer oder ein [zweiter Adapter](#a2dp-sink-second-adapter).
 - Wenn Sie das Tool ausschalten, wird das Gerät getrennt und der PC ist nicht mehr sichtbar. Auch ein Neustart von BlueCaster oder Bluetooth schaltet das Tool aus.
@@ -588,6 +592,23 @@ Mit einem zweiten USB-Adapter für den Empfang nutzen Empfang und Kopfhörer-Str
 - Mit zwei echten Adaptern wurde das noch nicht getestet.
 
 Auf der Befehlszeile: Ergänzen Sie `--sink-adapter <Instanz-ID>` bei `--a2dp-sink`. Es ist dieselbe Instanz-ID wie bei `-u`.
+
+## LE-Audio-Sink {#le-audio-sink}
+
+Ein Smartphone oder ein anderer PC streamt über LE Audio an BlueCaster, und der Ton kommt aus einer Windows-Ausgabe.
+
+- Der Adapter muss LE Audio unterstützen (siehe [LE Audio](usage#le-audio)), und **LE Audio** muss eingeschaltet sein.
+- Öffnen Sie **Tools > Tools auswählen** und schalten Sie **LE-Audio-Sink** ein. Schalten Sie dann unter **Tools > LE-Audio-Sink** die Option **Audio empfangen** ein.
+- Koppeln Sie das Smartphone mit **BlueCaster**. Der PC ist sichtbar, solange das Tool an ist.
+- Der Codec ist LC3 mit bis zu 48 kHz in Stereo. Das Mikrofon des PCs kann das Smartphone nicht nutzen.
+- Pro Adapter kann entweder dieses Tool oder der [A2DP-Sink](#a2dp-sink) an sein: Schalten Sie eines ein, geht das andere aus. Ein A2DP-Sink auf einem [zweiten Adapter](#a2dp-sink-second-adapter) bleibt an.
+- Solange das Tool an ist, können sich Geräte nicht über klassisches Bluetooth mit dem PC verbinden. Verbinden Sie Ihre Kopfhörer stattdessen in BlueCaster.
+- Wenn Sie das Tool ausschalten, wird das Smartphone getrennt.
+
+Auf der Befehlszeile: `bluecaster-core.exe --cli --le-audio-sink`, auf Wunsch mit `--sink-output <Datei>.wav`.
+
+{: .warning }
+Solange das Tool an ist, kann sich jedes Gerät in der Nähe ohne Bestätigung mit dem PC koppeln. Schalten Sie es nach Gebrauch aus.
 
 ## Weitere Kopfhörer {#more-headphones}
 

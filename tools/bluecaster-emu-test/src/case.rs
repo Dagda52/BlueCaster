@@ -216,6 +216,8 @@ pub enum Check {
     CoreToCore {
         codec: &'static str,
     },
+    /// The same over LE Audio, received by the LE Audio sink tool
+    LeCoreToCore,
 }
 
 /// A case that needs no code of its own
