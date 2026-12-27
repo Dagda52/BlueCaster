@@ -222,6 +222,7 @@ turned on in the settings.
 | Option | Meaning |
 | --- | --- |
 | `--transport SPEC` | `tcp:HOST:PORT` for an adapter of `bluecaster-emu`, `usbip:HOST:PORT` for the stand-in for Windows, `packets:HOST:PORT` for a stand-in without USB, as on Linux, or `usb:ADAPTER` for a [real adapter](#using-a-real-adapter-or-a-second-pc) |
+| `--firmware-dir DIR` | Folder with the [firmware](#adapter-firmware) for a real adapter (default: BlueCaster's own firmware folder) |
 | `--pc` | Bluetooth address of the PC under test. Commands without an `address` use it. |
 | `--name`, `--le-name` | The names other devices see, over classic Bluetooth and over LE |
 | `--pairing` | `just-works` (default), `keyboard`, or `passkey` for a keyboard on which you type a number |
@@ -393,13 +394,13 @@ classic Bluetooth.
 ## Using a real adapter or a second PC
 
 With `--transport usb:0`, the peer uses the first Bluetooth adapter on USB. The
-next one is `usb:1`. You can also give the adapter's USB ID, for example
-`usb:0a12:0001`. The peer does not load firmware, so choose an adapter that
-works without a firmware file.
+second adapter is `usb:1`. You can also give the adapter's USB ID, for example
+`usb:0a12:0001`. Many adapters need firmware, which the peer
+[loads itself](#adapter-firmware).
 
 {: .warning }
-These steps are untested. The USB transport has only been tested with an emulated USB
-adapter on Linux.
+These steps are untested. The USB transport and the firmware download have only
+been tested with an emulated USB adapter on Linux.
 
 1. On the second PC, install the WinUSB driver for a spare Bluetooth adapter.
    Windows can no longer use that adapter afterwards.
@@ -414,6 +415,9 @@ adapter on Linux.
    ```
    bluecaster-emu-peer --transport usb:0 --listen 192.168.1.20 --keys peer-keys.json
    ```
+
+   If the adapter needs firmware, copy the files to the second PC first and add
+   `--firmware-dir`.
 
 4. Allow the control port through the second PC's firewall.
 5. Send commands from the PC you are testing:
@@ -431,6 +435,85 @@ really types and clicks on the PC you are testing.
 
 The token stops other people on the network from sending commands. The
 connection is not encrypted, so use the peer only on a network you trust.
+
+### Adapter firmware
+
+Many adapters lose their firmware when they lose power. The peer uses the same
+firmware loaders as BlueCaster and loads the firmware before it starts. If the
+firmware is already running, the peer skips this step.
+
+The peer never downloads files from the internet. It looks for them in this order:
+
+1. The folder in `--firmware-dir`, or its subfolder for the chip's maker. Without
+   the option, the peer uses BlueCaster's firmware folder:
+   `%APPDATA%\BlueCaster\firmware` on Windows, `~/.config/bluecaster/firmware` on
+   Linux.
+2. On Windows, the chip maker's Bluetooth driver, if it is installed.
+3. On Linux, `/lib/firmware`. Decompress files that end in `.zst` or `.xz` first.
+
+If BlueCaster runs as a service, its firmware folder is
+`%ProgramData%\BlueCaster\firmware`. In that case, specify the folder with
+`--firmware-dir`.
+
+| Chip | Firmware files | Subfolder |
+| --- | --- | --- |
+| Realtek, such as RTL8761B | `rtl8761bu_fw.bin` and `rtl8761bu_config.bin`. Other chips use different file names. | `rtl_bt` |
+| Realtek RTL8852BD, and on Windows also RTL8922A and RTL8852BT | The files from Realtek's Windows driver, such as `rtl8922a_mp_chip_new.dat` | `realtek` |
+| Intel | `ibt-*.sfi` and `ibt-*.ddc` | `intel` |
+| MediaTek MT79xx | `BT_RAM_CODE_*.bin` | `mediatek` |
+| Qualcomm QCA61x4, QCA9377, WCN6855, WCN785x | `rampatch_usb_*.bin` and `nvm_usb_*.bin` | `qca` |
+| Qualcomm Atheros AR30xx | `AthrBT_0x*.dfu` and `ramps_0x*.dfu` | `qca` |
+| Broadcom | The `.hex` file from Broadcom's Windows driver. If the file is missing, the adapter runs unpatched. The peer does not read `.hcd` files. | `brcm` |
+
+[Adding Chip Support](chip-support.md) lists the supported chips.
+
+These adapters do not get firmware from the peer:
+
+- CSR, Barrot and Actions chips and the RTL8761C do not need any.
+- The RTL8922D, the RTL8822E and older MediaTek chips have no loader in BlueCaster.
+  The peer shows a warning and tries to start anyway.
+- On Marvell chips, the Wi-Fi driver loads the firmware.
+
+If a required file is missing, the peer stops and names the file:
+
+```
+usb:0: Realtek firmware: rtl8761bu_fw.bin is missing. Put rtl8761bu_fw.bin from linux-firmware (rtl_bt/) in the firmware folder (--firmware-dir)
+```
+
+Some adapters disconnect from USB when their firmware starts. The peer waits up to
+15 seconds and reopens the adapter on the same USB port. On Windows, this
+requires WinUSB for the reconnected adapter too, even if its USB ID has changed.
+
+### Checking an adapter
+
+Use a spare USB adapter, with BlueCaster closed or using a different adapter.
+
+1. Unplug the adapter and plug it back in, so that it starts without firmware.
+2. Start the peer with an empty folder:
+
+   ```
+   bluecaster-emu-peer --transport usb:0 --firmware-dir empty
+   ```
+
+   The peer should name the missing file. If the firmware loads instead, the
+   file came from an installed driver or from `/lib/firmware`.
+3. Put the file in a folder and start the peer with that folder. The output should
+   end like this:
+
+   ```
+   adapter: Realtek firmware: rtl8761bu_fw.bin loaded
+   READY usb:0 control=127.0.0.1:9021 address=...
+   ```
+
+4. Send `quit` and start the peer again. The output should now say `already running`.
+5. Pair the peer with another device and [send some input or a file](#commands).
+   This shows that the firmware works.
+6. If a step fails, unplug the adapter before you try again. Note the adapter's USB
+   ID and every line that starts with `adapter:`.
+
+On Linux, the kernel driver usually loads the firmware first, so the peer
+reports `already running`. To test the download, unload the `btusb` module before
+you plug in the adapter.
 
 ## Tests
 
@@ -480,7 +563,7 @@ together with `--hci-tcp`.
   sequence of commands, not the one Windows sends.
 - Voice links with a real adapter, with Windows, or with a codec other than CVSD
 - Several shared devices at once, and switching between them
-- A real adapter, a second PC and commands over the network
+- A real adapter, including its firmware download, a second PC and commands over the network
 - A classic and an LE role at the same time
 - The gamepad with BlueCaster or Windows
 - File transfer with a phone or with Windows

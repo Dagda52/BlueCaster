@@ -1,8 +1,7 @@
 use std::path::PathBuf;
 
 use bluecaster_emu_host::{Address, IoCapability, PairingRules};
-
-use crate::usb::Choice;
+use bluecaster_emu_usb::Choice;
 
 pub const USAGE: &str = "\
 bluecaster-emu-peer --transport tcp:HOST:PORT|usbip:HOST:PORT|packets:HOST:PORT|usb:ADAPTER [options]
@@ -13,6 +12,7 @@ bluecaster-emu-peer --transport tcp:HOST:PORT|usbip:HOST:PORT|packets:HOST:PORT|
   --transport packets:HOST:PORT
                                the same without USB, as on Linux (--shared-radio-emu packets:PORT)
   --transport usb:ADAPTER      a real Bluetooth adapter: its number, from 0, or its USB ID, such as 0a12:0001
+  --firmware-dir DIR           where that adapter's firmware files are (default: BlueCaster's own firmware folder)
   --pc ADDRESS                 the device under test, for commands that name no address
   --name NAME                  the name others see
   --le-name NAME               the name in LE advertisements
@@ -44,6 +44,7 @@ pub enum Link {
 pub struct Args {
     pub transport: String,
     pub link: Link,
+    pub firmware_dir: Option<PathBuf>,
     pub pc: Option<Address>,
     pub name: String,
     pub le_name: String,
@@ -62,6 +63,7 @@ pub fn parse(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
     let mut parsed = Args {
         transport: String::new(),
         link: Link::Tcp(String::new()),
+        firmware_dir: None,
         pc: None,
         name: "BlueCaster Debug Peer".into(),
         le_name: "BC Debug Peer".into(),
@@ -93,6 +95,7 @@ pub fn parse(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
                     }
                 };
             }
+            "--firmware-dir" => parsed.firmware_dir = Some(value()?.into()),
             "--pc" => parsed.pc = Some(value()?.parse()?),
             "--name" => parsed.name = name(value()?, 200)?,
             // What fits into an advertisement beside the rest
@@ -122,6 +125,9 @@ pub fn parse(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, Str
     if parsed.transport.is_empty() {
         return Err("no --transport given".into());
     }
+    if parsed.firmware_dir.is_some() && !matches!(parsed.link, Link::Usb(_)) {
+        return Err("--firmware-dir: only an adapter on USB (--transport usb:ADAPTER) needs firmware".into());
+    }
     crate::control::check_listen(&parsed.listen, parsed.token.as_deref())?;
     Ok(Some(parsed))
 }
@@ -150,6 +156,14 @@ mod tests {
         assert!(link("--transport serial:COM3").is_err());
         assert!(of("").is_err());
         assert_eq!(of("--help"), Ok(None));
+    }
+
+    #[test]
+    fn firmware_is_for_real_adapters() {
+        let folder = |text: &str| of(text).map(|a| a.unwrap().firmware_dir);
+        assert_eq!(folder("--transport usb:0"), Ok(None));
+        assert_eq!(folder("--firmware-dir fw --transport usb:0"), Ok(Some("fw".into())));
+        assert!(folder("--firmware-dir fw --transport tcp:x:1").is_err());
     }
 
     #[test]

@@ -8,7 +8,8 @@
 //! - `peer.rs`: the roles, and what happens to them
 //! - `keys.rs`, `reports.rs`, `obex.rs`, `inbox.rs`, `broker.rs`: no Bluetooth
 //! - `voice.rs`: the voice link and its tones
-//! - `usb.rs`: a real adapter
+//!
+//! A real adapter comes from `bluecaster-emu-usb`.
 //!
 //! docs/debug-peer.md describes how to use it.
 
@@ -27,7 +28,6 @@ mod obex;
 mod peer;
 mod record;
 mod reports;
-mod usb;
 mod voice;
 
 use std::net::TcpListener;
@@ -98,9 +98,12 @@ fn run(args: Args) -> Result<(), String> {
         .map_err(|e| format!("{}:{}: {e}", args.listen, args.control_port))?;
 
     let link = match &args.link {
-        Link::Tcp(address) | Link::Packets(address) => transport::tcp(address),
-        Link::UsbIp(address) => usbip::attach(address),
-        Link::Usb(choice) => usb::open(*choice),
+        Link::Tcp(address) | Link::Packets(address) => transport::tcp(address).map_err(|e| e.to_string()),
+        Link::UsbIp(address) => usbip::attach(address).map_err(|e| e.to_string()),
+        Link::Usb(choice) => {
+            let folder = args.firmware_dir.or_else(bluecaster_emu_usb::default_folder).unwrap_or_default();
+            bluecaster_emu_usb::open(*choice, &folder, &mut |step| println!("adapter: {step}"))
+        }
     };
     let link = link.map_err(|e| format!("{}: {e}", args.transport))?;
     let config = Config {

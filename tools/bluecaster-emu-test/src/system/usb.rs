@@ -24,8 +24,7 @@ use crate::process::wait_for;
 
 /// A test ID of pid.codes
 pub const ID: &str = "1209:0001";
-const VENDOR: u16 = 0x1209;
-const PRODUCT: u16 = 0x0001;
+const TEST_ID: (u16, u16) = (0x1209, 0x0001);
 pub const PORT_FOLDER: &str = "/sys/devices/platform/vhci_hcd.0";
 const DEVICES: &str = "/sys/bus/usb/devices";
 /// The kernel's number for full speed
@@ -60,8 +59,8 @@ const TRANSFER: Duration = Duration::from_millis(3);
 /// Sound kept for the system at most, in transfers
 const TRANSFERS_KEPT: usize = 20;
 
-fn device() -> Vec<u8> {
-    let [ids, version] = [[VENDOR.to_le_bytes(), PRODUCT.to_le_bytes()].concat(), 0x0100u16.to_le_bytes().to_vec()];
+fn device((vendor, product): (u16, u16)) -> Vec<u8> {
+    let [ids, version] = [[vendor.to_le_bytes(), product.to_le_bytes()].concat(), 0x0100u16.to_le_bytes().to_vec()];
     [&[18, 1, 0, 2, 0xE0, 1, 1, 64][..], &ids, &version, &[0, 0, 0, 1]].concat()
 }
 
@@ -134,6 +133,7 @@ struct Shared {
     /// Written with the state locked, so that answers stay whole
     usb: UnixStream,
     controller: TcpStream,
+    id: (u16, u16),
     configuration: Vec<u8>,
     /// Two in a row of every this many voice transfers to the system get lost
     lose: Option<u32>,
@@ -153,6 +153,8 @@ pub struct UsbAdapter {
 pub struct Kind {
     /// The virtual USB port it is plugged into
     pub port: u8,
+    /// Vendor and product, if not [`ID`]
+    pub id: Option<(u16, u16)>,
     pub voice: bool,
     /// The system's Bluetooth driver is not loaded
     pub no_driver: bool,
@@ -166,14 +168,16 @@ impl UsbAdapter {
         let controller = TcpStream::connect(("127.0.0.1", controller)).map_err(failed)?;
         controller.set_nodelay(true).map_err(failed)?;
         let (usb, kernel) = UnixStream::pair().map_err(failed)?;
+        let id = kind.id.unwrap_or(TEST_ID);
         let shared = Arc::new(Shared {
             usb,
             controller,
+            id,
             configuration: configuration(kind.voice),
             lose: kind.lose,
             state: Mutex::default(),
         });
-        let listed = if kind.no_driver { usb_devices } else { controllers };
+        let listed = || if kind.no_driver { usb_devices(id) } else { controllers() };
         let before = listed();
         // They end with an error once it is unplugged, or the controller gone
         let copy = shared.clone();
@@ -220,14 +224,14 @@ impl Drop for UsbAdapter {
 }
 
 /// The virtual adapters in the system's list of USB devices
-fn usb_devices() -> BTreeSet<String> {
-    let id = |folder: &std::path::Path, file: &str| {
+fn usb_devices(id: (u16, u16)) -> BTreeSet<String> {
+    let number = |folder: &std::path::Path, file: &str| {
         u16::from_str_radix(std::fs::read_to_string(folder.join(file)).ok()?.trim(), 16).ok()
     };
     let entries = std::fs::read_dir(DEVICES).into_iter().flatten().flatten();
     let ours = entries.filter(|e| {
         let folder = e.path();
-        id(&folder, "idVendor").zip(id(&folder, "idProduct")) == Some((VENDOR, PRODUCT))
+        number(&folder, "idVendor").zip(number(&folder, "idProduct")) == Some(id)
     });
     ours.map(|e| e.file_name().to_string_lossy().into_owned()).collect()
 }
@@ -466,7 +470,7 @@ impl Shared {
                 self.send(COMMAND, data)
             }
             // GET_DESCRIPTOR
-            (0x80, 6) if value >> 8 == 1 => told(&device()),
+            (0x80, 6) if value >> 8 == 1 => told(&device(self.id)),
             (0x80, 6) if value >> 8 == 2 => told(&self.configuration),
             // GET_STATUS
             (0x80, 0) => told(&[0, 0]),
@@ -489,7 +493,7 @@ mod tests {
 
     #[test]
     fn descriptors_have_the_length_they_tell() {
-        assert_eq!(device().len(), 18);
+        assert_eq!(device(TEST_ID).len(), 18);
         for voice in [false, true] {
             let bytes = configuration(voice);
             assert_eq!(usize::from(u16::from_le_bytes([bytes[2], bytes[3]])), bytes.len());

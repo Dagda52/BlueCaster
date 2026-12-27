@@ -299,14 +299,19 @@ fn difference<'a>(got: &'a [String], want: &'a [String]) -> Option<(usize, &'a [
 }
 
 fn push(stage: &Stage) -> Result<Outcome, String> {
-    push_over(stage, |port| Ok(local(port)))
+    push_over(stage, &[], |port| Ok(local(port)))
 }
 
-/// `way`: called with the port of the sender's adapter, the sender's way to it
-pub(crate) fn push_over(stage: &Stage, way: impl FnOnce(u16) -> Result<String, String>) -> Result<Outcome, String> {
+/// `more`: options of the sender. `way`: called with the port of the sender's
+/// adapter, the sender's way to it
+pub(crate) fn push_over(
+    stage: &Stage,
+    more: &[&str],
+    way: impl FnOnce(u16) -> Result<String, String>,
+) -> Result<Outcome, String> {
     // The sender has BlueCaster's place
     let Device { mut programs, client: to_receiver, port } = device_beside(stage, "receiver")?;
-    let (sender, to_sender) = start(stage, "sender", &way(port)?, &[])?;
+    let (sender, to_sender) = start(stage, "sender", &way(port)?, more)?;
     programs.insert(0, sender);
     let mut failures = Vec::new();
     let clients = BTreeMap::from([("receiver", &to_receiver), ("sender", &to_sender)]);
