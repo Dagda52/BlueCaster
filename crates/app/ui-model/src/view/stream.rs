@@ -768,7 +768,7 @@ pub fn fix_for(snap: &Snapshot, code: Option<&str>, key: &str) -> FixAction {
             None => FixAction::Adapter,
         };
     }
-    if let Some(fix) = adapter_fix(snap, key) {
+    if let Some(fix) = adapter_fix(snap, key).or_else(|| silent_fix(snap, key)) {
         return fix;
     }
     if key == "firmware.rom_running" || FIRMWARE_ERRORS.contains(&key) {
@@ -842,6 +842,15 @@ fn adapter_fix(snap: &Snapshot, key: &str) -> Option<FixAction> {
         return Some(repair(a, RepairAction::Restart));
     }
     Some(FixAction::Adapter)
+}
+
+/// The adapter whose chip did not answer, as this error says: its restart,
+/// while one is offered
+fn silent_fix(snap: &Snapshot, key: &str) -> Option<FixAction> {
+    snap.adapter.adapters.iter().find_map(|a| {
+        let h = a.health.as_ref().filter(|h| h.issue == ipc::AdapterIssue::NotResponding && h.message.key == key)?;
+        Some(FixAction::RepairAdapter { instance_id: a.instance_id.clone(), action: h.fix? })
+    })
 }
 
 /// The text "copy the error" puts on the clipboard: the message, and the

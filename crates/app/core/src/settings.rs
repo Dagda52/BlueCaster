@@ -142,6 +142,8 @@ pub struct Sharing {
     pub peers: Vec<String>,
     /// It may see and connect to all others too
     pub all: bool,
+    /// Voice links work, for both hosts
+    pub voice: bool,
 }
 
 /// Both modes: a device's choices ([`Settings::device_modes`])
@@ -367,6 +369,9 @@ pub struct Settings {
     pub shared_radio_peers: Vec<SharedPeer>,
     /// It may see and connect to all other LE devices nearby too
     pub shared_radio_all: bool,
+    /// Voice links while sharing (calls, headset microphones), for both hosts:
+    /// not tested on real adapters yet, so off by default
+    pub shared_radio_voice: bool,
     /// Developer mode: overrides of the codec and media path (in force only
     /// while debug_mode is on)
     pub dev_overrides: codec::dev::DevOverrides,
@@ -729,6 +734,7 @@ impl Default for Settings {
             shared_radio_adapter: String::new(),
             shared_radio_peers: Vec::new(),
             shared_radio_all: false,
+            shared_radio_voice: false,
             dev_overrides: codec::dev::DevOverrides::default(),
             dev_vendors: Default::default(),
             dev_log: DevLog::default(),
@@ -925,6 +931,7 @@ impl Settings {
             adapter: self.shared_radio_adapter.clone(),
             peers,
             all,
+            voice: self.shared_radio_voice,
         })
     }
 
@@ -1106,8 +1113,8 @@ mod tests {
         };
         assert_eq!(s.shared_radio(), None);
         s.debug_mode = true;
-        let mut sharing =
-            Sharing { adapter: "8087:0033".into(), peers: vec!["AC:8E:BD:28:83:A3".to_owned()], all: false };
+        let peers = vec!["AC:8E:BD:28:83:A3".to_owned()];
+        let mut sharing = Sharing { adapter: "8087:0033".into(), peers, all: false, voice: false };
         assert_eq!(s.shared_radio(), Some(sharing.clone()));
         // Off, or with no peripherals: none; the list stays
         s.shared_radio_enabled = false;
@@ -1119,6 +1126,9 @@ mod tests {
         s.shared_radio_all = true;
         sharing.peers.clear();
         sharing.all = true;
+        assert_eq!(s.shared_radio(), Some(sharing.clone()));
+        s.shared_radio_voice = true;
+        sharing.voice = true;
         assert_eq!(s.shared_radio(), Some(sharing));
         s.shared_radio_adapter.clear();
         assert_eq!(s.shared_radio(), None);

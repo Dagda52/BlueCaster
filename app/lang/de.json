@@ -1651,6 +1651,8 @@
   "ui.adapter.shared_blocked_hid": "Schalten Sie die Unterstützung für Bluetooth-Tastatur und -Maus unter „Tools > Peripheriegeräte“ aus, um diesen Adapter mit Windows zu teilen.",
   "ui.adapter.shared_on": "BLE-Peripheriegeräte mit Windows teilen",
   "ui.adapter.shared_all": "Alle Peripheriegeräte in der Nähe für Windows sichtbar machen",
+  "ui.adapter.shared_voice": "Anrufe und Headset-Mikrofone zulassen",
+  "ui.adapter.shared_voice_hint": "Experimentell. Noch nicht mit echten Adaptern getestet.",
   "ui.adapter.shared_hint": "Erfordert usbip-win2. Änderungen gelten ab dem nächsten Start von klassischem Audio.",
   "ui.adapter.shared_attached": "Koppeln oder verbinden Sie die Geräte unter Windows-Einstellungen > Bluetooth und Geräte.",
   "ui.adapter.shared_connected": "Mit Windows verbunden: %s.",

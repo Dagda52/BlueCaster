@@ -18,7 +18,7 @@ const COUNT: u8 = 3;
 /// The adapter carries voice and is set up; Windows is there
 fn without_links() -> Rig {
     let mut r = Rig::new(&[]);
-    r.b.carry_voice(true);
+    r.b.carry_voice(Way::Packets);
     set_up(&mut r);
     assert!(r.b.offer_voice(true));
     r
@@ -382,13 +382,13 @@ fn windows_reads_its_own_voice_setting_and_the_adapters_buffers() {
     assert_eq!((told[9], u16_at(&told, 12)), (LENGTH, COUNT.into()));
 }
 
-/// Over USB/IP, and on an adapter without a way for voice, Windows' controller
+/// With voice off, and on an adapter without a way for voice, Windows' controller
 /// is as before there was voice
 #[test]
 fn without_a_way_for_voice_data_windows_gets_none() {
     for carried in [true, false] {
         let mut r = Rig::new(&[]);
-        r.b.carry_voice(carried);
+        r.b.carry_voice(if carried { Way::Packets } else { Way::None });
         r.primary(&cmd(OP_READ_BUFFER_SIZE, &[]));
         r.controller(&complete_with(OP_READ_BUFFER_SIZE, &[0, 0xFD, 3, LENGTH, 8, 0, COUNT, 0]));
         // Only an adapter that carries voice is told to count it
@@ -410,10 +410,63 @@ fn without_a_way_for_voice_data_windows_gets_none() {
     }
 }
 
+/// An adapter on USB whose isochronous interface is open: `length` and `count`
+/// are its voice buffers
+fn on_usb(length: u8, count: u8) -> Rig {
+    let mut r = Rig::new(&[]);
+    r.b.carry_voice(Way::Isochronous);
+    r.primary(&cmd(OP_READ_BUFFER_SIZE, &[]));
+    r.controller(&complete_with(OP_READ_BUFFER_SIZE, &[0, 0xFD, 3, length, 8, 0, count, 0]));
+    r.b.audio_ready = true;
+    r
+}
+
+#[test]
+fn an_adapter_on_usb_is_counted_by_the_way_to_it() {
+    let mut r = on_usb(LENGTH, 1);
+    // Both hosts share the queue in front of it, whatever it has itself
+    let told = r.heard();
+    assert_eq!(told[0][9..], [LENGTH, told[0][10], 0, 8, 0]);
+    assert!(r.b.offer_voice(true));
+    // Its flow control stays as it is
+    r.sent();
+    r.primary(&cmd(OP_WRITE_FLOW_CONTROL, &[1]));
+    assert_eq!(r.heard(), [complete(OP_WRITE_FLOW_CONTROL, 0)]);
+    r.guest(&cmd(OP_WRITE_FLOW_CONTROL, &[1]));
+    assert_eq!(r.told(), [complete(OP_WRITE_FLOW_CONTROL, 0)]);
+    assert!(r.sent().is_empty());
+    r.guest(&cmd(OP_READ_BUFFER_SIZE, &[]));
+    assert_eq!(r.told()[0][9..], [LENGTH, 4, 0, 8, 0]);
+
+    connect(&mut r, true, PHONE_LINK, PHONE);
+    assert_eq!(r.b.windows_voice_queue(), None);
+    r.windows_voice();
+    // Longer than the adapter's buffers: it is cut on its way
+    let mut long = data(PHONE_VOICE);
+    long[3] = 120;
+    long.resize(4 + 120, 0);
+    for _ in 0..10 {
+        r.guest(&long);
+    }
+    assert_eq!((r.sent().len(), r.b.windows_voice_queue()), (8, Some(8)));
+    let gone = completed(&[(PHONE_VOICE.into(), 3)]);
+    r.controller(&gone);
+    assert_eq!((r.told(), r.b.windows_voice_queue()), (vec![gone], Some(5)));
+}
+
+#[test]
+fn an_adapter_on_usb_with_too_small_buffers_has_no_voice() {
+    for (length, count) in [(0, 0), (LENGTH, 0), (47, 8)] {
+        let mut r = on_usb(length, count);
+        assert_eq!(r.heard()[0][12..], [0, 0]);
+        assert!(!r.b.offer_voice(true));
+    }
+}
+
 #[test]
 fn an_adapter_that_does_not_count() {
     let mut r = Rig::new(&[]);
-    r.b.carry_voice(true);
+    r.b.carry_voice(Way::Packets);
     r.primary(&cmd(OP_READ_BUFFER_SIZE, &[]));
     r.controller(&complete_with(OP_READ_BUFFER_SIZE, &[0, 0xFD, 3, LENGTH, 8, 0, COUNT, 0]));
     r.controller(&complete(OP_WRITE_FLOW_CONTROL, 1));

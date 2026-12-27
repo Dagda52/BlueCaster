@@ -181,12 +181,13 @@ fn prepare_mediatek(stack: &Stack, le_audio: bool) {
 
 /// The same for a Broadcom controller whose voice links go over USB: it
 /// sends their audio to its PCM pins until it is told otherwise.
-fn prepare_broadcom(stack: &Stack, usb: bool, voice: bool) {
-    if !usb || !voice || stack.controller().manufacturer != broadcom_voice::COMPANY_ID {
+fn prepare_broadcom(stack: &Stack, voice_over_usb: bool, voice: bool) {
+    if !voice_over_usb || stack.controller().manufacturer != broadcom_voice::COMPANY_ID {
         return;
     }
-    // The adapter or the link to it may have no isochronous pipes
-    if stack.check_voice() == Err(VoiceError::Refused(Refusal::NoPath)) {
+    // The adapter or the link to it may have no isochronous pipes. (Only a
+    // stack with voice can tell)
+    if voice && stack.check_voice() == Err(VoiceError::Refused(Refusal::NoPath)) {
         return;
     }
     tracing::info!("Broadcom controller: voice over USB command (0xFC1C) sent");
@@ -229,6 +230,8 @@ impl StackHost {
         // An adapter that got no firmware from here
         let bare = over_usb && loader.is_none();
         let shares_radio = transport.kind() == TransportKind::SharedRadio;
+        // The other host may have voice links while this one wants none
+        let voice_over_usb = over_usb && voice || shares_radio && transport.carries_sco();
         let (events, events_out) = mpsc::channel();
         let shared = Arc::new(Shared::new(events.clone(), stats.clone()));
         let keys = Keys::new(link_key_file);
@@ -299,7 +302,7 @@ impl StackHost {
             return Err(InitFailure::NotSupported);
         }
         prepare_mediatek(&stack, le_audio);
-        prepare_broadcom(&stack, over_usb, voice);
+        prepare_broadcom(&stack, voice_over_usb, voice);
         stack.set_cross_keys(cross_keys);
         if let Some(le) = c.le.as_ref().filter(|_| le_audio) {
             let (count, len) = (le.iso_packets, le.iso_len);

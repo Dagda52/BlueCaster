@@ -1511,8 +1511,8 @@ impl Inner {
             .map(|(sharing, link)| (Sharing { adapter: self.pick_shared(sharing.adapter, &s), ..sharing }, link));
         let mut transport = match (&self.opts.hci_tcp, sharing) {
             (Some(named), _) => named.transport(),
-            (None, Some((Sharing { adapter, peers, all }, link))) => {
-                TransportConfig::SharedRadio { adapter, peers, all, link }
+            (None, Some((Sharing { adapter, peers, all, voice }, link))) => {
+                TransportConfig::SharedRadio { adapter, peers, all, voice, link }
             }
             // bt-host adds the adapters it knows to `known`; never the A2DP
             // sink tool's own adapter (developer mode)
@@ -1692,8 +1692,8 @@ impl Inner {
     fn emulated_share(&self, sharing: Option<&Sharing>) -> Option<hci_transport::EmulatedShare> {
         let Some(NamedController::Tcp(controller)) = self.opts.hci_tcp.clone() else { return None };
         let (stand_in, trace) = self.shared_radio_emu.lock().unwrap_or_else(|e| e.into_inner()).clone()?;
-        let Sharing { adapter, peers, all } = sharing?.clone();
-        Some(hci_transport::EmulatedShare { controller, adapter, peers, all, stand_in, trace })
+        let Sharing { adapter, peers, all, voice } = sharing?.clone();
+        Some(hci_transport::EmulatedShare { controller, adapter, peers, all, voice, stand_in, trace })
     }
 
     fn start_host(self: &Arc<Self>) -> Result<Arc<dyn Host>, Msg> {
@@ -1734,6 +1734,11 @@ impl Inner {
             );
             match started {
                 Ok(h) => {
+                    if self.opts.hci_tcp.is_none()
+                        && let Some(id) = self.opened_instance()
+                    {
+                        crate::silent_adapter::answered(&id);
+                    }
                     let s = self.settings.lock().unwrap_or_else(|e| e.into_inner()).clone();
                     h.set_media_keys(s.media_keys);
                     h.set_afh_policy(self.opts.afh.as_deref().unwrap_or(afh_policy(&s)));
@@ -1766,14 +1771,23 @@ impl Inner {
                 }
             }
         }
-        Err(start_error(last, crate::stack::firmware_failure(), || match &self.opts.hci_tcp {
+        let error = start_error(last, crate::stack::firmware_failure(), || match &self.opts.hci_tcp {
             None => match self.system_pick() {
                 Some(p) => crate::adapter_health::system_controller_failure(&p.controller),
                 None => self.start_diagnosis(),
             },
             Some(NamedController::Tcp(_)) => None,
             Some(NamedController::System(name)) => crate::adapter_health::system_controller_failure(name),
-        }))
+        });
+        // The adapter's card offers a restart of it then
+        if self.opts.hci_tcp.is_none()
+            && self.system_pick().is_none()
+            && crate::port_cycle::replug_may_help(last)
+            && let Some(id) = hci_transport::usb::last_opened_instance()
+        {
+            crate::silent_adapter::did_not_answer(&id, error.key);
+        }
+        Err(error)
     }
 
     /// Why the USB adapter did not open (crate::adapter_health)
@@ -4958,6 +4972,7 @@ mod tests {
             adapter: adapter.into(),
             peers: Vec::new(),
             all: false,
+            voice: false,
             link: hci_transport::LinkMethod::Driver,
         };
         let sel = shared_adapter(&shared("0BDA:8771")).unwrap();

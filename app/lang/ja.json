@@ -1651,6 +1651,8 @@
   "ui.adapter.shared_blocked_hid": "このアダプターを Windows と共有するには、ツール > 周辺機器 で Bluetooth キーボードとマウスのサポートをオフにしてください。",
   "ui.adapter.shared_on": "BLE 周辺機器を Windows と共有",
   "ui.adapter.shared_all": "近くの周辺機器をすべて Windows に表示",
+  "ui.adapter.shared_voice": "通話とヘッドセットのマイクを許可",
+  "ui.adapter.shared_voice_hint": "実験的な機能です。実際のアダプターではまだテストしていません。",
   "ui.adapter.shared_hint": "usbip-win2 が必要です。変更は次にクラシック音声を開始したときに反映されます。",
   "ui.adapter.shared_attached": "Windows の設定 >「Bluetooth とデバイス」で周辺機器をペアリングまたは接続してください。",
   "ui.adapter.shared_connected": "Windows に接続中: %s。",

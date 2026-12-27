@@ -287,6 +287,8 @@ pub(crate) struct HostApp {
     /// The loader's last step that sent the chip something ("download"),
     /// for the error when it stops part way (issue #692)
     loader_step: &'static str,
+    /// The controller answered the loader at least once
+    loader_answered: bool,
 
     // ---- AVRCP ----
     volume_in_flight: Option<Instant>,
@@ -466,6 +468,7 @@ impl HostApp {
             loader_shown: None,
             loader_ok: false,
             loader_step: "",
+            loader_answered: false,
             volume_in_flight: None,
             playback_status: AVRCP_PLAYBACK_STATUS_STOPPED,
             playback_prev_frames: 0,
@@ -617,6 +620,7 @@ impl HostApp {
     fn start_loader(&mut self, stack: &Stack, mut loader: Box<dyn ChipLoader>) {
         crate::set_firmware_failure(None);
         self.loader_step = "";
+        self.loader_answered = false;
         if !stack.raw_begin() {
             tracing::error!("could not open the Bluetooth adapter");
             if let Some(tx) = self.setup.probe.take() {
@@ -639,6 +643,7 @@ impl HostApp {
                 // actions after it
                 bringup::Action::UsbControl(request) => {
                     let result = stack.raw_control(&request);
+                    self.loader_answered |= result.is_ok();
                     if let Some(loader) = self.loader.as_mut() {
                         for a in loader.on_control(result).into_iter().rev() {
                             actions.push_front(a);
@@ -748,6 +753,7 @@ impl HostApp {
                 // File names only: the firmware folder's path holds the
                 // user's name
                 let step = self.loader_step;
+                let answered = self.loader_answered;
                 match &e {
                     bringup::LoadError::MissingFile(file) => {
                         let files = loader.missing_file_hint(file);
@@ -771,7 +777,7 @@ impl HostApp {
                     _ => Vec::new(),
                 };
                 let (failure, mut why) =
-                    loader_failure(vendor, &e, missing, &crate::driver_files::loaded_firmware(), step);
+                    loader_failure(vendor, &e, missing, &crate::driver_files::loaded_firmware(), step, answered);
                 // Whether the vendor's driver is there: "install it" or "its
                 // version has no firmware for this adapter"
                 if let Some(crate::FirmwareFailure::Missing { folder: false, driver_installed, .. }) = &mut why {
@@ -3556,6 +3562,7 @@ impl App for HostApp {
             return;
         }
         if let Some(loader) = self.loader.as_mut() {
+            self.loader_answered = true;
             let actions = loader.on_event(packet);
             self.run_loader(stack, actions);
         }
@@ -3765,7 +3772,7 @@ mod tests {
         // Every vendor's missing file is a firmware error; Intel's go in
         // the folder, the others' come from the driver
         assert_eq!(
-            loader_failure("MediaTek", &missing, vec![], &none, "chip ID"),
+            loader_failure("MediaTek", &missing, vec![], &none, "chip ID", true),
             (
                 InitFailure::FirmwareMissing,
                 Some(FirmwareFailure::Missing {
@@ -3779,7 +3786,7 @@ mod tests {
         let sfi = LoadError::MissingFile("ibt-0040-0041.sfi".into());
         let files = vec!["ibt-0040-0041.sfi".to_string(), "ibt-0040-0041.ddc".to_string()];
         assert!(matches!(
-            loader_failure("Intel", &sfi, files, &none, "version").1,
+            loader_failure("Intel", &sfi, files, &none, "version", true).1,
             Some(FirmwareFailure::Missing { folder: true, ref files, .. }) if files.len() == 2
         ));
         // Only a broken copy in the firmware folder: delete or replace it
@@ -3792,7 +3799,7 @@ mod tests {
             ..LoadedFirmware::default()
         };
         assert_eq!(
-            loader_failure("MediaTek", &missing, vec![], &broken, "chip ID").1,
+            loader_failure("MediaTek", &missing, vec![], &broken, "chip ID", true).1,
             Some(FirmwareFailure::Invalid { vendor: "MediaTek".into(), file: "BT_RAM_CODE_MT7925_1_1_hdr.bin".into() })
         );
         // A file refused after reading: the folder's is invalid, the
@@ -3801,29 +3808,40 @@ mod tests {
         let from_folder =
             LoadedFirmware { folder_files: vec!["AthrBT_0x00000302.dfu".into()], ..LoadedFirmware::default() };
         assert!(matches!(
-            loader_failure("Qualcomm", &bad, vec![], &from_folder, "version").1,
+            loader_failure("Qualcomm", &bad, vec![], &from_folder, "version", true).1,
             Some(FirmwareFailure::Invalid { .. })
         ));
         assert!(matches!(
-            loader_failure("Qualcomm", &bad, vec![], &none, "version").1,
+            loader_failure("Qualcomm", &bad, vec![], &none, "version", true).1,
             Some(FirmwareFailure::Missing { folder: false, .. })
         ));
         // Stopped part way: the step (issue #692)
         assert_eq!(
-            loader_failure("MediaTek", &LoadError::Timeout("download"), vec![], &none, "download"),
+            loader_failure("MediaTek", &LoadError::Timeout("download"), vec![], &none, "download", true),
             (
                 InitFailure::FirmwareFailed,
                 Some(FirmwareFailure::Download { vendor: "MediaTek".into(), step: "download".into() })
             )
         );
-        // Before any step, a chip it does not know, a replug: as before
-        assert_eq!(loader_failure("MediaTek", &LoadError::Host("x"), vec![], &none, ""), (InitFailure::Failed, None));
+        // Not one answer since the loader began (issue #1162)
         assert_eq!(
-            loader_failure("MediaTek", &LoadError::Unsupported("x"), vec![], &none, "chip ID"),
+            loader_failure("Intel", &LoadError::Timeout("Read Version"), vec![], &none, "Read Version", false),
+            (InitFailure::NoAnswer, None)
+        );
+        // Before any step, a chip it does not know, a replug: as before
+        assert_eq!(
+            loader_failure("MediaTek", &LoadError::Host("x"), vec![], &none, "", true),
+            (InitFailure::Failed, None)
+        );
+        assert_eq!(
+            loader_failure("MediaTek", &LoadError::Unsupported("x"), vec![], &none, "chip ID", true),
             (InitFailure::Failed, None)
         );
         let replug = LoadError::Replug(Box::new(LoadError::Timeout("patch download")));
-        assert_eq!(loader_failure("Broadcom", &replug, vec![], &none, "download"), (InitFailure::NeedsReplug, None));
+        assert_eq!(
+            loader_failure("Broadcom", &replug, vec![], &none, "download", true),
+            (InitFailure::NeedsReplug, None)
+        );
 
         // A Realtek ROM with no setup (issue #808), and the cases that are not
         assert!(rom_without_setup(0x005D, 0x8761, 10, 0, false, false), "issue #808's ROM code");

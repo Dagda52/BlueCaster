@@ -383,6 +383,9 @@ pub enum AdapterIssue {
     StartFailed,
     /// Another problem code
     Problem,
+    /// Fine by Windows' account, but its chip answered nothing (or stopped
+    /// answering) at the last start of the stack
+    NotResponding,
     /// A function of the composite adapter has WinUSB instead of the
     /// adapter itself (issue #674)
     WrongNode,
@@ -404,7 +407,8 @@ pub enum RepairAction {
     /// Enables the disabled adapter
     Enable,
     /// Restarts it, has Windows retry its installation, then resets its USB
-    /// port, each once, until it runs; its driver stays
+    /// port, each once, until it runs; its driver stays. For a chip that
+    /// does not answer (`NotResponding`): the USB port reset only
     Restart,
     /// Gives the function's WinUSB back to Windows and assigns WinUSB to
     /// the adapter itself
@@ -2910,6 +2914,10 @@ pub struct Settings {
     /// to be listed then
     #[serde(default)]
     pub shared_radio_all: bool,
+    /// Voice links while sharing (calls, headset microphones), for
+    /// BlueCaster and Windows
+    #[serde(default)]
+    pub shared_radio_voice: bool,
     /// Developer mode: overrides of the codec and media path, in force
     /// while developer_mode is on (read when the next stream is set up)
     #[serde(default)]

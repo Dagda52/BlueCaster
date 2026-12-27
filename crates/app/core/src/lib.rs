@@ -56,6 +56,7 @@ mod service;
 pub mod service_data;
 pub mod settings;
 pub mod shared_devices;
+pub mod silent_adapter;
 pub mod sink;
 pub mod sink_child;
 #[cfg(test)]
