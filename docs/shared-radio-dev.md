@@ -489,7 +489,7 @@ On 2026-12-27, a temporary test program presented a USB Bluetooth adapter on Git
 | Claim the entitlement without Apple's approval | macOS ends the program at launch |
 | Create the controller as root | Works. The adapter appears in the list of USB devices |
 | Restart the Bluetooth service (`bluetoothd`) with the adapter present | The service logs "HCI Transport is set to PCIE Skywalk". It sends no HCI command to the adapter |
-| The same with a CSR ID (0A12:0001) or a Broadcom ID (0A5C:21E8) and the NVRAM setting below set to `always` | The same. Only tested on Intel |
+| The same with a CSR ID (0A12:0001) or a Broadcom ID (0A5C:21E8) and the NVRAM setting below set to `always` | The same, but tested only on Intel (both macOS versions) |
 
 **What this does not show:** a virtual Mac has no Bluetooth hardware, so a real Mac may behave differently. On Apple silicon, the service chose PCIe because it found no board ID. We expect the same on real Apple silicon Macs, but have not checked.
 
