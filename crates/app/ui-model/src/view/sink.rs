@@ -82,7 +82,7 @@ pub fn headphones_adapter_name(
 
 /// The codecs the tool can offer, as the core's codec::caps::SINK_CODECS:
 /// key (sink.start's `codecs`) and name
-pub const SINK_CODECS: [(&str, &str); 9] = [
+pub const SINK_CODECS: [(&str, &str); 11] = [
     ("sbc", "SBC"),
     ("aac", "AAC"),
     ("aptx", "aptX"),
@@ -92,6 +92,8 @@ pub const SINK_CODECS: [(&str, &str); 9] = [
     ("opus", "Opus"),
     ("opus05", "Opus 05"),
     ("ssc", "SSC"),
+    ("ldac", "LDAC"),
+    ("lhdcv5", "LHDC V5"),
 ];
 
 /// SBC, the codec every A2DP device has: always offered
@@ -209,6 +211,6 @@ mod tests {
         assert_eq!(sink_codecs_with(&with_opus, "opus", false), default);
         // SBC cannot be taken out; unknown keys go
         assert!(sink_codecs_with(&default, "sbc", false).contains(&"sbc".to_string()));
-        assert_eq!(sink_codecs_with(&["LDAC".into(), "AAC".into()], "ssc", true), ["sbc", "aac", "ssc"]);
+        assert_eq!(sink_codecs_with(&["LDAC".into(), "AAC".into()], "ssc", true), ["sbc", "aac", "ssc", "ldac"]);
     }
 }

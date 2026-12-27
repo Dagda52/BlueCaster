@@ -17,6 +17,10 @@ version = "3.2.0-beta.1.alpha.1"
 dependencies = [
  "codec",
  "fdkaac-sys",
+ "ldac-sys",
+ "ldacdec-sys",
+ "lhdcv5-dec-sys",
+ "lhdcv5-sys",
  "openaptx-sys",
  "opus-sys",
  "sbc-voice-sys",
@@ -5473,6 +5477,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "ldacdec-sys"
+version = "3.2.0-beta.1.alpha.1"
+dependencies = [
+ "cc",
+ "extern-version",
+]
+
+[[package]]
 name = "le-audio"
 version = "3.2.0-beta.1.alpha.1"
 dependencies = [
@@ -5496,6 +5508,14 @@ name = "lebe"
 version = "0.5.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7a79a3332a6609480d7d0c9eab957bca6b455b91bb84e66d19f5ff66294b85b8"
+
+[[package]]
+name = "lhdcv5-dec-sys"
+version = "3.2.0-beta.1.alpha.1"
+dependencies = [
+ "cc",
+ "extern-version",
+]
 
 [[package]]
 name = "lhdcv5-sys"
