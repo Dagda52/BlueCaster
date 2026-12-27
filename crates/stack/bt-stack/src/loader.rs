@@ -30,6 +30,8 @@ pub struct LoadFailure {
     pub missing: Vec<String>,
     /// The last step that ran; empty: none did
     pub step: &'static str,
+    /// The controller answered the loader at least once
+    pub answered: bool,
 }
 
 /// What the loader wants done now
@@ -51,6 +53,7 @@ pub struct Loading {
     timer: Option<Time>,
     limit: Time,
     step: &'static str,
+    answered: bool,
     shown: Option<(&'static str, Option<u8>)>,
 }
 
@@ -59,7 +62,16 @@ impl Loading {
         let mut loader = (setup.make)();
         let actions = loader.start().into();
         let limit = now + LOADER_TIMEOUT;
-        let mut l = Loading { loader, progress: setup.progress, actions, timer: None, limit, step: "", shown: None };
+        let mut l = Loading {
+            loader,
+            progress: setup.progress,
+            actions,
+            timer: None,
+            limit,
+            step: "",
+            answered: false,
+            shown: None,
+        };
         l.show();
         l
     }
@@ -93,6 +105,7 @@ impl Loading {
     }
 
     pub fn on_event(&mut self, event: &[u8]) {
+        self.answered = true;
         self.actions.extend(self.loader.on_event(event));
         self.show();
     }
@@ -100,6 +113,7 @@ impl Loading {
     /// The answer to a [`Next::Control`]: what the loader makes of it comes
     /// before the steps it had already asked for
     pub fn on_control(&mut self, result: Result<Vec<u8>, String>) {
+        self.answered |= result.is_ok();
         for a in self.loader.on_control(result).into_iter().rev() {
             self.actions.push_front(a);
         }
@@ -185,7 +199,7 @@ impl Loading {
             e => tracing::error!("{vendor} firmware download failed at the step \"{}\": {e}", self.step),
         }
         self.tell(said, None, Some(false));
-        Err(LoadFailure { vendor, error, missing, step: self.step })
+        Err(LoadFailure { vendor, error, missing, step: self.step, answered: self.answered })
     }
 }
 

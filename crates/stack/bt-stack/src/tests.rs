@@ -318,8 +318,13 @@ fn a_loader_that_fails_ends_the_start() {
     let fake = Fake { is_async: true, ..Fake::default() };
     let (setup, shown) = loader(0x0F);
     let (stack, events) = start_loading(&fake, HciCapture::new(), Some(setup));
-    let failure =
-        LoadFailure { vendor: "Test", error: LoadError::Timeout("download"), missing: vec![], step: "download" };
+    let failure = LoadFailure {
+        vendor: "Test",
+        error: LoadError::Timeout("download"),
+        missing: vec![],
+        step: "download",
+        answered: true,
+    };
     assert_eq!(stack.unwrap_err(), StartError::Firmware(failure));
     // Still in its bootloader: closed without a reset
     assert_eq!(lock(&fake.log).last().map(String::as_str), Some("1: 0F"));

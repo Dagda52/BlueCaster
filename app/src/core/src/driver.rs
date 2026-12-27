@@ -571,7 +571,14 @@ pub fn repair(
                 state.driver_changed();
                 return Ok(serde_json::to_value(state.snapshot().1.adapter.adapters).unwrap_or(Value::Null));
             }
-            let goal = if action == ipc::RepairAction::Enable { "enable" } else { "restart" };
+            // Its chip hangs while Windows sees nothing wrong: the helper's
+            // other steps would find a device that runs
+            let silent = adapter.health.as_ref().filter(|h| h.issue == ipc::AdapterIssue::NotResponding);
+            let goal = match action {
+                ipc::RepairAction::Enable => "enable",
+                _ if silent.is_some() => "reset_port",
+                _ => "restart",
+            };
             let (code, result) = run(&config, &["repair", instance_id, "--action", goal])?;
             tracing::info!(
                 "driver: repair: exit {code}, fixed by {:?}",
@@ -579,10 +586,18 @@ pub fn repair(
             );
             match code {
                 0 => {
+                    if silent.is_some() {
+                        bluecaster_core::silent_adapter::was_reset(instance_id);
+                    }
                     forget_repair(instance_id);
                     state.refresh_adapters();
                     state.driver_changed();
                     Ok(serde_json::to_value(state.snapshot().1.adapter.adapters).unwrap_or(Value::Null))
+                }
+                5 if let Some(h) = silent => {
+                    bluecaster_core::silent_adapter::reset_failed(instance_id);
+                    state.refresh_adapters();
+                    Err(ErrorInfo { code: "adapter.repair_failed".into(), message: h.message.clone() })
                 }
                 // Each step ran once: no repair is offered again, the
                 // adapter's line says what the user can do

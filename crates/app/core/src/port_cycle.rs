@@ -51,7 +51,7 @@ pub enum Outcome {
 }
 
 /// Failures whose advice is to unplug the adapter and plug it in again
-fn replug_may_help(failure: InitFailure) -> bool {
+pub(crate) fn replug_may_help(failure: InitFailure) -> bool {
     match failure {
         InitFailure::NoAnswer | InitFailure::NeedsReplug | InitFailure::FirmwareFailed => true,
         InitFailure::Failed

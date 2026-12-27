@@ -1729,6 +1729,11 @@ impl Inner {
             );
             match started {
                 Ok(h) => {
+                    if self.opts.hci_tcp.is_none()
+                        && let Some(id) = self.opened_instance()
+                    {
+                        crate::silent_adapter::answered(&id);
+                    }
                     let s = self.settings.lock().unwrap_or_else(|e| e.into_inner()).clone();
                     h.set_media_keys(s.media_keys);
                     h.set_afh_policy(self.opts.afh.as_deref().unwrap_or(afh_policy(&s)));
@@ -1761,14 +1766,23 @@ impl Inner {
                 }
             }
         }
-        Err(start_error(last, crate::stack::firmware_failure(), || match &self.opts.hci_tcp {
+        let error = start_error(last, crate::stack::firmware_failure(), || match &self.opts.hci_tcp {
             None => match self.system_pick() {
                 Some(p) => crate::adapter_health::system_controller_failure(&p.controller),
                 None => self.start_diagnosis(),
             },
             Some(NamedController::Tcp(_)) => None,
             Some(NamedController::System(name)) => crate::adapter_health::system_controller_failure(name),
-        }))
+        });
+        // The adapter's card offers a restart of it then
+        if self.opts.hci_tcp.is_none()
+            && self.system_pick().is_none()
+            && crate::port_cycle::replug_may_help(last)
+            && let Some(id) = hci_transport::usb::last_opened_instance()
+        {
+            crate::silent_adapter::did_not_answer(&id, error.key);
+        }
+        Err(error)
     }
 
     /// Why the USB adapter did not open (crate::adapter_health)

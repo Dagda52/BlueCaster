@@ -512,6 +512,24 @@ fn adapter_info(id: &str, driver: &str, health: serde_json::Value) -> ipc::Adapt
 }
 
 #[test]
+fn an_adapter_that_does_not_answer_is_restarted_once() {
+    let mut snap = snapshot();
+    let silent = |fix: Option<&str>| {
+        serde_json::json!({
+            "issue": "not_responding", "message": { "key": "error.btstack_no_answer", "args": [] }, "fix": fix
+        })
+    };
+    let restart = FixAction::RepairAdapter { instance_id: "A".into(), action: RepairAction::Restart };
+    snap.adapter.adapters = vec![adapter_info("A", "winusb", silent(Some("restart")))];
+    assert_eq!(fix_for(&snap, None, "error.btstack_no_answer"), restart);
+    // Another error's fix stays
+    assert_eq!(fix_for(&snap, None, "error.firmware_load_failed"), FixAction::RestartAdapter);
+    // The reset did not help: Bluetooth again, after the user's replug
+    snap.adapter.adapters = vec![adapter_info("A", "winusb", silent(None))];
+    assert_eq!(fix_for(&snap, None, "error.btstack_no_answer"), FixAction::RestartAdapter);
+}
+
+#[test]
 fn an_adapters_state_leads_to_its_repair() {
     let mut snap = snapshot();
     let health = |key: &str, fix: &str| serde_json::json!({ "issue": "start_failed", "message": { "key": key, "args": ["43"] }, "fix": fix });
