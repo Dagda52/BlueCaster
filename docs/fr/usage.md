@@ -109,7 +109,7 @@ Sélection automatique désactivée, cliquez sur une carte pour choisir le codec
 
 Les débits d'AAC et de LHDC V5 restent dans le maximum annoncé par l'appareil.
 
-**Faible latence** de LHDC V5 : avec l'ABR désactivé, le débit descend tant que la connexion ne suit pas (1000, 900, puis 500 kbps), et remonte après une minute sans problème.
+**Faible latence** de LHDC V5 : avec l'ABR désactivé, le débit commence à 500 kbps, puis passe à 900 et à 1000 kbps tant que la connexion suit. Si la connexion ne suit plus, le débit descend par paliers, puis remonte après un moment sans problème.
 
 Le mode développeur ajoute d'autres options de codec, comme la structure des trames SBC (voir [Options des codecs](advanced#developer-codec-options)).
 

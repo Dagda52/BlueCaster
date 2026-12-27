@@ -109,7 +109,7 @@ Con la selección automática desactivada, haga clic en una tarjeta para elegir 
 
 Las tasas de bits de AAC y LHDC V5 no superan el máximo que anuncia el dispositivo.
 
-**Baja latencia** de LHDC V5: con ABR desactivado, la tasa de bits baja mientras la conexión no da abasto (1000, 900 y después 500 kbps), y vuelve a subir tras un minuto sin problemas.
+**Baja latencia** de LHDC V5: con ABR desactivado, la tasa de bits empieza en 500 kbps y sube a 900 y después a 1000 kbps mientras la conexión da abasto. Si la conexión deja de dar abasto, la tasa de bits baja por niveles y vuelve a subir tras un tiempo sin problemas.
 
 El modo de desarrollador añade más opciones de códec, como la estructura de las tramas de SBC (consulte [Opciones de códec](advanced#developer-codec-options)).
 

@@ -591,9 +591,10 @@ Manchmal weicht BlueCaster vom gewählten Codec aus, und die Device ID oder der 
 
 Gilt, wenn niedrige Latenz eingeschaltet und ABR ausgeschaltet ist.
 
+- **Start**: Der Encoder beginnt bei 500 kbps und steigt nach jeweils 10 ruhigen Sekunden um eine Stufe, bis er zum ersten Mal herunterstuft.
 - **Herunterstufen**: Solange die Sendewarteschlange im Mittel über eine Sekunde 12 oder mehr Pakete enthält, senkt der Encoder die Bitrate um eine Stufe (1000, 900, dann 500 kbps), mit mindestens 2 s Abstand.
-- **Hochstufen**: Nach einer ruhigen Minute erhöht der Encoder die Bitrate wieder um eine Stufe.
-- **Zurückhalten**: Hält eine Erhöhung keine 30 s, verdoppelt sich die Wartezeit, bis zu 10 Minuten.
+- **Hochstufen**: Nach dem Herunterstufen wartet der Encoder 20 ruhige Sekunden und steigt dann wieder um eine Stufe.
+- **Zurückhalten**: Hält eine höhere Stufe keine 30 s, verdoppelt sich die Wartezeit (höchstens 10 Minuten). Sobald eine höhere Stufe hält, beträgt die Wartezeit wieder 20 s.
 
 #### LHDC-V5-ABR {#lhdc-v5-abr}
 

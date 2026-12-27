@@ -591,9 +591,10 @@ Il arrive que le codec choisi soit remplacé par un codec de repli alors que le 
 
 S'applique quand la faible latence est activée et l'ABR désactivé.
 
+- **Démarrage** : l'encodeur commence à 500 kbps et monte d'un niveau toutes les 10 secondes calmes, jusqu'à la première descente.
 - **Descente** : tant que la file d'envoi contient en moyenne 12 paquets ou plus sur une seconde, l'encodeur descend d'un niveau (1000, 900, puis 500 kbps), à au moins 2 s d'intervalle.
-- **Remontée** : après une minute calme, l'encodeur remonte d'un niveau.
-- **Temporisation** : si une remontée ne tient pas 30 s, l'attente double, jusqu'à 10 minutes.
+- **Remontée** : après une descente, l'encodeur attend 20 secondes calmes, puis remonte d'un niveau.
+- **Temporisation** : si une remontée ne tient pas 30 s, l'attente double, jusqu'à 10 minutes. Dès qu'une remontée tient, l'attente revient à 20 s.
 
 #### ABR LHDC V5 {#lhdc-v5-abr}
 

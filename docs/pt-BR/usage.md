@@ -109,7 +109,7 @@ O botão **...** em um cartão abre as configurações desse codec. A seleção 
 
 As taxas de bits do AAC e do LHDC V5 ficam dentro do máximo que o dispositivo anuncia.
 
-**Baixa latência** do LHDC V5: com o ABR desativado, a taxa de bits diminui em etapas enquanto a conexão não dá conta (1000, 900 e depois 500 kbps) e volta a subir após um minuto sem problemas.
+**Baixa latência** do LHDC V5: com o ABR desativado, a taxa de bits começa em 500 kbps e sobe para 900 e depois 1000 kbps enquanto a conexão dá conta. Se a conexão não der conta, a taxa de bits diminui em etapas e volta a subir após algum tempo sem problemas.
 
 O modo de desenvolvedor adiciona mais opções de codec, como a configuração dos quadros do SBC (consulte [Opções de codec](advanced#developer-codec-options)).
 

@@ -109,7 +109,7 @@ Karttaki **...** o codec'in ayarlarını açar. Otomatik seçim bu ayarları hi�
 
 AAC ve LHDC V5'in bit hızları, cihazın listelediği en yüksek değeri aşmaz.
 
-LHDC V5'in **Düşük gecikme** ayarı: ABR kapalıyken bağlantı yetişemediği sürece bit hızı kademeli olarak düşer (1000, 900, ardından 500 kbps) ve bir dakika sorunsuz geçtikten sonra yeniden yükselir.
+LHDC V5'in **Düşük gecikme** ayarı: ABR kapalıyken bit hızı 500 kbps ile başlar ve bağlantı yetişebildiği sürece önce 900, ardından 1000 kbps'ye yükselir. Bağlantı yetişemezse bit hızı kademeli olarak düşer ve bir süre sorunsuz geçtikten sonra yeniden yükselir.
 
 Geliştirici modu, SBC çerçeve yapılandırması gibi başka codec seçenekleri de ekler (bkz. [Codec seçenekleri](advanced#developer-codec-options)).
 

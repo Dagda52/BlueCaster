@@ -591,9 +591,10 @@ When the chosen codec falls back and the Device ID or the maker's own service na
 
 Applies when low latency is on and ABR is off.
 
+- **Start**: the encoder starts at 500 kbps and steps up one level after every 10 calm seconds, until the first step down.
 - **Step down**: while the send queue averages 12 packets or more over a second, the encoder steps down one level (1000, 900, then 500 kbps), at least 2 s apart.
-- **Step up**: after a calm minute, the encoder steps back up one level.
-- **Back-off**: if a step up does not hold for 30 s, the wait doubles, up to 10 minutes.
+- **Step up**: after a step down, the encoder waits for 20 calm seconds, then steps back up one level.
+- **Back-off**: if a step up does not hold for 30 s, the wait doubles, up to 10 minutes. Once a step up holds, the wait is 20 s again.
 
 #### LHDC V5 ABR
 

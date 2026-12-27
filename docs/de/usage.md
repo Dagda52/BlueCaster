@@ -109,7 +109,7 @@ Bei ausgeschalteter automatischer Auswahl wählen Sie mit einem Klick auf eine K
 
 Die Bitraten von AAC und LHDC V5 bleiben innerhalb des Maximums, das das Gerät aufführt.
 
-**Niedrige Latenz** bei LHDC V5: Ist ABR ausgeschaltet, sinkt die Bitrate, solange die Verbindung nicht mithält (1000, 900, dann 500 kbps). Nach einer Minute ohne Probleme steigt sie wieder.
+**Niedrige Latenz** bei LHDC V5: Ist ABR ausgeschaltet, beginnt die Bitrate bei 500 kbps und steigt auf 900, dann auf 1000 kbps, solange die Verbindung mithält. Hält die Verbindung nicht mit, sinkt die Bitrate stufenweise. Nach einiger Zeit ohne Probleme steigt sie wieder.
 
 Der Entwicklermodus fügt weitere Codec-Optionen hinzu, etwa den Frame-Aufbau von SBC (siehe [Codec-Optionen](advanced#developer-codec-options)).
 
