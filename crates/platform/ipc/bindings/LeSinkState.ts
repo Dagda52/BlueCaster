@@ -6,7 +6,7 @@
  */
 export type LeSinkState = { 
 /**
- * Other devices can find the PC (for a few minutes after le_sink.start)
+ * Other devices can find the PC (while the tool is on)
  */
 visible: boolean, 
 /**

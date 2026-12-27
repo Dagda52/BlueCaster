@@ -67,13 +67,7 @@ GUI：**Tools > Choose tools** 打开 **LE Audio sink** → **Tools > LE Audio s
 .\target\release\bluecaster-core.exe --cli --le-audio-sink
 ```
 
-`--le-audio-sink` 打印 `le sink: <state>`、`le sink: stats: ...` 和最终 `le sink: totals: LC3 <rate> Hz, ... packets, ... frames, ... errors`。计数从最近一次 ASE 配置开始累计（断开重连会重新配置并清零）。支持一个 2 声道 ASE（单 CIS）或两个 1 声道 ASE（左/右各一个 CIS，解码器按到达顺序配对成立体声）；不支持 LC3 以外的编解码器、广播（Auracast/BASS）或 LE Audio 麦克风。
-
-模拟器端到端测试（BlueCaster 同时作为 sink 与 source，两个 core 跑在同一条虚拟链路上）：
-
-```powershell
-tools/emu/.venv/Scripts/python.exe tools/emu/run_test.py --le-sink --bluecaster target/debug/bluecaster-core.exe
-```
+`--le-audio-sink` 打印 `le sink: <state>`、`le sink: stats: ...` 和最终 `le sink: totals: LC3 <rate> Hz, ... packets, ... frames, ... errors`。计数从最近一次 ASE 配置开始累计（断开重连会重新配置并清零）。支持一个 2 声道 ASE（单 CIS）或两个 1 声道 ASE（左/右各一个 CIS，解码器按序列号配对成立体声）；不支持 LC3 以外的编解码器、广播（Auracast/BASS）或 LE Audio 麦克风。
 
 ## 构建
 
@@ -106,15 +100,13 @@ cargo build --release -p bluecaster-core-exe -p bluecaster-driver -p bluecaster-
 - `crates/stack/bt-host/src/le/core.rs`：peripheral 连接接入 sink 模块，CIS Request/Created/Down 与 HCI ISO 数据分发到解码器
 - `crates/processing/pipeline/src/le_sink.rs`：新增 LC3 sink 解码器（每 ASE 抖动缓冲、LC3 PLC、单/双声道与左右分 ASE 配对）
 - `crates/app/core/src/le_sink.rs`：新增核心侧 sink 工具（解码线程、WASAPI/WAV 输出、状态与计数）
-- `crates/stack/bt-api/src/le_sink.rs`、`bt-host`、`bt-stack-host`、`ipc`、`state.rs`、GUI：`LeSinkTool` 角色、`le_sink.start/stop/status` IPC、Developer > Tools > LE Audio sink 界面
-- `tools/emu/le_audio_tests/sink.py`、`tools/emu/le_audio/controller.py`：模拟器 LE sink 端到端用例与外设 LTK Request 处理
+- `crates/stack/bt-api/src/le_sink.rs`、`bt-host`、`bt-stack-host`、`ipc`、`state.rs`、GUI：`LeSinkTool` 角色、`le_sink.start/stop/status` IPC、Tools > LE Audio sink 界面
 
 ## 验证
 
-- `cargo test -p a2dp-sink`：12 项通过，含 `ldac_packets_decode_to_the_tone`（libldac → libldacdec，48 kHz 128 样本帧与 96 kHz 256 样本帧）和 `lhdcv5_packets_decode_to_the_tone`（LHDC V5 编码器 → LHDC V5 解码器，覆盖 44.1/48 kHz 16-bit 与 96/192 kHz 24-bit，左右声道 1 kHz / 1.5 kHz 音调恢复）；`damaged_packets_do_not_harm_the_decoders` 也覆盖 LHDC V5 流
+- `cargo test -p a2dp-sink -p ldacdec-sys -p pipeline`：全部通过，含 `ldac_packets_decode_to_the_tone`（libldac → libldacdec，48 kHz 128 样本帧与 96 kHz 256 样本帧）、`lhdcv5_packets_decode_to_the_tone`（LHDC V5 编码器 → LHDC V5 解码器，覆盖 44.1/48 kHz 16-bit 与 96/192 kHz 24-bit，左右声道 1 kHz / 1.5 kHz 音调恢复）和 `malformed_frames_are_bounded`；`damaged_packets_do_not_harm_the_decoders` 覆盖 LDAC 与 16/24-bit LHDC V5 流
 - `cargo test -p codec -p codec-lhdcv5 -p a2dp-caps -p ui-model`：全部通过（golden 已更新，新增 LDAC 与 LHDC V5 sink 端点）
 - `cargo test -p bluecaster-core -p bt-host`、`cargo test -p bluecaster-core-exe`：全部通过
-- 模拟器端到端：`tools/emu/.venv/Scripts/python.exe tools/emu/run_test.py --decoder build/a2dp_decode/bluecaster_decode.exe --sink lhdcv5` → **PASS**：`LHDC V5, 48 kHz, 24-bit: 1016 packets, 0 lost, 0 errors, 0 late`，1 kHz / 1.5 kHz 音调 100%；`--sink sbc aac ldac lhdcv5` 回归 **4/4 PASS**（SBC 509、AAC 240、LDAC 961、LHDC V5 1022 packets，均 0 lost / 0 errors / 0 late）
-- 96 kHz：单元测试通过；模拟器 96 kHz 也跑通了 WAV 音调（100%，0 errors），但上游在停止时统计快照早于解码队列排空（963/976 packets），因此未把 96k 加入模拟器用例
+- 模拟器端到端：LDAC / LHDC V5 / LE sink 在开发期间用旧 Python 模拟器验证过（A2DP LDAC/LHDC V5 4/4 PASS，LE sink 2/2 PASS）；上游随后删除了 Python 模拟器并改用 Rust 测试框架，本分支未移植这三组用例。
 - 真机空口测试（手机 → 本机适配器）需要在 WinUSB 切换后由你完成，见上。
-- LE Audio：`cargo test -p le-audio -p pipeline -p ipc`、`cargo test -p bt-host --lib`（306 项）、`cargo test -p ui-model`（536 项）、`cargo test -p bluecaster-ui le_sink` 全部通过；模拟器 `run_test.py --le-sink` **2/2 PASS**（`stereo`、`stereo-2`：各 513 SDUs / 511 帧 / 48 kHz，0 dropped / 0 concealed / 0 errors）；断开回连的第二代会话同样 0 错误（413 packets / 398 帧）；既有 `--le-audio stereo two-ase` 回归 **2/2 PASS**
+- LE Audio：`cargo test -p le-audio -p pipeline -p ipc`、`cargo test -p bt-host --lib`、`cargo test -p ui-model`、`cargo test -p bluecaster-ui le_sink` 全部通过；开发期间旧模拟器 `--le-sink` 2/2 PASS（各 513 SDUs / 511 帧 / 48 kHz，0 dropped / 0 concealed / 0 errors）。
