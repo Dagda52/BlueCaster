@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "a2dp-caps"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "serde",
  "thiserror 2.0.21",
@@ -13,7 +13,7 @@ dependencies = [
 
 [[package]]
 name = "a2dp-sink"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "codec",
  "fdkaac-sys",
@@ -578,7 +578,7 @@ dependencies = [
 
 [[package]]
 name = "audio-capture"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "audio-devices",
  "cpal",
@@ -598,7 +598,7 @@ dependencies = [
 
 [[package]]
 name = "audio-devices"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "cpal",
  "mac-sys",
@@ -613,11 +613,11 @@ dependencies = [
 
 [[package]]
 name = "audio-driver-proto"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 
 [[package]]
 name = "audio-render"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "cpal",
  "dsp",
@@ -632,7 +632,7 @@ dependencies = [
 
 [[package]]
 name = "auracast"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "bt-api",
  "le-audio",
@@ -876,7 +876,7 @@ dependencies = [
 
 [[package]]
 name = "bluecaster-core"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "a2dp-sink",
  "audio-capture",
@@ -922,7 +922,7 @@ dependencies = [
 
 [[package]]
 name = "bluecaster-core-exe"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "audio-capture",
  "base64 0.22.1",
@@ -966,7 +966,7 @@ dependencies = [
 
 [[package]]
 name = "bluecaster-driver"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "embed-resource",
  "serde",
@@ -978,7 +978,7 @@ dependencies = [
 
 [[package]]
 name = "bluecaster-emu"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "bt-hci",
  "bt-virtual-controller",
@@ -987,14 +987,14 @@ dependencies = [
 
 [[package]]
 name = "bluecaster-emu-broadcast-sink"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "bluecaster-emu-host",
 ]
 
 [[package]]
 name = "bluecaster-emu-headset"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "bluecaster-emu-host",
  "serde",
@@ -1003,7 +1003,7 @@ dependencies = [
 
 [[package]]
 name = "bluecaster-emu-hearing-aid"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "bluecaster-emu-host",
  "serde_json",
@@ -1011,7 +1011,7 @@ dependencies = [
 
 [[package]]
 name = "bluecaster-emu-host"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "aes",
  "bt-virtual-controller",
@@ -1025,14 +1025,14 @@ dependencies = [
 
 [[package]]
 name = "bluecaster-emu-le-headset"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "bluecaster-emu-host",
 ]
 
 [[package]]
 name = "bluecaster-emu-peer"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "bluecaster-emu-host",
  "bluecaster-emu-usb",
@@ -1042,7 +1042,7 @@ dependencies = [
 
 [[package]]
 name = "bluecaster-emu-test"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "bluecaster-emu-headset",
  "bluecaster-emu-host",
@@ -1052,7 +1052,7 @@ dependencies = [
 
 [[package]]
 name = "bluecaster-emu-usb"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "bluecaster-emu-host",
  "bt-chips",
@@ -1061,7 +1061,7 @@ dependencies = [
 
 [[package]]
 name = "bluecaster-hci-open"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "hci-open-proto",
  "hci-socket-sys",
@@ -1070,7 +1070,7 @@ dependencies = [
 
 [[package]]
 name = "bluecaster-lea-probe"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "bluecaster-emu-host",
  "bluecaster-emu-usb",
@@ -1084,7 +1084,7 @@ dependencies = [
 
 [[package]]
 name = "bluecaster-sink"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "bluecaster-emu-headset",
  "bluecaster-emu-host",
@@ -1098,7 +1098,7 @@ dependencies = [
 
 [[package]]
 name = "bluecaster-ui"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "base64 0.22.1",
  "embed-resource",
@@ -1156,7 +1156,7 @@ dependencies = [
 
 [[package]]
 name = "bt-api"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "hid-types",
  "le-audio",
@@ -1166,7 +1166,7 @@ dependencies = [
 
 [[package]]
 name = "bt-chips"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "bt-hci",
  "driver-info",
@@ -1176,7 +1176,7 @@ dependencies = [
 
 [[package]]
 name = "bt-config"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "bt-api",
  "bt-chips",
@@ -1189,7 +1189,7 @@ dependencies = [
 
 [[package]]
 name = "bt-engine"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "aes",
  "bt-proto",
@@ -1199,14 +1199,14 @@ dependencies = [
 
 [[package]]
 name = "bt-hci"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "tracing",
 ]
 
 [[package]]
 name = "bt-host"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "a2dp-caps",
  "bt-api",
@@ -1224,11 +1224,11 @@ dependencies = [
 
 [[package]]
 name = "bt-proto"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 
 [[package]]
 name = "bt-stack"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "bt-chips",
  "bt-engine",
@@ -1242,7 +1242,7 @@ dependencies = [
 
 [[package]]
 name = "bt-stack-host"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "a2dp-caps",
  "bt-api",
@@ -1266,7 +1266,7 @@ dependencies = [
 
 [[package]]
 name = "bt-store"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "bt-api",
  "os-api",
@@ -1276,11 +1276,11 @@ dependencies = [
 
 [[package]]
 name = "bt-virtual-controller"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 
 [[package]]
 name = "btstack-sys"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "bt-api",
  "bt-hci",
@@ -1515,7 +1515,7 @@ dependencies = [
 
 [[package]]
 name = "chain-api"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "speaker-layout",
 ]
@@ -1668,7 +1668,7 @@ dependencies = [
 
 [[package]]
 name = "codec"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "a2dp-caps",
  "codec-aac",
@@ -1687,7 +1687,7 @@ dependencies = [
 
 [[package]]
 name = "codec-aac"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "a2dp-caps",
  "codec",
@@ -1698,7 +1698,7 @@ dependencies = [
 
 [[package]]
 name = "codec-api"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "a2dp-caps",
  "thiserror 2.0.21",
@@ -1707,7 +1707,7 @@ dependencies = [
 
 [[package]]
 name = "codec-aptx"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "a2dp-caps",
  "codec",
@@ -1718,7 +1718,7 @@ dependencies = [
 
 [[package]]
 name = "codec-aptx-adaptive"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "a2dp-caps",
  "aptx-adaptive",
@@ -1728,11 +1728,11 @@ dependencies = [
 
 [[package]]
 name = "codec-g722"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 
 [[package]]
 name = "codec-lc3"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "lc3-sys",
  "tracing",
@@ -1740,7 +1740,7 @@ dependencies = [
 
 [[package]]
 name = "codec-ldac"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "a2dp-caps",
  "codec",
@@ -1751,7 +1751,7 @@ dependencies = [
 
 [[package]]
 name = "codec-lhdcv5"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "a2dp-caps",
  "codec",
@@ -1762,7 +1762,7 @@ dependencies = [
 
 [[package]]
 name = "codec-opus"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "a2dp-caps",
  "codec",
@@ -1773,7 +1773,7 @@ dependencies = [
 
 [[package]]
 name = "codec-sbc"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "a2dp-caps",
  "codec",
@@ -1785,7 +1785,7 @@ dependencies = [
 
 [[package]]
 name = "codec-ssc"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "a2dp-caps",
  "codec",
@@ -2508,25 +2508,25 @@ checksum = "d8b14ccef22fc6f5a8f4d7d768562a182c04ce9a3b3157b91390b52ddfdf1a76"
 
 [[package]]
 name = "driver-info"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "driver-proto",
 ]
 
 [[package]]
 name = "driver-logic"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "driver-proto",
 ]
 
 [[package]]
 name = "driver-proto"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 
 [[package]]
 name = "dsp"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "nnnoiseless",
  "serde",
@@ -2783,7 +2783,7 @@ dependencies = [
 
 [[package]]
 name = "extern-version"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 
 [[package]]
 name = "fastrand"
@@ -2808,7 +2808,7 @@ dependencies = [
 
 [[package]]
 name = "fdkaac-sys"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "cc",
  "codec",
@@ -4596,18 +4596,18 @@ dependencies = [
 
 [[package]]
 name = "hci-open-proto"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 
 [[package]]
 name = "hci-socket-sys"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "rustix",
 ]
 
 [[package]]
 name = "hci-transport"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "aes",
  "bt-hci",
@@ -4656,7 +4656,7 @@ checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
 
 [[package]]
 name = "hid-input"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "hid-types",
  "thiserror 2.0.21",
@@ -4664,7 +4664,7 @@ dependencies = [
 
 [[package]]
 name = "hid-types"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 
 [[package]]
 name = "hkdf"
@@ -5134,7 +5134,7 @@ dependencies = [
 
 [[package]]
 name = "input-helper"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "hid-input",
  "hid-types",
@@ -5187,7 +5187,7 @@ dependencies = [
 
 [[package]]
 name = "ipc"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "serde",
  "serde_json",
@@ -5475,7 +5475,7 @@ dependencies = [
 
 [[package]]
 name = "lan-audio"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "audio-capture",
  "chacha20poly1305",
@@ -5501,7 +5501,7 @@ checksum = "20870f649af7073d53e38067b2a84312175d56ea15217e1b15bc83506ec50afb"
 
 [[package]]
 name = "lc3-sys"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "cc",
  "extern-version",
@@ -5509,7 +5509,7 @@ dependencies = [
 
 [[package]]
 name = "ldac-sys"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "cc",
  "extern-version",
@@ -5517,7 +5517,7 @@ dependencies = [
 
 [[package]]
 name = "ldacdec-sys"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "cc",
  "extern-version",
@@ -5525,7 +5525,7 @@ dependencies = [
 
 [[package]]
 name = "le-audio"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "le-stream",
  "tracing",
@@ -5533,11 +5533,11 @@ dependencies = [
 
 [[package]]
 name = "le-game-codec"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 
 [[package]]
 name = "le-stream"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "tracing",
 ]
@@ -5550,7 +5550,7 @@ checksum = "7a79a3332a6609480d7d0c9eab957bca6b455b91bb84e66d19f5ff66294b85b8"
 
 [[package]]
 name = "lhdcv5-dec-sys"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "cc",
  "extern-version",
@@ -5558,7 +5558,7 @@ dependencies = [
 
 [[package]]
 name = "lhdcv5-sys"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "cc",
  "extern-version",
@@ -5683,7 +5683,7 @@ checksum = "d4a5ff6bcca6c4867b1c4fd4ef63e4db7436ef363e0ad7531d1558856bae64f4"
 
 [[package]]
 name = "link-api"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "media-queue",
 ]
@@ -5708,7 +5708,7 @@ checksum = "32a66949e030da00e8c7d4434b251670a91556f4144941d37452769c25d58a53"
 
 [[package]]
 name = "linux-sys"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "libc",
  "rustix",
@@ -5817,7 +5817,7 @@ dependencies = [
 
 [[package]]
 name = "mac-sys"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "block2 0.6.2",
  "core-foundation 0.10.1",
@@ -5923,7 +5923,7 @@ dependencies = [
 
 [[package]]
 name = "media-queue"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "le-stream",
  "rtrb",
@@ -6058,7 +6058,7 @@ dependencies = [
 
 [[package]]
 name = "multi-output"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "chain-api",
  "codec",
@@ -6965,7 +6965,7 @@ dependencies = [
 
 [[package]]
 name = "openaptx-sys"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "cc",
  "extern-version",
@@ -6985,7 +6985,7 @@ checksum = "04744f49eae99ab78e0d5c0b603ab218f515ea8cfe5a456d7629ad883a3b6e7d"
 
 [[package]]
 name = "opus-sys"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "cc",
  "extern-version",
@@ -7012,14 +7012,14 @@ dependencies = [
 
 [[package]]
 name = "os-api"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "driver-info",
 ]
 
 [[package]]
 name = "os-host"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "async-io",
  "chacha20poly1305",
@@ -7160,7 +7160,7 @@ dependencies = [
 
 [[package]]
 name = "pcm-link"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "serde",
  "serde_json",
@@ -7323,7 +7323,7 @@ checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
 
 [[package]]
 name = "pipeline"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "chain-api",
  "codec",
@@ -8153,7 +8153,7 @@ dependencies = [
 
 [[package]]
 name = "resample"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 
 [[package]]
 name = "resvg"
@@ -8548,7 +8548,7 @@ dependencies = [
 
 [[package]]
 name = "sbc-voice-sys"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "cc",
  "extern-version",
@@ -8820,7 +8820,7 @@ dependencies = [
 
 [[package]]
 name = "service-trust"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "ipc",
  "win-sys",
@@ -8828,7 +8828,7 @@ dependencies = [
 
 [[package]]
 name = "session-host"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "audio-capture",
  "audio-render",
@@ -8908,7 +8908,7 @@ checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
 
 [[package]]
 name = "sign-update"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "base64 0.22.1",
  "minisign",
@@ -9070,7 +9070,7 @@ dependencies = [
 
 [[package]]
 name = "spatial-matrix"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "chain-api",
  "dsp",
@@ -9080,7 +9080,7 @@ dependencies = [
 
 [[package]]
 name = "speaker-layout"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 
 [[package]]
 name = "spin"
@@ -9111,7 +9111,7 @@ dependencies = [
 
 [[package]]
 name = "ssc-sys"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "cc",
  "extern-version",
@@ -9516,7 +9516,7 @@ dependencies = [
 
 [[package]]
 name = "test-signal"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 
 [[package]]
 name = "thiserror"
@@ -10061,7 +10061,7 @@ dependencies = [
 
 [[package]]
 name = "ui-host"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "accesskit_windows",
  "base64 0.22.1",
@@ -10084,7 +10084,7 @@ dependencies = [
 
 [[package]]
 name = "ui-model"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "chrono",
  "ipc",
@@ -10341,7 +10341,7 @@ checksum = "ba73ea9cf16a25df0c8caa16c51acb937d5712a8429db78a3ee29d5dcacd3a65"
 
 [[package]]
 name = "vendor-control"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "a2dp-caps",
  "bt-chips",
@@ -10365,7 +10365,7 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "voice-link"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "audio-capture",
  "audio-render",
@@ -10876,7 +10876,7 @@ dependencies = [
 
 [[package]]
 name = "win-sys"
-version = "3.2.0-beta.1.alpha.1"
+version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "driver-info",
  "driver-proto",
