@@ -1657,6 +1657,7 @@ fn driver_health(
         other_radio: radios.iter().any(|r| !r.on_device(id)),
         claim_failed,
         repair_failed: memo.is_some(),
+        silent: bluecaster_core::silent_adapter::silent(id),
         generated_left: crate::driver::restore_left(id) && generated,
         ..Facts::of(d, own_driver, shipped)
     };

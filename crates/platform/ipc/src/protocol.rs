@@ -383,6 +383,9 @@ pub enum AdapterIssue {
     StartFailed,
     /// Another problem code
     Problem,
+    /// Fine by Windows' account, but its chip answered nothing (or stopped
+    /// answering) at the last start of the stack
+    NotResponding,
     /// A function of the composite adapter has WinUSB instead of the
     /// adapter itself (issue #674)
     WrongNode,
@@ -404,7 +407,8 @@ pub enum RepairAction {
     /// Enables the disabled adapter
     Enable,
     /// Restarts it, has Windows retry its installation, then resets its USB
-    /// port, each once, until it runs; its driver stays
+    /// port, each once, until it runs; its driver stays. For a chip that
+    /// does not answer (`NotResponding`): the USB port reset only
     Restart,
     /// Gives the function's WinUSB back to Windows and assigns WinUSB to
     /// the adapter itself

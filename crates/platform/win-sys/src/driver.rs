@@ -1132,7 +1132,7 @@ pub fn repair(instance_id: &str, goal: RepairGoal) -> Result<RepairOutcome, Driv
         before.status.problem,
         before.status.need_restart
     );
-    let ladder = if before.status.working() {
+    let ladder = if !goal.needed(&before.status) {
         tracing::info!("driver: the device runs already; nothing to repair");
         LadderOutcome::default()
     } else {

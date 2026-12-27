@@ -236,7 +236,10 @@ flowchart TD
   stack once more. If that fails too, the user sees the usual message.
 - **Repair.** **Restart device** on the adapter's card resets the port
   through the driver first. If the adapter then works, there is no
-  administrator prompt. Otherwise the helper's steps run as before.
+  administrator prompt. Otherwise the helper's steps run as before. An
+  adapter on WinUSB whose chip does not answer also gets **Restart device**.
+  The helper then resets its port at once (`repair --action reset_port`),
+  because Windows still reports the device as working.
 - **Who sends the request.** The driver takes one open at a time, so the
   stack closes the adapter first. The process that ran the stack then opens
   the adapter again only to send `CYCLE_PORT`. A child process with a second

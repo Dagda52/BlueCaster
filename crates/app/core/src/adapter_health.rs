@@ -17,6 +17,8 @@ use hci_transport::usb::{OpenFailure, OpenRefusal};
 use hci_transport::usb_link::Unavailable;
 use ipc::{AdapterHealth, AdapterIssue, Msg, RepairAction};
 
+use crate::silent_adapter::Silent;
+
 /// What the system's error code of a failed open tells
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum CodeMeaning {
@@ -103,6 +105,9 @@ pub struct Facts {
     /// On BlueCaster's own driver, older than the package this BlueCaster
     /// ships
     pub own_driver_outdated: bool,
+    /// Its chip did not answer at the last start of the stack
+    /// (crate::silent_adapter)
+    pub silent: Option<Silent>,
 }
 
 impl Facts {
@@ -175,6 +180,12 @@ pub fn assess(f: &Facts) -> Option<AdapterHealth> {
         };
     }
     let Some(code) = s.problem else {
+        // Windows sees nothing wrong with a chip that hangs. On the own
+        // driver the core resets the port itself (crate::port_cycle).
+        if let Some(silent) = f.silent.filter(|_| f.driver == Some(DriverKind::WinUsb)) {
+            let fix = (!silent.reset).then_some(RepairAction::Restart);
+            return health(AdapterIssue::NotResponding, msg(silent.message), fix);
+        }
         // Nothing is wrong with it. A newer driver than the shipped one is
         // no issue either: the handshake refuses one that does not work.
         return outdated(f);
@@ -518,6 +529,22 @@ mod tests {
         assert_eq!((h.message.key.as_str(), h.fix), ("error.adapter_faulty", None));
         // Enabling is always offered: the user disabled it again
         assert_eq!(assess(&failed(with_problem(problem::DISABLED))).unwrap().fix, Some(RepairAction::Enable));
+    }
+
+    #[test]
+    fn a_chip_that_does_not_answer_is_offered_one_restart() {
+        let silent = |reset| Some(Silent { message: "error.btstack_no_answer", reset });
+        let on = |driver, silent| Facts { silent, ..facts(driver, running()) };
+        let told = |fix| Some((AdapterIssue::NotResponding, "error.btstack_no_answer".to_string(), vec![], fix));
+        assert_eq!(key(&on(DriverKind::WinUsb, silent(false))), told(Some(RepairAction::Restart)));
+        // The reset did not help: the user's step
+        assert_eq!(key(&on(DriverKind::WinUsb, silent(true))), told(None));
+        // Given back to Windows meanwhile, or reset by the core itself
+        assert_eq!(key(&on(DriverKind::Bluetooth, silent(false))), None);
+        assert_eq!(key(&on(DriverKind::OwnDriver, silent(false))), None);
+        // What Windows tells comes first
+        let failed = Facts { silent: silent(false), ..facts(DriverKind::WinUsb, with_problem(43)) };
+        assert_eq!(assess(&failed).unwrap().issue, AdapterIssue::StartFailed);
     }
 
     #[test]

@@ -8,7 +8,7 @@
 //! bluecaster-driver restore <instance-id> [--previous <json> | --previous @<file>] [--keys <file>] [--remove-package <inf>]... [--out <file>]
 //! bluecaster-driver restore --records <dir> [--unrecorded] [--out <file>]
 //! bluecaster-driver unrecorded --records <dir> [--out <file>]
-//! bluecaster-driver repair <instance-id> --action enable|restart [--out <file>]
+//! bluecaster-driver repair <instance-id> --action enable|restart|reset_port [--out <file>]
 //! bluecaster-driver update <instance-id> [--out <file>]
 //! bluecaster-driver move <instance-id> --function <instance-id> [--method winusb|driver] [--remove-package <inf>]... [--out <file>]
 //! bluecaster-driver remove-packages <instance-id> --remove-package <inf>... [--out <file>]
@@ -325,7 +325,7 @@ fn parse_args(argv: &[String]) -> Result<Args, String> {
         },
         "repair" => {
             let instance_id = instance_id()?;
-            let a = action.take().ok_or("repair needs --action enable|restart")?;
+            let a = action.take().ok_or("repair needs --action enable|restart|reset_port")?;
             Command::Repair { instance_id, goal: RepairGoal::parse(&a).ok_or(format!("unknown action {a}"))? }
         }
         "update" => Command::Update { instance_id: instance_id()? },
@@ -662,11 +662,12 @@ fn assign_result(instance_id: &str, outcome: &driver::AssignOutcome) -> (u8, Val
     )
 }
 
-/// `repair`: exit code 0 when the adapter runs afterwards, 5 when not
+/// `repair`: exit code 0 when the adapter runs afterwards (and its port was
+/// reset, for reset_port), 5 when not
 fn repair(instance_id: &str, goal: RepairGoal) -> (u8, Value) {
     match driver::repair(instance_id, goal) {
         Ok(outcome) => {
-            let works = outcome.state.status.working();
+            let works = goal.reached(&outcome.ladder, &outcome.state.status);
             (
                 if works { exit::OK } else { exit::UNVERIFIED },
                 json!({
@@ -1768,6 +1769,10 @@ mod tests {
         assert_eq!(
             args(&["repair", "X", "--action", "enable", "--out", "o.json"]).unwrap().command,
             Command::Repair { instance_id: "X".into(), goal: RepairGoal::Enable }
+        );
+        assert_eq!(
+            args(&["repair", "X", "--action", "reset_port"]).unwrap().command,
+            Command::Repair { instance_id: "X".into(), goal: RepairGoal::ResetPort }
         );
         assert!(args(&["repair", "X"]).is_err());
         assert!(args(&["repair", "X", "--action", "format"]).is_err());
