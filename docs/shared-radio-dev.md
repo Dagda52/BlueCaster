@@ -72,7 +72,10 @@ resolvable ones, see [Private addresses](#private-addresses).
   BlueCaster driver** is on (see [the driver method note](driver-method-dev.md)).
 - **usbip-win2**: the signed virtual host controller and its client, in the default
   USBip installation directory. Installing BlueCaster does not change the Windows
-  kernel driver configuration.
+  kernel driver configuration. Version 0.9.8.0 or later is recommended. With these
+  versions, BlueCaster attaches the controller in low-latency receive mode, because the
+  default receive mode in 0.9.8.1 can cause a blue screen when a Bluetooth adapter is
+  attached. Older versions also work, but have only one receive mode.
 
 ## How it works
 
@@ -86,8 +89,9 @@ No other process or runtime takes part, apart from usbip-win2.
   to the adapter on the stack's own thread.
 - **Virtual controller.** For the lifetime of the shared transport, the core serves
   a virtual USB Bluetooth controller (1209:BC03) over USB/IP on an ephemeral
-  loopback port (`shared/usbip.rs`). `usbip.exe attach` attaches it once the
-  adapter's public address is known and the adapter has passed the sharing check.
+  loopback port (`shared/usbip.rs`). Once the adapter's public address
+  is known and the adapter has passed the sharing check, BlueCaster runs
+  `usbip.exe attach` to attach the controller in low-latency receive mode.
 - **Windows' commands.** The virtual controller answers Windows' initialization and
   settings itself (`shared/vhci.rs`). The broker sends everything that goes to the air to the adapter.
 - **ACL buffers.** The broker keeps some of the adapter's data buffers for Windows (see
