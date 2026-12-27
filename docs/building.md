@@ -146,7 +146,8 @@ BlueCaster/
 │   ├── fdk-aac/            Fraunhofer AAC encoder
 │   ├── lhdcv5-enc/         LHDC V5 encoder
 │   ├── opus/               libopus (Opus encoder)
-│   └── ssc-enc/            SSC encoder (Samsung Scalable Codec)
+│   ├── ssc-enc/            SSC encoder (Samsung Scalable Codec)
+│   └── libldacdec/         LDAC decoder
 └── tools/
     ├── a2dp_decode/        bluecaster_decode: checks / decodes the media stream in an HCI capture (.pklg)
     ├── bluecaster-emu/     Virtual Bluetooth adapters for tests without hardware

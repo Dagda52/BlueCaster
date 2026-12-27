@@ -1363,6 +1363,21 @@ fn patched_sm(btstack: &Path) -> PathBuf {
         "if ((auth_req & auth_req_for_ct2) == auth_req_for_ct2){",
         "if (bluecaster_ctkd_from_le_allowed() && (auth_req & auth_req_for_ct2) == auth_req_for_ct2){",
     );
+    // The identity address of a link opened to an advertising set with a
+    // static random address of its own (the LE Audio sink) is that address,
+    // not the PC's: the device keeps the bond under what it connected to
+    replace_once(
+        &mut source,
+        FILE,
+        "gap_le_get_own_address(&buffer[1], local_address);",
+        "if (IS_RESPONDER(connection->sm_role) && (connection->sm_own_addr_type == BD_ADDR_TYPE_LE_RANDOM)\n\
+         \x20                   && ((connection->sm_own_address[0] & 0xC0u) == 0xC0u)){\n\
+         \x20                   buffer[1] = BD_ADDR_TYPE_LE_RANDOM;\n\
+         \x20                   memcpy(local_address, connection->sm_own_address, 6);\n\
+         \x20               } else {\n\
+         \x20                   gap_le_get_own_address(&buffer[1], local_address);\n\
+         \x20               }",
+    );
     // Stored by Rust, not here (BTstack: under the identity address of any
     // type, kept back when the stored key is authenticated and the derived
     // one is not). BTstack 1.8.3 calls this after an LE bonding (both sides

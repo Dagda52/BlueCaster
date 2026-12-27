@@ -18,9 +18,12 @@
 int g_nzc_formula = 0;
 int g_pkframe = 0;
 
-/* The decoder's host-build diagnostics printf to stdout; this build maps
- * printf to this stub (see build.rs) so nothing reaches the process's stdout
- * (the sink child's IPC pipe). */
+/* The decoder's getenv and printf (hosted.h) */
+char *bc_lhdc_no_env(const char *name) {
+    (void)name;
+    return NULL;
+}
+
 int bc_lhdc_silent_printf(const char *format, ...) {
     (void)format;
     return 0;

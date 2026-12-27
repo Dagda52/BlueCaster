@@ -901,8 +901,10 @@ impl Stack {
         status
     }
 
-    /// Legacy connectable advertising (ADV_IND) with the given advertising
-    /// data and scan response, each at most 31 bytes
+    /// Connectable advertising with the given advertising data and scan
+    /// response, each at most 31 bytes: one extended advertising set that
+    /// carries both, or legacy advertising (ADV_IND) on a controller without
+    /// extended advertising
     pub fn sink_advertise_start(&self, adv: &[u8], scan: &[u8]) -> u8 {
         if adv.len() > 31 || scan.len() > 31 {
             return ERROR_CODE_INVALID_HCI_COMMAND_PARAMETERS;

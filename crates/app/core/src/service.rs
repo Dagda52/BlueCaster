@@ -932,6 +932,9 @@ pub(crate) struct Inner {
     pub(crate) sink: crate::sink::SinkTool,
     /// The LE Audio unicast sink tool (developer mode)
     pub(crate) le_sink: crate::le_sink::LeSinkTool,
+    /// Held while one of the two sink tools starts: on one stack only one of
+    /// them runs
+    sink_starting: Mutex<()>,
     /// More headphones (developer mode)
     pub(crate) multi_out: crate::multi_out::MultiOut,
     /// PC audio link (developer mode)
@@ -3132,6 +3135,7 @@ impl Service {
             huawei: Mutex::new(None),
             sink: Default::default(),
             le_sink: Default::default(),
+            sink_starting: Mutex::new(()),
             multi_out: Default::default(),
             pc_link: Default::default(),
             sink_tcp: Mutex::new(None),
@@ -3538,7 +3542,8 @@ impl Service {
     /// ([`crate::sink_child`]), and this core's stack keeps off that
     /// adapter meanwhile. `codecs`: those offered to a source
     /// ([`codec::caps::sink_codecs`]); others than the running tool's start
-    /// it again.
+    /// it again. On the core's stack it takes the place of the LE Audio sink
+    /// tool, which keeps classic connections away.
     pub fn sink_start(
         &self,
         output: crate::sink::SinkOutput,
@@ -3546,9 +3551,14 @@ impl Service {
         codecs: Vec<codec::CodecKind>,
     ) -> Result<(), Msg> {
         let codecs = codec::caps::sink_codecs(&codecs);
+        let _one = self.inner.sink_starting.lock().unwrap_or_else(|e| e.into_inner());
         let r = match place {
             crate::sink::SinkPlace::Shared => {
                 let host = self.inner.ensure_host()?;
+                if self.inner.le_sink.on() {
+                    tracing::info!("LE Audio sink: off, the A2DP sink starts");
+                    self.inner.le_sink.stop();
+                }
                 self.inner
                     .sink
                     .start(host, output, codecs, self.inner.event_sender())
@@ -3717,9 +3727,16 @@ impl Service {
 
     /// Turns the LE Audio unicast sink tool on (developer mode): the PC as
     /// a Bluetooth LE Audio speaker for a phone or another LE Audio source,
-    /// playing to `output`. The stack must run with LE Audio on.
+    /// playing to `output`. The stack must run with LE Audio on. It takes the
+    /// place of the A2DP sink tool on the same stack (one on a second adapter
+    /// goes on).
     pub fn le_sink_start(&self, output: crate::sink::SinkOutput) -> Result<(), Msg> {
+        let _one = self.inner.sink_starting.lock().unwrap_or_else(|e| e.into_inner());
         let host = self.inner.ensure_host()?;
+        if self.inner.sink.on() && self.inner.sink.own_adapter().is_none() {
+            tracing::info!("A2DP sink: off, the LE Audio sink starts");
+            self.inner.sink.stop();
+        }
         let r = self
             .inner
             .le_sink
@@ -4859,6 +4876,7 @@ impl Service {
         self.inner.hid.hold();
         // The A2DP sink tool's own process ends with the core
         self.inner.sink.stop();
+        self.inner.le_sink.stop();
         self.stop_streaming();
         self.inner.shutdown_host();
     }

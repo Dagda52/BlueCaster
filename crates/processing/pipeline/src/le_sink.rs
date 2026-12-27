@@ -190,7 +190,7 @@ impl LeSinkDecoder {
         let (channels, allocation, octets) = shape;
         let idx = usize::from(stream);
         // Decode channel 0 into self.pcm
-        let ok0 = {
+        {
             let Some(s) = self.streams.get_mut(idx) else { return };
             let Some(dec) = s.decoders.get_mut(0) else { return };
             let frame = sdu.and_then(|b| b.get(..octets));
@@ -199,20 +199,15 @@ impl LeSinkDecoder {
                     if concealed {
                         self.counters.concealed += 1;
                     }
-                    frame.is_some()
                 }
                 Err(_) => {
                     self.counters.errors += 1;
                     self.pcm.fill(0);
-                    false
                 }
             }
-        };
-        if !ok0 && sdu.is_some() {
-            // Decoder error: count once, already in errors
         }
         if channels >= 2 {
-            let ok1 = {
+            {
                 let Some(s) = self.streams.get_mut(idx) else { return };
                 let Some(dec) = s.decoders.get_mut(1) else { return };
                 let frame = sdu.and_then(|b| b.get(octets..2 * octets));
@@ -221,16 +216,13 @@ impl LeSinkDecoder {
                         if concealed {
                             self.counters.concealed += 1;
                         }
-                        frame.is_some()
                     }
                     Err(_) => {
                         self.counters.errors += 1;
                         self.pcm2.fill(0);
-                        false
                     }
                 }
-            };
-            let _ = ok1;
+            }
             let n = self.frame_samples;
             out.reserve(2 * n);
             for i in 0..n {
@@ -437,5 +429,32 @@ mod tests {
         dec.pair_split(&mut out);
         assert_eq!(out.len(), 480 * 2);
         assert_eq!((out[0], out[1]), (11, 20));
+    }
+
+    /// One ASE of a left / right pair stopped: the configuration of the other
+    /// one alone plays it on its own side
+    #[test]
+    fn the_stream_left_of_a_pair_plays_alone() {
+        let params = Lc3Params { sample_rate: 48000, frame_us: 10000, octets: 100 };
+        let mut enc = Lc3ChannelEncoder::new(params).unwrap();
+        let mut dec = LeSinkDecoder::new(&SinkConfig {
+            sample_rate: 48000,
+            frame_us: 10000,
+            streams: vec![
+                StreamConfig { channels: 0, allocation: 0, octets: 0 },
+                StreamConfig { channels: 1, allocation: 2, octets: 100 },
+            ],
+        })
+        .unwrap();
+        let right = tone(480, 1000.0, 48000);
+        let mut frame = vec![0u8; 100];
+        let mut out = Vec::new();
+        for i in 0..6u16 {
+            enc.encode(&right, &mut frame).unwrap();
+            dec.push(1, i, 0, &frame, &mut out);
+        }
+        assert_eq!(dec.counters().frames, 4);
+        assert!(out.as_chunks::<2>().0.iter().all(|f| f[0] == 0));
+        assert!(out.as_chunks::<2>().0.iter().any(|f| f[1].abs() > 1000));
     }
 }

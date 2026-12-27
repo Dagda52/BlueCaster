@@ -1,5 +1,5 @@
 //! The LHDC V5 decoder (https://github.com/WillyBilly06/LHDC-V5-Decoder,
-//! Apache-2.0), built from the git submodule extern/lhdcv5-dec.
+//! Apache-2.0), built from the copy in decoder/ (SOURCE.txt).
 //!
 //! [`Decoder`] owns the C decoder and its workspace through an opaque handle
 //! and checks what the C code cannot (configuration, frame and output

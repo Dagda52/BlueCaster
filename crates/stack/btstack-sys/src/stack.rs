@@ -658,7 +658,7 @@ impl Stack {
         unsafe { ffi::bluecaster_gap_discoverable(on as c_int) };
     }
 
-    /// Classic page scan (other devices connect to the PC over BR/EDR) on or off
+    /// Page scan (other devices can connect to the PC) on or off
     pub fn gap_connectable(&self, on: bool) {
         tracing::debug!(target: "btstack", "connectable {on}");
         // SAFETY: on the BTstack thread after hci_init.
@@ -938,6 +938,19 @@ impl Stack {
         // SAFETY: on the BTstack thread.
         let status = unsafe { ffi::bluecaster_cmd_change_connection_packet_type(con_handle, types) };
         tracing::debug!(target: "btstack", "change packet type 0x{con_handle:04X} to 0x{types:04X}: 0x{status:02X}");
+        status
+    }
+
+    /// Asks for a poll interval of at most `latency_us` on the link (QoS
+    /// Setup, guaranteed, `token_rate` bytes/s); answered by a Command
+    /// Status, then a QoS Setup Complete
+    pub fn cmd_qos_setup(&self, con_handle: u16, token_rate: u32, latency_us: u32) -> u8 {
+        // SAFETY: on the BTstack thread.
+        let status = unsafe { ffi::bluecaster_cmd_qos_setup(con_handle, token_rate, latency_us) };
+        tracing::debug!(
+            target: "btstack",
+            "QoS setup 0x{con_handle:04X}, {token_rate} bytes/s, latency {latency_us} us: 0x{status:02X}"
+        );
         status
     }
 

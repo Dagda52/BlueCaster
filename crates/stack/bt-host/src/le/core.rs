@@ -569,8 +569,8 @@ pub struct LeCore {
 pub(crate) struct SinkLink {
     pub(crate) media: std::sync::mpsc::SyncSender<LeSinkEvent>,
     pub(crate) shared: Arc<LeSinkShared>,
-    /// CIS handle -> stream index (ASE id - 1)
-    pub(crate) cis: Vec<(u16, u8)>,
+    /// CIS handle -> stream index (ASE id - 1), None: being disconnected
+    pub(crate) cis: Vec<(u16, Option<u8>)>,
     /// The ACL handle of the source connected now
     pub(crate) acl: Option<u16>,
 }
@@ -1526,6 +1526,7 @@ impl<'a> LeCtx<'a> {
         // A central connected to the LE Audio sink tool
         if role == 1 && status == ERROR_CODE_SUCCESS && self.core.sink.is_some() {
             self.sink_connected(handle, addr);
+            self.refresh_background();
             return;
         }
         let stray = match attempt {
@@ -1583,6 +1584,9 @@ impl<'a> LeCtx<'a> {
         d.bare = false;
         d.hid = false;
         d.acl = handle;
+        d.remote_company = None;
+        d.peer_addr = addr;
+        d.services_kept = false;
         d.encrypted = false;
         d.pairing = false;
         d.secured = false;
@@ -2223,7 +2227,7 @@ impl<'a> LeCtx<'a> {
 
     fn on_disconnected(&mut self, handle: u16, reason: u8) {
         // A CIS of the sink tool (not an ACL link)
-        if self.core.sink_cis_stream(handle).is_some() {
+        if self.core.sink_has_cis(handle) {
             self.core.sink_detach_cis(handle);
             self.each_module(|m, ctx| m.on_cis_down(ctx, handle));
             return;
@@ -3212,18 +3216,30 @@ impl LeCore {
         }
     }
 
-    /// The stream index of a CIS of the sink tool
-    pub(crate) fn sink_cis_stream(&self, cis: u16) -> Option<u8> {
-        let link = self.sink.as_ref()?;
-        link.cis.iter().find_map(|&(h, s)| (h == cis).then_some(s))
+    /// `cis` is a CIS of the sink tool, also one being disconnected
+    pub(crate) fn sink_has_cis(&self, cis: u16) -> bool {
+        self.sink.as_ref().is_some_and(|l| l.cis.iter().any(|&(h, _)| h == cis))
     }
 
     /// Maps a CIS to its stream index
     pub(crate) fn sink_attach_cis(&mut self, cis: u16, stream: u8) {
         if let Some(link) = self.sink.as_mut() {
             link.cis.retain(|(h, _)| *h != cis);
-            link.cis.push((cis, stream));
+            link.cis.push((cis, Some(stream)));
         }
+    }
+
+    /// A CIS of the sink tool is being disconnected: its SDUs are ignored
+    pub(crate) fn sink_close_cis(&mut self, cis: u16) {
+        if let Some(link) = self.sink.as_mut() {
+            link.cis.retain(|(h, _)| *h != cis);
+            link.cis.push((cis, None));
+        }
+    }
+
+    /// The LE Audio sink tool is on
+    pub(crate) fn sink_on(&self) -> bool {
+        self.sink.is_some()
     }
 
     /// Drops a CIS of the sink tool
@@ -3243,10 +3259,8 @@ impl LeCore {
         // No BR/EDR link key from LE pairings while the sink runs: a phone
         // must not consolidate a classic bond and try Classic SDP/A2DP
         set_ctkd_from_le(false);
-        // Only LE should be reachable while the LE Audio sink waits for a
-        // source: a phone must not take the Classic A2DP path instead
-        stack.gap_discoverable(false);
-        stack.gap_connectable(false);
+        // Page scan goes off too (HostApp::update_page_scan): a phone must not
+        // take the Classic A2DP path instead
         // A LE Audio sink looks like an audio device over GAP too
         self.server.set_appearance(0x0940);
         let shared = Arc::new(LeSinkShared::default());
@@ -3264,7 +3278,6 @@ impl LeCore {
     pub(crate) fn sink_disable(&mut self, stack: &Stack) {
         let Some(link) = self.sink.take() else { return };
         set_ctkd_from_le(true);
-        stack.gap_connectable(true);
         self.server.set_appearance(0x0080);
         link.shared.update(|s| {
             s.on = false;
@@ -3557,7 +3570,7 @@ impl LeCore {
     fn on_sink_iso(&mut self, packet: &[u8]) {
         let Some(link) = self.sink.as_ref() else { return };
         let Some(d) = super::iso_recv::parse_iso_data(packet) else { return };
-        let Some(stream) = link.cis.iter().find_map(|&(h, s)| (h == d.handle).then_some(s)) else { return };
+        let Some(stream) = link.cis.iter().find_map(|&(h, s)| if h == d.handle { s } else { None }) else { return };
         link.shared.packets.fetch_add(1, Ordering::Relaxed);
         link.shared.bytes.fetch_add(d.sdu.len() as u64, Ordering::Relaxed);
         let ev = LeSinkEvent::Sdu { stream, sequence: d.sequence, status: d.status, data: d.sdu.to_vec() };

@@ -20,7 +20,7 @@ repository. The Rust crates are pinned in `Cargo.lock`.
 | Component | Pinned version | License (SPDX) | Copyright | Usage | In |
 |-----------|----------------|----------------|-----------|-------|----|
 | libldac (AOSP) | `android-15.0.0_r36-4-geeee1a3` (commit `eeee1a3`) | Apache-2.0 | Sony Corporation | LDAC audio encoding | `bluecaster-core.exe` |
-| libldacdec | commit `7f3bd6c` (fork of hegdi/libldacdec) | MIT | Dirk Helbig (hegdi) | LDAC decoding for the A2DP sink tool (developer mode), §28 | `bluecaster-core.exe` |
+| libldacdec | commit `7f3bd6c` | MIT | Dirk Helbig (hegdi) | LDAC decoding for the A2DP sink tool (developer mode), §28 | `bluecaster-core.exe` |
 | libopenaptx | 0.2.0 (tag `0.2.0`, commit `2459ed4`) | LGPL-2.1-or-later | Aurelien Jacobs, Pali Rohár | aptX / aptX HD / aptX LL audio encoding, and decoding for the A2DP sink tool (developer mode; also in `bluecaster_decode`, §14) | `bluecaster-core.exe` |
 | fdk-aac | `v3.0.0` (commit `a68a51a`) | FDK-AAC | Fraunhofer-Gesellschaft | AAC-LC audio encoding, and decoding for the A2DP sink tool (developer mode; also in `bluecaster_decode`, §14) | `bluecaster-core.exe` |
 | BTstack | `v1.8.3-39-g9edb5d82e` (master, commit `9edb5d82e`) | LicenseRef-BTstack (BSD-3-Clause-style **with a non-commercial clause**) | BlueKitchen GmbH; Matthias Ringwald | User-mode Bluetooth stack | `bluecaster-core.exe` |
@@ -1270,7 +1270,8 @@ SOFTWARE.
 | BlueCaster (project) | Apache-2.0 OR MIT | — | Project license (dual; user chooses) |
 | libldac | Apache-2.0 | Yes | Permissive; NOTICE must accompany binaries |
 | LHDC-V5-Encoder | Apache-2.0 AND BSD-3-Clause | Yes | Permissive; KISS FFT notice reproduced in §8 |
-| LHDC-V5-Decoder | Apache-2.0 | Yes | Permissive; notice in §29 |
+| LHDC-V5-Decoder | Apache-2.0 | Yes | Permissive; full text shipped as `licenses/third-party/Apache-2.0.txt` (§29) |
+| libldacdec | MIT | Yes | Permissive; notice shipped as `licenses/third-party/libldacdec-LICENSE.txt` (§28) |
 | libopus | BSD-3-Clause | Yes | Permissive; notice shipped as `licenses/third-party/opus-COPYING.txt` (§16) |
 | SSC encoder | BSD-3-Clause | Yes | Permissive; notices shipped as `licenses/third-party/ssc-enc-LICENSE.txt` (§24) |
 | aptx-adaptive | MIT | Yes | Permissive; notice shipped as `licenses/third-party/aptx-adaptive-LICENSE.txt` (§19) |
@@ -1317,18 +1318,22 @@ LGPL-2.1 §6 as follows:
   `crates/codecs/ldacdec-sys/` and used by `a2dp-sink` for the A2DP sink
   tool's LDAC decoding (developer mode).
 
-The MIT license text is in `extern/libldacdec/LICENSE`. This is a
-reverse-engineered decoder, not Sony's library.
+`ldacdec-sys` adds bounds checks to the sources at build time. The MIT license
+text is in `extern/libldacdec/LICENSE` and is shipped as
+`licenses/third-party/libldacdec-LICENSE.txt`. This is a reverse-engineered
+decoder, not Sony's library.
 
 ## 29. LHDC-V5-Decoder (LHDC V5 decoder)
 
 - **Source**: <https://github.com/WillyBilly06/LHDC-V5-Decoder>
 - **Pinned version**: commit `cf857ce1a1429965e161e54adbc3f293fd9ce273`
-- **License**: Apache License 2.0 (stated in the repository README and the
-  decoder sources' headers; the repository ships no separate LICENSE file)
-- **Path in project**: `extern/lhdcv5-dec/` (git submodule), built by
-  `crates/codecs/lhdcv5-dec-sys/` and used by `a2dp-sink` for the A2DP sink
-  tool's LHDC V5 decoding (developer mode).
+- **License**: Apache License 2.0, as the License section of the repository's
+  README says. The repository has no license file, and its sources have no
+  license header. The full text is shipped as
+  `licenses/third-party/Apache-2.0.txt`.
+- **Path in project**: `crates/codecs/lhdcv5-dec-sys/decoder/` (a copy of the
+  repository's `decoder/` folder, unchanged), used by `a2dp-sink` for the A2DP
+  sink tool's LHDC V5 decoding (developer mode).
 
 The decoder is an independent implementation of Savitech's LHDC V5 codec;
 Apache-2.0 grants no rights to the LHDC codec itself or its trademarks.

@@ -112,6 +112,7 @@ pub fn run(stage: &Stage, checks: &[Check], exit: Exit, outcome: &mut Outcome) {
             Check::LeSide { saved, look } => outcome.failures.extend(pairing::check_le_side(out, *saved, *look)),
             Check::Stream(check) => stream(stage, check, outcome),
             Check::CoreToCore { codec } => core_to_core(out, codec, outcome),
+            Check::LeCoreToCore => le_core_to_core(out, outcome),
         }
     }
 }
@@ -315,6 +316,31 @@ fn core_to_core(out: &Path, codec: &str, outcome: &mut Outcome) {
         failures.push(format!("{lost} lost, {errors} decoder errors"));
     }
     outcome.detail = format!("{name}: {got} packets, {lost} lost, {errors} errors, {late} late");
+    received_tone(out, outcome);
+}
+
+/// A core streamed to another over LE Audio (`Check::LeCoreToCore`)
+fn le_core_to_core(out: &Path, outcome: &mut Outcome) {
+    let receiver = read_text(&out.join("receiver.log"));
+    let totals = regex(
+        r"(?m)^le sink: totals: (LC3 \d+ Hz), (\d+) packets, \d+ bytes, (\d+) dropped, (\d+) frames, (\d+) concealed, (\d+) errors",
+    );
+    let Some(totals) = totals.captures(&receiver) else {
+        outcome.failures.push("no \"le sink: totals\" line in receiver.log".to_string());
+        return;
+    };
+    let number = |i: usize| totals[i].parse::<u64>().unwrap_or(u64::MAX);
+    let (got, dropped, frames, concealed, errors) = (number(2), number(3), number(4), number(5), number(6));
+    if got == 0 || frames == 0 || dropped > 0 || errors > 0 {
+        outcome.failures.push(format!("{got} packets, {dropped} dropped, {frames} frames, {errors} decoder errors"));
+    }
+    outcome.detail = format!("{}: {got} packets, {concealed} frames concealed, {errors} errors", &totals[1]);
+    received_tone(out, outcome);
+}
+
+/// The test tone in what the receiving core played (`sink-out.wav`)
+fn received_tone(out: &Path, outcome: &mut Outcome) {
+    let failures = &mut outcome.failures;
     let played = out.join("sink-out.wav");
     if !played.exists() {
         failures.push("no WAV written".to_string());

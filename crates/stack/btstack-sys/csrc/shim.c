@@ -1138,8 +1138,8 @@ void bluecaster_gap_discoverable(int on) {
     gap_discoverable_control(on ? 1 : 0);
 }
 
-/* Classic page scan on or off: off while the LE Audio sink tool runs, so a
- * phone cannot take the Classic A2DP path instead of LE Audio */
+/* Page scan on or off: whether other devices can connect to the PC. L2CAP
+ * turns it on when its first service is registered */
 void bluecaster_gap_connectable(int on) {
     gap_connectable_control(on ? 1 : 0);
 }
@@ -1329,6 +1329,13 @@ uint8_t bluecaster_request_central(uint16_t con_handle) {
     hci_connection_t *c = hci_connection_for_handle(con_handle);
     if (c == NULL) return ERROR_CODE_UNKNOWN_CONNECTION_IDENTIFIER;
     return gap_request_role(c->address, HCI_ROLE_MASTER);
+}
+
+/* QoS Setup, guaranteed: the controller takes the link's poll interval from
+   the latency (microseconds) and refuses a token rate (bytes/s) it cannot
+   serve with it */
+uint8_t bluecaster_cmd_qos_setup(uint16_t con_handle, uint32_t token_rate, uint32_t latency) {
+    return hci_send_cmd(&hci_qos_setup, con_handle, 0, 2, token_rate, token_rate, latency, 0xFFFFFFFFu);
 }
 
 /* What BTstack holds of a link; -1 when it has no such connection */
@@ -2203,14 +2210,11 @@ uint8_t bluecaster_sink_advertise_start(const uint8_t *adv, uint16_t adv_len, co
     if (sink_adv_set_valid) {
         if (gap_extended_advertising_stop(sink_adv_handle) != ERROR_CODE_SUCCESS) sink_adv_set_valid = 0;
     }
-    /* The same static random address is the global LE own address, so the
-     * SMP Identity Address Information sent during pairing matches what the
-     * phone connected to (a static random identity, type 1), not the public
-     * BR/EDR address: the phone keeps one LE identity and reconnects with
-     * its stored LTK. */
+    /* Of this advertising set only: connections the PC opens keep its public
+     * address, which bonded devices know. The SMP Identity Address sent over
+     * the link the phone opened is this one (build.rs, patched_sm). */
     bd_addr_t rnd;
     sink_le_address(rnd);
-    gap_random_address_set(rnd);
     if (!sink_adv_set_valid) {
         le_extended_advertising_parameters_t params;
         memset(&params, 0, sizeof(params));
@@ -2241,11 +2245,9 @@ uint8_t bluecaster_sink_advertise_stop(void) {
         gap_extended_advertising_stop(sink_adv_handle);
         uint8_t status = gap_extended_advertising_remove(sink_adv_handle);
         sink_adv_set_valid = 0;
-        gap_random_address_set_mode(GAP_RANDOM_ADDRESS_TYPE_OFF);
         return status;
     }
     gap_advertisements_enable(0);
-    gap_random_address_set_mode(GAP_RANDOM_ADDRESS_TYPE_OFF);
     return ERROR_CODE_SUCCESS;
 }
 

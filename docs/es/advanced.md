@@ -153,6 +153,10 @@ La herramienta transmite al receptor de medición de otro PC y compara lo que se
 
 Reproduce en este PC el audio de un teléfono o de otro PC, como un altavoz Bluetooth (consulte [Receptor A2DP](#a2dp-sink)).
 
+### Receptor LE Audio {#developer-le-sink}
+
+Reproduce en este PC el audio de un teléfono o PC con LE Audio (consulte [Receptor LE Audio](#le-audio-sink)).
+
 ### Más auriculares {#developer-more-headphones}
 
 Reproduce la transmisión en más auriculares al mismo tiempo (consulte [Más auriculares](#more-headphones)).
@@ -534,7 +538,7 @@ Un teléfono u otro PC transmite a BlueCaster, y el audio suena en una salida de
 - Durante 3 minutos, otros dispositivos encuentran el PC como receptor de audio. Empareje y conecte desde el teléfono. Un dispositivo ya emparejado puede conectarse más tarde, mientras la herramienta esté activada.
 - Elija la salida en la herramienta. Si no elige ninguna, se usa la predeterminada.
 - El volumen del teléfono determina el volumen de reproducción (volumen absoluto de AVRCP).
-- Los códecs admitidos son SBC (también SBC XQ), AAC, aptX, aptX HD, aptX LL, FastStream, Opus, Opus 05 y SSC. BlueCaster no tiene decodificador para LDAC, LHDC V5 ni aptX Adaptive, así que no los ofrece.
+- Los códecs admitidos son SBC (también SBC XQ), AAC, aptX, aptX HD, aptX LL, FastStream, Opus, Opus 05, SSC, LDAC y LHDC V5. BlueCaster no tiene decodificador para aptX Adaptive, así que no lo ofrece.
 - En **Códecs permitidos** se define qué códecs puede elegir el teléfono. Solo se pueden cambiar mientras **Recibir audio** está desactivado. SBC siempre está permitido. El Opus de Google está desactivado de forma predeterminada: un Pixel alternaba entre Opus y aptX HD cada vez que empezaba la reproducción, y no sonaba nada.
 - La transmisión a los auriculares continúa mientras la herramienta recibe. Ambas comparten el tiempo de radio de un adaptador: con códecs de alta tasa de bits en las dos, cualquiera puede entrecortarse. Ayuda bajar la calidad de los auriculares o usar un [segundo adaptador](#a2dp-sink-second-adapter).
 - Al desactivar la herramienta, el dispositivo se desconecta y el PC deja de ser visible. La herramienta también se desactiva al reiniciar BlueCaster o Bluetooth.
@@ -587,6 +591,23 @@ Con un segundo adaptador USB para recibir, la recepción y la transmisión a los
 - Aún no se ha probado con dos adaptadores reales.
 
 Desde la línea de comandos: añada `--sink-adapter <ID de instancia>` a `--a2dp-sink`. Es el mismo ID de instancia que usa `-u`.
+
+## Receptor LE Audio {#le-audio-sink}
+
+Un teléfono u otro PC transmite a BlueCaster por LE Audio, y el audio suena en una salida de Windows.
+
+- El adaptador debe admitir LE Audio (consulte [LE Audio](usage#le-audio)) y **LE Audio** debe estar activado.
+- Abra **Herramientas > Elegir herramientas** y active **Receptor LE Audio**. Después, active **Recibir audio** en **Herramientas > Receptor LE Audio**.
+- En el teléfono, empareje con **BlueCaster**. El PC es visible mientras la herramienta está activada.
+- El códec es LC3, hasta 48 kHz en estéreo. El teléfono no puede usar el micrófono del PC.
+- En un mismo adaptador solo puede estar activado uno de los dos: este receptor o el [receptor A2DP](#a2dp-sink). Al activar uno, se desactiva el otro. Un receptor A2DP en un [segundo adaptador](#a2dp-sink-second-adapter) sigue activado.
+- Mientras la herramienta está activada, los dispositivos no pueden conectarse al PC por Bluetooth clásico. Conecte los auriculares desde BlueCaster.
+- Al desactivar la herramienta, se desconecta el teléfono.
+
+Desde la línea de comandos: `bluecaster-core.exe --cli --le-audio-sink`, con `--sink-output <archivo>.wav` si lo desea.
+
+{: .warning }
+Mientras la herramienta está activada, cualquier dispositivo cercano puede emparejarse con el PC sin confirmación. Desactívela cuando termine.
 
 ## Más auriculares {#more-headphones}
 

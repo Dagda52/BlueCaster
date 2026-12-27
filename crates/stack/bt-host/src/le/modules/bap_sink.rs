@@ -35,8 +35,8 @@ use le_audio::pacs_ascs::{
 use super::super::LeDeviceId;
 use super::super::core::LeCtx;
 use super::super::gatt_server::{
-    ATT_PROPERTY_NOTIFY, ATT_PROPERTY_READ, ATT_PROPERTY_WRITE, ATT_PROPERTY_WRITE_WITHOUT_RESPONSE, AttUuid,
-    GattServerBuilder,
+    ATT_PROPERTY_NOTIFY, ATT_PROPERTY_READ, ATT_PROPERTY_WRITE, ATT_PROPERTY_WRITE_WITHOUT_RESPONSE,
+    ATT_SECURITY_ENCRYPTED, AttUuid, GattServerBuilder,
 };
 use super::super::module::{ATT_ERROR_READ_NOT_PERMITTED, ATT_ERROR_WRITE_NOT_PERMITTED};
 use super::super::module::{LeModule, LeModuleEntry, LeModuleSetup};
@@ -53,6 +53,37 @@ const SUPPORTED_CONTEXTS: u16 = CONTEXT_MEDIA | CONTEXT_UNSPECIFIED | CONTEXT_CO
 /// Octets per LC3 frame the PAC lists
 const MIN_OCTETS: u16 = 26;
 const MAX_OCTETS: u16 = 155;
+
+/// The longest presentation delay the ASEs list
+const PRESENTATION_DELAY_MAX_US: u32 = 40_000;
+
+/// Tries to disconnect a CIS while HCI has no room for the command, and the
+/// time between them
+const DISCONNECT_TRIES: u8 = 50;
+const DISCONNECT_RETRY_MS: u32 = 20;
+
+/// Disconnects a CIS of the sink, again a little later while the command
+/// cannot be sent: a Releasing ASE waits for the CIS to go down
+fn disconnect_cis(ctx: &mut LeCtx<'_>, cis: u16, tries: u8) {
+    let status = ctx.stack().cmd_disconnect(cis, ERROR_CODE_REMOTE_USER_TERMINATED_CONNECTION);
+    tracing::debug!("LE Audio sink: disconnect CIS 0x{cis:04X} -> 0x{status:02X}");
+    if status == ERROR_CODE_SUCCESS {
+        return;
+    }
+    if tries == 0 {
+        tracing::warn!("LE Audio sink: CIS 0x{cis:04X} could not be disconnected (0x{status:02X})");
+        return;
+    }
+    ctx.run_after(
+        DISCONNECT_RETRY_MS,
+        Box::new(move |ctx| {
+            // Down meanwhile (the source closed it, or the link was lost)
+            if ctx.core.sink_has_cis(cis) {
+                disconnect_cis(ctx, cis, tries - 1);
+            }
+        }),
+    );
+}
 
 /// One Sink ASE of the module
 #[derive(Debug, Clone)]
@@ -79,6 +110,8 @@ struct SinkAse {
     // Enabling / Streaming / Disabling
     metadata: Vec<u8>,
     cis_handle: Option<u16>,
+    /// The CIS this ASE used, until its disconnection is reported
+    closing_cis: Option<u16>,
 }
 
 impl SinkAse {
@@ -103,6 +136,7 @@ impl SinkAse {
             presentation_delay_us: 0,
             metadata: Vec::new(),
             cis_handle: None,
+            closing_cis: None,
         }
     }
 
@@ -210,6 +244,25 @@ impl SinkAse {
         self.presentation_delay_us = q.presentation_delay_us;
         self.state = AseState::QosConfigured;
         Ok(())
+    }
+
+    /// The Release operation: Releasing until the CIS is down ([`Self::released`])
+    fn release(&mut self) -> Result<(), (u8, u8)> {
+        if matches!(self.state, AseState::Idle | AseState::Releasing) {
+            return Err((ASE_RESP_INVALID_ASE_STATE, ASE_REASON_NONE));
+        }
+        self.state = AseState::Releasing;
+        Ok(())
+    }
+
+    /// The Released operation, the server's own: Releasing ends in Idle once
+    /// no CIS is left (nothing of the configuration is kept). True when it did.
+    fn released(&mut self) -> bool {
+        if self.state != AseState::Releasing || self.cis_handle.is_some() || self.closing_cis.is_some() {
+            return false;
+        }
+        *self = SinkAse::new(self.id);
+        true
     }
 
     fn enable(&mut self, metadata: &[u8]) -> Result<(), (u8, u8)> {
@@ -334,9 +387,10 @@ impl BapSinkModule {
                 v.push(2); // preferred retransmission number
                 v.extend_from_slice(&40u16.to_le_bytes()); // preferred max transport latency
                 v.extend_from_slice(&[0; 3]); // supported presentation delay min
-                v.extend_from_slice(&[0; 3]); // supported presentation delay max
-                v.extend_from_slice(&[0; 3]); // preferred presentation delay min
-                v.extend_from_slice(&[0; 3]); // preferred presentation delay max
+                // supported presentation delay max: BAP wants 40 ms in the range
+                v.extend_from_slice(&PRESENTATION_DELAY_MAX_US.to_le_bytes()[..3]);
+                v.extend_from_slice(&[0; 3]); // preferred presentation delay min: none
+                v.extend_from_slice(&[0; 3]); // preferred presentation delay max: none
                 v.extend_from_slice(&[CODING_FORMAT_LC3, 0, 0, 0, 0]);
                 v.push(a.config.len() as u8);
                 v.extend_from_slice(&a.config);
@@ -440,18 +494,30 @@ impl BapSinkModule {
 
     fn stop_cis(&mut self, ctx: &mut LeCtx<'_>, idx: usize) {
         if let Some(cis) = self.ases[idx].cis_handle.take() {
-            ctx.core.sink_detach_cis(cis);
+            // Its SDUs go nowhere from now on; on_cis_down still hears of it
+            ctx.core.sink_close_cis(cis);
+            self.ases[idx].closing_cis = Some(cis);
             // Out of the ATT callback: BTstack may have no command credit
             // left while an ATT write is answered
-            ctx.run_after(
-                0,
-                Box::new(move |ctx| {
-                    let status = ctx.stack().cmd_disconnect(cis, ERROR_CODE_REMOTE_USER_TERMINATED_CONNECTION);
-                    tracing::debug!("LE Audio sink: disconnect CIS 0x{cis:04X} -> 0x{status:02X}");
-                }),
-            );
+            ctx.run_after(0, Box::new(move |ctx| disconnect_cis(ctx, cis, DISCONNECT_TRIES)));
         }
         self.pending_cis[idx] = None;
+    }
+
+    /// After an ASE stopped: the decoder gets the configuration of those
+    /// still active (one of a left / right pair plays on alone), or the end
+    /// of the stream
+    fn active_changed(&mut self, ctx: &mut LeCtx<'_>) {
+        let Some(shared) = Self::shared(ctx) else { return };
+        let Some(had) = shared.state().config else { return };
+        match self.sink_config() {
+            Some(config) if config == had => {}
+            Some(_) => self.emit_config(ctx),
+            None => {
+                shared.update(|s| s.config = None);
+                ctx.core.sink_send(LeSinkEvent::Stopped);
+            }
+        }
     }
 }
 
@@ -462,7 +528,7 @@ impl BapSinkModule {
 fn sink_adv_data() -> Vec<u8> {
     let mut v = Vec::new();
     // Flags: LE General Discoverable, BR/EDR not supported. While the LE
-    // sink tool runs, Classic page scan is off (see LeCore::sink_enable),
+    // sink tool runs, Classic page scan is off (see HostApp::update_page_scan),
     // so the PC really is reachable over LE only and a phone must not pick
     // the Classic A2DP path. The name matches the Classic name anyway.
     v.extend_from_slice(&[0x02, AD_FLAGS, 0x06]);
@@ -523,28 +589,32 @@ impl LeModule for BapSinkModule {
 
     fn add_gatt_services(&mut self, server: &mut GattServerBuilder<'_>) {
         // PACS: Sink PAC, Sink Audio Locations, Available / Supported Audio
-        // Contexts
+        // Contexts. PACS and ASCS both require an encrypted link.
         server.begin_service(AttUuid::Uuid16(UUID_SERVICE_PACS), true);
         self.pacs_sink_pac = server.add_characteristic(
             AttUuid::Uuid16(UUID_CHR_SINK_PAC),
             ATT_PROPERTY_READ | ATT_PROPERTY_NOTIFY,
-            0,
-            0,
+            ATT_SECURITY_ENCRYPTED,
+            ATT_SECURITY_ENCRYPTED,
         );
         self.pacs_sink_locations = server.add_characteristic(
             AttUuid::Uuid16(UUID_CHR_SINK_AUDIO_LOCATIONS),
             ATT_PROPERTY_READ | ATT_PROPERTY_NOTIFY,
-            0,
-            0,
+            ATT_SECURITY_ENCRYPTED,
+            ATT_SECURITY_ENCRYPTED,
         );
         self.pacs_available = server.add_characteristic(
             AttUuid::Uuid16(UUID_CHR_AVAILABLE_AUDIO_CONTEXTS),
             ATT_PROPERTY_READ | ATT_PROPERTY_NOTIFY,
-            0,
-            0,
+            ATT_SECURITY_ENCRYPTED,
+            ATT_SECURITY_ENCRYPTED,
         );
-        self.pacs_supported =
-            server.add_characteristic(AttUuid::Uuid16(UUID_CHR_SUPPORTED_AUDIO_CONTEXTS), ATT_PROPERTY_READ, 0, 0);
+        self.pacs_supported = server.add_characteristic(
+            AttUuid::Uuid16(UUID_CHR_SUPPORTED_AUDIO_CONTEXTS),
+            ATT_PROPERTY_READ,
+            ATT_SECURITY_ENCRYPTED,
+            ATT_SECURITY_ENCRYPTED,
+        );
         server.end_service();
         // ASCS: two Sink ASEs and the ASE Control Point
         server.begin_service(AttUuid::Uuid16(UUID_SERVICE_ASCS), true);
@@ -552,15 +622,15 @@ impl LeModule for BapSinkModule {
             *h = server.add_characteristic(
                 AttUuid::Uuid16(UUID_CHR_SINK_ASE),
                 ATT_PROPERTY_READ | ATT_PROPERTY_NOTIFY,
-                0,
-                0,
+                ATT_SECURITY_ENCRYPTED,
+                ATT_SECURITY_ENCRYPTED,
             );
         }
         self.ase_cp = server.add_characteristic(
             AttUuid::Uuid16(UUID_CHR_ASE_CONTROL_POINT),
             ATT_PROPERTY_WRITE | ATT_PROPERTY_WRITE_WITHOUT_RESPONSE | ATT_PROPERTY_NOTIFY,
-            0,
-            0,
+            ATT_SECURITY_ENCRYPTED,
+            ATT_SECURITY_ENCRYPTED,
         );
         server.end_service();
     }
@@ -709,13 +779,8 @@ impl LeModule for BapSinkModule {
         let Some(idx) = idx else {
             tracing::debug!("LE Audio sink: CIS 0x{:04X} established for no pending ASE", ev.cis_handle);
             let cis = ev.cis_handle;
-            ctx.run_after(
-                0,
-                Box::new(move |ctx| {
-                    let status = ctx.stack().cmd_disconnect(cis, ERROR_CODE_REMOTE_USER_TERMINATED_CONNECTION);
-                    tracing::debug!("LE Audio sink: disconnect unmatched CIS 0x{cis:04X} -> 0x{status:02X}");
-                }),
-            );
+            ctx.core.sink_close_cis(cis);
+            ctx.run_after(0, Box::new(move |ctx| disconnect_cis(ctx, cis, DISCONNECT_TRIES)));
             return;
         };
         self.pending_cis[idx] = None;
@@ -740,9 +805,18 @@ impl LeModule for BapSinkModule {
         if !self.enabled {
             return;
         }
+        if let Some(idx) = self.ases.iter().position(|a| a.closing_cis == Some(cis)) {
+            // Disconnected by a Disable or Release
+            self.ases[idx].closing_cis = None;
+            if self.ases[idx].released()
+                && let Some(con) = self.client
+            {
+                self.notify_ase(ctx, con, idx);
+            }
+            return;
+        }
         let Some(idx) = self.ases.iter().position(|a| a.cis_handle == Some(cis)) else { return };
         tracing::info!("LE Audio sink: CIS 0x{cis:04X} down (ASE {})", self.ases[idx].id);
-        let had_config = Self::shared(ctx).is_some_and(|s| s.state().config.is_some());
         self.ases[idx].cis_handle = None;
         self.pending_cis[idx] = None;
         if matches!(self.ases[idx].state, AseState::Enabling | AseState::Streaming) {
@@ -751,15 +825,8 @@ impl LeModule for BapSinkModule {
         if let Some(con) = self.client {
             self.notify_ase(ctx, con, idx);
         }
+        self.active_changed(ctx);
         self.update_streaming(ctx);
-        if !self.ases.iter().any(|a| a.active()) {
-            if let Some(shared) = Self::shared(ctx) {
-                shared.update(|s| s.config = None);
-            }
-            if had_config {
-                ctx.core.sink_send(LeSinkEvent::Stopped);
-            }
-        }
     }
 
     fn on_att_read(&mut self, _ctx: &mut LeCtx<'_>, read: &super::super::gatt_server::AttRead) -> Result<Vec<u8>, u8> {
@@ -929,12 +996,11 @@ impl LeModule for BapSinkModule {
                         err(&mut entries, id, (ASE_RESP_INVALID_ASE_ID, ASE_REASON_NONE));
                         continue;
                     };
-                    if self.ases[idx].state == AseState::Idle {
-                        err(&mut entries, id, (ASE_RESP_INVALID_ASE_STATE, ASE_REASON_NONE));
+                    if let Err(e) = self.ases[idx].release() {
+                        err(&mut entries, id, e);
                         continue;
                     }
                     self.stop_cis(ctx, idx);
-                    self.ases[idx] = SinkAse::new(id);
                     ok(&mut entries, id);
                     changed.push(idx);
                     stop_after = true;
@@ -961,22 +1027,15 @@ impl LeModule for BapSinkModule {
         changed.dedup();
         for idx in changed {
             self.notify_ase(ctx, con, idx);
+            // Released without a CIS: Idle follows Releasing at once
+            if self.ases[idx].released() {
+                self.notify_ase(ctx, con, idx);
+            }
+        }
+        if stop_after {
+            self.active_changed(ctx);
         }
         self.update_streaming(ctx);
-        if stop_after {
-            let active = self.ases.iter().any(|a| a.active());
-            let had_config = Self::shared(ctx).is_some_and(|s| s.state().config.is_some());
-            if let Some(shared) = Self::shared(ctx) {
-                shared.update(|s| {
-                    if !active {
-                        s.config = None;
-                    }
-                });
-            }
-            if had_config && !active {
-                ctx.core.sink_send(LeSinkEvent::Stopped);
-            }
-        }
         Ok(())
     }
 }
@@ -1188,7 +1247,8 @@ mod tests {
         ltv::put(&mut meta, META_STREAMING_CONTEXTS, &CONTEXT_MEDIA.to_le_bytes());
         m.ases[0].enable(&meta).unwrap();
         m.ases[1].enable(&meta).unwrap();
-        let cfg = m.sink_config().expect("both ASEs active");
+        let both = m.sink_config().expect("both ASEs active");
+        let cfg = both.clone();
         assert_eq!((cfg.sample_rate, cfg.frame_us), (48000, 10000));
         assert_eq!(
             cfg.streams,
@@ -1197,5 +1257,34 @@ mod tests {
                 LeSinkStream { channels: 1, allocation: LOCATION_FRONT_RIGHT, octets: 100 },
             ]
         );
+        // The right one stops: the left one's configuration is another one
+        // (the decoder gets it and plays left alone), at the same place
+        m.ases[1].state = AseState::QosConfigured;
+        let left = m.sink_config().expect("the left ASE is active");
+        assert_ne!(left, both);
+        assert_eq!(left.streams[0], both.streams[0]);
+        assert_eq!(left.streams[1].channels, 0);
+        m.ases[0].state = AseState::QosConfigured;
+        assert_eq!(m.sink_config(), None);
+    }
+
+    #[test]
+    fn a_released_ase_is_idle_once_its_cis_is_down() {
+        let mut a = SinkAse::new(2);
+        assert_eq!(a.release(), Err((ASE_RESP_INVALID_ASE_STATE, ASE_REASON_NONE)));
+        a.configure_codec(&cc(lc3_config(0x08, 0x01, Some(3), 100))).unwrap();
+        a.closing_cis = Some(0x60);
+        a.release().unwrap();
+        assert_eq!(a.state, AseState::Releasing);
+        assert!(!a.active());
+        // Neither released twice nor configured meanwhile
+        assert!(a.release().is_err());
+        assert!(a.configure_codec(&cc(lc3_config(0x08, 0x01, Some(3), 100))).is_err());
+        assert!(!a.released());
+        assert_eq!(a.state, AseState::Releasing);
+        a.closing_cis = None;
+        assert!(a.released());
+        assert_eq!((a.id, a.state, a.configured()), (2, AseState::Idle, false));
+        assert!(!a.released());
     }
 }

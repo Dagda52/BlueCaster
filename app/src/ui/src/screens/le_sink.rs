@@ -80,8 +80,8 @@ impl LeSink {
 
     fn status_line(s: &LeSinkState) -> String {
         match (s.connected, s.streaming) {
-            (false, _) => t("ui.dev.le_sink_waiting"),
-            (true, false) => t("ui.dev.le_sink_connected"),
+            (false, _) => t("ui.dev.sink_waiting"),
+            (true, false) => t("ui.dev.sink_connected_unnamed"),
             (true, true) => t("ui.dev.le_sink_streaming"),
         }
     }
@@ -90,12 +90,12 @@ impl LeSink {
     fn figures(s: &LeSinkState, cx: &App) -> Vec<Div> {
         let dash = || "\u{2013}".to_string();
         let rows: Vec<(String, String)> = vec![
-            (t("ui.dev.le_sink_codec"), s.codec.clone().unwrap_or_else(dash)),
-            (t("ui.dev.le_sink_packets"), s.packets.to_string()),
+            (t("ui.dev.measure_sum_codec"), s.codec.clone().unwrap_or_else(dash)),
+            (t("ui.diag.mic_received"), s.packets.to_string()),
             (t("ui.dev.le_sink_frames"), s.frames.to_string()),
             (t("ui.dev.le_sink_dropped"), s.dropped.to_string()),
             (t("ui.dev.le_sink_concealed"), s.concealed.to_string()),
-            (t("ui.dev.le_sink_errors"), s.errors.to_string()),
+            (t("ui.dev.sink_errors"), s.errors.to_string()),
         ];
         rows.into_iter()
             .map(|(label, value)| ui::setting_row(cx).child(div().child(label)).child(ui::mono(value)))
@@ -110,7 +110,7 @@ impl Render for LeSink {
         let this = cx.weak_entity();
         let toggle = ui::toggle(
             "le-sink-on",
-            t("ui.dev.le_sink_on"),
+            t("ui.dev.sink_on"),
             Some(SharedString::from(t("ui.dev.le_sink_on_hint"))),
             on,
             self.busy,
@@ -170,7 +170,7 @@ mod tests {
                 "output": "{out-1}"})
         });
         let state = cx.read(|cx| sink.read(cx).state(cx)).unwrap();
-        assert_eq!(LeSink::status_line(&state), "Streaming");
+        assert_eq!(LeSink::status_line(&state), "Receiving audio");
         h.on(cx, w, |_, cx| sink.update(cx, |s, cx| s.set_output(String::new(), cx)));
         h.settle(cx);
         assert_eq!(h.calls("le_sink.start").last().unwrap()["output"], "");

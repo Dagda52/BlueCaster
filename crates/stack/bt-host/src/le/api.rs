@@ -1106,18 +1106,21 @@ impl BtHost {
         if !self.le_ready() || self.le.iso_buffers().1 == 0 {
             return None;
         }
-        self.le_run(Duration::from_secs(3), move |ctx| {
-            let stack = ctx.stack;
-            ctx.core.sink_enable(stack, setup)
+        self.call(Duration::from_secs(3), move |app, stack| {
+            let shared = app.le.as_mut().filter(|le| le.initialized())?.sink_enable(stack, setup);
+            app.update_page_scan(stack);
+            shared
         })
         .flatten()
     }
 
     /// Turns the LE Audio unicast sink tool off
     pub fn le_sink_disable(&self) {
-        let _ = self.le_run(Duration::from_secs(3), |ctx| {
-            let stack = ctx.stack;
-            ctx.core.sink_disable(stack);
+        let _ = self.call(Duration::from_secs(3), |app, stack| {
+            if let Some(le) = app.le.as_mut().filter(|le| le.initialized()) {
+                le.sink_disable(stack);
+            }
+            app.update_page_scan(stack);
         });
     }
 

@@ -153,6 +153,10 @@ nav_order: 2.3
 
 휴대폰이나 다른 PC의 소리를 Bluetooth 스피커처럼 이 PC에서 재생합니다([A2DP 싱크](#a2dp-sink) 참조).
 
+### LE Audio 싱크 {#developer-le-sink}
+
+LE Audio를 지원하는 휴대폰이나 PC의 소리를 이 PC에서 재생합니다([LE Audio 싱크](#le-audio-sink) 참조).
+
 ### 추가 헤드폰 {#developer-more-headphones}
 
 스트림을 다른 헤드폰에서도 동시에 재생합니다([추가 헤드폰](#more-headphones) 참조).
@@ -534,7 +538,7 @@ bluecaster_decode "%APPDATA%\BlueCaster\hci_20260925_120000.pklg" -o C:\temp\che
 - 켠 뒤 3분 동안 다른 장치에서 이 PC가 오디오 수신기로 검색됩니다. 휴대폰에서 페어링하고 연결하세요. 이미 페어링한 장치는 도구가 켜져 있는 동안 나중에도 연결할 수 있습니다.
 - 출력은 도구에서 고릅니다. 고르지 않으면 기본 출력 장치를 사용합니다.
 - 재생 볼륨은 휴대폰의 볼륨을 따릅니다(AVRCP 절대 볼륨).
-- 지원하는 코덱은 SBC(SBC XQ 포함), AAC, aptX, aptX HD, aptX LL, FastStream, Opus, Opus 05, SSC입니다. LDAC, LHDC V5, aptX Adaptive는 디코더가 없어 제공하지 않습니다.
+- 지원하는 코덱은 SBC(SBC XQ 포함), AAC, aptX, aptX HD, aptX LL, FastStream, Opus, Opus 05, SSC, LDAC, LHDC V5입니다. aptX Adaptive는 디코더가 없어 제공하지 않습니다.
 - **허용할 코덱**에서 휴대폰이 고를 수 있는 코덱을 정합니다. **오디오 받기**가 꺼져 있을 때만 바꿀 수 있습니다. SBC는 항상 허용됩니다. Google의 Opus는 기본적으로 꺼져 있습니다. Pixel에서 재생을 시작할 때마다 Opus와 aptX HD 사이를 오가며 소리가 나지 않았기 때문입니다.
 - 수신하는 동안에도 헤드폰으로 보내는 스트림은 계속됩니다. 둘이 한 어댑터의 전송 시간을 나눠 쓰므로, 양쪽 모두 비트레이트가 높은 코덱이면 어느 한쪽이 끊길 수 있습니다. 이때는 헤드폰의 음질을 낮추거나 [두 번째 어댑터](#a2dp-sink-second-adapter)를 사용하세요.
 - 도구를 끄면 장치 연결이 끊기고 이 PC는 더 이상 검색되지 않습니다. BlueCaster나 Bluetooth를 다시 시작해도 도구가 꺼집니다.
@@ -587,6 +591,23 @@ flowchart LR
 - 실제 어댑터 두 개로는 아직 시험하지 않았습니다.
 
 명령줄에서는 `--a2dp-sink`에 `--sink-adapter <인스턴스 ID>`를 붙입니다. `-u`에 쓰는 것과 같은 인스턴스 ID입니다.
+
+## LE Audio 싱크 {#le-audio-sink}
+
+휴대폰이나 다른 PC가 LE Audio로 BlueCaster에 보낸 오디오를 Windows 출력 장치에서 재생합니다.
+
+- LE Audio를 지원하는 어댑터가 필요하며([LE Audio](usage#le-audio) 참조), **LE Audio**가 켜져 있어야 합니다.
+- **도구 > 도구 선택**에서 **LE Audio 싱크**를 켭니다. 그런 다음 **도구 > LE Audio 싱크**에서 **오디오 받기**를 켭니다.
+- 휴대폰에서 **BlueCaster**와 페어링하세요. 도구가 켜져 있는 동안 이 PC가 계속 검색됩니다.
+- 코덱은 LC3이며 최대 48 kHz 스테레오입니다. 휴대폰에서 PC의 마이크를 쓸 수는 없습니다.
+- 한 어댑터에서는 이 도구와 [A2DP 싱크](#a2dp-sink) 중 하나만 켤 수 있습니다. 하나를 켜면 다른 하나가 꺼집니다. [두 번째 어댑터](#a2dp-sink-second-adapter)의 A2DP 싱크는 계속 켜져 있습니다.
+- 도구가 켜져 있는 동안 다른 장치는 클래식 Bluetooth로 이 PC에 연결할 수 없습니다. 헤드폰은 BlueCaster에서 연결하세요.
+- 도구를 끄면 휴대폰의 연결이 끊어집니다.
+
+명령줄에서는 `bluecaster-core.exe --cli --le-audio-sink`를 사용합니다. `--sink-output <파일>.wav`를 붙일 수도 있습니다.
+
+{: .warning }
+도구가 켜져 있는 동안에는 근처의 모든 장치가 확인 없이 이 PC와 페어링할 수 있습니다. 다 쓴 뒤에는 꺼 두세요.
 
 ## 추가 헤드폰 {#more-headphones}
 

@@ -6,9 +6,9 @@ use std::time::Duration;
 
 use bt_api::hid::{Hid, HidCounters, InputSink};
 use bt_api::{
-    A2dpSource, Adapter, Asha, AshaLink, Avrcp, DiscoveredDevice, Discovery, GattClient, HostInfo, L2cap, LeCentral,
-    LeSinkSetup, LeSinkShared, LeSinkTool, Links, NearbyLe, OutputLink, OutputStream, Outputs, Pairing, Rfcomm, Sdp,
-    SinkSetup, SinkShared, SinkTool, Voice,
+    A2dpSource, Adapter, Asha, AshaLink, Avrcp, BusyStart, DiscoveredDevice, Discovery, GattClient, HostInfo, L2cap,
+    LeCentral, LeSinkSetup, LeSinkShared, LeSinkTool, Links, NearbyLe, OutputLink, OutputStream, Outputs, Pairing,
+    Rfcomm, Sdp, SinkSetup, SinkShared, SinkTool, Voice,
 };
 
 use crate::{
@@ -456,6 +456,10 @@ impl A2dpSource for BtHost {
 
     fn configure(&self, config: &SetConfiguration) -> Result<u16, ConfigureError> {
         BtHost::configure(self, config)
+    }
+
+    fn set_busy_start(&self, busy: Option<BusyStart>) {
+        BtHost::set_busy_start(self, busy)
     }
 
     fn start_stream(&self) -> bool {

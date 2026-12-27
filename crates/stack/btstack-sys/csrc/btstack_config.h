@@ -118,9 +118,9 @@
 /* CCC values of bonded GATT clients att_server keeps in the bond TLV, for
  * all clients together (default 20; the oldest go first, and that client is
  * not notified again until it writes them anew). The PC's GATT server has 29
- * CCCs (Service Changed, GMCS 10, GTBS 12, and the LE Audio sink's PACS /
- * ASCS: Available Audio Contexts, 2 Sink ASEs, ASE Control Point): room for
- * all of them of every bond. The TLV tags are bluecaster_ccc_tag (shim.c),
+ * CCCs (Service Changed, GMCS 10, GTBS 12, and the LE Audio sink's 6: Sink
+ * PAC, Sink Audio Locations, Available Audio Contexts, 2 Sink ASEs, ASE
+ * Control Point): room for all of them of every bond. The TLV tags are bluecaster_ccc_tag (shim.c),
  * at most 2560. */
 #define BLUECASTER_GATT_SERVER_CCCS  29
 #define NVN_NUM_GATT_SERVER_CCC    (NVM_NUM_DEVICE_DB_ENTRIES * BLUECASTER_GATT_SERVER_CCCS)
