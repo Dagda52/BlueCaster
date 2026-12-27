@@ -2910,6 +2910,10 @@ pub struct Settings {
     /// to be listed then
     #[serde(default)]
     pub shared_radio_all: bool,
+    /// Voice links while sharing (calls, headset microphones), for
+    /// BlueCaster and Windows
+    #[serde(default)]
+    pub shared_radio_voice: bool,
     /// Developer mode: overrides of the codec and media path, in force
     /// while developer_mode is on (read when the next stream is set up)
     #[serde(default)]

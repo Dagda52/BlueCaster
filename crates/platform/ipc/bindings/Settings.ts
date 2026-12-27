@@ -149,6 +149,11 @@ shared_radio_peers: Array<SharedRadioPeer>,
  */
 shared_radio_all: boolean, 
 /**
+ * Voice links while sharing (calls, headset microphones), for
+ * BlueCaster and Windows
+ */
+shared_radio_voice: boolean, 
+/**
  * Developer mode: overrides of the codec and media path, in force
  * while developer_mode is on (read when the next stream is set up)
  */
