@@ -472,25 +472,26 @@ Ist **Adapter > Entwickler > Modus „Kombiniert“ beim Meiden von WLAN-Kanäle
 {: .warning }
 Kombiniert wurde noch nicht mit echten Adaptern gemessen und kann die Verbindung schlechter machen als Automatisch. Vergleichen Sie es mit dem [Peer-Empfängertest](#receiver), bevor Sie es beibehalten.
 
-## Peer-Empfängertest (tools/linux_sink) {#receiver}
+## Peer-Empfängertest (bluecaster-sink) {#receiver}
 
-Die Verbindungsqualität zeigt, was BlueCaster sendet. Um zu sehen, was tatsächlich ankommt, führen Sie `tools/linux_sink/bluecaster_sink.py` auf einem zweiten PC mit Linux aus.
+Die Verbindungsqualität zeigt, was BlueCaster sendet. Um zu sehen, was tatsächlich ankommt, führen Sie `bluecaster-sink` auf einem zweiten PC mit Linux aus.
 
-- Der Empfänger steuert den gewöhnlichen Bluetooth-Adapter dieses PCs direkt an (der eingebaute genügt; Bumble über den HCI User Channel).
+- Der Empfänger steuert den gewöhnlichen Bluetooth-Adapter dieses PCs direkt an. Ein eingebauter Adapter genügt.
 - Er arbeitet als A2DP-Senke für alle Codecs, einschließlich LDAC.
 - Er misst jedes ankommende Medienpaket und stellt die Statistik über das Netzwerk bereit.
 
 ### Über die Befehlszeile {#receiver-cli}
 
-1. Kopieren Sie den Ordner `tools/linux_sink` auf den Linux-PC. Der Ordner allein genügt.
-2. Führen Sie auf dem Linux-PC aus:
+1. Führen Sie auf dem Linux-PC aus:
 
    ```bash
-   sh setup.sh      # einmalig: Decoder-Bibliotheken, Python-Umgebung (Ubuntu / Debian, Python 3.11+)
-   sudo sh run.sh   # Empfänger starten (root: er übernimmt den Bluetooth-Adapter)
+   git clone --depth 1 https://github.com/SeiyaFunaokaJP/BlueCaster
+   cd BlueCaster/tools/bluecaster-sink
+   sh setup.sh             # einmalig: installiert, was fehlt, und baut den Empfänger (Ubuntu / Debian)
+   sudo ./bluecaster-sink  # Empfänger starten (root: er übernimmt den Bluetooth-Adapter)
    ```
 
-3. Beenden Sie auf dem Windows-PC BlueCaster (Infobereich > **Beenden**) und führen Sie aus:
+2. Beenden Sie auf dem Windows-PC BlueCaster (Infobereich > **Beenden**) und führen Sie aus:
 
    ```bash
    bluecaster-core.exe --cli --remote-sink auto -c ldac --test-tone
@@ -528,7 +529,7 @@ Hinweise:
 
 - Solange das Werkzeug läuft, steht der Adapter des Empfängers dem eigenen Bluetooth-Stack dieses PCs nicht zur Verfügung.
 - Die Suche verwendet einen UDP-Broadcast auf Port 51201, daher müssen beide PCs im selben Netzwerksegment sein. Sonst geben Sie die Adresse ein.
-- Alle Optionen und das Statistikprotokoll finden Sie in `tools/linux_sink/README.md`.
+- Alle Optionen und das Statistikprotokoll finden Sie in `tools/bluecaster-sink/README.md`.
 
 ## A2DP-Sink {#a2dp-sink}
 
@@ -784,10 +785,9 @@ Wer diese Schlüssel hat, kann sich als das Gerät ausgeben. Geben Sie sie nicht
 | `bluecaster_decode` (Stream-Prüfer) | ✅ | ✅ | ✅ |
 | End-to-End-Test `tools/bluecaster-emu-test` | ✅ | ✅ | ✅ (einige Testfälle erfordern Windows) |
 | Virtueller Adapter `bluecaster-emu --controller vhci` | ❌ | ❌ | ✅ |
-| [Messender Empfänger](#receiver) `tools/linux_sink` | ❌ | ❌ | ✅ |
+| [Messender Empfänger](#receiver) `tools/bluecaster-sink` | ❌ | ❌ | ✅ |
 
-- Der Messempfänger erfordert Python 3.11 oder neuer (geprüft unter Ubuntu 26.04).
-- `setup.sh` ist für Ubuntu / Debian gedacht. Unter anderen Distributionen müssen Sie die Pakete von Hand installieren.
+- `setup.sh` installiert Rust und die Decoder-Bibliotheken für den Messempfänger. Das Skript unterstützt Ubuntu und Debian. Unter anderen Distributionen installieren Sie die Pakete selbst.
 - Für macOS gibt es noch keine Veröffentlichung. Sie können die App aus dem Quellcode bauen (siehe [Bauen](building#macos)).
 
 ## Adapterdetails {#adapter-details}
@@ -804,7 +804,7 @@ Wer diese Schlüssel hat, kann sich als das Gerät ausgeben. Geben Sie sie nicht
 
 | Was | Aufbau | Codecs | Ergebnis |
 |:--|:--|:--|:--|
-| Messender Empfänger [`tools/linux_sink`](#receiver) | TP-Link UB500 → Ubuntu 26.04 (Intel AX201) über Funk | SBC, AAC, aptX, aptX HD, aptX LL, LDAC | ✅ Ohne Verluste empfangen |
+| Messender Empfänger [`tools/bluecaster-sink`](#receiver) (frühere Version in Python) | TP-Link UB500 → Ubuntu 26.04 (Intel AX201) über Funk | SBC, AAC, aptX, aptX HD, aptX LL, LDAC | ✅ Ohne Verluste empfangen |
 | Virtuelle Verbindung `tools/bluecaster-emu` | Kein Funk | Jeder Codec und LE Audio | ✅ End-to-End-Test bestanden |
 
 ## Alle Optionen {#all-options}

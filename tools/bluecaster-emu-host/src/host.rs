@@ -301,6 +301,7 @@ pub struct Host {
     under_way: Option<Command>,
     supported_commands: Vec<u8>,
     ready: bool,
+    classic_only: bool,
     pub(crate) address: Address,
     pub(crate) links: BTreeMap<u16, LinkState>,
     classic_buffers: Buffers,
@@ -309,7 +310,8 @@ pub struct Host {
     last_id: u32,
 
     pub(crate) classic: Classic,
-    pub(crate) psms: BTreeSet<u16>,
+    /// Listened on, each with the longest payload this side takes there
+    pub(crate) psms: BTreeMap<u16, u16>,
     pub(crate) asks_about_channels: bool,
     pub(crate) held_closes: BTreeSet<u16>,
     pub(crate) channels: BTreeMap<ChannelId, Channel>,
@@ -433,13 +435,14 @@ impl Host {
             under_way: None,
             supported_commands: Vec::new(),
             ready: false,
+            classic_only: false,
             address: Address::NONE,
             links: BTreeMap::new(),
             classic_buffers: Buffers::default(),
             le_buffers: None,
             last_id: 0,
             classic: Classic::default(),
-            psms: BTreeSet::new(),
+            psms: BTreeMap::new(),
             asks_about_channels: false,
             held_closes: BTreeSet::new(),
             channels: BTreeMap::new(),
@@ -459,6 +462,12 @@ impl Host {
         host.command(cmd::RESET, &[], Then::Nothing);
         host.command(cmd::READ_LOCAL_COMMANDS, &[], Then::SupportedCommands);
         host
+    }
+
+    /// Leaves LE off. Only before the host's first packet goes out
+    pub fn without_le(mut self) -> Host {
+        self.classic_only = true;
+        self
     }
 
     /// Whether the controller is set up
@@ -618,10 +627,10 @@ impl Host {
         if self.supports(cmd::WRITE_SECURE_CONNECTIONS_SUPPORT) {
             self.command(cmd::WRITE_SECURE_CONNECTIONS_SUPPORT, &[1], Then::Nothing);
         }
-        if self.supports(cmd::LE_SET_EVENT_MASK) {
-            if self.supports(cmd::WRITE_LE_HOST_SUPPORT) {
-                self.command(cmd::WRITE_LE_HOST_SUPPORT, &[1, 0], Then::Nothing);
-            }
+        if self.supports(cmd::LE_SET_EVENT_MASK) && self.supports(cmd::WRITE_LE_HOST_SUPPORT) {
+            self.command(cmd::WRITE_LE_HOST_SUPPORT, &[u8::from(!self.classic_only), 0], Then::Nothing);
+        }
+        if self.supports(cmd::LE_SET_EVENT_MASK) && !self.classic_only {
             // Connections, reports, parameter and key requests (7.8.1)
             self.command(cmd::LE_SET_EVENT_MASK, &[0x7F, 0x12, 0, 0, 0, 0, 0, 0], Then::Nothing);
             self.command(cmd::LE_READ_BUFFER_SIZE, &[], Then::LeBuffers);

@@ -261,7 +261,7 @@ Every other crate takes what it needs from the operating system through a hook o
 | `crates/transport` | `bt-hci` | The contract between the stack and its HCI transports: packets, USB control requests, the way back into the stack; the HCI capture (`.pklg`) |
 | `crates/transport` | `hci-transport` | HCI over USB ("H2") with `nusb` (WinUSB, IOKit on macOS, usbfs on Linux) or through BlueCaster's own Windows driver, H4 over TCP to a virtual controller (`tools/bluecaster-emu`), and, on Linux, HCI over the raw socket that `bluecaster-hci-open` opens. Also shares an adapter with the system's own Bluetooth stack (`shared`, experimental) |
 | `crates/transport` | `bt-chips` | Controller bring-up before HCI init: the chip loaders (`bringup`), firmware lookup, the chip probe and chip scripts, chip detection |
-| `crates/transport` | `hci-socket-sys` | The Linux system calls that take over a controller from the kernel's Bluetooth driver: open the socket, turn the controller off, bind. Only `bluecaster-hci-open` uses it |
+| `crates/transport` | `hci-socket-sys` | The Linux system calls that take over a controller from the kernel's Bluetooth driver: open the socket, turn the controller off, bind. Used by `bluecaster-hci-open` and by the test receiver `bluecaster-sink` |
 | `crates/transport` | `hci-open-proto` | The arguments the core passes to `bluecaster-hci-open`, and the helper's replies |
 | `crates/transport` | `driver-proto` | The messages between the app and BlueCaster's own USB driver |
 | `crates/transport` | `driver-logic` | What BlueCaster's own USB driver decides without calling Windows, so it can be tested without the driver kit. Only the driver uses it |

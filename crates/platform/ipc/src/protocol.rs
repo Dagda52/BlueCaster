@@ -5935,7 +5935,7 @@ pub enum ReceiverConnection {
     Failed,
 }
 
-/// A measuring receiver (tools/linux_sink): from discovery or its hello
+/// A measuring receiver (tools/bluecaster-sink): from discovery or its hello
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS, Default)]
 
 pub struct ReceiverInfo {

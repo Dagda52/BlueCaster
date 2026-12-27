@@ -679,33 +679,32 @@ notices) apply, in the same way as for `bluecaster-core.exe`.
 
 ---
 
-## 15. Test tools: tools/linux_sink and tools/lea_probe (Python)
+## 15. Test tools: tools/lea_probe (Python) and tools/bluecaster-sink
 
-`tools/linux_sink/` is a measuring A2DP receiver run on a second PC (see
-[docs/usage.md](docs/usage.md)), and `tools/lea_probe/` logs what a source of
-LE Audio asks of a headset. Both are test tooling only:
+`tools/lea_probe/` logs what a source of LE Audio asks of a headset. It is
+test tooling only:
 
-- **Nothing from them is linked into or shipped with the BlueCaster programs** or
-  the release. BlueCaster only reads the receiver's statistics over TCP / UDP
-  (JSON).
+- **Nothing from it is linked into or shipped with the BlueCaster programs** or
+  the release.
 - The packages are **not included in this repository**. pip downloads them from
   PyPI into a local environment (`.venv`, git-ignored), at the exact versions
-  pinned in `tools/linux_sink/requirements.txt` (installed by `setup.sh`) and
-  `tools/lea_probe/requirements.txt`, which hold the same set. Their licenses
-  apply to that local environment.
-- On Linux, `bluecaster_sink.py` also loads the distribution's libsbc,
-  libfreeaptx and libfdk-aac at run time if installed (ctypes, see below); they
-  are not part of this repository.
-- The scripts of both tools are `Apache-2.0 OR MIT` (§13). They use Bumble's
-  API, without copying Bumble code.
+  pinned in `tools/lea_probe/requirements.txt`. Their licenses apply to that
+  local environment.
+- The scripts are `Apache-2.0 OR MIT` (§13). They use Bumble's API, without
+  copying Bumble code.
 
-This is the complete pinned set (verified: `pip freeze` of
-`tools/linux_sink/.venv` equals it, on Python 3.14 / Linux). It follows Bumble
+`tools/bluecaster-sink/`, the measuring A2DP receiver for a second PC (see
+[docs/advanced.md](docs/advanced.md#receiver)), needs none of these packages.
+Its Rust crates are covered by `cargo deny check`. For the decoder libraries it
+uses, see [below](#libraries-toolsbluecaster-sink-loads-at-run-time).
+
+This is the complete pinned set (verified with
+`pip freeze` on Python 3.14 / Linux). It follows Bumble
 0.0.234's own `Requires-Dist`; later Bumble versions have different dependencies.
 
 | Package | Pinned version | License (SPDX) | Determined from | Required by |
 |---------|----------------|----------------|-----------------|-------------|
-| [Bumble](https://github.com/google/bumble) | 0.0.234 | Apache-2.0 | metadata `License-Expression`; Apache License 2.0 text in the wheel; sources state "Copyright Google LLC" | tools/linux_sink (host stack, A2DP sink), tools/lea_probe (host stack, GATT server) |
+| [Bumble](https://github.com/google/bumble) | 0.0.234 | Apache-2.0 | metadata `License-Expression`; Apache License 2.0 text in the wheel; sources state "Copyright Google LLC" | tools/lea_probe (host stack, GATT server) |
 | cffi | 2.1.1 | MIT-0; its extension module statically contains **libffi** (MIT) \*\*\* | metadata `License-Expression`; libffi symbols defined in `_cffi_backend` (Linux `nm -D`: `T ffi_...`; Windows: libffi strings) | cryptography |
 | click | 8.5.0 | BSD-3-Clause | metadata `License-Expression` | Bumble |
 | cryptography | 50.0.1 | Apache-2.0 OR BSD-3-Clause; its Rust extension statically contains **OpenSSL 4.0.2** (Apache-2.0, as all OpenSSL since 3.0) \*\*\* | metadata `License-Expression`; OpenSSL version string in `_rust.pyd` (Windows) and `_rust.abi3.so` (Linux) | Bumble |
@@ -736,12 +735,12 @@ wheel ships no license text of the bundled library. Checked in both the
 Windows and the Linux wheels of the pinned
 versions.
 
-#### Libraries tools/linux_sink loads at run time
+#### Libraries tools/bluecaster-sink loads at run time
 
-`bluecaster_sink.py` decodes the received audio with the Linux distribution's
-shared libraries when they are installed (ctypes); without them it only
-checks frame headers. They are neither in this repository nor shipped with
-BlueCaster; the script works with whichever version the distribution provides.
+`bluecaster-sink` decodes the received audio with the Linux distribution's
+shared libraries when they are installed; without them it only checks frame
+headers. It is not linked against them. They are neither in this repository nor
+shipped with BlueCaster; the program works with whichever version the distribution provides.
 Licenses were verified for these versions (Ubuntu 26.04):
 
 | Library | Version checked | License (SPDX) | Determined from | Used for |
@@ -749,8 +748,9 @@ Licenses were verified for these versions (Ubuntu 26.04):
 | libsbc (BlueZ SBC) | 2.1 (package 2.1-1build1, `libsbc.so.1.3.1`) | LGPL-2.1-or-later | `SPDX-License-Identifier` in all 17 library sources of the upstream sbc-2.1 tarball (kernel.org), COPYING.LIB. The Debian copyright's `Files: *` GPL-2+ covers the command line tools (sbcdec, sbcenc, ...), not the library | SBC decoding |
 | libfreeaptx | 0.2.2 (package 0.2.2-1build1, `libfreeaptx.so.0.2.2`) | LGPL-2.1-or-later | headers of freeaptx.c / freeaptx.h in the upstream 0.2.2 tag; Debian copyright `Files: *` LGPL-2.1+ | aptX, aptX HD, aptX LL decoding |
 | libfdk-aac | 2.0.2 (package 2.0.2-3~ubuntu5, multiverse; not installed on the test PC) | Fraunhofer FDK AAC license (LicenseRef-FDK-AAC) | Debian copyright `Files: *` License: Fraunhofer-FDK-AAC-for-Android (read from the downloaded package) | AAC decoding (optional) |
+| libopus | the distribution's (`libopus.so.0`) | BSD-3-Clause | §16 | Opus decoding |
 
-When changing `requirements.txt`, re-check and update this table.
+When changing `requirements.txt`, re-check and update the table of packages.
 
 ---
 

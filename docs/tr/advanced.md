@@ -472,25 +472,26 @@ Geliştirici modunda cihaz kartı ayrıca **Bildirilen üretici** satırını g�
 {: .warning }
 Birleşik mod henüz gerçek bağdaştırıcılarda ölçülmemiştir ve bağlantıyı Otomatik'ten daha kötü hâle getirebilir. Kullanmaya devam etmeden önce [eş alıcı testi](#receiver) ile karşılaştırın.
 
-## Eş alıcı testi (tools/linux_sink) {#receiver}
+## Eş alıcı testi (bluecaster-sink) {#receiver}
 
-Bağlantı kalitesi görünümü, BlueCaster'ın ne gönderdiğini gösterir. Gerçekte neyin ulaştığını görmek için Linux çalıştıran ikinci bir bilgisayarda `tools/linux_sink/bluecaster_sink.py` betiğini çalıştırın.
+Bağlantı kalitesi görünümü, BlueCaster'ın ne gönderdiğini gösterir. Gerçekte neyin ulaştığını görmek için Linux çalıştıran ikinci bir bilgisayarda `bluecaster-sink` programını çalıştırın.
 
-- Alıcı, o bilgisayarın sıradan Bluetooth bağdaştırıcısını doğrudan denetler (yerleşik bağdaştırıcı da kullanılabilir; HCI kullanıcı kanalı üzerinden Bumble).
+- Alıcı, o bilgisayarın sıradan Bluetooth bağdaştırıcısını doğrudan denetler. Yerleşik bağdaştırıcı da kullanılabilir.
 - Alıcı, LDAC dahil tüm codec'ler için A2DP alıcısı olarak çalışır.
 - Alıcı, ulaşan her medya paketini ölçer ve istatistikleri ağ üzerinden sunar.
 
 ### Komut satırından {#receiver-cli}
 
-1. `tools/linux_sink` klasörünü Linux bilgisayara kopyalayın. Yalnızca bu klasör yeterlidir.
-2. Linux bilgisayarda şunu çalıştırın:
+1. Linux bilgisayarda şunu çalıştırın:
 
    ```bash
-   sh setup.sh      # bir kez: kod çözücü kitaplıkları, Python ortamı (Ubuntu / Debian, Python 3.11+)
-   sudo sh run.sh   # alıcıyı başlat (root: Bluetooth bağdaştırıcısını devralır)
+   git clone --depth 1 https://github.com/SeiyaFunaokaJP/BlueCaster
+   cd BlueCaster/tools/bluecaster-sink
+   sh setup.sh             # bir kez: eksikleri yükler ve alıcıyı derler (Ubuntu / Debian)
+   sudo ./bluecaster-sink  # alıcıyı başlat (root: Bluetooth bağdaştırıcısını devralır)
    ```
 
-3. Windows bilgisayarda BlueCaster'dan çıkın (bildirim alanı > **Çıkış**) ve şunu çalıştırın:
+2. Windows bilgisayarda BlueCaster'dan çıkın (bildirim alanı > **Çıkış**) ve şunu çalıştırın:
 
    ```bash
    bluecaster-core.exe --cli --remote-sink auto -c ldac --test-tone
@@ -528,7 +529,7 @@ Notlar:
 
 - Araç çalışırken o bilgisayarın kendi Bluetooth yığını alıcının bağdaştırıcısını kullanamaz.
 - Bulma işlemi 51201 numaralı bağlantı noktasında UDP yayını kullanır. Bu nedenle iki bilgisayarın aynı ağ kesiminde olması gerekir. Aksi takdirde adresi girin.
-- Tüm seçenekler ve istatistik protokolü için `tools/linux_sink/README.md` dosyasına bakın.
+- Tüm seçenekler ve istatistik protokolü için `tools/bluecaster-sink/README.md` dosyasına bakın.
 
 ## A2DP alıcısı {#a2dp-sink}
 
@@ -784,10 +785,9 @@ Bu anahtarlara sahip olan herkes cihazın kimliğine bürünebilir. Anahtarları
 | `bluecaster_decode` (akış denetleyicisi) | ✅ | ✅ | ✅ |
 | Uçtan uca test `tools/bluecaster-emu-test` | ✅ | ✅ | ✅ (bazı testler Windows gerektirir) |
 | Sanal bağdaştırıcı `bluecaster-emu --controller vhci` | ❌ | ❌ | ✅ |
-| [Ölçüm alıcısı](#receiver) `tools/linux_sink` | ❌ | ❌ | ✅ |
+| [Ölçüm alıcısı](#receiver) `tools/bluecaster-sink` | ❌ | ❌ | ✅ |
 
-- Ölçüm alıcısı Python 3.11 veya sonraki bir sürümü gerektirir (Ubuntu 26.04'te doğrulandı).
-- `setup.sh`, Ubuntu / Debian için hazırlanmıştır. Diğer dağıtımlarda paketlerin elle yüklenmesi gerekir.
+- `setup.sh`, ölçüm alıcısı için Rust'ı ve kod çözücü kitaplıklarını yükler. Betik, Ubuntu ve Debian'ı destekler. Diğer dağıtımlarda paketleri kendiniz yüklemeniz gerekir.
 - macOS için henüz bir sürüm yayımlanmadı. Uygulamayı kaynaktan derleyebilirsiniz (bkz. [Derleme](building#macos)).
 
 ## Bağdaştırıcı ayrıntıları {#adapter-details}
@@ -804,7 +804,7 @@ Bu anahtarlara sahip olan herkes cihazın kimliğine bürünebilir. Anahtarları
 
 | Ne | Kurulum | Codec'ler | Sonuç |
 |:--|:--|:--|:--|
-| Ölçüm alıcısı [`tools/linux_sink`](#receiver) | TP-Link UB500 → Ubuntu 26.04 (Intel AX201), kablosuz | SBC, AAC, aptX, aptX HD, aptX LL, LDAC | ✅ Kayıpsız alındı |
+| Ölçüm alıcısı [`tools/bluecaster-sink`](#receiver) (Python ile yazılmış önceki sürüm) | TP-Link UB500 → Ubuntu 26.04 (Intel AX201), kablosuz | SBC, AAC, aptX, aptX HD, aptX LL, LDAC | ✅ Kayıpsız alındı |
 | Sanal bağlantı `tools/bluecaster-emu` | Radyo yok | Tüm codec'ler ve LE Audio | ✅ Uçtan uca test geçiyor |
 
 ## Tüm seçenekler {#all-options}

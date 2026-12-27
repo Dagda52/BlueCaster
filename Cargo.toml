@@ -94,6 +94,7 @@ members = [
     "tools/bluecaster-emu-usb",
     "tools/bluecaster-emu-peer",
     "tools/bluecaster-emu-test",
+    "tools/bluecaster-sink",
 ]
 # Vendored aptX Adaptive encoder: a path dependency of codec-aptx-adaptive,
 # kept out of the workspace (its unit tests read upstream's reference vectors, not vendored).

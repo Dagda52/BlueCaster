@@ -13,6 +13,7 @@ pub mod link_table;
 pub mod multi;
 pub mod multi_table;
 pub mod peer;
+pub mod receiver;
 pub mod scan;
 pub mod sink;
 pub mod stack;
@@ -33,6 +34,7 @@ pub struct Needs {
     pub hearing_aid: bool,
     pub le_headset: bool,
     pub broadcast_sink: bool,
+    pub receiver: bool,
     pub hci_open: bool,
     pub decoder: bool,
 }
@@ -63,6 +65,7 @@ pub fn all(options: &Options) -> Vec<Suite> {
         link::suite(),
         multi::suite(),
         sink::suite(),
+        receiver::suite(),
         voice::suite(),
         peer::suite(),
         hid::suite(),
@@ -149,6 +152,7 @@ mod tests {
             ("link", 40),
             ("multi", 13),
             ("sink", 32),
+            ("receiver", 12),
             ("voice", 13),
             ("peer", 20),
             ("hid", 25),
@@ -159,7 +163,7 @@ mod tests {
             ("stack", 10),
             ("window", 3),
             ("usb", 8),
-            ("hci-socket", 19),
+            ("hci-socket", 20),
             ("share-linux", 10),
         ];
         let suites = all(&Options::default());

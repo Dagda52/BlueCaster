@@ -472,25 +472,26 @@ bluecaster_decode "%APPDATA%\BlueCaster\hci_20260925_120000.pklg" -o C:\temp\che
 {: .warning }
 혼합은 아직 실제 어댑터로 측정하지 않았으며, 자동보다 링크가 나빠질 수 있습니다. 계속 쓰기 전에 [피어 수신기 테스트](#receiver)로 비교하세요.
 
-## 피어 수신기 테스트 (tools/linux_sink) {#receiver}
+## 피어 수신기 테스트 (bluecaster-sink) {#receiver}
 
-연결 품질 화면은 BlueCaster가 보내는 내용을 보여 줍니다. 실제로 도착하는 내용을 보려면 Linux가 설치된 두 번째 PC에서 `tools/linux_sink/bluecaster_sink.py`를 실행하세요.
+연결 품질 화면은 BlueCaster가 보내는 내용을 보여 줍니다. 실제로 도착하는 내용을 보려면 Linux가 설치된 두 번째 PC에서 `bluecaster-sink`를 실행하세요.
 
-- 이 수신기는 그 PC의 일반 Bluetooth 어댑터를 직접 구동합니다(내장 어댑터도 가능. HCI user channel을 통한 Bumble).
+- 이 수신기는 그 PC의 일반 Bluetooth 어댑터를 직접 제어합니다. 내장 어댑터도 사용할 수 있습니다.
 - LDAC을 포함한 모든 코덱의 A2DP 싱크로 동작합니다.
 - 도착하는 모든 미디어 패킷을 측정하고, 통계를 네트워크로 제공합니다.
 
 ### 명령줄에서 {#receiver-cli}
 
-1. `tools/linux_sink` 폴더를 Linux PC에 복사합니다. 폴더만 있으면 됩니다.
-2. Linux PC에서 다음 명령을 실행합니다.
+1. Linux PC에서 다음 명령을 실행합니다.
 
    ```bash
-   sh setup.sh      # once: decoder libraries, Python environment (Ubuntu / Debian, Python 3.11+)
-   sudo sh run.sh   # start the receiver (root: it takes the Bluetooth adapter)
+   git clone --depth 1 https://github.com/SeiyaFunaokaJP/BlueCaster
+   cd BlueCaster/tools/bluecaster-sink
+   sh setup.sh             # 처음 한 번: 필요한 항목을 설치하고 수신기를 빌드(Ubuntu / Debian)
+   sudo ./bluecaster-sink  # 수신기 시작(Bluetooth 어댑터를 사용하므로 root 필요)
    ```
 
-3. Windows PC에서 BlueCaster를 종료하고(트레이 > **종료**) 다음 명령을 실행합니다.
+2. Windows PC에서 BlueCaster를 종료하고(트레이 > **종료**) 다음 명령을 실행합니다.
 
    ```bash
    bluecaster-core.exe --cli --remote-sink auto -c ldac --test-tone
@@ -528,7 +529,7 @@ bluecaster_decode "%APPDATA%\BlueCaster\hci_20260925_120000.pklg" -o C:\temp\che
 
 - 도구가 실행되는 동안 수신기의 어댑터는 그 PC의 Bluetooth 스택에서 쓸 수 없습니다.
 - 수신기 검색에는 포트 51201의 UDP 브로드캐스트를 사용하므로, 두 PC가 같은 네트워크 세그먼트에 있어야 합니다. 그렇지 않으면 주소를 입력하세요.
-- 모든 옵션과 통계 프로토콜은 `tools/linux_sink/README.md`를 참조하세요.
+- 모든 옵션과 통계 프로토콜은 `tools/bluecaster-sink/README.md`를 참조하세요.
 
 ## A2DP 싱크 {#a2dp-sink}
 
@@ -784,10 +785,9 @@ LE 키를 얻는 방법:
 | `bluecaster_decode` (스트림 검사 도구) | ✅ | ✅ | ✅ |
 | 엔드투엔드 테스트 `tools/bluecaster-emu-test` | ✅ | ✅ | ✅ (일부 테스트에는 Windows 필요) |
 | 가상 어댑터 `bluecaster-emu --controller vhci` | ❌ | ❌ | ✅ |
-| [측정용 수신기](#receiver) `tools/linux_sink` | ❌ | ❌ | ✅ |
+| [측정용 수신기](#receiver) `tools/bluecaster-sink` | ❌ | ❌ | ✅ |
 
-- 측정용 수신기에는 Python 3.11 이상이 필요합니다(Ubuntu 26.04에서 확인).
-- `setup.sh`는 Ubuntu / Debian용입니다. 다른 배포판에서는 패키지를 직접 설치해야 합니다.
+- `setup.sh`는 측정용 수신기에 필요한 Rust와 디코더 라이브러리를 설치합니다. Ubuntu와 Debian을 지원합니다. 다른 배포판에서는 패키지를 직접 설치해야 합니다.
 - macOS용 릴리스는 아직 없습니다. 앱을 소스에서 직접 빌드할 수 있습니다([빌드](building#macos) 참조).
 
 ## 어댑터 세부 정보 {#adapter-details}
@@ -804,7 +804,7 @@ LE 키를 얻는 방법:
 
 | 장비 | 구성 | 코덱 | 결과 |
 |:--|:--|:--|:--|
-| 측정용 수신기 [`tools/linux_sink`](#receiver) | TP-Link UB500 → Ubuntu 26.04 (Intel AX201), 실제 무선 | SBC, AAC, aptX, aptX HD, aptX LL, LDAC | ✅ 손실 없이 수신 |
+| 측정용 수신기 [`tools/bluecaster-sink`](#receiver) (Python으로 작성된 이전 버전) | TP-Link UB500 → Ubuntu 26.04 (Intel AX201), 실제 무선 | SBC, AAC, aptX, aptX HD, aptX LL, LDAC | ✅ 손실 없이 수신 |
 | 가상 링크 `tools/bluecaster-emu` | 무선 없음 | 모든 코덱과 LE Audio | ✅ 엔드투엔드 테스트 통과 |
 
 ## 전체 옵션 {#all-options}

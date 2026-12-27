@@ -153,10 +153,10 @@ BlueCaster/
     ├── a2dp_decode/        bluecaster_decode: checks / decodes the media stream in an HCI capture (.pklg)
     ├── bluecaster-emu/     Virtual Bluetooth adapters for tests without hardware
     ├── bluecaster-emu-*/   Emulated Bluetooth devices, and the test runner (bluecaster-emu-test)
+    ├── bluecaster-sink/   Récepteur A2DP de mesure pour un second PC sous Linux
     ├── bt-virtual-controller/ Virtual Bluetooth controllers, the library behind bluecaster-emu
     ├── emu/                Scenarios and virtual machine scripts for the emulator tests
     ├── lea_probe/          Logs what an LE Audio source requests from a headset (Python, Bumble)
-    ├── linux_sink/         bluecaster_sink: measuring A2DP receiver on Linux (Python, Bumble)
     ├── nrf5340-hci/        Firmware that turns an nRF5340 DK into an adapter for Auracast
     ├── sign-update/        Signs the installer for in-app updates
     ├── ui-shot/            Takes screenshots of the window's screens
@@ -271,7 +271,7 @@ La liaison virtuelle n'utilise pas la radio. Les tests ne montrent ni le comport
 
 ### Récepteur Linux {#linux-receiver}
 
-`bluecaster-emu` peut aussi fournir un adaptateur virtuel à Linux lui-même. Le récepteur de mesure `tools/linux_sink` l'utilise alors comme un vrai, ce qui permet de tester le récepteur sans matériel. Voir `tools/linux_sink/README.md`.
+`bluecaster-emu` peut aussi fournir un adaptateur virtuel à Linux lui-même. Le récepteur de mesure `tools/bluecaster-sink` l'utilise alors comme un vrai, ce qui permet de tester le récepteur sans matériel. Voir `tools/bluecaster-sink/README.md`.
 
 ## Dépendances {#dependencies}
 

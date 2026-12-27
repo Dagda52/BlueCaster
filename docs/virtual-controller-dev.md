@@ -58,7 +58,7 @@ adapter behaves as if it had been unplugged.
 ### An adapter for Linux itself {#vhci}
 
 On Linux, use `vhci` in place of the port to give the adapter to the system. BlueZ and
-`tools/linux_sink` can then use it like a real one. This needs root and the kernel
+`tools/bluecaster-sink` can then use it like a real one. This needs root and the kernel
 module `hci_vhci`:
 
 ```

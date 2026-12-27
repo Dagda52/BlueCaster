@@ -1,7 +1,6 @@
 # Python environment of tools/lea_probe. A research tool: nothing here is linked
 # into or shipped with BlueCaster. The licenses are listed in
-# THIRD_PARTY_LICENSES.md section 15. tools/linux_sink/requirements.txt has the
-# same pins: update both together.
+# THIRD_PARTY_LICENSES.md section 15: update both together.
 
 bumble==0.0.234
 

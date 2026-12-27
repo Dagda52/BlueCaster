@@ -472,25 +472,26 @@ bluecaster_decode "%APPDATA%\BlueCaster\hci_20260925_120000.pklg" -o C:\temp\che
 {: .warning }
 ブレンドは実際のアダプターではまだ測定しておらず、自動より通信が悪くなることがあります。使い続ける前に、[対向受信テスト](#receiver)で比べてください。
 
-## 対向受信テスト（tools/linux_sink） {#receiver}
+## 対向受信テスト（bluecaster-sink） {#receiver}
 
-通信品質に表示されるのは、BlueCaster が送信した内容です。実際に何が届いたかを確認するには、Linux を実行している 2 台目の PC で `tools/linux_sink/bluecaster_sink.py` を起動します。
+通信品質に表示されるのは、BlueCaster が送信した内容です。実際に何が届いたかを確認するには、Linux を実行している 2 台目の PC で `bluecaster-sink` を起動します。
 
-- このツールは、その PC の一般的な Bluetooth アダプターを直接動かします（内蔵のもので構いません。Bumble と HCI ユーザーチャネルを使います）。
+- このツールは、その PC の一般的な Bluetooth アダプターを直接操作します。内蔵アダプターでも構いません。
 - LDAC を含むすべてのコーデックで、A2DP シンクとして動きます。
 - 届いたメディアパケットをすべて測定し、統計をネットワーク経由で提供します。
 
 ### コマンドラインで使う {#receiver-cli}
 
-1. `tools/linux_sink` フォルダーを Linux PC にコピーします。フォルダーだけで動きます。
-2. Linux PC で、次を実行します:
+1. Linux PC で、次を実行します:
 
    ```bash
-   sh setup.sh      # 初回のみ: デコーダーライブラリと Python 環境（Ubuntu / Debian、Python 3.11 以上）
-   sudo sh run.sh   # 受信側を起動（Bluetooth アダプターを使うため root）
+   git clone --depth 1 https://github.com/SeiyaFunaokaJP/BlueCaster
+   cd BlueCaster/tools/bluecaster-sink
+   sh setup.sh             # 初回のみ: 足りないものをインストールし、受信側をビルド（Ubuntu / Debian）
+   sudo ./bluecaster-sink  # 受信側を起動（Bluetooth アダプターを使うため root）
    ```
 
-3. Windows の PC で BlueCaster を終了し（トレイ > **終了**）、次を実行します:
+2. Windows の PC で BlueCaster を終了し（トレイ > **終了**）、次を実行します:
 
    ```bash
    bluecaster-core.exe --cli --remote-sink auto -c ldac --test-tone
@@ -528,7 +529,7 @@ bluecaster_decode "%APPDATA%\BlueCaster\hci_20260925_120000.pklg" -o C:\temp\che
 
 - ツールの実行中は、受信側 PC の Bluetooth スタックはそのアダプターを使えません。
 - 検出には UDP ブロードキャスト（ポート 51201）を使うので、2 台の PC は同じネットワークセグメントにある必要があります。そうでない場合は、アドレスを指定してください。
-- オプションと統計のプロトコルについては、`tools/linux_sink/README.md` を参照してください。
+- オプションと統計のプロトコルについては、`tools/bluecaster-sink/README.md` を参照してください。
 
 ## A2DP シンク {#a2dp-sink}
 
@@ -784,10 +785,9 @@ LE のキーの入手元:
 | `bluecaster_decode`（ストリーム検査ツール） | ✅ | ✅ | ✅ |
 | エンドツーエンドテスト `tools/bluecaster-emu-test` | ✅ | ✅ | ✅（一部のテストは Windows が必要） |
 | 仮想アダプター `bluecaster-emu --controller vhci` | ❌ | ❌ | ✅ |
-| [測定用受信機](#receiver) `tools/linux_sink` | ❌ | ❌ | ✅ |
+| [測定用受信機](#receiver) `tools/bluecaster-sink` | ❌ | ❌ | ✅ |
 
-- 測定用受信機には Python 3.11 以降が必要です（Ubuntu 26.04 で確認済み）。
-- `setup.sh` は Ubuntu / Debian 向けです。ほかのディストリビューションでは、パッケージを手動でインストールしてください。
+- `setup.sh` は、測定用受信機に必要な Rust とデコーダーライブラリをインストールします。対応しているのは Ubuntu と Debian です。ほかのディストリビューションでは、パッケージを手動でインストールしてください。
 - macOS 版はまだリリースされていません。アプリをソースからビルドすることはできます（[ビルド](building#macos)を参照）。
 
 ## アダプターの詳細 {#adapter-details}
@@ -804,7 +804,7 @@ LE のキーの入手元:
 
 | 機材 | 構成 | コーデック | 結果 |
 |:--|:--|:--|:--|
-| 測定用受信機 [`tools/linux_sink`](#receiver) | TP-Link UB500 → Ubuntu 26.04（Intel AX201）、無線経由 | SBC、AAC、aptX、aptX HD、aptX LL、LDAC | ✅ 欠落なく受信 |
+| 測定用受信機 [`tools/bluecaster-sink`](#receiver)（以前の Python 版） | TP-Link UB500 → Ubuntu 26.04（Intel AX201）、無線経由 | SBC、AAC、aptX、aptX HD、aptX LL、LDAC | ✅ 欠落なく受信 |
 | 仮想リンク `tools/bluecaster-emu` | 無線なし | すべてのコーデックと LE Audio | ✅ エンドツーエンドテストに合格 |
 
 ## オプション一覧 {#all-options}
