@@ -461,9 +461,81 @@ sudo env ROOT=/path/to/system BUILD_DIR=/path/to/decoder tools/emu/share_linux_t
 
 Several cases also list which commands Linux sent to the virtual controller and whether any of them are unknown.
 
+## macOS
+
+BlueCaster cannot share its adapter with macOS, and no code for this exists yet. On macOS, the shared radio refuses to open with a real adapter. Two things are missing:
+
+1. **Permission from Apple.** Only a program with an entitlement that Apple grants can create a virtual USB controller.
+2. **A Bluetooth service that uses the virtual adapter.** In our tests on virtual Macs, macOS detected the USB device, but its Bluetooth service never opened it.
+
+The second point matters most: without such a service, the entitlement would not help. Only a test on a real Mac can show whether one exists.
+
+### Ways to present the adapter
+
+| Method | What it requires | Result |
+| --- | --- | --- |
+| Virtual USB controller ([`IOUSBHostControllerInterface`](https://developer.apple.com/documentation/iousbhost/iousbhostcontrollerinterface), macOS 10.15 or later) | The entitlement `com.apple.developer.usb.host-controller-interface`, according to Apple's header. Without it: root, with System Integrity Protection (SIP) turned off | Creates the USB device, but Bluetooth does not use it (see [Test results](#macos-test-results)) |
+| USB/IP client by another developer, such as [usbip-macos](https://github.com/karstx/usbip-macos) or [MacUSBIP](https://github.com/tarekwasfy01/MacUSBIP) | Nothing from Apple: their developers say that the signed releases have the entitlement. Using one would match how BlueCaster uses usbip-win2 on Windows | Uses the same Apple interface, so the same Bluetooth problem is expected. Not tried |
+| DriverKit | [Entitlements from Apple](https://developer.apple.com/documentation/driverkit/requesting-entitlements-for-driverkit-development) | Not suitable. [USBDriverKit](https://developer.apple.com/documentation/usbdriverkit) is for drivers of USB devices. It has no class for a USB controller |
+| Kernel extension | On Apple silicon, the user must [lower the security level in Recovery mode](https://developer.apple.com/documentation/apple-silicon/installing-a-custom-kernel-extension) | Ruled out: this is too much to ask of users |
+
+### Test results {#macos-test-results}
+
+On 2026-12-27, a temporary test program presented a USB Bluetooth adapter on GitHub's virtual Macs: macOS 15.8.3 and 26.7.3, each on Intel and Apple silicon. SIP is off on these machines. The program is not in the repository.
+
+| Test | Result on all four |
+| --- | --- |
+| Create the controller as an ordinary user | Refused |
+| Claim the entitlement without Apple's approval | macOS ends the program at launch |
+| Create the controller as root | Works. The adapter appears in the list of USB devices |
+| Restart the Bluetooth service (`bluetoothd`) with the adapter present | The service logs "HCI Transport is set to PCIE Skywalk". It sends no HCI command to the adapter |
+| The same with a CSR ID (0A12:0001) or a Broadcom ID (0A5C:21E8) and the NVRAM setting below set to `always` | The same. Only tested on Intel |
+
+**What this does not show:** a virtual Mac has no Bluetooth hardware, so a real Mac may behave differently. On Apple silicon, the service chose PCIe because it found no board ID. We expect the same on real Apple silicon Macs, but have not checked.
+
+**Signs that external adapters may still work on some Macs:**
+
+- macOS still seems to support external adapters from Broadcom (0A5C) and CSR (0A12). The virtual adapter would then need an ID that macOS accepts, not BlueCaster's own (1209:BC03).
+- Sonnet's [manual](https://www.sonnettech.com/support/downloads/manuals/bt4m.pdf) for its CSR adapter lists macOS 10.12 to 14 and says "not compatible with macOS 15+".
+
+### Keeping the real adapter
+
+macOS uses one Bluetooth adapter at a time. According to Apple's retired [TN2295](https://developer.apple.com/library/archive/technotes/tn2295/_index.html) from 2012, macOS switches to an external adapter when one is plugged in. This command prevents the switch:
+
+```bash
+sudo nvram bluetoothHostControllerSwitchBehavior="never"
+```
+
+The setting applies to every external adapter, so it should also keep macOS from using the virtual one. Without the setting, macOS could take the real adapter before BlueCaster does, if macOS accepts the adapter's ID. Adapters with other IDs should stay free for BlueCaster. None of this has been tested on a real Mac.
+
+If macOS did switch to the virtual adapter, it would stop using the Mac's built-in Bluetooth. Devices paired with the built-in adapter may then need to be paired again.
+
+### Passing on input instead of the adapter
+
+BlueCaster could connect to a keyboard or mouse itself and pass only its input to macOS:
+
+| Method | What it requires | What works | What is lost |
+| --- | --- | --- | --- |
+| Virtual HID device ([Core HID](https://developer.apple.com/documentation/corehid/hidvirtualdevice), macOS 15 or later, or `IOHIDUserDevice`) | The entitlement `com.apple.developer.hid.virtual.device` from Apple | Keyboards, mice and other HID devices | File transfer, phones and all other Bluetooth features |
+| [Karabiner's virtual keyboard and mouse](https://github.com/pqrs-org/Karabiner-DriverKit-VirtualHIDDevice) | Its driver, approved by the user, and a BlueCaster process that runs as root | Keyboards and mice | All of the above, plus game controllers |
+| Input events ([`CGEvent`](https://developer.apple.com/documentation/coregraphics/cgevent/post(tap:))) | The user's permission under **Privacy & Security > Accessibility** | Keyboards and mice while the user is signed in | All of the above, and probably input on the sign-in screen |
+
+None of these replaces sharing: macOS does not see a Bluetooth device, and pairing takes place in BlueCaster. Input events need no approval from Apple. They would fit BlueCaster's own keyboard and mouse support better than the shared radio. That support passes input only to Windows so far.
+
+### Next test on a real Mac
+
+This test needs a Mac with macOS 14 or later and a CSR adapter (0A12:0001). It needs no BlueCaster code, and SIP stays on.
+
+1. Note the chipset and transport under **System Information > Bluetooth**.
+2. Plug in the adapter and restart the Mac.
+3. Check **System Information > Bluetooth** again. If nothing has changed, run `sudo nvram bluetoothHostControllerSwitchBehavior=always`, restart and check once more.
+4. Remove the setting with `sudo nvram -d bluetoothHostControllerSwitchBehavior`.
+
+If macOS never uses the real adapter, it is unlikely to use a virtual one, so sharing is not worth pursuing on that Mac. If macOS does use it, share the same adapter from a Linux computer with `usbipd` and attach it with one of the USB/IP clients above. If that works too, a `Presenter` for macOS is worth writing.
+
 ## Other operating systems
 
-On macOS, the shared radio refuses to open with a real adapter, because BlueCaster cannot present the virtual controller to macOS yet. The emulated setup of the [debug peer](debug-peer.md) works on every system. To support another system, add a `Presenter` in `shared/presenter.rs`.
+The emulated setup of the [debug peer](debug-peer.md) works on every system. To support another system, add a `Presenter` in `shared/presenter.rs`.
 
 ## Build and test
 
