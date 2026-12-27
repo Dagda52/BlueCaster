@@ -8,6 +8,7 @@ pub mod hearing_aid;
 pub mod hid;
 pub mod le_audio;
 pub mod le_pairing;
+pub mod le_probe;
 pub mod link;
 pub mod link_table;
 pub mod multi;
@@ -33,6 +34,7 @@ pub struct Needs {
     pub phone: bool,
     pub hearing_aid: bool,
     pub le_headset: bool,
+    pub le_probe: bool,
     pub broadcast_sink: bool,
     pub receiver: bool,
     pub hci_open: bool,
@@ -70,6 +72,7 @@ pub fn all(options: &Options) -> Vec<Suite> {
         peer::suite(),
         hid::suite(),
         le_audio::suite(),
+        le_probe::suite(),
         auracast::suite(),
         le_pairing::suite(),
         hearing_aid::suite(),
@@ -157,13 +160,14 @@ mod tests {
             ("peer", 20),
             ("hid", 25),
             ("le-audio", 73),
+            ("le-probe", 5),
             ("auracast", 16),
             ("le-pairing", 6),
             ("asha", 7),
             ("stack", 10),
             ("window", 3),
-            ("usb", 8),
-            ("hci-socket", 20),
+            ("usb", 9),
+            ("hci-socket", 21),
             ("share-linux", 10),
         ];
         let suites = all(&Options::default());

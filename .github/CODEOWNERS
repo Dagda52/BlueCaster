@@ -34,7 +34,7 @@
 /app/src/ui/src/screens/auracast/
 /app/src/ui/src/screens/auracast_mixer.rs
 /app/src/ui/src/screens/auracast_mixer/
-/tools/lea_probe/
+/tools/bluecaster-lea-probe/
 /tools/bluecaster-emu-le-headset/
 /tools/bluecaster-emu-broadcast-sink/
 /tools/bluecaster-emu-test/src/le_audio.rs

@@ -1,6 +1,7 @@
 //! A real Bluetooth adapter on USB (Core Vol 4 Part B): commands on the
 //! control pipe, events on the interrupt pipe, data on the bulk pipes.
-//! No voice: that would take isochronous pipes.
+//! No voice: that would take isochronous pipes. `streams.rs` has the pipes of
+//! LE Audio.
 
 use std::io::{self, ErrorKind};
 use std::str::FromStr;
@@ -18,9 +19,10 @@ use nusb::transfer::{
     Buffer, Bulk, BulkOrInterrupt, ControlIn, ControlOut, ControlType, Direction, EndpointDirection, In, Interrupt,
     Out, Recipient, TransferError,
 };
-use nusb::{DeviceInfo, Endpoint, Interface, MaybeFuture};
+use nusb::{Device, DeviceInfo, Endpoint, Interface, MaybeFuture};
 
 use crate::bring_up::{Adapter, Bus, GONE};
+use crate::streams::{ISO, Pipes, tell_streams_apart};
 
 /// Wireless controller, radio frequency, Bluetooth
 const BLUETOOTH: (u8, u8, u8) = (0xE0, 1, 1);
@@ -119,11 +121,13 @@ impl Bus for Usb {
 /// An open adapter, whose packets come in already
 pub struct UsbAdapter {
     id: (u16, u16),
+    device: Device,
     interface: Interface,
     data: Endpoint<Bulk, Out>,
     bootloader: Arc<AtomicBool>,
     // Before the readers, which would wait for room in it
     packets: Receiver<io::Result<Vec<u8>>>,
+    to_packets: SyncSender<io::Result<Vec<u8>>>,
     readers: Readers,
 }
 
@@ -150,7 +154,7 @@ impl UsbAdapter {
         // An earlier program can leave a pipe halted, or in the middle of
         // its data toggle: the first packet is lost then. An adapter that
         // does not take this works without
-        let halted_only = vendor_for_usb(id.0, id.1, None) == ChipVendor::MediaTek;
+        let halted_only = is_mediatek(id);
         resume(&interface, &mut events, halted_only);
         resume(&interface, &mut received, halted_only);
         resume(&interface, &mut data, halted_only);
@@ -159,18 +163,46 @@ impl UsbAdapter {
         let (packets, waiting) = sync_channel(WAITING);
         let threads = vec![
             read(events, Carries::Events, packets.clone(), over.clone()),
-            read(received, Carries::Data { bootloader: bootloader.clone() }, packets, over.clone()),
+            read(received, Carries::Data { bootloader: bootloader.clone() }, packets.clone(), over.clone()),
         ];
-        Ok(UsbAdapter { id, interface, data, bootloader, packets: waiting, readers: Readers { over, threads } })
+        let readers = Readers { over, threads };
+        Ok(UsbAdapter { id, device, interface, data, bootloader, packets: waiting, to_packets: packets, readers })
     }
 
     pub fn into_transport(self) -> Transport {
+        self.over(None)
+    }
+
+    /// The same for a host that takes LE Audio streams
+    pub fn into_stream_transport(mut self) -> io::Result<Transport> {
+        // The others have no pipes of their own for it
+        let pipes = if is_mediatek(self.id) {
+            let (pipes, incoming) = Pipes::open(&self.device)?;
+            self.readers.threads.push(read(
+                incoming,
+                Carries::Streams,
+                self.to_packets.clone(),
+                self.readers.over.clone(),
+            ));
+            Some(pipes)
+        } else {
+            None
+        };
+        Ok(tell_streams_apart(self.over(pipes)))
+    }
+
+    fn over(self, pipes: Option<Pipes>) -> Transport {
+        // Without `to_packets`, the source ends with the readers
         let UsbAdapter { interface, data, packets, readers, .. } = self;
         Transport {
-            sink: Box::new(UsbSink { interface, data, _readers: readers }),
+            sink: Box::new(UsbSink { interface, data, _readers: readers, pipes }),
             source: Box::new(UsbSource(packets)),
         }
     }
+}
+
+fn is_mediatek((vendor, product): (u16, u16)) -> bool {
+    vendor_for_usb(vendor, product, None) == ChipVendor::MediaTek
 }
 
 /// Clears the pipe's halt. A MediaTek chip seems to keep its data toggle
@@ -285,6 +317,8 @@ struct UsbSink {
     data: Endpoint<Bulk, Out>,
     /// The source stops waiting with the sink
     _readers: Readers,
+    /// None: streams share the pipes of ACL data
+    pipes: Option<Pipes>,
 }
 
 impl Sink for UsbSink {
@@ -292,7 +326,14 @@ impl Sink for UsbSink {
         match packet.split_first() {
             Some((&COMMAND, command)) => send_command(&self.interface, command),
             Some((&ACL, data)) => send_data(&mut self.data, data),
-            _ => Err(io::Error::new(ErrorKind::Unsupported, "only commands and ACL data go over USB")),
+            Some((&ISO, data)) => match &mut self.pipes {
+                Some(pipes) => {
+                    pipes.send(data);
+                    Ok(())
+                }
+                None => send_data(&mut self.data, data),
+            },
+            _ => Err(io::Error::new(ErrorKind::Unsupported, "only commands, ACL and ISO data go over USB")),
         }
     }
 }
@@ -327,12 +368,15 @@ enum Carries {
     Data {
         bootloader: Arc<AtomicBool>,
     },
+    /// LE Audio, on pipes of its own
+    Streams,
 }
 
 impl Carries {
     fn kind(&self) -> u8 {
         match self {
             Carries::Data { bootloader } if !bootloader.load(Ordering::Relaxed) => ACL,
+            Carries::Streams => ISO,
             _ => EVENT,
         }
     }
@@ -401,7 +445,13 @@ impl Parts {
             && length <= self.bytes.len()
         {
             let packet: Vec<u8> = self.bytes.drain(..length).collect();
-            whole.push([&[self.kind][..], &packet].concat());
+            // Zeros fill up the pipe of streams
+            if self.kind != ISO || packet[..4] != [0; 4] {
+                whole.push([&[self.kind][..], &packet].concat());
+            }
+        }
+        if self.kind == ISO && self.bytes.iter().all(|b| *b == 0) {
+            self.bytes.clear();
         }
         Ok(whole)
     }
@@ -429,6 +479,17 @@ mod tests {
         assert_eq!(parts.bytes, [5]);
         // The bootloader is over: the rest of its events is no data
         assert_eq!(parts.add(ACL, &[1, 0x20, 1, 0, 9]).unwrap(), [vec![2, 1, 0x20, 1, 0, 9]]);
+    }
+
+    #[test]
+    fn zeros_between_iso_packets_are_dropped() {
+        let mut parts = Parts { kind: ISO, bytes: Vec::new() };
+        let packet = [0x60, 0x20, 5, 0, 1, 0, 1, 0, 9];
+        // Over two USB packets, the second filled up
+        assert_eq!(parts.add(ISO, &packet[..6]).unwrap(), Vec::<Vec<u8>>::new());
+        let whole = [&[ISO][..], &packet].concat();
+        assert_eq!(parts.add(ISO, &[&packet[6..], &[0; 7]].concat()).unwrap(), std::slice::from_ref(&whole));
+        assert_eq!(parts.add(ISO, &packet).unwrap(), [whole]);
     }
 
     #[test]

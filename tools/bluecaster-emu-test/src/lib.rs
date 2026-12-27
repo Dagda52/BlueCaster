@@ -15,6 +15,7 @@
 //! - [`multi`]: several headphones at once, [`mod@sink`]: BlueCaster's A2DP sink
 //!   tool; [`replay`] and [`sound`] are theirs
 //! - [`receiver`]: the receiver that measures BlueCaster's stream
+//! - [`le_probe`]: headphones that record what BlueCaster sets up and sends
 //! - [`voice`]: the headset microphone
 //! - [`peer`]: a client of the debug peer, and its scenarios
 //! - [`hid`]: BlueCaster's keyboards and mice against that peer
@@ -38,6 +39,7 @@ pub mod hid;
 pub mod ipc;
 pub mod le_audio;
 pub mod le_pairing;
+pub mod le_probe;
 pub mod multi;
 mod os;
 pub mod pairing;

@@ -603,6 +603,7 @@ impl Application for Peer {
             | Event::IsoUp { .. }
             | Event::IsoDown { .. }
             | Event::IsoData { .. }
+            | Event::SduReceived(_)
             | Event::IsoSent { .. }
             | Event::WriteAsked { .. }
             | Event::Read { .. } => {}

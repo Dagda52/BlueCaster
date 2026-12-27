@@ -8,7 +8,7 @@ use crate::classic::Classic;
 use crate::classic_smp::Deriving;
 use crate::gatt_server::Database;
 use crate::hci::{COMMAND_BITS, command as cmd, event as ev, h4};
-use crate::iso::Iso;
+use crate::iso::{Iso, Sdu};
 use crate::keys::{KeyStore, PeerKeys};
 use crate::l2cap::{Channel, ChannelId, ChannelRequest, CloseRequest};
 use crate::le::{Le, LeParameters};
@@ -244,6 +244,8 @@ pub enum Event {
         sequence: u16,
         data: Vec<u8>,
     },
+    /// In place of that after [`Host::tell_all_of_sdus`]
+    SduReceived(Sdu),
     /// The other side wants to open a voice connection:
     /// [`Host::accept_voice`] or [`Host::reject_voice`]. Only after
     /// [`Host::take_voice`]

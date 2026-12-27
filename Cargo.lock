@@ -1069,6 +1069,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "bluecaster-lea-probe"
+version = "3.2.0-beta.1.alpha.1"
+dependencies = [
+ "bluecaster-emu-host",
+ "bluecaster-emu-usb",
+ "cpal",
+ "ctrlc",
+ "jiff",
+ "lc3-sys",
+ "libloading 0.8.9",
+ "serde_json",
+]
+
+[[package]]
 name = "bluecaster-sink"
 version = "3.2.0-beta.1.alpha.1"
 dependencies = [

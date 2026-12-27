@@ -15,9 +15,10 @@
 #     bluecaster-emu-test --system itself there, as root;
 #   - setcap (package libcap2-bin);
 #   - release builds of bluecaster-core, bluecaster-hci-open, bluecaster-emu,
-#     bluecaster-emu-headset, bluecaster-emu-peer, bluecaster-sink and
-#     bluecaster-emu-test, and the decoder. Their folders come from the environment: CARGO_TARGET_DIR,
-#     BUILD_DIR (the decoder's), OUT.
+#     bluecaster-emu-headset, bluecaster-emu-peer, bluecaster-sink,
+#     bluecaster-lea-probe and bluecaster-emu-test, and the decoder. Their
+#     folders come from the environment: CARGO_TARGET_DIR, BUILD_DIR (the
+#     decoder's), OUT.
 #
 # The machine sees this one's files read-only, has no network, and writes
 # to OUT alone. The helper is installed with packaging/linux/install-helper.sh
