@@ -47,7 +47,7 @@ from another PC that runs the same or an older version of the distribution. It n
 | `libopus0` | Opus |
 
 Without a library, the receiver still measures the stream but checks only the
-headers. This is always the case for LDAC, which has no free decoder.
+headers. This is always the case for LDAC.
 
 ## Running
 
