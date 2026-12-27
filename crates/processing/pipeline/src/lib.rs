@@ -24,6 +24,7 @@ pub mod idle_suspend;
 pub mod le;
 pub mod le_channels;
 pub mod le_rx;
+pub mod le_sink;
 pub mod loss_resync;
 pub mod measure;
 pub mod mic_monitor;

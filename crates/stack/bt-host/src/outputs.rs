@@ -41,8 +41,8 @@ use crate::media::{MediaPacket, RTP_HEADER_SIZE, StreamingFlag};
 use crate::stats::LinkStats;
 use crate::{BtHost, ConfigureError, ConnectFailure};
 
-/// The source's endpoints take slots 0..12, the A2DP sink tool's 12..21
-const FIRST_SLOT: usize = 21;
+/// The source's endpoints take slots 0..12, the A2DP sink tool's 12..23
+const FIRST_SLOT: usize = 23;
 /// Endpoints of one set (the stack's source endpoints, at most 12)
 const SLOTS_PER_OUTPUT: usize = 12;
 const L2CAP_HEADER_SIZE: usize = 4;

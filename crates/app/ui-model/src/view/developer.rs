@@ -28,6 +28,12 @@ pub fn a2dp_sink(s: &Settings) -> bool {
     feature(s, |f| f.a2dp_sink)
 }
 
+/// Developer > Tools > LE Audio sink: the PC as a Bluetooth LE Audio
+/// speaker (BAP unicast sink, LC3 over CIS)
+pub fn le_audio_sink(s: &Settings) -> bool {
+    feature(s, |f| f.le_audio_sink)
+}
+
 /// A switch of Developer > Features bound to a setting
 #[derive(Clone, Copy)]
 pub struct FeatureSwitch {
@@ -190,6 +196,13 @@ pub fn tool_switches() -> Vec<FeatureSwitch> {
             Some("ui.dev.feature_sink_hint"),
             |s| s.dev_features.a2dp_sink,
             |s, v| s.dev_features.a2dp_sink = v,
+        ),
+        switch(
+            "dev-feature-le-sink",
+            "ui.dev.le_sink",
+            Some("ui.dev.feature_le_sink_hint"),
+            |s| s.dev_features.le_audio_sink,
+            |s, v| s.dev_features.le_audio_sink = v,
         ),
         switch(
             "dev-feature-multi",
@@ -371,6 +384,8 @@ pub enum Tool {
     Measure,
     /// The A2DP sink: the PC as a Bluetooth speaker
     Sink,
+    /// The LE Audio sink: the PC as a Bluetooth LE Audio speaker
+    LeSink,
     /// More headphones: further headphones play the stream's audio too
     MoreHeadphones,
     /// PC audio link: another PC's audio over the local network
@@ -395,6 +410,7 @@ pub fn tools(s: &Settings) -> Vec<Tool> {
         (Tool::Chip, f.chip_tools),
         (Tool::Measure, f.measure),
         (Tool::Sink, f.a2dp_sink),
+        (Tool::LeSink, f.le_audio_sink),
         (Tool::MoreHeadphones, f.multi_output),
         (Tool::PcLink, f.pc_link),
         (Tool::Gaia, f.gaia),
@@ -795,6 +811,7 @@ mod tests {
                 Tool::Chip,
                 Tool::Measure,
                 Tool::Sink,
+                Tool::LeSink,
                 Tool::MoreHeadphones,
                 Tool::PcLink,
                 Tool::Gaia,
@@ -805,6 +822,7 @@ mod tests {
         s.dev_features.auracast = false;
         s.dev_features.measure = false;
         s.dev_features.a2dp_sink = false;
+        s.dev_features.le_audio_sink = false;
         s.dev_features.multi_output = false;
         s.dev_features.pc_link = false;
         s.dev_features.gaia = false;

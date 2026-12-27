@@ -533,7 +533,7 @@ A phone or another PC streams to BlueCaster, and the audio plays on a Windows ou
 - For 3 minutes, other devices find the PC as an audio receiver. Pair and connect from the phone. A device that paired before can connect later while the tool is on.
 - Choose the output in the tool. The default output is used otherwise.
 - The phone's volume sets the playback volume (AVRCP absolute volume).
-- The codecs: SBC (with SBC XQ), AAC, aptX, aptX HD, aptX LL, FastStream, Opus, Opus 05 and SSC. BlueCaster has no decoder for LDAC, LHDC V5 or aptX Adaptive, so it doesn't offer them.
+- The codecs: SBC (with SBC XQ), AAC, aptX, aptX HD, aptX LL, FastStream, Opus, Opus 05, SSC, LDAC and LHDC V5. BlueCaster has no decoder for aptX Adaptive, so it doesn't offer it.
 - **Allowed codecs** sets which codecs the phone can choose. Change them while **Receive audio** is off. SBC is always allowed. Google's Opus is off by default: a Pixel switched between Opus and aptX HD each time playback started, and no sound played.
 - A stream to headphones keeps running while the tool receives. Both share one adapter's airtime: with a high bit rate codec on both, either stream may stutter. A lower quality for the headphones helps, or a [second adapter](#a2dp-sink-second-adapter).
 - Turning the tool off disconnects the device and makes the PC undiscoverable again. Restarting BlueCaster or Bluetooth turns it off too.

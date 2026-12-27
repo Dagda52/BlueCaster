@@ -191,6 +191,11 @@ pub fn access(m: &Method) -> Access {
         Method::SinkStart { .. } => Admin,
         // The way out, and what it shows
         Method::SinkStop | Method::SinkStatus => Open,
+        // Makes the PC discoverable as an LE Audio sink and lets any source
+        // connect and play to it
+        Method::LeSinkStart { .. } => Admin,
+        // The way out, and what it shows
+        Method::LeSinkStop | Method::LeSinkStatus => Open,
         // Changes only the encoder of the stream that plays, for a while
         Method::RateTestPlan | Method::RateTestStart { .. } | Method::RateTestStop => Open,
         // PC audio link: asking the local networks who receives, closing

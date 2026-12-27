@@ -34,6 +34,7 @@ pub mod hid;
 pub mod le_gatt_check;
 pub mod le_request;
 pub mod le_sets;
+pub mod le_sink;
 mod le_stream;
 pub mod link;
 pub mod matrix_mix;

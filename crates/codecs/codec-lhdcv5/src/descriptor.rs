@@ -3,7 +3,9 @@
 
 use a2dp_caps::caps::{ConfigError, ConfigRequest, LocalEndpoint};
 use a2dp_caps::ui::{HI_RES_DEPTHS, UiCard, UiQuality};
-use codec_api::{Accept, Asks, CodecKind, Listed, Negotiate, Offer, OptionDef, OptionKind, Quality, Setup, StreamAsk};
+use codec_api::{
+    Accept, Asks, CodecKind, Listed, Negotiate, Offer, OptionDef, OptionKind, Quality, Setup, SinkFormat, StreamAsk,
+};
 
 use crate::a2dp;
 #[cfg(feature = "encoder")]
@@ -62,6 +64,14 @@ impl Negotiate for LhdcV5Codec {
 
     fn local_endpoint(&self) -> Option<LocalEndpoint> {
         Some(a2dp::local_endpoint())
+    }
+
+    fn sink_endpoint(&self) -> Option<LocalEndpoint> {
+        Some(a2dp::sink_endpoint())
+    }
+
+    fn sink_format(&self, info: &[u8]) -> Result<SinkFormat, String> {
+        a2dp::sink_format(info)
     }
 
     fn accept(&self, offer: &Offer) -> Accept {

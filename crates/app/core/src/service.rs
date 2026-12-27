@@ -930,6 +930,8 @@ pub(crate) struct Inner {
     scan_classic: Mutex<Vec<(String, String)>>,
     /// The A2DP sink tool (developer mode)
     pub(crate) sink: crate::sink::SinkTool,
+    /// The LE Audio unicast sink tool (developer mode)
+    pub(crate) le_sink: crate::le_sink::LeSinkTool,
     /// More headphones (developer mode)
     pub(crate) multi_out: crate::multi_out::MultiOut,
     /// PC audio link (developer mode)
@@ -3129,6 +3131,7 @@ impl Service {
             earbuds_control: Mutex::default(),
             huawei: Mutex::new(None),
             sink: Default::default(),
+            le_sink: Default::default(),
             multi_out: Default::default(),
             pc_link: Default::default(),
             sink_tcp: Mutex::new(None),
@@ -3247,14 +3250,24 @@ impl Service {
         let media_keys = settings.media_keys;
         let afh = self.inner.opts.afh.clone().unwrap_or_else(|| afh_policy(&settings).to_owned());
         let old = std::mem::replace(&mut *self.inner.settings.lock().unwrap_or_else(|e| e.into_inner()), settings);
-        let (new_le, new_asha, sharing_changed, sink_off) = {
+        let (new_le, new_asha, sharing_changed, sink_off, le_sink_off) = {
             let s = self.inner.settings.lock().unwrap_or_else(|e| e.into_inner());
-            (s.le_audio(), s.hearing_aids(), old.shared_radio() != s.shared_radio(), old.a2dp_sink() && !s.a2dp_sink())
+            (
+                s.le_audio(),
+                s.hearing_aids(),
+                old.shared_radio() != s.shared_radio(),
+                old.a2dp_sink() && !s.a2dp_sink(),
+                old.le_audio_sink() && !s.le_audio_sink(),
+            )
         };
         // The A2DP sink tool ends with developer mode or its feature
         if sink_off && self.inner.sink.on() {
             tracing::info!("A2DP sink turned off in the settings: the tool stops");
             self.sink_stop();
+        }
+        if le_sink_off && self.inner.le_sink.on() {
+            tracing::info!("LE Audio sink turned off in the settings: the tool stops");
+            self.le_sink_stop();
         }
         // So does the bit rate test
         if !self.inner.settings.lock().unwrap_or_else(|e| e.into_inner()).rate_test() {
@@ -3700,6 +3713,31 @@ impl Service {
     /// The A2DP sink tool's reception (link samples); None while it is off
     pub fn sink_reception(&self) -> Option<crate::sink::Reception> {
         self.inner.sink.reception()
+    }
+
+    /// Turns the LE Audio unicast sink tool on (developer mode): the PC as
+    /// a Bluetooth LE Audio speaker for a phone or another LE Audio source,
+    /// playing to `output`. The stack must run with LE Audio on.
+    pub fn le_sink_start(&self, output: crate::sink::SinkOutput) -> Result<(), Msg> {
+        let host = self.inner.ensure_host()?;
+        let r = self
+            .inner
+            .le_sink
+            .start(host, output, self.inner.event_sender())
+            .map_err(|e| Msg::with("ipc.error.failed", &[&e]));
+        self.inner.send_event(ServiceEvent::Sink);
+        r
+    }
+
+    /// Turns the LE Audio unicast sink tool off (nothing when it is off)
+    pub fn le_sink_stop(&self) {
+        self.inner.le_sink.stop();
+        self.inner.send_event(ServiceEvent::Sink);
+    }
+
+    /// The LE Audio sink tool's state and counters; None while it is off
+    pub fn le_sink_status(&self) -> Option<crate::le_sink::LeSinkStatus> {
+        self.inner.le_sink.status()
     }
 
     /// More headphones (developer mode, [`crate::multi_out`]): `addr` plays

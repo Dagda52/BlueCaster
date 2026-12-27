@@ -2639,6 +2639,10 @@ pub struct DevFeatures {
     /// Tools > A2DP sink: the PC as a Bluetooth speaker for a
     /// phone or another PC
     pub a2dp_sink: bool,
+    /// Tools > LE Audio sink: the PC as a Bluetooth LE Audio
+    /// speaker (BAP unicast sink, LC3 over CIS) for a phone or another LE
+    /// Audio source
+    pub le_audio_sink: bool,
     /// Tools > More headphones: further headphones play the
     /// stream's audio at the same time
     pub multi_output: bool,
@@ -2680,6 +2684,7 @@ impl DevFeatures {
         measure: true,
         services: true,
         a2dp_sink: true,
+        le_audio_sink: true,
         multi_output: true,
         tray_battery: true,
         realtek_package_patch: true,
@@ -3125,6 +3130,9 @@ pub struct Snapshot {
     /// The A2DP sink tool (developer mode), while it is on
     #[serde(default)]
     pub sink: Option<SinkState>,
+    /// The LE Audio unicast sink tool (developer mode), while it is on
+    #[serde(default)]
+    pub le_sink: Option<LeSinkState>,
     /// More headphones (developer mode): the ones added, in order
     #[serde(default)]
     pub outputs: Vec<OutputState>,
@@ -3917,6 +3925,9 @@ pub enum Event {
     /// The A2DP sink tool turned on or off, or its state changed; about
     /// once a second while on (state, sink)
     Sink(Option<SinkState>),
+    /// The LE Audio unicast sink tool turned on or off, or its state
+    /// changed; about once a second while on (state, le_sink)
+    LeSink(Option<LeSinkState>),
     /// More headphones: one was added or removed, or its state changed
     /// (state, outputs)
     Outputs(Vec<OutputState>),
@@ -4867,6 +4878,22 @@ pub enum Method {
     /// -> SinkState | null (off)
     #[serde(rename = "sink.status")]
     SinkStatus,
+    /// Turns the LE Audio unicast sink tool on (developer mode): the PC as a
+    /// Bluetooth LE Audio speaker for a phone or another LE Audio source.
+    /// `output`: the Windows output ("" the default one).
+    /// -> LeSinkState. Errors developer_only (also without Features > LE
+    /// Audio sink), le_sink.failed (the stack has no LE Audio / ISO buffers).
+    #[serde(rename = "le_sink.start")]
+    LeSinkStart {
+        #[serde(default)]
+        output: String,
+    },
+    /// Turns the LE Audio unicast sink tool off -> null
+    #[serde(rename = "le_sink.stop")]
+    LeSinkStop,
+    /// -> LeSinkState | null (off)
+    #[serde(rename = "le_sink.status")]
+    LeSinkStatus,
     /// -> RateTestPlan: what the bit rate test would step through for the
     /// A2DP stream that plays. Errors developer_only (also without
     /// Choose tools > Bit rate test); rate_test.no_stream (no A2DP stream
@@ -5785,6 +5812,44 @@ pub struct SinkState {
     /// The codecs offered to a source (sink.start's `codecs`, as keys)
     #[serde(default)]
     pub codecs: Vec<String>,
+}
+
+/// The LE Audio unicast sink tool while it is on (le_sink.status,
+/// Event::LeSink)
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS, Default)]
+pub struct LeSinkState {
+    /// Other devices can find the PC (while the tool is on)
+    pub visible: bool,
+    /// A source is connected
+    pub connected: bool,
+    /// A source is sending (an ASE is Streaming)
+    pub streaming: bool,
+    /// The configured codec ("LC3 48 kHz, 10 ms, 2 stream(s)"), None before
+    /// a source configures the sink
+    #[ts(optional = nullable)]
+    #[serde(default)]
+    pub codec: Option<String>,
+    pub sample_rate: u32,
+    pub frame_us: u32,
+    /// Configured ASEs (streams) of the stream
+    pub streams: u8,
+    /// ISO SDUs received, their bytes, and those dropped (decoder behind)
+    #[ts(type = "number")]
+    pub packets: u64,
+    #[ts(type = "number")]
+    pub bytes: u64,
+    #[ts(type = "number")]
+    pub dropped: u64,
+    /// Stereo frames decoded, concealed (lost SDUs), decoder errors
+    #[ts(type = "number")]
+    pub frames: u64,
+    #[ts(type = "number")]
+    pub concealed: u64,
+    #[ts(type = "number")]
+    pub errors: u64,
+    /// The Windows output: its id ("" the default one)
+    #[serde(default)]
+    pub output: String,
 }
 
 // ---------------------------------------------------------------------------
@@ -6920,6 +6985,7 @@ mod tests {
             hid_rolled_back: None,
             hid_health: None,
             sink: None,
+            le_sink: None,
             outputs: Vec::new(),
             outputs_channel: String::new(),
             pc_link: None,

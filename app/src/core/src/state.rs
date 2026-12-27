@@ -1115,6 +1115,7 @@ fn stream_only_dev(base: &CoreSettings, mut m: CoreSettings) -> CoreSettings {
     // Only shows the screen; turning the tool on needs an administrator
     // (sink.start)
     f.a2dp_sink = b.a2dp_sink;
+    f.le_audio_sink = b.le_audio_sink;
     f.tray_battery = b.tray_battery;
     m
 }
@@ -1406,6 +1407,37 @@ fn to_ipc_hid_health(service: &Service) -> Option<ipc::HidHealth> {
     service.hid_health().map(|h| {
         let (state, reason) = h.parts();
         ipc::HidHealth { state: state.to_string(), reason: reason.map(str::to_string) }
+    })
+}
+
+/// The LE Audio sink tool's state for the UI: counters and the configured
+/// LC3 streams
+fn to_ipc_le_sink(s: Option<bluecaster_core::le_sink::LeSinkStatus>) -> Option<ipc::LeSinkState> {
+    let s = s?;
+    let active = s.config.as_ref().map(|c| c.streams.iter().filter(|x| x.channels > 0).count()).unwrap_or(0);
+    let codec = s.config.as_ref().map(|c| {
+        let frame_ms = if c.frame_us % 1000 == 0 {
+            format!("{}", c.frame_us / 1000)
+        } else {
+            format!("{:.1}", c.frame_us as f64 / 1000.0)
+        };
+        format!("LC3 {} kHz, {frame_ms} ms, {active} stream(s)", c.sample_rate / 1000)
+    });
+    Some(ipc::LeSinkState {
+        visible: s.visible,
+        connected: s.connected,
+        streaming: s.streaming,
+        codec,
+        sample_rate: s.config.as_ref().map_or(0, |c| c.sample_rate),
+        frame_us: s.config.as_ref().map_or(0, |c| c.frame_us),
+        streams: active as u8,
+        packets: s.packets,
+        bytes: s.bytes,
+        dropped: s.dropped,
+        frames: s.frames,
+        concealed: s.concealed,
+        errors: s.errors,
+        output: s.output,
     })
 }
 
@@ -3432,6 +3464,7 @@ impl CoreState {
             hotkeys_failed: Vec::new(),
             codec_catalogue: bluecaster_core::codec_catalogue::catalogue(),
             sink: None,
+            le_sink: None,
             outputs: Vec::new(),
             outputs_channel: String::new(),
             pc_link: service.pc_link_status(),
@@ -3619,6 +3652,7 @@ impl CoreState {
                 }
                 Event::HidHealth(h) => s.hid_health = h.clone(),
                 Event::Sink(v) => s.sink = v.clone(),
+                Event::LeSink(v) => s.le_sink = v.clone(),
                 Event::Outputs(v) => s.outputs = v.clone(),
                 Event::OutputsChannel(v) => s.outputs_channel = v.clone(),
                 Event::PcLink(v) => s.pc_link = v.clone(),
@@ -4087,6 +4121,10 @@ impl CoreState {
                 let v = self.service.sink_status();
                 if v != s.sink {
                     self.publish(Event::Sink(v));
+                }
+                let v = to_ipc_le_sink(self.service.le_sink_status());
+                if v != s.le_sink {
+                    self.publish(Event::LeSink(v));
                 }
                 return;
             }
@@ -8647,6 +8685,25 @@ impl CoreState {
                 .await
             }
             Method::SinkStatus => Ok(json(&self.service.sink_status())),
+            Method::LeSinkStart { output } => {
+                self.feature_only(CoreSettings::le_audio_sink)?;
+                blocking(Box::new(move |me| {
+                    let output = bluecaster_core::sink::SinkOutput::Device(output);
+                    me.service
+                        .le_sink_start(output)
+                        .map_err(|m| ErrorInfo { code: "le_sink.failed".into(), message: msg(&m) })?;
+                    Ok(json(&to_ipc_le_sink(me.service.le_sink_status())))
+                }))
+                .await
+            }
+            Method::LeSinkStop => {
+                blocking(Box::new(move |me| {
+                    me.service.le_sink_stop();
+                    Ok(Value::Null)
+                }))
+                .await
+            }
+            Method::LeSinkStatus => Ok(json(&to_ipc_le_sink(self.service.le_sink_status()))),
             // The bit rate test (developer mode, issue #897)
             Method::RateTestPlan => {
                 self.feature_only(CoreSettings::rate_test)?;

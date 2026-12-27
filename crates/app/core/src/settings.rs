@@ -952,6 +952,12 @@ impl Settings {
         self.debug_mode && self.dev_features.a2dp_sink
     }
 
+    /// The LE Audio sink tool (Tools) may run: developer mode
+    /// with Features > LE Audio sink on
+    pub fn le_audio_sink(&self) -> bool {
+        self.debug_mode && self.dev_features.le_audio_sink
+    }
+
     /// Tools > Bit rate test offered (issue #897)
     pub fn rate_test(&self) -> bool {
         self.debug_mode && self.dev_features.rate_test

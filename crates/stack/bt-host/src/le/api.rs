@@ -1100,6 +1100,27 @@ impl BtHost {
         self.le.low_latency.load(Ordering::Acquire)
     }
 
+    /// Turns the LE Audio unicast sink tool on (developer mode). None when
+    /// LE Audio is not running or the adapter has no ISO buffers.
+    pub fn le_sink_enable(&self, setup: bt_api::LeSinkSetup) -> Option<Arc<bt_api::LeSinkShared>> {
+        if !self.le_ready() || self.le.iso_buffers().1 == 0 {
+            return None;
+        }
+        self.le_run(Duration::from_secs(3), move |ctx| {
+            let stack = ctx.stack;
+            ctx.core.sink_enable(stack, setup)
+        })
+        .flatten()
+    }
+
+    /// Turns the LE Audio unicast sink tool off
+    pub fn le_sink_disable(&self) {
+        let _ = self.le_run(Duration::from_secs(3), |ctx| {
+            let stack = ctx.stack;
+            ctx.core.sink_disable(stack);
+        });
+    }
+
     // ---- for the modules' worker hooks (v1 Core::run / call / post) ----
 
     /// Runs `f` on the BTstack thread and waits for its result; None if

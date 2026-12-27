@@ -73,6 +73,7 @@ unsafe extern "C" {
     pub fn bluecaster_sink_endpoint_listed(slot: c_int, listed: c_int);
     pub fn bluecaster_sdp_a2dp_sink_record(on: c_int);
     pub fn bluecaster_gap_discoverable(on: c_int);
+    pub fn bluecaster_gap_connectable(on: c_int);
     pub fn bluecaster_gap_class_of_device(class_of_device: u32);
     pub fn bluecaster_avdtp_disconnect(avdtp_cid: u16) -> u8;
     pub fn bluecaster_avrcp_target_volume_changed(avrcp_cid: u16, volume: u8) -> u8;
@@ -361,6 +362,19 @@ unsafe extern "C" {
         code: *const u8,
     ) -> u8;
     pub fn bluecaster_big_terminate(big_handle: u8) -> u8;
+
+    // ---- shim.c: LE Audio unicast sink ----
+    pub fn bluecaster_sink_advertise_start(
+        adv: *const u8,
+        adv_len: u16,
+        scan: *const u8,
+        scan_len: u16,
+        interval_min: u16,
+        interval_max: u16,
+    ) -> u8;
+    pub fn bluecaster_sink_advertise_stop() -> u8;
+    pub fn bluecaster_cis_accept(cis_handle: u16) -> u8;
+    pub fn bluecaster_cis_reject(cis_handle: u16) -> u8;
 
     // ---- BTstack: GAP (LE) ----
     pub fn gap_set_scan_params(scan_type: u8, scan_interval: u16, scan_window: u16, filter_policy: u8) -> u8;

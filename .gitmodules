@@ -19,3 +19,9 @@
 [submodule "extern/ssc-enc"]
 	path = extern/ssc-enc
 	url = https://github.com/WillyBilly06/samsung-ssc-encoder.git
+[submodule "extern/libldacdec"]
+	path = extern/libldacdec
+	url = https://github.com/hegdi/libldacdec
+[submodule "extern/lhdcv5-dec"]
+	path = extern/lhdcv5-dec
+	url = https://github.com/WillyBilly06/LHDC-V5-Decoder.git
