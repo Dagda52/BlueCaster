@@ -89,6 +89,7 @@ EXCEPTIONS = {
     ("auracast", "bt-api"): "reaches the stack only through its neutral API",
     # --- The emulator is independent of what it tests
     ("bluecaster-emu", "bt-hci"): "writes its captures in the core's format, with the same code",
+    ("bluecaster-emu-usb", "bt-chips"): "loads a real adapter's firmware before the emulated device starts",
     # --- The platform layer uses plain data of other layers
     ("win-sys", "driver-info"): "fills in what is known of a USB device and its driver",
     ("os-api", "driver-info"): "its USB devices and their drivers are that data",

@@ -250,7 +250,7 @@ on Linux, as root, and with the `--system` option:
 
 | Suite | What it tests |
 |---|---|
-| `usb` | Voice connections and the debug peer on a USB adapter |
+| `usb` | Voice connections and the debug peer on a USB adapter, including one that needs firmware |
 | `hci-socket` | BlueCaster on an adapter that the system's driver controls, with the helper `bluecaster-hci-open`. `hci-receiver` runs `bluecaster-sink` on such an adapter. |
 | `share-linux` | Sharing the adapter with the system ([sharing note](shared-radio-dev.md#linux)) |
 

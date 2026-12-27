@@ -1035,7 +1035,7 @@ name = "bluecaster-emu-peer"
 version = "3.2.0-beta.1.alpha.1"
 dependencies = [
  "bluecaster-emu-host",
- "nusb",
+ "bluecaster-emu-usb",
  "serde_json",
  "sha2 0.10.9",
 ]
@@ -1048,6 +1048,15 @@ dependencies = [
  "bluecaster-emu-host",
  "regex",
  "serde_json",
+]
+
+[[package]]
+name = "bluecaster-emu-usb"
+version = "3.2.0-beta.1.alpha.1"
+dependencies = [
+ "bluecaster-emu-host",
+ "bt-chips",
+ "nusb",
 ]
 
 [[package]]
