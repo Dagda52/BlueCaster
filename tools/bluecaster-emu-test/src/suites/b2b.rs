@@ -60,6 +60,11 @@ fn case(options: &Options, name: &'static str, codec: &str, said: &'static str, 
     both(options, name, &[SENDER, RECEIVER], (receives, "sink: on"), sends, Check::CoreToCore { codec: said })
 }
 
+/// Why the LE Audio sink tool cannot run on this system, or None
+fn needs_btstack() -> Option<&'static str> {
+    (!cfg!(windows)).then_some("needs Windows: BlueCaster's own stack, used elsewhere, has no LE Audio sink yet")
+}
+
 /// LC3 over a CIS, paired, encrypted and decoded by the LE Audio sink tool
 fn le_case(options: &Options, name: &'static str, more: &[&str]) -> Case {
     let mut receives = words(
@@ -72,7 +77,8 @@ fn le_case(options: &Options, name: &'static str, more: &[&str]) -> Case {
          --hci-capture {out}/sender.pklg",
     );
     sends.extend(["-d", LE_SINK].iter().chain(more).map(|a| a.to_string()));
-    both(options, name, &[LE_SENDER, LE_RECEIVER], (receives, "le sink: on"), sends, Check::LeCoreToCore)
+    let case = both(options, name, &[LE_SENDER, LE_RECEIVER], (receives, "le sink: on"), sends, Check::LeCoreToCore);
+    Case { skip: needs_btstack(), ..case }
 }
 
 /// A receiver with these arguments, up once it says so, and a sender
