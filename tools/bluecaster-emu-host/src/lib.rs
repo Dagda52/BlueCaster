@@ -56,7 +56,7 @@ pub use broadcast::GroupInfo;
 pub use classic_smp::LeKeys;
 pub use crypto::{private_address, set_key_for};
 pub use host::{Config, Event, Extended, Host, Identity, Link, StreamId};
-pub use iso::IsoDirection;
+pub use iso::{IsoDirection, Sdu, StreamTiming};
 pub use l2cap::{ChannelAnswer, ChannelId, ChannelRequest, CloseRequest};
 pub use le::{Advertising, KeyRefusal, LeParameters, OwnAddress};
 pub use le_channels::LeChannelLimits;

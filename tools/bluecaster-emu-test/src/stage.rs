@@ -11,8 +11,8 @@ use crate::case::{After, AgentKill, Case, Core, Counterpart, ExitCheck, Headset,
 use crate::pipewire::{SPEAKERS, Session};
 use crate::process::{Command, Exit, Programs, Running, kill, wait_for};
 use crate::{
-    BLUECASTER_ADDRESS, auracast, checks, clients, hearing_aid, hid, le_audio, le_pairing, multi, peer, read_text,
-    receiver, regex, sink, suites, system, voice, window,
+    BLUECASTER_ADDRESS, auracast, checks, clients, hearing_aid, hid, le_audio, le_pairing, le_probe, multi, peer,
+    read_text, receiver, regex, sink, suites, system, voice, window,
 };
 
 /// How long an emulated device may take to start
@@ -176,6 +176,7 @@ pub fn run(options: &Options, case: &Case) -> Outcome {
             Steps::Multi(row) => multi::run(&stage, row),
             Steps::Sink(case) => sink::run(&stage, *case),
             Steps::Receiver(case) => receiver::run(&stage, *case),
+            Steps::LeProbe(case) => le_probe::run(&stage, case),
             Steps::Voice(case) => voice::run(&stage, case),
             Steps::LePairing(case) => le_pairing::run(&stage, case),
             Steps::LeAudio(case) => le_audio::run(&stage, case),

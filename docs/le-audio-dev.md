@@ -74,7 +74,7 @@ The emulator's checks parse the log lines, so do not reword them.
 | `tools/bluecaster-emu-le-headset/` | The emulated headphones: one module per profile, and the headset microphone (`microphone.rs`) |
 | `tools/bluecaster-emu-broadcast-sink/` | The emulated Auracast receivers |
 | `tools/bluecaster-emu-test/src/suites/le_audio.rs`, `auracast.rs` | The emulator's cases. The checks are in `src/le_audio/` and `src/auracast.rs` |
-| `tools/lea_probe/` | Research probe on a real WinUSB adapter, written in Python (not the emulator): poses as a real headset (its PACS records, Qualcomm vendor PACs included) and logs what a source configures (ASE Control Point writes decoded, CIS parameters, SDU sizes; the first SDUs of each CIS saved). For vendor codecs over LE (aptX Lite / Adaptive) |
+| `tools/bluecaster-lea-probe/` | Research probe for a real adapter: poses as real headphones, with their PAC records and Qualcomm's vendor codecs, and records what a source configures (decoded writes to the ASE Control Point, CIS parameters, the first SDUs of each CIS). For vendor codecs over LE (aptX Lite / Adaptive). See its README |
 
 ### The `le-audio` crate
 

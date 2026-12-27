@@ -268,7 +268,7 @@ static GAME_MIC_DUMP: Mutex<Option<PathBuf>> = Mutex::new(None);
 /// Records the SDUs of the next vendor-codec microphones (Game Mode's)
 /// raw into `dir`, one file per source stream:
 /// game-mic-<unix time>-<stream>.bin, records of u16 length, u32
-/// (sequence number, packet status << 24), the SDU (lea_probe's sdus-*.bin
+/// (sequence number, packet status << 24), the SDU (bluecaster-lea-probe's sdus-*.bin
 /// layout, the sequence number in place of the timestamp)
 pub fn set_game_mic_dump(dir: Option<PathBuf>) {
     *GAME_MIC_DUMP.lock().unwrap_or_else(|e| e.into_inner()) = dir;

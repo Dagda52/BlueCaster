@@ -17,6 +17,7 @@ on:
       - "tools/emu/**"
       - "tools/bt-virtual-controller/**"
       - "tools/bluecaster-emu*/**"
+      - "tools/bluecaster-lea-probe/**"
       - "tools/bluecaster-sink/**"
       - "tools/a2dp_decode/**"
       - "tools/check_lang.py"
@@ -36,6 +37,7 @@ on:
       - "tools/emu/**"
       - "tools/bt-virtual-controller/**"
       - "tools/bluecaster-emu*/**"
+      - "tools/bluecaster-lea-probe/**"
       - "tools/bluecaster-sink/**"
       - "tools/a2dp_decode/**"
       - "tools/check_lang.py"
@@ -260,14 +262,15 @@ jobs:
           cargo build --release --locked -p bluecaster-emu -p bluecaster-emu-headset -p bluecaster-emu-test
           target/release/bluecaster-emu-test codecs/sbc codecs/aac codecs/sbc-system-sound codecs/sbc-own-device \
             --decoder build/a2dp_decode/bluecaster_decode --out emu-out-codecs
-      - name: bluecaster-emu-test b2b, receiver
-        # Two copies of the core on the virtual adapters, and the measuring
-        # receiver, which decodes what it has a library for
+      - name: bluecaster-emu-test b2b, receiver, le-probe
+        # Two copies of the core on the virtual adapters, the measuring
+        # receiver, which decodes what it has a library for, and the LE Audio
+        # probe
         if: ${{ !cancelled() }}
         run: |
           sudo apt-get install -y libsbc1 libfreeaptx0 libopus0
-          cargo build --release --locked -p bluecaster-emu -p bluecaster-sink -p bluecaster-emu-test
-          target/release/bluecaster-emu-test "b2b/*" "receiver/*" --out emu-out-b2b
+          cargo build --release --locked -p bluecaster-emu -p bluecaster-sink -p bluecaster-lea-probe -p bluecaster-emu-test
+          target/release/bluecaster-emu-test "b2b/*" "receiver/*" "le-probe/*" --out emu-out-b2b
       # The emulated Share with Windows exists in debug builds only. The unit
       # tests left most of this one behind
       - name: bluecaster-core (debug)
@@ -374,12 +377,12 @@ jobs:
         run: |
           cargo build --release --locked -p bluecaster-emu -p bluecaster-emu-headset -p bluecaster-emu-broadcast-sink -p bluecaster-sink -p bluecaster-emu-test
           target/release/bluecaster-emu-test.exe "link/*" "scan/*" "multi/*" "sink/*" "receiver/*" "voice/*" "b2b/*" --jobs 4 --decoder build/a2dp_decode/Release/bluecaster_decode.exe --out emu-out-rust
-      - name: bluecaster-emu-test le-audio, auracast, le-pairing, asha
-        # LE Audio headphones, broadcasts, pairing over LE and hearing aids
+      - name: bluecaster-emu-test le-audio, le-probe, auracast, le-pairing, asha
+        # LE Audio headphones, the probe, broadcasts, pairing over LE and hearing aids
         if: ${{ !cancelled() }}
         run: |
-          cargo build --release --locked -p bluecaster-emu -p bluecaster-emu-headset -p bluecaster-emu-hearing-aid -p bluecaster-emu-le-headset -p bluecaster-emu-broadcast-sink -p bluecaster-emu-test
-          target/release/bluecaster-emu-test.exe "le-audio/*" "auracast/*" "le-pairing/*" "asha/*" --jobs 4 --decoder build/a2dp_decode/Release/bluecaster_decode.exe --out emu-out-low-energy
+          cargo build --release --locked -p bluecaster-emu -p bluecaster-emu-headset -p bluecaster-emu-hearing-aid -p bluecaster-emu-le-headset -p bluecaster-emu-broadcast-sink -p bluecaster-lea-probe -p bluecaster-emu-test
+          target/release/bluecaster-emu-test.exe "le-audio/*" "le-probe/*" "auracast/*" "le-pairing/*" "asha/*" --jobs 4 --decoder build/a2dp_decode/Release/bluecaster_decode.exe --out emu-out-low-energy
       - name: bluecaster-emu-test hid, peer, stack
         # Keyboards, mice, file transfer and Share with Windows, on a debug build
         # of the core (the stand-in for Windows exists only there), and

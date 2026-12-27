@@ -679,63 +679,20 @@ notices) apply, in the same way as for `bluecaster-core.exe`.
 
 ---
 
-## 15. Test tools: tools/lea_probe (Python) and tools/bluecaster-sink
+## 15. Test tools: tools/bluecaster-sink and tools/bluecaster-lea-probe
 
-`tools/lea_probe/` logs what a source of LE Audio asks of a headset. It is
-test tooling only:
+`tools/bluecaster-sink/` is the measuring A2DP receiver for a second PC (see
+[docs/advanced.md](docs/advanced.md#receiver)). `tools/bluecaster-lea-probe/`
+records what an LE Audio source sets up and sends. Both are test tools only:
 
-- **Nothing from it is linked into or shipped with the BlueCaster programs** or
-  the release.
-- The packages are **not included in this repository**. pip downloads them from
-  PyPI into a local environment (`.venv`, git-ignored), at the exact versions
-  pinned in `tools/lea_probe/requirements.txt`. Their licenses apply to that
-  local environment.
-- The scripts are `Apache-2.0 OR MIT` (§13). They use Bumble's API, without
-  copying Bumble code.
+- **Neither is linked into or shipped with the BlueCaster programs** or the
+  release.
+- Their code is `Apache-2.0 OR MIT` (§13). Their Rust crates are covered by
+  `cargo deny check`.
+- `bluecaster-lea-probe` contains liblc3 (§17) to decode LC3 audio. On Linux, it
+  loads the distribution's ALSA library for playback (see below).
 
-`tools/bluecaster-sink/`, the measuring A2DP receiver for a second PC (see
-[docs/advanced.md](docs/advanced.md#receiver)), needs none of these packages.
-Its Rust crates are covered by `cargo deny check`. For the decoder libraries it
-uses, see [below](#libraries-toolsbluecaster-sink-loads-at-run-time).
-
-This is the complete pinned set (verified with
-`pip freeze` on Python 3.14 / Linux). It follows Bumble
-0.0.234's own `Requires-Dist`; later Bumble versions have different dependencies.
-
-| Package | Pinned version | License (SPDX) | Determined from | Required by |
-|---------|----------------|----------------|-----------------|-------------|
-| [Bumble](https://github.com/google/bumble) | 0.0.234 | Apache-2.0 | metadata `License-Expression`; Apache License 2.0 text in the wheel; sources state "Copyright Google LLC" | tools/lea_probe (host stack, GATT server) |
-| cffi | 2.1.1 | MIT-0; its extension module statically contains **libffi** (MIT) \*\*\* | metadata `License-Expression`; libffi symbols defined in `_cffi_backend` (Linux `nm -D`: `T ffi_...`; Windows: libffi strings) | cryptography |
-| click | 8.5.0 | BSD-3-Clause | metadata `License-Expression` | Bumble |
-| cryptography | 50.0.1 | Apache-2.0 OR BSD-3-Clause; its Rust extension statically contains **OpenSSL 4.0.2** (Apache-2.0, as all OpenSSL since 3.0) \*\*\* | metadata `License-Expression`; OpenSSL version string in `_rust.pyd` (Windows) and `_rust.abi3.so` (Linux) | Bumble |
-| importlib_resources | 7.1.0 | Apache-2.0 | metadata `License-Expression` | libusb-package |
-| libusb-package | 1.0.26.4 | Apache-2.0 (Python code); the bundled `libusb-1.0.dll` (Windows) / `libusb-1.0.so` (Linux) is LGPL-2.1 per the package ("licensed with LGPLv2.1"; upstream libusb sources say version 2.1 or later) | metadata `License: Apache 2.0`; Apache LICENSE file in the wheel; "License" section of the package description | Bumble (USB transport) |
-| libusb1 | 3.4.0 | LGPL-2.1-or-later | metadata `License-Expression`; COPYING / COPYING.LESSER in the wheel | Bumble (USB transport) |
-| platformdirs | 4.11.12 | MIT | metadata `License-Expression` | Bumble |
-| prompt_toolkit | 3.0.53 | BSD-3-Clause \* | LICENSE file in the wheel (metadata: classifier "BSD License" only) | Bumble |
-| pycparser | 3.0 | BSD-3-Clause | metadata `License-Expression` | cffi |
-| pyee | 14.0.0 | MIT | metadata `License: MIT` | Bumble |
-| pyserial | 3.5 | BSD \*\* | metadata `License: BSD` only; the wheel ships no license file | Bumble, pyserial-asyncio |
-| pyserial-asyncio | 0.6 | BSD-3-Clause \* | LICENSE.txt in the wheel (metadata: `License: BSD`) | Bumble |
-| pyusb | 1.3.1 | BSD-3-Clause \* | LICENSE file in the wheel (metadata: classifier "BSD License" only) | Bumble |
-| typing_extensions | 4.16.0 | PSF-2.0 | metadata `License-Expression` | cryptography, pyee |
-| wcwidth | 0.9.1 | MIT \* | LICENSE file in the wheel (metadata: classifier "MIT License" only) | prompt_toolkit |
-| websockets | 17.1 | BSD-3-Clause | metadata `License-Expression` | Bumble |
-
-\* The package metadata gives no SPDX expression; the SPDX identifier was
-determined from the license text shipped in the wheel (BSD-3-Clause: the three
-conditions including "Neither the name ..."; MIT: the MIT permission notice).
-
-\*\* Not normalized to an SPDX identifier: the metadata only says "BSD" and
-the wheel contains no license text. The upstream pySerial repository's
-LICENSE.txt is BSD-3-Clause.
-
-\*\*\* Statically linked into the wheel's binary by its upstream build; the
-wheel ships no license text of the bundled library. Checked in both the
-Windows and the Linux wheels of the pinned
-versions.
-
-#### Libraries tools/bluecaster-sink loads at run time
+#### Libraries these tools load at run time
 
 `bluecaster-sink` decodes the received audio with the Linux distribution's
 shared libraries when they are installed; without them it only checks frame
@@ -750,7 +707,11 @@ Licenses were verified for these versions (Ubuntu 26.04):
 | libfdk-aac | 2.0.2 (package 2.0.2-3~ubuntu5, multiverse; not installed on the test PC) | Fraunhofer FDK AAC license (LicenseRef-FDK-AAC) | Debian copyright `Files: *` License: Fraunhofer-FDK-AAC-for-Android (read from the downloaded package) | AAC decoding (optional) |
 | libopus | the distribution's (`libopus.so.0`) | BSD-3-Clause | §16 | Opus decoding |
 
-When changing `requirements.txt`, re-check and update the table of packages.
+`bluecaster-lea-probe` loads ALSA's library for `--play` in the same way:
+
+| Library | Version checked | License (SPDX) | Determined from | Used for |
+|---------|-----------------|----------------|-----------------|----------|
+| alsa-lib | 1.2.11 (Ubuntu 24.04, package 1.2.11-1ubuntu0.6, `libasound.so.2.0.0`) | LGPL-2.1-or-later | Debian copyright `Files: *` LGPL-2.1+ | Playback |
 
 ---
 
@@ -834,7 +795,8 @@ no terms of its own.
   them statically into `bluecaster-core.exe`; `src/lc3.c` is compiled through a
   generated wrapper that only drops its `dllexport` (so that the executable
   exports no `lc3_*` functions). BTstack's `btstack_lc3_google.c` glue is not
-  used. LC3 decoding in `bluecaster_decode` (§14)
+  used. LC3 decoding in `bluecaster_decode` (§14) and in the test tool
+  `bluecaster-lea-probe` (§15)
 
 No NOTICE file is present.
 

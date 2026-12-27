@@ -147,7 +147,7 @@ LE Audio (experimental, LC3 over LE isochronous channels):
   --le-device <address> another device of the group (e.g. the second earbud)
   --le-preset <name>    use only this BAP configuration (e.g. 48_2_2, 16_2_1)
   --le-replay <file>    developer: Game Mode without an encoder: send
-                        the frames of a lea_probe capture (sdus-*-rx.bin:
+                        the frames that bluecaster-lea-probe saved (sdus-*-rx.bin:
                         one file of joint-stereo frames, or one per earbud,
                         left first) with the reference dongle's
                         configuration (preset game_48, Game context)

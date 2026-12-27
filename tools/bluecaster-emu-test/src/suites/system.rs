@@ -94,6 +94,7 @@ pub fn suites(options: &Options) -> [Suite; 3] {
                 peer,
                 hci_open: true,
                 receiver: true,
+                le_probe: true,
                 ..Needs::default()
             }
         },
@@ -105,9 +106,11 @@ pub fn suites(options: &Options) -> [Suite; 3] {
     let mut usb = vec![case("usb-peer-firmware", SystemCase::PeerFirmware)];
     usb.extend(voice);
     usb.push(case("usb-peer", SystemCase::Peer));
+    usb.push(case("usb-probe", SystemCase::LeProbe { driver: false }));
     let hci = HCI.iter().map(|&(name, what, helper)| case(name, SystemCase::Hci(what, helper)));
     let mut hci: Vec<Case> = hci.collect();
     hci.push(case("hci-receiver", SystemCase::Receiver));
+    hci.push(case("hci-probe", SystemCase::LeProbe { driver: true }));
     let share = SHARE.iter().map(|&(name, what, helper)| case(name, SystemCase::Share(what, helper)));
     [
         suite("usb", "cases over USB", true, usb),

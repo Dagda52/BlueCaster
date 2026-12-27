@@ -19,6 +19,7 @@ any text (\"huawei-*\"). SUITE/CASE selects from one suite only (\"b2b/*\").
   --phone FILE         bluecaster-emu-phone, the emulated phone (default: like the others)
   --hearing-aid FILE   bluecaster-emu-hearing-aid (default: like the others)
   --le-headset FILE    bluecaster-emu-le-headset, LE Audio headphones (default: like the others)
+  --le-probe FILE      bluecaster-lea-probe, which records LE Audio (default: like the others)
   --broadcast-sink FILE  bluecaster-emu-broadcast-sink, Auracast receivers (default: like the others)
   --receiver FILE      bluecaster-sink, the measuring receiver (default: like the others)
   --stack-example FILE the example host_smoke of bt-stack-host (default: examples in those folders)
@@ -45,6 +46,7 @@ pub struct Options {
     pub phone: PathBuf,
     pub hearing_aid: PathBuf,
     pub le_headset: PathBuf,
+    pub le_probe: PathBuf,
     pub broadcast_sink: PathBuf,
     pub receiver: PathBuf,
     /// `host_smoke` of `bt-stack-host`
@@ -105,6 +107,7 @@ impl Default for Options {
             phone: workspace_program(&repository, "bluecaster-emu-phone"),
             hearing_aid: workspace_program(&repository, "bluecaster-emu-hearing-aid"),
             le_headset: workspace_program(&repository, "bluecaster-emu-le-headset"),
+            le_probe: workspace_program(&repository, "bluecaster-lea-probe"),
             broadcast_sink: workspace_program(&repository, "bluecaster-emu-broadcast-sink"),
             receiver: workspace_program(&repository, "bluecaster-sink"),
             stack_example: workspace_program(&repository, "examples/host_smoke"),
@@ -143,6 +146,7 @@ pub fn parse(args: impl Iterator<Item = String>) -> Result<Request, String> {
             "--phone" => options.phone = path(&value()?)?,
             "--hearing-aid" => options.hearing_aid = path(&value()?)?,
             "--le-headset" => options.le_headset = path(&value()?)?,
+            "--le-probe" => options.le_probe = path(&value()?)?,
             "--broadcast-sink" => options.broadcast_sink = path(&value()?)?,
             "--receiver" => options.receiver = path(&value()?)?,
             "--stack-example" => options.stack_example = path(&value()?)?,

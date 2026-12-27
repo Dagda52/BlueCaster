@@ -82,6 +82,7 @@ pub mod command {
     pub const LE_BIG_CREATE_SYNC: u16 = 0x206B;
     pub const LE_BIG_TERMINATE_SYNC: u16 = 0x206C;
     pub const LE_SETUP_ISO_DATA_PATH: u16 = 0x206E;
+    pub const LE_REMOVE_ISO_DATA_PATH: u16 = 0x206F;
     pub const LE_SET_HOST_FEATURE: u16 = 0x2074;
 }
 

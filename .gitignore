@@ -42,12 +42,13 @@ app/src/ui/src-tauri/
 *~
 .temp/
 
-# Python (tools/lea_probe)
+# Python scripts in tools/
 .venv/
 __pycache__/
 *.pyc
+
+# Test results
 tools/emu/out/
-tools/lea_probe/out/
 
 # tools/bluecaster-sink/setup.sh, and what the receiver writes there
 tools/bluecaster-sink/bluecaster-sink

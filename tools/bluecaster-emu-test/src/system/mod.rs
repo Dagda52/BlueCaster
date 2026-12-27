@@ -6,7 +6,8 @@
 //! - `usb`: the virtual USB adapter that the kernel gets
 //! - `voice`: the headset microphone over an adapter BlueCaster opens itself
 //! - `hci`: an adapter used through the system's driver
-//! - `receiver`: the measuring receiver on such an adapter
+//! - `receiver`: the measuring receiver on such an adapter; `le_probe`: the
+//!   LE Audio probe on one, and over USB
 //! - `share`: an adapter shared with the system; `input`: what the kernel's
 //!   input devices report
 //! - `ground`: BlueCaster as a user without rights
@@ -17,6 +18,8 @@ mod ground;
 mod hci;
 #[cfg(target_os = "linux")]
 mod input;
+#[cfg(target_os = "linux")]
+mod le_probe;
 #[cfg(target_os = "linux")]
 mod receiver;
 #[cfg(target_os = "linux")]
@@ -60,6 +63,10 @@ pub enum SystemCase {
     Hci(HciCase, Helper),
     /// The measuring receiver takes the adapter from the system
     Receiver,
+    /// The LE Audio probe takes it: over USB, or through the driver
+    LeProbe {
+        driver: bool,
+    },
     Share(ShareCase, Helper),
 }
 
@@ -136,7 +143,7 @@ mod linux {
 
     use super::rom::{self, Rom};
     use super::usb::{ID, Kind, PORT_FOLDER, UsbAdapter};
-    use super::{SystemCase, hci, receiver, share, voice};
+    use super::{SystemCase, hci, le_probe, receiver, share, voice};
     use crate::os::is_root;
     use crate::peer::cases::push_over;
     use crate::process::{Command, wait_for};
@@ -169,6 +176,10 @@ mod linux {
             SystemCase::Receiver => {
                 load(stage, &["bluetooth", "btusb", "vhci-hcd"])?;
                 receiver::run(stage)
+            }
+            SystemCase::LeProbe { driver } => {
+                load(stage, &["bluetooth", "btusb", "vhci-hcd"])?;
+                le_probe::run(stage, driver)
             }
             SystemCase::Share(case, helper) => {
                 load(stage, &["hci_vhci", "uhid", "hid_generic", "hidp", "btusb", "vhci_hcd"])?;

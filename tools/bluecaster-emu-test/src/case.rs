@@ -15,6 +15,7 @@ use crate::hearing_aid::HearingAidCase;
 use crate::hid::HidCase;
 use crate::le_audio::LeAudioCase;
 use crate::le_pairing::LePairingCase;
+use crate::le_probe::LeProbeCase;
 use crate::pairing::Look;
 use crate::peer::cases::PeerCase;
 use crate::receiver::ReceiverCase;
@@ -248,6 +249,7 @@ pub enum Steps {
     Sink(SinkCase),
     /// The receiver that measures the stream (`crate::receiver`)
     Receiver(ReceiverCase),
+    LeProbe(LeProbeCase),
     /// The headset microphone (`crate::voice`)
     Voice(VoiceCase),
     /// Pairing over LE and what it leaves for BR/EDR

@@ -52,6 +52,7 @@ fn check_programs(options: &Options, chosen: &[Chosen]) -> Result<(), String> {
         (used(|n| n.phone), &options.phone, "cargo build --release -p bluecaster-emu-headset"),
         (used(|n| n.hearing_aid), &options.hearing_aid, "cargo build --release -p bluecaster-emu-hearing-aid"),
         (used(|n| n.le_headset), &options.le_headset, "cargo build --release -p bluecaster-emu-le-headset"),
+        (used(|n| n.le_probe), &options.le_probe, "cargo build --release -p bluecaster-lea-probe"),
         (used(|n| n.broadcast_sink), &options.broadcast_sink, "cargo build --release -p bluecaster-emu-broadcast-sink"),
         (used(|n| n.receiver), &options.receiver, "cargo build --release -p bluecaster-sink"),
         (used(|n| n.hci_open), &options.hci_open, "cargo build --release -p bluecaster-hci-open"),

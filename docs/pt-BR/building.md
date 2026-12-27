@@ -153,10 +153,10 @@ BlueCaster/
     ├── a2dp_decode/        bluecaster_decode: verifica / decodifica o fluxo de mídia de uma captura HCI (.pklg)
     ├── bluecaster-emu/     Adaptadores Bluetooth virtuais para testes sem hardware
     ├── bluecaster-emu-*/   Dispositivos Bluetooth emulados e o programa de testes (bluecaster-emu-test)
+    ├── bluecaster-lea-probe/ Simula fones LE Audio e registra o que uma fonte configura e envia
     ├── bluecaster-sink/   Receptor A2DP de medição para um segundo PC com Linux
     ├── bt-virtual-controller/ Controladores Bluetooth virtuais, a biblioteca usada pelo bluecaster-emu
     ├── emu/                Cenários e scripts de máquina virtual para os testes com o emulador
-    ├── lea_probe/          Registra o que uma fonte de LE Audio pede a um headset (Python, Bumble)
     ├── nrf5340-hci/        Firmware que transforma um nRF5340 DK em um adaptador para Auracast
     ├── sign-update/        Assina o instalador para as atualizações no aplicativo
     ├── ui-shot/            Faz capturas das telas da janela

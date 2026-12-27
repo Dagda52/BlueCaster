@@ -8,7 +8,8 @@
 //! request, highest byte first, then the data, and for an isochronous request
 //! 16 bytes for each of its packets. Only what a Bluetooth adapter needs is
 //! here (Core Vol 4 Part B, 2.1.1): control, events (interrupt IN 1), ACL data
-//! (bulk IN 2, OUT 2), and with voice interface 1 for SCO data (isochronous
+//! (bulk IN 2, OUT 2; LE Audio streams share them, as on most real
+//! adapters), and with voice interface 1 for SCO data (isochronous
 //! IN 3, OUT 3).
 
 use std::collections::{BTreeSet, VecDeque};
@@ -43,6 +44,7 @@ const COMMAND: u8 = 1;
 const ACL: u8 = 2;
 const SCO: u8 = 3;
 const EVENT: u8 = 4;
+const ISO: u8 = 5;
 
 /// Endpoints
 const EVENTS: usize = 1;
@@ -87,6 +89,8 @@ fn h4_length(bytes: &[u8]) -> io::Result<Option<usize>> {
     let [kind, _, a, b, c, ..] = *bytes else { return Ok(None) };
     match kind {
         ACL => Ok(Some(5 + usize::from(u16::from_le_bytes([b, c])))),
+        // Two bits of the length are for other things
+        ISO => Ok(Some(5 + usize::from(u16::from_le_bytes([b, c]) & 0x3FFF))),
         EVENT => Ok(Some(3 + usize::from(a))),
         SCO => Ok(Some(4 + usize::from(b))),
         _ => Err(io::Error::other(format!("H4 packet type {kind}"))),
@@ -125,6 +129,8 @@ struct State {
     /// From the controller, not in a USB transfer yet
     sound: Vec<u8>,
     link: [u8; 2],
+    /// The handles of the LE Audio streams that are up
+    streams: BTreeSet<u16>,
     transfers: Transfers,
     unplugged: bool,
 }
@@ -285,6 +291,16 @@ impl Shared {
             state.sound.extend_from_slice(&packet[3..]);
             return Ok(());
         }
+        match *packet {
+            // CIS Established, Disconnection Complete
+            [0x3E, _, 0x19, 0, low, high, ..] if kind == EVENT => {
+                state.streams.insert(u16::from_le_bytes([low, high]));
+            }
+            [0x05, _, 0, low, high, ..] if kind == EVENT => {
+                state.streams.remove(&u16::from_le_bytes([low, high]));
+            }
+            _ => {}
+        }
         let endpoint = if kind == EVENT { EVENTS } else { DATA };
         let size = usize::from(PACKET_SIZE[endpoint]);
         state.ready[endpoint].extend(packet.chunks(size).map(<[u8]>::to_vec));
@@ -430,12 +446,14 @@ impl Shared {
                 DATA => {
                     self.answer(&mut self.state(), sequence, 0, data.len(), &[])?;
                     acl.extend(data);
-                    while let [_, _, low, high, ..] = acl[..]
+                    while let [first, second, low, high, ..] = acl[..]
                         && let length = 4 + usize::from(u16::from_le_bytes([low, high]))
                         && acl.len() >= length
                     {
                         let packet: Vec<u8> = acl.drain(..length).collect();
-                        self.send(ACL, &packet)?;
+                        let handle = u16::from_le_bytes([first, second]) & 0x0FFF;
+                        let kind = if self.state().streams.contains(&handle) { ISO } else { ACL };
+                        self.send(kind, &packet)?;
                     }
                 }
                 _ => self.answer(&mut self.state(), sequence, -EPIPE, 0, &[])?,
@@ -514,6 +532,7 @@ mod tests {
         assert_eq!(h4_length(&[EVENT, 0x0E, 4, 1, 3]).unwrap(), Some(7));
         assert_eq!(h4_length(&[ACL, 1, 0x20, 2, 1]).unwrap(), Some(5 + 258));
         assert_eq!(h4_length(&[SCO, 1, 0, 24, 0]).unwrap(), Some(28));
+        assert_eq!(h4_length(&[ISO, 1, 0x20, 2, 0x41]).unwrap(), Some(5 + 258));
         assert!(h4_length(&[9, 0, 0, 0, 0]).is_err());
     }
 }
