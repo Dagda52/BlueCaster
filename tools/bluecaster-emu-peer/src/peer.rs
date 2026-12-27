@@ -285,17 +285,20 @@ impl Peer {
         self.update_visibility(host);
     }
 
-    /// Returns whether it can be connected to, and found
-    pub fn update_visibility(&mut self, host: &mut Host) -> (bool, bool) {
-        let needed = !self.stay_away && (self.classic.active.is_some() || self.serving.is_some());
-        let (connectable, discoverable) = self.scans.unwrap_or((needed, needed));
+    pub fn update_visibility(&mut self, host: &mut Host) {
+        let (connectable, discoverable) = self.visibility();
         self.tell_services(host);
         host.set_scan(connectable, discoverable);
-        (connectable, discoverable)
+    }
+
+    /// Whether it can be connected to, and found
+    pub fn visibility(&self) -> (bool, bool) {
+        let needed = !self.stay_away && (self.classic.active.is_some() || self.serving.is_some());
+        self.scans.unwrap_or((needed, needed))
     }
 
     /// To those who find it by an inquiry
-    fn tell_services(&self, host: &mut Host) {
+    pub fn tell_services(&self, host: &mut Host) {
         let input = self.classic.active.map(|_| HID_SERVICE);
         let files = self.serving.as_ref().map(|_| OBJECT_PUSH_SERVICE);
         host.set_inquiry_response(&input.into_iter().chain(files).collect::<Vec<u16>>());

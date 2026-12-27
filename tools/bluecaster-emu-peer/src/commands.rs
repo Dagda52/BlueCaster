@@ -331,10 +331,14 @@ impl Commands {
         if connectable.is_some() != discoverable.is_some() {
             return Err("give both, or none".into());
         }
-        let (connectable, discoverable) = self.runtime.with(|peer, host| {
+        let ((connectable, discoverable), ticket) = self.runtime.with(|peer, host| {
             peer.scans = connectable.zip(discoverable);
-            peer.update_visibility(host)
+            peer.tell_services(host);
+            let (connectable, discoverable) = peer.visibility();
+            ((connectable, discoverable), host.set_scan_and_tell(connectable, discoverable))
         });
+        // Whoever is told next to connect must find it so
+        self.runtime.wait(ticket, Duration::from_secs(5)).map_err(|e| format!("the scans were not set ({e})"))?;
         Ok(json!({"connectable": connectable, "discoverable": discoverable}))
     }
 
