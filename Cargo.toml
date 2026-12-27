@@ -89,6 +89,7 @@ members = [
     "tools/bluecaster-emu-broadcast-sink",
     "tools/bluecaster-emu-le-headset",
     "tools/bluecaster-emu-host",
+    "tools/bluecaster-emu-usb",
     "tools/bluecaster-emu-peer",
     "tools/bluecaster-emu-test",
 ]
@@ -187,6 +188,7 @@ ui-host = { path = "crates/app/ui-host" }
 bt-virtual-controller = { path = "tools/bt-virtual-controller" }
 bluecaster-emu-headset = { path = "tools/bluecaster-emu-headset" }
 bluecaster-emu-host = { path = "tools/bluecaster-emu-host" }
+bluecaster-emu-usb = { path = "tools/bluecaster-emu-usb" }
 
 cc = "1.2"
 tracing = "0.1"

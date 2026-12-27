@@ -17,6 +17,8 @@ mod hci;
 #[cfg(target_os = "linux")]
 mod input;
 #[cfg(target_os = "linux")]
+mod rom;
+#[cfg(target_os = "linux")]
 mod share;
 #[cfg(target_os = "linux")]
 mod usb;
@@ -49,6 +51,9 @@ pub enum SystemCase {
     /// Two debug peers, one with a USB adapter, taken from the system's
     /// driver
     Peer,
+    /// The same, and the USB adapter needs firmware, starts it on a new USB
+    /// device, and the system has no driver for it
+    PeerFirmware,
     Hci(HciCase, Helper),
     Share(ShareCase, Helper),
 }
@@ -124,6 +129,7 @@ mod linux {
     use std::path::Path;
     use std::time::Duration;
 
+    use super::rom::{self, Rom};
     use super::usb::{ID, Kind, PORT_FOLDER, UsbAdapter};
     use super::{SystemCase, hci, share, voice};
     use crate::os::is_root;
@@ -147,6 +153,10 @@ mod linux {
                 load(stage, &["bluetooth", "btusb", "vhci-hcd"])?;
                 peer(stage)
             }
+            SystemCase::PeerFirmware => {
+                load(stage, &["vhci-hcd"])?;
+                peer_firmware(stage)
+            }
             SystemCase::Hci(case, helper) => {
                 load(stage, &["bluetooth", "btusb", "vhci-hcd"])?;
                 hci::run(stage, case, helper)
@@ -160,7 +170,7 @@ mod linux {
 
     fn peer(stage: &Stage) -> Result<Outcome, String> {
         let mut adapter = None;
-        let mut outcome = push_over(stage, |port| {
+        let mut outcome = push_over(stage, &[], |port| {
             adapter = Some(UsbAdapter::plug_in(port, Kind::default())?);
             // The driver sets it up
             std::thread::sleep(Duration::from_secs(3));
@@ -169,6 +179,48 @@ mod linux {
         let back = wait_for(Duration::from_secs(5), || (!controllers().is_empty()).then_some(()));
         if back.is_none() {
             outcome.failures.push("the system's driver did not get the adapter back".into());
+        }
+        Ok(outcome)
+    }
+
+    fn peer_firmware(stage: &Stage) -> Result<Outcome, String> {
+        let folder = stage.out.join("firmware");
+        rom::write_file(&folder).map_err(|e| format!("{}: {e}", folder.display()))?;
+        let kind = Kind { id: Some(rom::ID), no_driver: true, ..Kind::default() };
+        let (chip, wait) = std::sync::mpsc::channel();
+        let (over, end) = std::sync::mpsc::channel::<()>();
+        // Unplugs the adapter once the chip has its firmware, and plugs it
+        // in again in the same place, for as long as the case takes
+        let port = std::thread::spawn(move || -> Result<bool, String> {
+            let Ok::<(Rom, UsbAdapter), _>((chip, adapter)) = wait.recv() else { return Ok(false) };
+            if chip.loaded.recv_timeout(Duration::from_secs(30)).is_err() {
+                return Err("the chip did not get its firmware".into());
+            }
+            adapter.unplug();
+            std::thread::sleep(Duration::from_secs(1));
+            let _again = UsbAdapter::plug_in(chip.port, kind)?;
+            let _ = end.recv();
+            Ok(chip.got_the_file())
+        });
+        let result = push_over(stage, &["--firmware-dir", &folder.to_string_lossy()], |port| {
+            let rom = Rom::start(port).map_err(|e| e.to_string())?;
+            let adapter = UsbAdapter::plug_in(rom.port, kind)?;
+            let _ = chip.send((rom, adapter));
+            Ok(format!("usb:{:04x}:{:04x}", rom::ID.0, rom::ID.1))
+        });
+        drop((chip, over));
+        let port = port.join().map_err(|_| "the thread of the USB port panicked")?;
+        // Its failure is the cause of the other
+        let whole = port?;
+        let mut outcome = result?;
+        if !whole {
+            outcome.failures.push("the chip did not get the file as it is, once".into());
+        }
+        let log = crate::read_text(&stage.out.join("sender.log"));
+        for line in ["the adapter disconnected from USB", "Realtek firmware: already running"] {
+            if !log.contains(line) {
+                outcome.failures.push(format!("the sender did not say \"{line}\""));
+            }
         }
         Ok(outcome)
     }
