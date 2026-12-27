@@ -16,7 +16,7 @@
 //! - `l2cap.rs`, `sdp.rs`, `rfcomm.rs`, `sco.rs`, `classic_smp.rs`: BR/EDR,
 //!   `smp.rs`, `gatt_server.rs`, `le_channels.rs`, `iso.rs`, `broadcast.rs`: LE
 //! - [`client`]: requests to the other side that take several steps (SDP, GATT)
-//! - [`transport`], [`usbip`]: the way to a controller
+//! - [`transport`], [`usbip`], `user_channel.rs` (Linux): the way to a controller
 //! - [`control`]: the control channel of the virtual adapters
 
 #![forbid(unsafe_code)]
@@ -46,6 +46,8 @@ mod smp;
 mod ticket;
 pub mod transport;
 pub mod usbip;
+#[cfg(target_os = "linux")]
+pub mod user_channel;
 mod uuid;
 mod wire;
 

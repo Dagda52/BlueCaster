@@ -3,6 +3,7 @@
 //!
 //! [`tcp`] reaches the virtual controllers of `bluecaster-emu`, and
 //! [`crate::usbip`] the one BlueCaster shares its adapter through.
+//! On Linux, `user_channel.rs` takes an adapter from the system.
 //! `bluecaster-emu-peer` has a [`Transport`] for a real adapter on USB. For
 //! one on a serial port, [`h4`] would do all but open it.
 
