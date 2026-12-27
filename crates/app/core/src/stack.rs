@@ -385,6 +385,7 @@ mod tests {
                 adapter: adapter.into(),
                 peers: vec![],
                 all: false,
+                voice: false,
                 link: Default::default(),
             })
         };

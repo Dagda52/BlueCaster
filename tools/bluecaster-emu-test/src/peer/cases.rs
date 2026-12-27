@@ -84,6 +84,8 @@ pub struct ShareCase {
     /// The adapters and the way to the stand-in carry voice, and there is a
     /// hands-free headset for the stand-in
     voice: bool,
+    /// The stand-in's voice goes over USB/IP, as with Windows
+    over_usb: bool,
     /// BlueCaster wants voice, too, from time to time, and its music pauses
     /// then
     conflict: bool,
@@ -117,7 +119,16 @@ pub enum Listed {
 
 impl ShareCase {
     pub const fn new(scenario: &'static str, what: Shared) -> ShareCase {
-        ShareCase { scenario, what, listed: Listed::Device, pairs: false, audio: None, voice: false, conflict: false }
+        ShareCase {
+            scenario,
+            what,
+            listed: Listed::Device,
+            pairs: false,
+            audio: None,
+            voice: false,
+            over_usb: false,
+            conflict: false,
+        }
     }
 
     pub const fn listed(self, listed: Listed) -> ShareCase {
@@ -137,6 +148,11 @@ impl ShareCase {
 
     pub const fn voice(self) -> ShareCase {
         ShareCase { voice: true, ..self }
+    }
+
+    /// The same over the isochronous interface of the virtual controller
+    pub const fn voice_over_usb(self) -> ShareCase {
+        ShareCase { over_usb: true, ..self.voice() }
     }
 
     /// Beside a stream to a headset whose microphone BlueCaster turns on and
@@ -480,7 +496,8 @@ fn share(stage: &Stage, case: &ShareCase) -> Result<Outcome, String> {
     };
     let Device { mut programs, client: device, port } = device;
     let mut args = ["--cli", "--hci-tcp"].map(String::from).to_vec();
-    let stand_in = if case.voice { format!("packets:{tap}") } else { tap.clone() };
+    let packets = case.voice && !case.over_usb;
+    let stand_in = if packets { format!("packets:{tap}") } else { tap.clone() };
     args.extend([local(port), "--shared-radio-emu".into(), stand_in]);
     args.extend(["--shared-radio-trace".to_string(), trace.clone()]);
     if let Some([_, options]) = case.audio {
@@ -498,6 +515,7 @@ fn share(stage: &Stage, case: &ShareCase) -> Result<Outcome, String> {
         "shared_radio_adapter": "1209:0001", // never opened
         "shared_radio_all": case.listed == Listed::All,
         "shared_radio_peers": listed,
+        "shared_radio_voice": case.over_usb,
     });
     write(&config.join("settings.json"), &settings.to_string())?;
     // The broker tells BlueCaster's headset from other devices by this list
@@ -505,7 +523,7 @@ fn share(stage: &Stage, case: &ShareCase) -> Result<Outcome, String> {
     let mut core = stage.core("bluecaster", &config, &args, &[("BLUECASTER_LOG", "debug")])?;
 
     let mut outcome = Outcome { detail: "no reports".to_string(), ..Outcome::default() };
-    let link = format!("{}:127.0.0.1:{tap}", if case.voice { "packets" } else { "usbip" });
+    let link = format!("{}:127.0.0.1:{tap}", if packets { "packets" } else { "usbip" });
     let windows = start(stage, "windows", &link, &["--broker-trace", &trace]);
     let played = windows.and_then(|(running, windows)| {
         programs.insert(0, running);

@@ -97,10 +97,14 @@ controller only to the stand-in and never attaches it to Windows.
 (see [the sharing note](shared-radio-dev.md#linux)). With a
 real adapter, still only Windows' driver can use the virtual controller.
 
-USB/IP carries no voice links. To test voice links, start BlueCaster with
-`--shared-radio-emu packets:9002` and the stand-in with `--transport packets:127.0.0.1:9002`.
-The two then exchange whole Bluetooth packets, as with `/dev/vhci` on Linux. Also add
-`--sco-buffers 60 8` to each adapter of `bluecaster-emu`.
+To test voice links, add `--sco-buffers 60 8` to each adapter of `bluecaster-emu` and
+choose one of these connections:
+
+- **As on Windows:** set `"shared_radio_voice": true` in `settings.json`. Voice then
+  goes through the isochronous interface of the virtual USB controller.
+- **As on Linux:** start BlueCaster with `--shared-radio-emu packets:9002` and the
+  stand-in with `--transport packets:127.0.0.1:9002`. The two then exchange whole
+  Bluetooth packets, as with `/dev/vhci`.
 
 ### The broker's log
 
@@ -151,7 +155,7 @@ status codes and lengths, but never addresses, keys or packet contents.
 - An inquiry finds the PC while the stand-in is discoverable, under BlueCaster's
   name and with the services of both. The device can then send a file to the
   stand-in.
-- With the `packets:` transport, voice links work in both directions. The stand-in
+- Voice links work in both directions, over `packets:` or, with `shared_radio_voice` on, over USB/IP. The stand-in
   can open a voice link to a hands-free headset, and a phone can open one to the stand-in.
   No sound is lost in either direction, even while BlueCaster streams to another headset.
 - BlueCaster and the stand-in cannot use voice at the same time. The broker refuses
@@ -163,8 +167,8 @@ driver, usbip-win2, the adapter's firmware and radio timing.
 
 ### What does not work, and why
 
-**Voice on a real PC.** Voice links work only with the `packets:` transport. Over USB/IP,
-the virtual controller tells Windows that none are available (see [Voice links](shared-radio-dev.md#voice-links)).
+**Voice on a real PC.** Voice links with a real adapter are off by default and have only
+been tested in the emulator (see [Voice links](shared-radio-dev.md#voice-links)).
 
 Windows sees LE devices that aren't on BlueCaster's list only when **Let Windows see all
 nearby peripherals** is on (`shared_radio_all` in the settings).
@@ -217,7 +221,7 @@ turned on in the settings.
 
 | Option | Meaning |
 | --- | --- |
-| `--transport SPEC` | `tcp:HOST:PORT` for an adapter of `bluecaster-emu`, `usbip:HOST:PORT` for the stand-in for Windows, `packets:HOST:PORT` for a stand-in with voice links, or `usb:ADAPTER` for a [real adapter](#using-a-real-adapter-or-a-second-pc) |
+| `--transport SPEC` | `tcp:HOST:PORT` for an adapter of `bluecaster-emu`, `usbip:HOST:PORT` for the stand-in for Windows, `packets:HOST:PORT` for a stand-in without USB, as on Linux, or `usb:ADAPTER` for a [real adapter](#using-a-real-adapter-or-a-second-pc) |
 | `--pc` | Bluetooth address of the PC under test. Commands without an `address` use it. |
 | `--name`, `--le-name` | The names other devices see, over classic Bluetooth and over LE |
 | `--pairing` | `just-works` (default), `keyboard`, or `passkey` for a keyboard on which you type a number |
@@ -462,6 +466,7 @@ The suite `peer` has these cases:
 | `share-voice-incoming` | An unknown phone connects and opens voice links to the stand-in. Either side can end them. | a debug build |
 | `share-voice-audio` | Voice links in both directions while BlueCaster streams to a headset | a debug build |
 | `share-voice-conflict` | BlueCaster's own headset microphone and the stand-in's voice links take turns. Whichever starts second is refused, and the stream continues. | a debug build |
+| `share-voice-usb`, `share-voice-usb-incoming`, `share-voice-usb-audio`, `share-voice-usb-conflict` | The same four over the virtual USB controller, as on Windows | a debug build |
 | `share-gaps` | Commands that the virtual controller does not support get an answer | a debug build |
 | `peer-dry-run` | With `--hci-tcp`, the settings cannot send input to Windows | BlueCaster |
 

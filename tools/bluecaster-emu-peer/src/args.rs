@@ -11,7 +11,7 @@ bluecaster-emu-peer --transport tcp:HOST:PORT|usbip:HOST:PORT|packets:HOST:PORT|
   --transport usbip:HOST:PORT  the virtual adapter BlueCaster shares its own through (--shared-radio-emu); the peer
                                stands in for the operating system
   --transport packets:HOST:PORT
-                               the same over a link that carries voice, too (--shared-radio-emu packets:PORT)
+                               the same without USB, as on Linux (--shared-radio-emu packets:PORT)
   --transport usb:ADAPTER      a real Bluetooth adapter: its number, from 0, or its USB ID, such as 0a12:0001
   --pc ADDRESS                 the device under test, for commands that name no address
   --name NAME                  the name others see

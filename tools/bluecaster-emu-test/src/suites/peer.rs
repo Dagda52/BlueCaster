@@ -34,6 +34,10 @@ const CASES: &[(&str, PeerCase)] = &[
     ("share-voice-incoming", Share(ShareCase::new("share-voice-incoming", Nothing).listed(Another).pairs().voice())),
     ("share-voice-audio", Share(ShareCase::new("share-voice-audio", Nothing).voice().beside_audio())),
     ("share-voice-conflict", Share(ShareCase::new("share-voice-conflict", Nothing).both_want_voice())),
+    ("share-voice-usb", Share(ShareCase::new("share-voice", Nothing).voice_over_usb())),
+    ("share-voice-usb-incoming", Share(ShareCase::new("share-voice-incoming", Nothing).listed(Another).pairs().voice_over_usb())),
+    ("share-voice-usb-audio", Share(ShareCase::new("share-voice-audio", Nothing).voice_over_usb().beside_audio())),
+    ("share-voice-usb-conflict", Share(ShareCase::new("share-voice-conflict", Nothing).both_want_voice().voice_over_usb())),
     ("share-gaps", Share(ShareCase::new("share-gaps", Nothing))),
 ];
 

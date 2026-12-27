@@ -26,6 +26,7 @@ use le::{Attempt, Create};
 use nearby::Nearby;
 use on_air::OnAir;
 use voice::Voice;
+pub(crate) use voice::Way;
 
 mod classic;
 mod credits;
@@ -822,8 +823,9 @@ impl Broker {
             let count = self.credits.adapter(u16_at(packet, 7), u16_at(packet, 10));
             let mut p = out.into_owned();
             p[10..12].copy_from_slice(&count.to_le_bytes());
+            let (_, count) = self.voice_adapter(io, packet[9], u16_at(packet, 12));
+            p[12..14].copy_from_slice(&count.to_le_bytes());
             out = p.into();
-            self.voice_adapter(io, packet[9], u16_at(packet, 12));
         }
         if origin == Origin::Primary
             && (op == OP_LE_READ_BUFFER_SIZE || op == OP_LE_READ_BUFFER_SIZE_V2)

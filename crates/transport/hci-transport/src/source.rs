@@ -3,6 +3,7 @@
 
 use bt_hci::{HciBackend, TransportKind, TransportSource, UsbNeeds};
 
+use crate::hci_socket::is_controller_name;
 use crate::shared::{DeviceBook, SharedRadio, SharedRadioHook};
 use crate::usb::link_carries_sco;
 use crate::{HciSocketTransport, LinkMethod, TcpH4, UsbSelector, usb_backend};
@@ -31,6 +32,8 @@ pub enum TransportConfig {
         peers: Vec<String>,
         /// Windows may see and connect to all others too
         all: bool,
+        /// Voice links, for both hosts
+        voice: bool,
         /// How the adapter is reached: WinUSB or BlueCaster's driver, as
         /// the core picked for it (its firmware loader takes the same link)
         link: LinkMethod,
@@ -58,7 +61,7 @@ impl TransportConfig {
 pub enum StandIn {
     /// Over USB/IP, as Windows does
     UsbIp(u16),
-    /// Whole H4 packets, as Linux does. Only these include voice data
+    /// Whole H4 packets, as Linux does. These always include voice data
     Packets(u16),
 }
 
@@ -88,6 +91,8 @@ pub struct EmulatedShare {
     pub peers: Vec<String>,
     /// It may see and connect to all others too
     pub all: bool,
+    /// Voice links over USB/IP too
+    pub voice: bool,
     /// Who gets the virtual controller. None: the system, as with a real
     /// adapter
     pub stand_in: Option<StandIn>,
@@ -128,11 +133,12 @@ impl TransportSource for Transport {
         match &self.config {
             TransportConfig::Tcp(addr) => Box::new(TcpH4::new(addr.clone())),
             TransportConfig::SystemController(name) => Box::new(HciSocketTransport::new(name.clone())),
-            TransportConfig::SharedRadio { adapter, peers, all, link } => Box::new(
+            TransportConfig::SharedRadio { adapter, peers, all, voice, link } => Box::new(
                 SharedRadio::new(adapter, peers, self.on_shared_radio.clone())
                     .with_devices(self.devices.clone())
                     .with_mediatek(needs.mediatek)
                     .with_all(*all)
+                    .with_voice(*voice)
                     .with_link(*link),
             ),
             #[cfg(debug_assertions)]
@@ -154,9 +160,11 @@ impl TransportSource for Transport {
         match &self.config {
             TransportConfig::Usb(sel) => link_carries_sco(sel.link),
             TransportConfig::Tcp(_) => true,
-            // The system's driver keeps SCO data to itself, and the shared
-            // radio leaves the isochronous interface alone
-            TransportConfig::SystemController(_) | TransportConfig::SharedRadio { .. } => false,
+            // The system's driver keeps SCO data to itself
+            TransportConfig::SystemController(_) => false,
+            TransportConfig::SharedRadio { adapter, voice, link, .. } => {
+                *voice && link_carries_sco(*link) && !is_controller_name(adapter)
+            }
             #[cfg(debug_assertions)]
             TransportConfig::EmulatedShare(_) => true,
         }
@@ -195,6 +203,7 @@ mod tests {
             adapter: adapter.into(),
             peers: Vec::new(),
             all: false,
+            voice: false,
             link: LinkMethod::Driver,
         })
     }
@@ -217,6 +226,16 @@ mod tests {
         assert!(transport(TransportConfig::Tcp("127.0.0.1:1".into())).carries_sco());
         assert!(!transport(TransportConfig::SystemController("hci0".into())).carries_sco());
         assert!(!shared("8087:0032").carries_sco());
+        // With voice links turned on: as the adapter's link does
+        for (adapter, link, carries) in [
+            ("8087:0032", LinkMethod::WinUsb, link_carries_sco(LinkMethod::WinUsb)),
+            ("8087:0032", LinkMethod::Driver, link_carries_sco(LinkMethod::Driver)),
+            ("hci0", LinkMethod::WinUsb, false),
+        ] {
+            let (adapter, peers) = (adapter.into(), Vec::new());
+            let shared = TransportConfig::SharedRadio { adapter, peers, all: false, voice: true, link };
+            assert_eq!(transport(shared).carries_sco(), carries);
+        }
         let usb = |link| transport(TransportConfig::Usb(UsbSelector { link, ..Default::default() }));
         assert_eq!(usb(LinkMethod::WinUsb).carries_sco(), cfg!(any(windows, target_os = "linux", target_os = "macos")));
         assert_eq!(usb(LinkMethod::Driver).carries_sco(), cfg!(windows));

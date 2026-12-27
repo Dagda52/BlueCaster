@@ -1506,8 +1506,8 @@ impl Inner {
             .map(|(sharing, link)| (Sharing { adapter: self.pick_shared(sharing.adapter, &s), ..sharing }, link));
         let mut transport = match (&self.opts.hci_tcp, sharing) {
             (Some(named), _) => named.transport(),
-            (None, Some((Sharing { adapter, peers, all }, link))) => {
-                TransportConfig::SharedRadio { adapter, peers, all, link }
+            (None, Some((Sharing { adapter, peers, all, voice }, link))) => {
+                TransportConfig::SharedRadio { adapter, peers, all, voice, link }
             }
             // bt-host adds the adapters it knows to `known`; never the A2DP
             // sink tool's own adapter (developer mode)
@@ -1687,8 +1687,8 @@ impl Inner {
     fn emulated_share(&self, sharing: Option<&Sharing>) -> Option<hci_transport::EmulatedShare> {
         let Some(NamedController::Tcp(controller)) = self.opts.hci_tcp.clone() else { return None };
         let (stand_in, trace) = self.shared_radio_emu.lock().unwrap_or_else(|e| e.into_inner()).clone()?;
-        let Sharing { adapter, peers, all } = sharing?.clone();
-        Some(hci_transport::EmulatedShare { controller, adapter, peers, all, stand_in, trace })
+        let Sharing { adapter, peers, all, voice } = sharing?.clone();
+        Some(hci_transport::EmulatedShare { controller, adapter, peers, all, voice, stand_in, trace })
     }
 
     fn start_host(self: &Arc<Self>) -> Result<Arc<dyn Host>, Msg> {
@@ -4902,6 +4902,7 @@ mod tests {
             adapter: adapter.into(),
             peers: Vec::new(),
             all: false,
+            voice: false,
             link: hci_transport::LinkMethod::Driver,
         };
         let sel = shared_adapter(&shared("0BDA:8771")).unwrap();
