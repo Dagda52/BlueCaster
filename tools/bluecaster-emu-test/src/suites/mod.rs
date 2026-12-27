@@ -158,7 +158,7 @@ mod tests {
             ("asha", 7),
             ("stack", 10),
             ("window", 3),
-            ("usb", 7),
+            ("usb", 8),
             ("hci-socket", 19),
             ("share-linux", 10),
         ];

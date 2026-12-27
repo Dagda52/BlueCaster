@@ -93,7 +93,9 @@ pub fn suites(options: &Options) -> [Suite; 3] {
     };
     let voice =
         VOICE.iter().map(|&(name, of, driver, lose)| case(name, SystemCase::Voice { call: call(of), driver, lose }));
-    let mut usb: Vec<Case> = voice.collect();
+    // First: the system's driver, once it is loaded, would take this adapter
+    let mut usb = vec![case("usb-peer-firmware", SystemCase::PeerFirmware)];
+    usb.extend(voice);
     usb.push(case("usb-peer", SystemCase::Peer));
     let hci = HCI.iter().map(|&(name, what, helper)| case(name, SystemCase::Hci(what, helper)));
     let share = SHARE.iter().map(|&(name, what, helper)| case(name, SystemCase::Share(what, helper)));
