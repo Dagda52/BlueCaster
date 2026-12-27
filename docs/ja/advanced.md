@@ -153,6 +153,10 @@ nav_order: 2.3
 
 スマートフォンや別の PC の音を、Bluetooth スピーカーのようにこの PC で鳴らします（[A2DP シンク](#a2dp-sink)を参照）。
 
+### LE Audio シンク {#developer-le-sink}
+
+LE Audio 対応のスマートフォンや PC の音を、この PC で鳴らします（[LE Audio シンク](#le-audio-sink)を参照）。
+
 ### 追加のヘッドホン {#developer-more-headphones}
 
 ストリームを、ほかのヘッドホンでも同時に再生します（[追加のヘッドホン](#more-headphones)を参照）。
@@ -534,7 +538,7 @@ bluecaster_decode "%APPDATA%\BlueCaster\hci_20260925_120000.pklg" -o C:\temp\che
 - オンにしてから 3 分間、ほかの機器からこの PC がオーディオの受信機として見つかります。スマートフォン側からペアリングして接続してください。ペアリング済みの機器は、ツールがオンの間ならあとからでも接続できます。
 - 出力デバイスはツールで選びます。選ばなければ既定の出力デバイスを使います。
 - 再生音量は、スマートフォンの音量に従います（AVRCP の絶対音量）。
-- 使えるコーデックは、SBC（SBC XQ を含む）、AAC、aptX、aptX HD、aptX LL、FastStream、Opus、Opus 05、SSC です。LDAC、LHDC V5、aptX Adaptive のデコーダーはないため、これらは提示しません。
+- 使えるコーデックは、SBC（SBC XQ を含む）、AAC、aptX、aptX HD、aptX LL、FastStream、Opus、Opus 05、SSC、LDAC、LHDC V5 です。aptX Adaptive は、デコーダーがないため使えません。
 - **許可するコーデック** では、スマートフォンが選べるコーデックを決めます。変更できるのは、**オーディオを受信する** がオフの間だけです。SBC は常に許可されます。Google の Opus は既定でオフです。Pixel で、再生を始めるたびに Opus と aptX HD が切り替わり、音が出なかったためです。
 - 受信中も、ヘッドホンへのストリームは続きます。両方が 1 つのアダプターの通信時間を分け合うため、どちらも高ビットレートのコーデックだと、いずれかが途切れることがあります。その場合は、ヘッドホン側の音質を下げるか、[2 台目のアダプター](#a2dp-sink-second-adapter)を使ってください。
 - ツールをオフにすると、機器は切断され、この PC はほかの機器から見つからなくなります。BlueCaster か Bluetooth を再起動したときもオフになります。
@@ -587,6 +591,23 @@ flowchart LR
 - 実物のアダプター 2 台ではまだ試していません。
 
 コマンドラインでは、`--a2dp-sink` に `--sink-adapter <インスタンス ID>` を付けます。`-u` で使うものと同じインスタンス ID です。
+
+## LE Audio シンク {#le-audio-sink}
+
+スマートフォンや別の PC から LE Audio で BlueCaster に送られた音声を、Windows の出力デバイスで再生します。
+
+- LE Audio に対応したアダプターが必要です（[LE Audio](usage#le-audio)を参照）。**LE Audio** もオンにしておきます。
+- **ツール > ツールの選択** で **LE Audio シンク** をオンにします。次に、**ツール > LE Audio シンク** で **オーディオを受信する** をオンにします。
+- スマートフォンで **BlueCaster** とペアリングします。ツールがオンの間は、いつでもこの PC が見つかります。
+- コーデックは LC3 で、最大 48 kHz のステレオです。スマートフォンから PC のマイクは使えません。
+- 1 つのアダプターで同時に使えるのは、このツールと [A2DP シンク](#a2dp-sink)のどちらか一方です。片方をオンにすると、もう片方はオフになります。[2 台目のアダプター](#a2dp-sink-second-adapter)で動いている A2DP シンクはオンのままです。
+- ツールがオンの間、ほかの機器からはクラシック Bluetooth でこの PC に接続できません。ヘッドホンは BlueCaster から接続してください。
+- ツールをオフにすると、スマートフォンは切断されます。
+
+コマンドラインでは `bluecaster-core.exe --cli --le-audio-sink` を使います。`--sink-output <ファイル>.wav` も指定できます。
+
+{: .warning }
+ツールがオンの間は、近くにあるどの機器でも、確認なしでこの PC とペアリングできます。使い終わったらオフにしてください。
 
 ## 追加のヘッドホン {#more-headphones}
 

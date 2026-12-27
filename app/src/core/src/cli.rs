@@ -305,8 +305,16 @@ A2DP sink (developer tool):
                         controller (bluecaster-emu) in a process of its own
   --sink-codecs <codec>[,<codec>]
                         with --a2dp-sink: offer only these codecs (sbc, aac,
-                        aptx, aptxhd, aptxll, faststream, opus, opus05, ssc;
-                        SBC always). Default: all but opus
+                        aptx, aptxhd, aptxll, faststream, opus, opus05, ssc,
+                        ldac, lhdcv5; SBC always). Default: all but opus
+
+LE Audio sink (developer tool):
+  --le-audio-sink       the PC as a Bluetooth LE Audio speaker (BAP unicast
+                        sink, LC3 over CIS): discoverable as \"BlueCaster\",
+                        a phone or another LE Audio source connects and plays
+                        to the default output (or --audio-device's), until
+                        --duration or Ctrl+C. Prints 'le sink: <state>' lines
+                        (--sink-output writes the stereo WAV file instead)
 
 PC audio link (developer tool):
   --pc-link-send <host> send this PC's audio (the test tone with --test-tone) to
@@ -507,6 +515,8 @@ struct Args {
     asha: AshaArgs,
     /// --a2dp-sink: the A2DP sink tool, and --sink-output's WAV file
     sink: bool,
+    /// --le-audio-sink: the LE Audio unicast sink tool
+    le_sink: bool,
     sink_output: Option<String>,
     /// --sink-adapter / --sink-hci-tcp: the tool on a second adapter
     sink_adapter: Option<String>,
@@ -742,6 +752,7 @@ fn parse(args: &[String]) -> Result<Args, String> {
         hid: HidArgs::default(),
         asha: AshaArgs::default(),
         sink: false,
+        le_sink: false,
         sink_output: None,
         sink_adapter: None,
         sink_hci_tcp: None,
@@ -908,6 +919,7 @@ fn parse(args: &[String]) -> Result<Args, String> {
             "--script" => a.script = Some(value(&mut it, "--script")?.into()),
             "--allow-writes" => a.allow_writes = true,
             "--a2dp-sink" => a.sink = true,
+            "--le-audio-sink" => a.le_sink = true,
             "--sink-output" => a.sink_output = Some(value(&mut it, "--sink-output")?),
             "--also" => {
                 for d in value(&mut it, "--also")?.split(',').map(str::trim).filter(|d| !d.is_empty()) {
@@ -1425,6 +1437,16 @@ fn run_command(args: &[String]) -> i32 {
                 1
             }
         };
+        service.shutdown();
+        capture.stop();
+        return code;
+    }
+
+    if a.le_sink {
+        // LE Audio unicast sink (developer tool): the PC as an LE Audio
+        // speaker; its own stack with LE Audio on
+        service.set_le_audio_cli(bluecaster_core::LeCliOptions::default());
+        let code = le_sink_run(&a, &service, &running);
         service.shutdown();
         capture.stop();
         return code;
@@ -2314,6 +2336,84 @@ fn sink_run(a: &Args, service: &Service, running: &AtomicBool) -> i32 {
     }
     print_sink_totals(status.as_ref());
     service.sink_stop();
+    0
+}
+
+/// --le-audio-sink: the LE Audio unicast sink tool until --duration (counted
+/// from the first packet; without one until Ctrl+C), its state printed
+/// whenever it changes, the counts at the end
+fn le_sink_run(a: &Args, service: &Service, running: &AtomicBool) -> i32 {
+    if let Err(e) = service.le_sink_start(sink_output(a)) {
+        eoutln!("The LE Audio sink did not start: {e}");
+        return 1;
+    }
+    outln!("le sink: on, discoverable");
+    let mut last = String::new();
+    let mut since: Option<Instant> = None;
+    let mut last_stats: Option<Instant> = None;
+    let mut status = None;
+    let mut last_rate = 0u32;
+    while running.load(Ordering::Acquire) {
+        std::thread::sleep(Duration::from_millis(100));
+        status = service.le_sink_status();
+        let Some(s) = status.as_ref() else {
+            eoutln!("le sink: the tool ended");
+            return 1;
+        };
+        if let Some(c) = &s.config {
+            last_rate = c.sample_rate;
+        }
+        let config = match &s.config {
+            Some(c) => format!(
+                "LC3 {} Hz {} us, {} stream(s)",
+                c.sample_rate,
+                c.frame_us,
+                c.streams.iter().filter(|x| x.channels > 0).count()
+            ),
+            None => "not configured".to_string(),
+        };
+        let line =
+            format!("connected {}, {}, {config}", s.connected, if s.streaming { "streaming" } else { "not streaming" });
+        if line != last {
+            outln!("le sink: {line}");
+            last = line;
+        }
+        if since.is_none() && s.packets > 0 {
+            since = Some(Instant::now());
+        }
+        if s.streaming && last_stats.is_none_or(|t: Instant| t.elapsed() >= Duration::from_secs(1)) {
+            last_stats = Some(Instant::now());
+            outln!(
+                "le sink: stats: {} packets, {} bytes, {} dropped, {} frames, {} concealed, {} errors",
+                s.packets,
+                s.bytes,
+                s.dropped,
+                s.frames,
+                s.concealed,
+                s.errors
+            );
+        }
+        if let (Some(t), Some(d)) = (since, a.duration)
+            && t.elapsed() >= Duration::from_secs(d)
+        {
+            outln!("\n--duration {d} s reached");
+            break;
+        }
+    }
+    match status.as_ref() {
+        Some(s) => outln!(
+            "le sink: totals: LC3 {} Hz, {} packets, {} bytes, {} dropped, {} frames, {} concealed, {} errors",
+            last_rate,
+            s.packets,
+            s.bytes,
+            s.dropped,
+            s.frames,
+            s.concealed,
+            s.errors
+        ),
+        None => outln!("le sink: totals: the tool was not on"),
+    }
+    service.le_sink_stop();
     0
 }
 
@@ -3670,8 +3770,12 @@ mod tests {
         assert_eq!(sink_codecs(&a), codec::caps::sink_default_codecs());
         let a = parse(&args("--cli --a2dp-sink --sink-codecs aptxhd,opus")).unwrap();
         assert_eq!(sink_codecs(&a), [CodecKind::Sbc, CodecKind::AptxHd, CodecKind::Opus]);
-        let err = parse(&args("--cli --a2dp-sink --sink-codecs aac,ldac")).err().unwrap_or_default();
-        assert!(err.contains("ldac"), "{err}");
+        let a = parse(&args("--cli --a2dp-sink --sink-codecs aac,ldac")).unwrap();
+        assert_eq!(sink_codecs(&a), [CodecKind::Sbc, CodecKind::Aac, CodecKind::Ldac]);
+        let a = parse(&args("--cli --a2dp-sink --sink-codecs aac,lhdcv5")).unwrap();
+        assert_eq!(sink_codecs(&a), [CodecKind::Sbc, CodecKind::Aac, CodecKind::LhdcV5]);
+        let err = parse(&args("--cli --a2dp-sink --sink-codecs aac,aptxad")).err().unwrap_or_default();
+        assert!(err.contains("aptxad"), "{err}");
     }
 
     #[test]

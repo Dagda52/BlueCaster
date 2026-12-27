@@ -132,7 +132,7 @@ mod tests {
             Ok(chosen.iter().flat_map(|c| c.cases.iter().map(|c| c.name)).collect::<Vec<_>>())
         };
         assert_eq!(chosen(&["b2b-opus", "sbc"]), Ok(vec!["b2b-opus", "sbc"]));
-        assert_eq!(chosen(&["b2b/*"]).map(|c| c.len()), Ok(3));
+        assert_eq!(chosen(&["b2b/*"]).map(|c| c.len()), Ok(7));
         assert_eq!(chosen(&["huawei-*-drop"]), Ok(vec!["huawei-ldac-drop", "huawei-no-ldac-drop"]));
         assert_eq!(chosen(&["sbc", "nothing"]), Err("nothing: no such case (--list prints them)".to_string()));
         assert!(chosen(&["codecs/b2b-sbc"]).is_err());
@@ -143,7 +143,7 @@ mod tests {
     #[test]
     fn no_suite_loses_cases() {
         let least = [
-            ("b2b", 3),
+            ("b2b", 7),
             ("codecs", 199),
             ("scan", 3),
             ("link", 40),

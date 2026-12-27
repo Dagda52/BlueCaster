@@ -3189,15 +3189,17 @@ impl HostApp {
     /// Vol 4 Part E 6.1 and 6.2, defaults BTstack keeps), about 0.9 % of the
     /// air time. The headphones' own channels need no page. Kept on for what
     /// does: classic keyboards and mice, further headphones and the A2DP sink
-    /// tool.
-    fn update_page_scan(&mut self, stack: &Stack) {
+    /// tool. Off all the time the LE Audio sink tool is on: a phone that
+    /// knows the PC from before must connect over LE, not as an A2DP source.
+    pub(crate) fn update_page_scan(&mut self, stack: &Stack) {
+        let le_sink = self.le.as_ref().is_some_and(|le| le.sink_on());
         let quiet = self.streaming
             && self.controller_company == Some(COMPANY_ID_REALTEK)
             && self.controls.quiet_scan.load(Ordering::Acquire)
             && self.setup.hid.is_none()
             && !self.outputs.in_use()
             && !self.sink.shared.state().on;
-        self.set_page_scan(stack, !quiet);
+        self.set_page_scan(stack, !quiet && !le_sink);
     }
 
     fn set_page_scan(&mut self, stack: &Stack, on: bool) {
@@ -3206,7 +3208,7 @@ impl HostApp {
         }
         self.page_scan_off = !on;
         stack.gap_connectable(on);
-        tracing::info!("page scan {}", if on { "on again" } else { "off while the stream plays" });
+        tracing::info!("page scan {}", if on { "on again" } else { "off" });
     }
 
     /// Turns the controller's own channel assessment off or on when

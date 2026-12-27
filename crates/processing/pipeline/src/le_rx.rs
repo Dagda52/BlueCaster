@@ -211,6 +211,11 @@ impl JitterBuffer {
     /// The next sequence number's SDU, once `prefill` newer ones were seen;
     /// None: wait
     pub fn pop(&mut self) -> Option<Released<'_>> {
+        self.pop_seq().map(|(_, r)| r)
+    }
+
+    /// Like [`JitterBuffer::pop`], with the sequence number it released
+    pub fn pop_seq(&mut self) -> Option<(u16, Released<'_>)> {
         let next = self.next?;
         if self.newest.wrapping_sub(next) < self.prefill || (self.newest.wrapping_sub(next) as i16) < 0 {
             return None;
@@ -220,10 +225,10 @@ impl JitterBuffer {
         if s.filled && s.seq == next {
             s.filled = false;
             if s.valid {
-                return Some(Released::Sdu(&s.data[..usize::from(s.len)]));
+                return Some((next, Released::Sdu(&s.data[..usize::from(s.len)])));
             }
         }
-        Some(Released::Lost)
+        Some((next, Released::Lost))
     }
 }
 

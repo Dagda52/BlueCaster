@@ -150,8 +150,9 @@ cp "$repo/THIRD_PARTY_LICENSES.md" "$third/"
 cp "$ext/btstack/LICENSE" "$third/BTstack-LICENSE.txt"
 cp "$ext/libldac/LICENSE" "$third/libldac-LICENSE.txt"
 cp "$ext/libldac/NOTICE" "$third/libldac-NOTICE.txt"
-# The Bluedroid SBC encoder has no licence file of its own; libldac's is the
-# full text
+cp "$ext/libldacdec/LICENSE" "$third/libldacdec-LICENSE.txt"
+# The Bluedroid SBC encoder and the LHDC V5 decoder have no licence file of
+# their own; libldac's is the full text
 cp "$ext/libldac/LICENSE" "$third/Apache-2.0.txt"
 cp "$ext/fdk-aac/NOTICE" "$third/fdk-aac-NOTICE.txt"
 cp "$ext/libopenaptx/COPYING" "$third/libopenaptx-LGPL-2.1.txt"

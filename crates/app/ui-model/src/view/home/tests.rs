@@ -75,6 +75,7 @@ fn snapshot() -> Snapshot {
         hid_rolled_back: None,
         hid_health: None,
         sink: None,
+        le_sink: None,
         outputs: Vec::new(),
         outputs_channel: String::new(),
         pc_link: None,

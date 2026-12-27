@@ -269,6 +269,7 @@ impl Store {
             }
             Event::HidHealth(v) => snap.hid_health = v,
             Event::Sink(v) => snap.sink = v,
+            Event::LeSink(v) => snap.le_sink = v,
             Event::Outputs(v) => snap.outputs = v,
             Event::OutputsChannel(v) => snap.outputs_channel = v,
             Event::PcLink(v) => snap.pc_link = v,

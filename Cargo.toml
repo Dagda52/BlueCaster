@@ -5,6 +5,8 @@ members = [
     "crates/stack/bt-api",
     "crates/stack/btstack-sys",
     "crates/codecs/ldac-sys",
+    "crates/codecs/ldacdec-sys",
+    "crates/codecs/lhdcv5-dec-sys",
     "crates/codecs/openaptx-sys",
     "crates/codecs/fdkaac-sys",
     "crates/codecs/lhdcv5-sys",
@@ -169,6 +171,8 @@ vendor-control = { path = "crates/profiles/vendor-control" }
 le-audio = { path = "crates/profiles/le-audio" }
 auracast = { path = "crates/profiles/auracast" }
 lc3-sys = { path = "crates/codecs/lc3-sys" }
+ldacdec-sys = { path = "crates/codecs/ldacdec-sys" }
+lhdcv5-dec-sys = { path = "crates/codecs/lhdcv5-dec-sys" }
 sbc-voice-sys = { path = "crates/codecs/sbc-voice-sys" }
 aptx-adaptive = { path = "crates/codecs/aptx-adaptive" }
 voice-link = { path = "crates/profiles/voice-link" }
