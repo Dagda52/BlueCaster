@@ -16,21 +16,46 @@ use crate::endpoints::{Changed, EndpointsWatch};
 #[cfg(target_os = "macos")]
 use crate::endpoints::{Msg, stopper};
 use crate::media::Key;
+#[cfg(target_os = "linux")]
+use crate::xdg_autostart;
 
 fn unsupported() -> Error {
     ErrorKind::Unsupported.into()
 }
 
-/// The Run value `name`: Windows' registry has those, so there is none
+/// The entry `name` that starts the core when the user signs in. Only Windows
+/// and Linux have code for one: there is none elsewhere.
+#[cfg(target_os = "linux")]
+pub(crate) fn autostart_get(name: &str) -> Result<Option<String>, String> {
+    let Some(folder) = xdg_autostart::folder() else { return Ok(None) };
+    xdg_autostart::get(&folder, name).map_err(|e| e.to_string())
+}
+
+#[cfg(not(target_os = "linux"))]
 pub(crate) fn autostart_get(_name: &str) -> Result<Option<String>, String> {
     Ok(None)
 }
 
+#[cfg(target_os = "linux")]
+pub(crate) fn autostart_set(name: &str, command: &str) -> Result<(), String> {
+    let folder = xdg_autostart::folder().ok_or_else(xdg_autostart::no_folder);
+    folder.and_then(|f| xdg_autostart::set(&f, name, command)).map_err(|e| e.to_string())
+}
+
+#[cfg(not(target_os = "linux"))]
 pub(crate) fn autostart_set(_name: &str, _command: &str) -> Result<(), String> {
     Err(unsupported().to_string())
 }
 
 /// Ok(false): there was none
+#[cfg(target_os = "linux")]
+pub(crate) fn autostart_remove(name: &str) -> Result<bool, String> {
+    let Some(folder) = xdg_autostart::folder() else { return Ok(false) };
+    xdg_autostart::remove(&folder, name).map_err(|e| e.to_string())
+}
+
+/// Ok(false): there was none
+#[cfg(not(target_os = "linux"))]
 pub(crate) fn autostart_remove(_name: &str) -> Result<bool, String> {
     Ok(false)
 }
@@ -162,9 +187,14 @@ mod tests {
 
     #[test]
     fn what_only_windows_has_is_refused_or_absent() {
-        assert_eq!(LocalHost.autostart_get("BlueCaster"), Ok(None));
-        assert!(LocalHost.autostart_set("BlueCaster", "x").is_err());
-        assert_eq!(LocalHost.autostart_remove("BlueCaster"), Ok(false));
+        // Linux has it (xdg_autostart, whose tests leave the user's own entry
+        // alone)
+        #[cfg(not(target_os = "linux"))]
+        {
+            assert_eq!(LocalHost.autostart_get("BlueCaster"), Ok(None));
+            assert!(LocalHost.autostart_set("BlueCaster", "x").is_err());
+            assert_eq!(LocalHost.autostart_remove("BlueCaster"), Ok(false));
+        }
         assert!(matches!(LocalHost.run_setup(Path::new("x"), &[]), Err(ElevatedError::Failed(_))));
         #[cfg(not(any(target_os = "macos", target_os = "linux")))]
         assert!(LocalHost.watch_endpoints(Box::new(|| {})).is_err());

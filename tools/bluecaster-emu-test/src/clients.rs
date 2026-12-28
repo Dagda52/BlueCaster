@@ -36,8 +36,8 @@ const SHOWN: Duration = Duration::from_secs(10);
 /// The core a client talks to
 pub struct Core<'a> {
     pub instance: &'a str,
-    /// Where its socket is; not used on Windows
-    pub folder: &'a Path,
+    /// Its socket; not used on Windows
+    pub socket: &'a Path,
     /// The folder of the case, with bluecaster.log
     pub out: &'a Path,
     /// The core has ended
@@ -69,7 +69,7 @@ pub fn run(kind: Kind, core: &Core) -> Vec<String> {
         Kind::Equalizer => "emu-eq/1",
         Kind::LeQuality => "emu-le-quality/1",
     };
-    let connected = Client::connect(core.instance, core.folder, name, || core.over.load(Ordering::Relaxed));
+    let connected = Client::connect(core.instance, core.socket, name, || core.over.load(Ordering::Relaxed));
     let mut client = match connected {
         Ok(client) => client,
         Err(e) => return vec![e],

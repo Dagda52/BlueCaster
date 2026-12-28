@@ -198,6 +198,9 @@ fn audio_waits_for_a_transport_without_room_for_data() {
     let (fake, host) = start(Behaviour { is_async: true, ..paired() });
     play(&*host);
     let mut media = host.take_media_sink().unwrap();
+    // The packet waits as long as a slow test machine takes: by the queue's
+    // own limit it would be dropped as too old
+    host.stats().queue_max_wait_ms.store(60_000, Ordering::Relaxed);
     fake.world().how.no_data_room = true;
     assert!(media.send(&packet(true)));
     std::thread::sleep(Duration::from_millis(50));

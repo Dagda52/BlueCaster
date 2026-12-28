@@ -89,6 +89,7 @@ EXCEPTIONS = {
     ("auracast", "bt-api"): "reaches the stack only through its neutral API",
     # --- The emulator is independent of what it tests
     ("bluecaster-emu", "bt-hci"): "writes its captures in the core's format, with the same code",
+    ("bluecaster-emu-test", "ipc"): "asks where a core has its socket; it writes the messages itself",
     ("bluecaster-emu-usb", "bt-chips"): "loads a real adapter's firmware before the emulated device starts",
     ("bluecaster-lea-probe", "lc3-sys"): "plays what it receives; it does not check BlueCaster's sound",
     # --- The platform layer uses plain data of other layers

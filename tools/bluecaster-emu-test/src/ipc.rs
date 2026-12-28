@@ -59,12 +59,12 @@ fn take_message(partial: &mut Vec<u8>) -> Result<Option<Value>, String> {
 }
 
 impl Client {
-    /// Connects to the core of a test instance; `folder` is where its socket
-    /// is, which Windows' pipes do not need. Gives up once `over` is true
-    pub fn connect(instance: &str, folder: &Path, name: &str, over: impl Fn() -> bool) -> Result<Client, String> {
+    /// Connects to the core of a test instance; `socket` is its socket, which
+    /// Windows' pipes do not need. Gives up once `over` is true
+    pub fn connect(instance: &str, socket: &Path, name: &str, over: impl Fn() -> bool) -> Result<Client, String> {
         let deadline = Instant::now() + START;
         let connection = loop {
-            match os::Connection::open(instance, folder) {
+            match os::Connection::open(instance, socket) {
                 Ok(connection) => break connection,
                 Err(e) if over() || Instant::now() > deadline => {
                     return Err(format!("the core never served its IPC: {e}"));

@@ -70,7 +70,8 @@ Apps that remember the old IDs no longer find the devices. Windows 11 24H2 and n
 also have a stable ID, which does not change.
 
 Other programs can use the same functions through the library `audio-cables`,
-in `cables/`.
+in `cables/`. BlueCaster's helper `bluecaster-driver.exe` does so for its
+[`audio-cable` commands](../../docs/virtual-audio-driver-dev.md#commands-of-bluecasters-helper).
 
 ## Before you load it: read this
 
@@ -403,7 +404,7 @@ The driver's own memory (pool tag `BCau`) stayed at 8 blocks and 524,288 bytes w
 | `src/format.rs` | The audio formats and the kernel streaming GUIDs |
 | `src/acx.rs`, `src/wdf.rs` | ACX and WDF helpers for Rust |
 | `packet-clock/` | Clock and packet arithmetic, a cable's internals, cable time (`hold.rs`) and protected audio (`rights.rs`); needs no WDK |
-| `cables/` | The library `audio-cables` and the tool `audio-cable` |
+| `cables/` | The library `audio-cables` and the tool `audio-cable`. The module `package` has the rules for installers |
 | `audio-check/` | The test tool for the VM; an ordinary Windows program |
 | `build.rs`, `acx-bindings.h` | The bindings described below |
 | `bluecasteraudio.inx` | The INF template |

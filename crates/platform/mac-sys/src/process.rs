@@ -1,8 +1,12 @@
-//! What this process costs. Quick calls into the kernel, as they are made
-//! while audio plays.
+//! What this process costs (quick calls into the kernel, as they are made
+//! while audio plays), and how macOS may slow it down.
 
 use std::mem;
+use std::sync::Once;
 use std::time::Duration;
+
+use objc2::rc::autoreleasepool;
+use objc2_foundation::{NSActivityOptions, NSProcessInfo, NSString};
 
 /// CPU time of all threads so far, in the kernel too
 pub fn cpu_time() -> Option<Duration> {
@@ -30,10 +34,43 @@ pub fn threads() -> Option<u32> {
     (written == size).then(|| info.pti_threadnum.try_into().ok()).flatten()
 }
 
+/// What [`run_at_full_speed`] tells macOS that this process does: work the
+/// user asked for, whose timers must be on time. Without the sleep part of
+/// `UserInitiated`: the Mac may still go to sleep when nobody uses it.
+const FULL_SPEED: NSActivityOptions =
+    NSActivityOptions::UserInitiatedAllowingIdleSystemSleep.union(NSActivityOptions::LatencyCritical);
+
+/// Opts this process out of App Nap and of timer coalescing until it ends.
+/// Later calls change nothing.
+///
+/// Not run on a Mac yet: that macOS then leaves a process without a window
+/// alone is Apple's documentation, not a measurement.
+pub fn run_at_full_speed() {
+    static ONCE: Once = Once::new();
+    ONCE.call_once(|| {
+        autoreleasepool(|_| {
+            // `pmset -g assertions` and Activity Monitor may show the reason
+            let reason = NSString::from_str("Bluetooth audio");
+            let activity = NSProcessInfo::processInfo().beginActivityWithOptions_reason(FULL_SPEED, &reason);
+            // The activity ends when its object is released: never
+            mem::forget(activity);
+        });
+    });
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::sync::mpsc;
+
+    #[test]
+    fn full_speed_lets_the_mac_sleep() {
+        assert!(!FULL_SPEED.contains(NSActivityOptions::IdleSystemSleepDisabled));
+        assert!(!FULL_SPEED.contains(NSActivityOptions::IdleDisplaySleepDisabled));
+        assert!(FULL_SPEED.contains(NSActivityOptions::LatencyCritical));
+        run_at_full_speed();
+        run_at_full_speed();
+    }
 
     #[test]
     fn work_costs_time() {
