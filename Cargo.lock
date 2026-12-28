@@ -990,6 +990,7 @@ dependencies = [
  "ipc",
  "lan-audio",
  "le-audio",
+ "linux-sys",
  "media-queue",
  "os-api",
  "os-host",
@@ -8978,6 +8979,7 @@ dependencies = [
  "audio-render",
  "ipc",
  "le-audio",
+ "linux-sys",
  "mac-sys",
  "pcm-link",
  "serde",
@@ -8990,6 +8992,7 @@ dependencies = [
  "tracing-subscriber",
  "win-sys",
  "windows 0.62.2",
+ "zbus 6.9.0",
 ]
 
 [[package]]

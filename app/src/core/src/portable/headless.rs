@@ -15,10 +15,11 @@ use std::time::{Duration, Instant};
 use hci_transport::UsbSelector;
 use ipc::socket::SocketFile;
 use os_api::Process as _;
+use session_host::shell::BalloonModel;
 use tokio::net::UnixListener;
 
 use crate::running::{self, RESTART_WAIT};
-use crate::state::CoreState;
+use crate::state::{BalloonRequest, CoreState};
 
 /// Service mode's Exit. Only Windows has the service: never called here.
 pub(crate) fn close_for_user(_state: &CoreState) {}
@@ -83,8 +84,12 @@ pub fn run(args: &[String], usb: UsbSelector) -> i32 {
         let quit = move || {
             let _ = end.send(End::Asked);
         };
-        // No tray shows the state, or a notification
-        CoreState::new(service, Box::new(|_| {}), Box::new(quit), Box::new(|_| {}))
+        // Not shown where the system has none for it (macOS so far)
+        let balloon = |b: BalloonRequest| {
+            session_host::shell::show_balloon(&BalloonModel { title: b.title, text: b.text, url: b.url });
+        };
+        // No tray shows the state
+        CoreState::new(service, Box::new(|_| {}), Box::new(quit), Box::new(balloon))
     };
     // Classic surround's rear core quits with the core that started it
     crate::classic::watch_parent(&state);

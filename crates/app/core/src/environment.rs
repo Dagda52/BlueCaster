@@ -855,6 +855,9 @@ impl Report {
         let emulated = if self.machine.is_some_and(|m| machine_name(m) != app) { ", emulated" } else { "" };
         let Some(windows) = &self.windows else {
             let _ = writeln!(out, "  OS: {} on {machine}; app {app}{emulated}", self.os);
+            if let Some(on) = self.radios.windows_on {
+                let _ = writeln!(out, "  System Bluetooth: {}", if on { "on" } else { "off" });
+            }
             receiver_lines(&mut out, &self.receivers);
             wifi_lines(&mut out, &self.wifi);
             let _ = writeln!(out, "  Power: {}", power_source_text(&self.power.source));
@@ -1224,10 +1227,13 @@ mod tests {
             r.section(),
             "\n[Environment]\n\
              \x20 OS: macOS 15.1, build 24B83 on ARM64; app x64, emulated\n\
+             \x20 System Bluetooth: on\n\
              \x20 Wi-Fi: not readable (0x80004001)\n\
              \x20 Power: battery, battery saver on\n\
              \x20 Up 3 d 1 h\n"
         );
+        r.radios.windows_on = None;
+        assert!(!r.section().contains("Bluetooth"), "not known");
         let f = r.facts();
         assert_eq!((f.windows, f.other_adapters, f.wifi_band), (None, None, None));
     }

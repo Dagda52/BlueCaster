@@ -176,65 +176,24 @@ async fn delay_lock(bus: &Connection) -> Result<OwnedFd, Refusal> {
 
 #[cfg(test)]
 mod tests {
-    use std::io::{BufRead as _, BufReader, PipeReader, Read as _};
-    use std::process::{Child, Command, Stdio};
+    use std::io::{PipeReader, Read as _};
     use std::sync::mpsc::Receiver;
 
     use zbus::DBusError as _;
 
     use super::*;
+    use crate::test_bus::Bus;
 
     const SOON: Duration = Duration::from_secs(5);
     const SHORT: Duration = Duration::from_millis(300);
 
-    /// A bus of the test's own
-    struct Bus {
-        daemon: Child,
-        address: String,
-    }
-
-    impl Drop for Bus {
-        fn drop(&mut self) {
-            let _ = self.daemon.kill();
-            let _ = self.daemon.wait();
-        }
-    }
-
-    impl Bus {
-        /// None where dbus-daemon is not installed: nothing to test with
-        fn start() -> Option<Bus> {
-            let daemon = Command::new("dbus-daemon")
-                .args(["--session", "--nofork", "--nopidfile", "--print-address", "--address=unix:tmpdir=/tmp"])
-                .stdout(Stdio::piped())
-                .spawn();
-            let mut daemon = match daemon {
-                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-                    println!("no dbus-daemon here: nothing is checked");
-                    return None;
-                }
-                daemon => daemon.unwrap(),
-            };
-            let mut address = String::new();
-            BufReader::new(daemon.stdout.take().unwrap()).read_line(&mut address).unwrap();
-            Some(Bus { daemon, address: address.trim().to_owned() })
-        }
-
-        fn builder(&self) -> Builder<'static> {
-            Builder::address(self.address.as_str())
-        }
-
-        fn connect(&self) -> Connection {
-            zbus::block_on(self.builder().build()).unwrap()
-        }
-
-        /// A watch, and what it told
-        fn watch(&self) -> (Result<SleepWatch, Refusal>, Receiver<Sleep>) {
-            let (tx, told) = mpsc::channel();
-            let watch = SleepWatch::on(self.builder(), move |s| {
-                let _ = tx.send(s);
-            });
-            (watch, told)
-        }
+    /// A watch, and what it told
+    fn watch(bus: &Bus) -> (Result<SleepWatch, Refusal>, Receiver<Sleep>) {
+        let (tx, told) = mpsc::channel();
+        let watch = SleepWatch::on(bus.builder(), move |s| {
+            let _ = tx.send(s);
+        });
+        (watch, told)
     }
 
     /// Stands in for logind
@@ -343,7 +302,7 @@ mod tests {
     fn sleep_is_told_of_without_a_lock_too() {
         let Some(bus) = Bus::start() else { return };
         let logind = Login1::start(&bus, false);
-        let (watch, told) = bus.watch();
+        let (watch, told) = watch(&bus);
         let _watch = watch.unwrap();
         for _ in 0..2 {
             logind.prepare_for_sleep(true);
@@ -357,7 +316,7 @@ mod tests {
     fn only_logind_is_heard() {
         let Some(bus) = Bus::start() else { return };
         let logind = Login1::start(&bus, true);
-        let (watch, told) = bus.watch();
+        let (watch, told) = watch(&bus);
         let _watch = watch.unwrap();
         signal(&bus.connect(), true);
         assert!(told.recv_timeout(SHORT).is_err());
@@ -368,7 +327,7 @@ mod tests {
     #[test]
     fn a_system_without_logind_says_so() {
         let Some(bus) = Bus::start() else { return };
-        assert_eq!(bus.watch().0.err(), Some(Refusal::NotInstalled));
+        assert_eq!(watch(&bus).0.err(), Some(Refusal::NotInstalled));
         let nowhere = Builder::address("unix:path=/nonexistent/bluecaster-test");
         assert_eq!(SleepWatch::on(nowhere, |_| {}).err(), Some(Refusal::NoBus));
     }
@@ -378,7 +337,7 @@ mod tests {
     fn a_bus_that_ends_does_not_hold_the_watch() {
         let Some(bus) = Bus::start() else { return };
         let _logind = Login1::start(&bus, true);
-        let watch = bus.watch().0.unwrap();
+        let watch = watch(&bus).0.unwrap();
         drop(bus);
         drop(watch);
     }
