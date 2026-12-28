@@ -30,8 +30,9 @@ Status:
 - **Windows 10, ARM64 and real PCs are untested.** Statements below about
   run-time behaviour come from Microsoft's documentation and samples, unless
   they say that we measured them.
-- **Nothing changes in the app's window.** Loopback and the bundled cables stay as
-  they are. The new device will first appear in developer mode, beside them.
+- **BlueCaster can read a cable, but this has never run with the driver.** Only
+  tests with a simulated cable have run so far. The source is a switch in developer
+  mode, off by default. Loopback and the bundled cables stay as they are.
 - **BlueCaster's helper can manage the cables** from the command line, with
   [`bluecaster-driver.exe audio-cable`](#commands-of-bluecasters-helper). We have
   tested this only with simulated devices, not with the driver.
@@ -696,6 +697,39 @@ starts with a header: the stream, its format, the position in frames and the
 time the audio was written. A jump in the position shows the app that audio
 was lost because no read was pending.
 
+### The source in BlueCaster
+
+**None of this has run with the driver yet**, only with a simulated cable in the
+unit tests of `audio-capture` (`src/cable.rs`). The Windows calls are in
+`src/windows/cable.rs`.
+
+- **Turning it on:** turn on developer mode, then **Show BlueCaster cable in Output
+  Source** in Developer > Features. The device's Output Source list then offers
+  **BlueCaster cable**, which is the cable with the lowest number. The core can read
+  a cable by its number, but the app has no list of cables to choose from yet.
+- **Access:** the core opens the private device itself, not the helper that runs as
+  the signed-in user. This works when the core runs as BlueCaster's service or with
+  administrator rights. Otherwise the app asks the user to add the service.
+- **Format:** BlueCaster gets 32-bit float stereo at one rate for the whole stream.
+  When an app plays at another rate, the source resamples. The other formats only
+  change their container, without loss.
+- **Reads:** 32 reads stay pending, which holds 320 ms of the usual 10 ms packets.
+  If BlueCaster falls further behind, the source counts the missing frames from the
+  jump in the position and reports them like the loopback sources do.
+- **Removal:** when Windows wants to disable, update or remove the device, the source
+  cancels its reads and closes the device before Windows gets its answer. For the next
+  five seconds the source does not open any cable, so the stream's automatic retry
+  does not block the update.
+
+To test it in the VM, run `bluecaster-core` from an elevated prompt with `-m cable`
+(and `--audio-device 2` for cable 2), and check:
+
+1. Audio plays, also after a change of format, and the log's `cable: totals` line shows
+   no lost frames. `audio-check` cannot read the same cable at that time.
+2. `audio-cable` can remove and update the cable while BlueCaster reads it, without a
+   restart.
+3. The delay, compared with loopback and the bundled cables.
+
 ## Clock
 
 Windows audio has no clock of its own. The audio engine follows the packet
@@ -761,8 +795,10 @@ stays in developer mode until the release.
 4. **The cable** (done in the VM for exclusive mode). Adds the microphone, any
    number of cables, the library and the command-line tool. The
    [VM checklist](#vm-checklist) lists what is open.
-5. **BlueCaster as a reader.** Adds a developer-mode audio source beside loopback
-   and the bundled cables, and measures the delay of all three.
+5. **BlueCaster as a reader** (written, not run with the driver yet). Adds a
+   [developer-mode audio source](#the-source-in-bluecaster) beside loopback and the
+   bundled cables. Still open: the run in the VM, the delay of all three, and
+   choosing among several cables.
 6. **Two installers** (rules done, installers open). The standalone one, and the
    optional part of BlueCaster, with the
    [rules above](#two-ways-to-install-one-package).
@@ -852,7 +888,8 @@ the cause.
    user, but only SYSTEM and administrators can open the private device. We
    suggest a service in between, and the microphone end where no service runs.
    A wider rule would be simpler, but would apply to everyone who installs the
-   cable alone.
+   cable alone. The developer-mode source follows this so far: it needs BlueCaster's
+   service or administrator rights, and has no microphone end to fall back on.
 5. **Default format:** 48 kHz with 24-bit samples, as now? We suggest keeping it,
    as most apps use 48 kHz. Each cable can be limited to another rate.
 6. **Volume:** should the Windows volume of the speaker change the samples in the

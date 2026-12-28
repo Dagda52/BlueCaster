@@ -374,6 +374,8 @@ mod tests {
             ("peripherals", settings_call(|x| x.dev_features.peripherals = true)),
             ("pairing keys", settings_call(|x| x.dev_features.pairing_keys = true)),
             ("chip tools", settings_call(|x| x.dev_features.chip_tools = true)),
+            // Has the service read a device only administrators may open
+            ("own cable", settings_call(|x| x.dev_features.own_cable = true)),
             ("dev_log", settings_call(|x| x.dev_log.keep_days += 1)),
             ("custom firmware", settings_call(|x| x.realtek_custom_firmware = !x.realtek_custom_firmware)),
             ("chip", settings_call(|x| x.bt_chip_pid = 0x1234)),
