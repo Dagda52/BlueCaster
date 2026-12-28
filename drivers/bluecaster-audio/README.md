@@ -134,6 +134,10 @@ this driver too. Build the package, then the tools with
 `vm.ps1` needs both tools in the guest: list `audio-check.exe` and
 `audio-cable.exe` under `AudioAppFiles` in `vm.config.psd1`.
 
+To copy the files to a test machine yourself, run
+`..\package-dev.ps1 -Driver audio` in the same folder. The script puts a
+test-signed package into a `driver` folder beside the tools.
+
 The [VM checklist](../../docs/virtual-audio-driver-dev.md#vm-checklist) lists what
 is still open.
 
