@@ -151,29 +151,28 @@ fn once(stage: &Stage, case: &LeAudioCase) -> Result<Outcome, String> {
         let instance = format!("emu-le-{}", ports[0]);
         let agent = more.iter().any(|a| a == "--session-agent" || a == "--capture-agent");
         let client = case.client.filter(|_| name == "bluecaster");
-        let sockets = client.map(|_| SocketFolder::new(&instance)).transpose()?;
-        let socket_folder = sockets.as_ref().map(|s| s.0.to_string_lossy().into_owned());
         let mut env: Vec<(&str, &str)> = Vec::new();
         if agent || client.is_some() {
             env.push(("BLUECASTER_INSTANCE", &instance));
         }
-        if let Some(folder) = &socket_folder {
-            env.push(("XDG_RUNTIME_DIR", folder));
-        }
         let config = stage.out.join("config");
+        let sockets = client.map(|_| SocketFolder::new(&instance, &config)).transpose()?;
+        let runtime = sockets.as_ref().map(SocketFolder::runtime);
+        env.extend(runtime.as_deref().map(|folder| ("XDG_RUNTIME_DIR", folder)));
         if client.is_some() {
             std::fs::create_dir_all(&config).map_err(|e| format!("{}: {e}", config.display()))?;
             let settings = config.join("settings.json");
             std::fs::write(&settings, r#"{"debug_mode": true}"#).map_err(|e| format!("{}: {e}", settings.display()))?;
         }
-        let mut core = stage.core(name, &config, &args, &env)?;
+        let config = sockets.as_ref().map_or(config.as_path(), SocketFolder::settings);
+        let mut core = stage.core(name, config, &args, &env)?;
         let limit = Duration::from_secs(seconds.into()) + MORE;
         let Some((kind, sockets)) = client.zip(sockets.as_ref()) else {
             return Ok::<(Exit, Vec<String>), String>((core.finish(limit), Vec::new()));
         };
         let over = AtomicBool::new(false);
         Ok(std::thread::scope(|scope| {
-            let core_of = clients::Core { instance: &instance, folder: &sockets.0, out: &stage.out, over: &over };
+            let core_of = clients::Core { instance: &instance, socket: &sockets.socket, out: &stage.out, over: &over };
             let client = scope.spawn(move || clients::run(kind, &core_of));
             let exit = core.finish(limit);
             over.store(true, Ordering::Relaxed);
