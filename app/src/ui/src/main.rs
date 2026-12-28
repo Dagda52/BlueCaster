@@ -25,6 +25,8 @@ mod host;
 #[cfg_attr(windows, path = "os/windows/hotkey.rs")]
 #[cfg_attr(not(windows), path = "os/portable/hotkey.rs")]
 mod hotkey;
+#[cfg(any(target_os = "macos", test))]
+mod menu_bar;
 mod offers;
 mod screens;
 mod shell;
