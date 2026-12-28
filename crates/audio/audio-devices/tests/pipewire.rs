@@ -1,0 +1,168 @@
+//! The device volume on Linux against a running PipeWire, in a session of
+//! its own:
+//!
+//! `bluecaster-emu-pipewire cargo test -p audio-devices --test pipewire -- --test-threads 1`
+//!
+//! Outside such a session the tests pass without doing anything: they change
+//! the volume and end PipeWire. The session's output device is a silent one
+//! without a sound card, so its volume is the node's. WirePlumber's own tool,
+//! wpctl, stands for the desktop: it sets and shows what the sliders do.
+#![cfg(target_os = "linux")]
+
+use std::process::Command;
+use std::sync::{Mutex, MutexGuard};
+use std::time::{Duration, Instant};
+
+use audio_devices::{CaptureError, EndpointVolume, default_render_device, render_devices};
+
+/// The output device the session starts with, and the default one
+const SPEAKERS: &str = "test-speakers";
+const DEFAULT: &str = "@DEFAULT_AUDIO_SINK@";
+const WAIT: Duration = Duration::from_secs(15);
+/// Longer than an own change counts as under way
+const SETTLED: Duration = Duration::from_millis(700);
+
+/// One test at a time: they share the default device. None outside a session.
+fn session() -> Option<MutexGuard<'static, ()>> {
+    static ONE: Mutex<()> = Mutex::new(());
+    if std::env::var_os("BLUECASTER_PIPEWIRE_SESSION").is_none() {
+        eprintln!("skipped: not in a session of bluecaster-emu-pipewire");
+        return None;
+    }
+    Some(ONE.lock().unwrap_or_else(|e| e.into_inner()))
+}
+
+fn run(tool: &str, args: &[&str]) -> String {
+    let out = Command::new(tool).args(args).output().unwrap_or_else(|e| panic!("{tool}: {e}"));
+    assert!(out.status.success(), "{tool} {args:?}: {}", String::from_utf8_lossy(&out.stderr));
+    String::from_utf8(out.stdout).unwrap()
+}
+
+#[track_caller]
+fn wait(what: &str, mut ready: impl FnMut() -> bool) {
+    let end = Instant::now() + WAIT;
+    while !ready() {
+        assert!(Instant::now() < end, "no {what} after {WAIT:?}");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+fn near(a: f32, b: f32) -> bool {
+    (a - b).abs() < 0.005
+}
+
+/// What wpctl shows: "Volume: 0.50 [MUTED]"
+fn shown() -> (f32, bool) {
+    let said = run("wpctl", &["get-volume", DEFAULT]);
+    let volume = said.split_whitespace().nth(1).and_then(|v| v.parse().ok());
+    (volume.unwrap_or_else(|| panic!("{said}")), said.contains("MUTED"))
+}
+
+/// The default device's volume, at 100% and not muted
+fn speakers() -> EndpointVolume {
+    run("wpctl", &["set-mute", DEFAULT, "0"]);
+    run("wpctl", &["set-volume", DEFAULT, "1.0"]);
+    let v = EndpointVolume::open(None).unwrap();
+    assert_eq!(v.device_id(), SPEAKERS);
+    wait("start", || near(v.volume().unwrap(), 1.0) && !v.muted().unwrap());
+    v
+}
+
+#[test]
+fn the_volume_is_the_one_the_desktop_shows() {
+    let Some(_one) = session() else { return };
+    let v = speakers();
+    for level in [0.5, 0.25, 0.0, 0.75] {
+        v.set_volume(level).unwrap();
+        // At once, also for another one of the same device, and later on
+        assert_eq!(v.volume().unwrap(), level);
+        assert_eq!(EndpointVolume::open(Some(SPEAKERS)).unwrap().volume().unwrap(), level);
+        wait("volume in wpctl", || near(shown().0, level));
+    }
+    std::thread::sleep(SETTLED);
+    assert_eq!(v.volume().unwrap(), 0.75);
+
+    v.set_muted(true).unwrap();
+    assert!(v.muted().unwrap());
+    wait("mute in wpctl", || shown().1);
+    std::thread::sleep(SETTLED);
+    assert!(v.muted().unwrap());
+    assert!(near(shown().0, 0.75), "the mute leaves the volume");
+    v.set_muted(false).unwrap();
+    wait("end of the mute", || !shown().1);
+}
+
+#[test]
+fn a_change_on_the_desktop_is_seen() {
+    let Some(_one) = session() else { return };
+    let v = speakers();
+    std::thread::sleep(SETTLED);
+    for level in [0.3f32, 0.31, 0.9] {
+        run("wpctl", &["set-volume", DEFAULT, &level.to_string()]);
+        wait("wpctl's volume", || near(v.volume().unwrap(), level));
+    }
+    run("wpctl", &["set-mute", DEFAULT, "1"]);
+    wait("wpctl's mute", || v.muted().unwrap());
+    // Right after an own mute, as the output mute meets the mute key
+    run("wpctl", &["set-mute", DEFAULT, "0"]);
+    wait("the end of the mute", || !v.muted().unwrap());
+    v.set_muted(true).unwrap();
+    wait("the own mute", || shown().1);
+    std::thread::sleep(SETTLED);
+    assert!(v.muted().unwrap());
+    run("wpctl", &["set-mute", DEFAULT, "0"]);
+    wait("the mute key", || !v.muted().unwrap());
+    // Above 100% there is nothing the headphones could follow
+    run("wpctl", &["set-volume", DEFAULT, "1.4"]);
+    std::thread::sleep(SETTLED);
+    assert_eq!(v.volume().unwrap(), 1.0);
+}
+
+#[test]
+fn the_balance_stays() {
+    let Some(_one) = session() else { return };
+    let v = speakers();
+    run("pw-cli", &["set-param", SPEAKERS, "Props", "{ channelVolumes: [ 0.125, 0.0625 ] }"]);
+    wait("the balance", || near(v.volume().unwrap(), 0.5));
+    v.set_volume(1.0).unwrap();
+    let channels = || {
+        let said = run("pw-cli", &["enum-params", SPEAKERS, "Props"]);
+        let part = said.split("Props:channelVolumes").nth(1).unwrap().split("Prop:").next().unwrap().to_owned();
+        part.lines().filter_map(|l| l.trim().strip_prefix("Float ")?.parse::<f32>().ok()).collect::<Vec<_>>()
+    };
+    wait("both channels", || matches!(channels()[..], [l, r] if near(l, 1.0) && near(r, 0.5)));
+}
+
+#[test]
+fn a_device_captured_with_its_volume_has_none_to_sync() {
+    let Some(_one) = session() else { return };
+    const OTHER: &str = "test-captured-volume";
+    let what = format!(
+        "{{ factory.name=support.null-audio-sink media.class=Audio/Sink object.linger=true node.name={OTHER} \
+         audio.position=[ FL FR ] monitor.channel-volumes=true }}"
+    );
+    run("pw-cli", &["create-node", "adapter", &what]);
+    wait("the device", || render_devices().unwrap().iter().any(|d| d.id == OTHER));
+    std::thread::sleep(SETTLED);
+    let e = EndpointVolume::open(Some(OTHER)).unwrap_err();
+    assert!(matches!(e, CaptureError::Unsupported(_)), "{e}");
+    assert!(matches!(EndpointVolume::open(Some("no such device")), Err(CaptureError::DeviceNotFound(_))));
+    run("pw-cli", &["destroy", OTHER]);
+    wait("its end", || matches!(EndpointVolume::open(Some(OTHER)), Err(CaptureError::DeviceNotFound(_))));
+}
+
+/// The last one: the session has no output device afterwards
+#[test]
+fn zz_without_pipewire_there_is_no_volume_and_no_hang() {
+    let Some(_one) = session() else { return };
+    let v = speakers();
+    let folder = std::env::var("XDG_RUNTIME_DIR").unwrap();
+    let pid = std::fs::read_to_string(format!("{folder}/pipewire.pid")).unwrap();
+    run("kill", &[pid.trim()]);
+    wait("the end of PipeWire", || v.volume().is_err());
+    assert!(v.set_muted(true).is_err());
+    // It is started again, without the device: another one may be the default
+    wait("PipeWire again", || render_devices().is_ok());
+    assert!(v.volume().is_err());
+    assert_ne!(default_render_device().as_deref(), Some(SPEAKERS));
+}
