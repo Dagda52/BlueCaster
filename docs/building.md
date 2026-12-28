@@ -42,7 +42,7 @@ Or double-click `build.bat` in Explorer. `build.bat` runs `build.ps1` and passes
 |:--------|:-----|
 | `bluecaster-core.exe` | The resident core: Bluetooth, audio, tray. `bluecaster-core.exe --cli` streams without the window |
 | `bluecaster.exe` | The window |
-| `bluecaster-driver.exe` | The elevated helper that assigns an adapter's driver and restores the previous one: WinUSB by default, or BlueCaster's own driver with `--method driver` |
+| `bluecaster-driver.exe` | The elevated helper that assigns an adapter's driver and restores the previous one: WinUSB by default, or BlueCaster's own driver with `--method driver`. Its [`audio-cable` commands](virtual-audio-driver-dev#commands-of-bluecasters-helper) manage BlueCaster's own virtual audio cables, which are still experimental |
 
 {: .note }
 Keep all three programs in the same folder.
@@ -118,7 +118,7 @@ BlueCaster/
 │   ├── src/
 │   │   ├── core/           bluecaster-core.exe: resident core, tray, IPC server, --cli
 │   │   ├── ui/             bluecaster.exe: the window and the tray flyout (GPUI)
-│   │   ├── driver/         bluecaster-driver.exe: adapter driver assign / restore (elevated)
+│   │   ├── driver/         bluecaster-driver.exe: adapter driver assign / restore, virtual audio cables (elevated)
 │   │   └── hci-open/       bluecaster-hci-open: takes over a controller from the kernel (Linux)
 │   ├── lang/               Localization (en.json is the source; tools/check_lang.py checks the others)
 │   └── resources/          Icon and manifest
