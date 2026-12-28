@@ -214,7 +214,7 @@ fn get_device_info(
         // MAX_CONFIGS), which can be fewer than the device descriptor's
         // bNumConfigurations
         num_configurations: info.config_count as u8,
-        reserved: 0,
+        interfaces_left_out: ctx.lock().state().table.left_out,
         device_descriptor: info.device_descriptor,
         reserved2: [0; 2],
     };

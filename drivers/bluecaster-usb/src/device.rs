@@ -600,7 +600,7 @@ fn build_interface_table(ctx: &DeviceContext) -> NtStatus {
     };
     // SAFETY: usb live.
     let count = unsafe { call_unsafe_wdf_function_binding!(WdfUsbTargetDeviceGetNumInterfaces, ctx.usb) } as usize;
-    let count = count.min(MAX_INTERFACES);
+    let (count, left_out) = table::split_count(count);
     for index in 0..count {
         // SAFETY: usb live; index below the count.
         let handle = unsafe { call_unsafe_wdf_function_binding!(WdfUsbTargetDeviceGetInterface, ctx.usb, index as u8) };
@@ -610,7 +610,10 @@ fn build_interface_table(ctx: &DeviceContext) -> NtStatus {
         let iface = read_interface(handle, info);
         ctx.lock().state().table.interfaces[index] = iface;
     }
-    ctx.lock().state().table.interface_count = count;
+    let mut g = ctx.lock();
+    let table = &mut g.state().table;
+    table.interface_count = count;
+    table.left_out = left_out;
     status::SUCCESS
 }
 

@@ -246,7 +246,7 @@ up (else `CANCELLED`). Input lengths must equal the structure's
 | IOCTL | Queue | Checks | Sends |
 |---|---|---|---|
 | `GET_VERSION` | default | no input; output ≥ 24 | nothing: `VersionInfo::current(<crate version>)` |
-| `GET_DEVICE_INFO` | default | no input; output ≥ 24 | nothing: cached speed and device descriptor |
+| `GET_DEVICE_INFO` | default | no input; output ≥ 24 | nothing: cached speed and device descriptor, and how many interfaces the driver has no room for |
 | `GET_STATS` (protocol 1.2) | default | `check::stats`: no input; output ≥ 384 | nothing: `DriverStats`, the counters since device add; sets the longest completion back to 0 |
 | `GET_CONFIG_DESCRIPTOR` | default | `ConfigRequest`; `check::config_buffer`; index read at start | nothing: cached descriptor, cut to the output |
 | `GET_ALT_SETTING` | default | interface claimed | nothing: current alt from the table |
@@ -382,7 +382,9 @@ rest need a high-speed adapter, a physical PC or the app.
    open worked, but that run did not test D0 exit on its own. Check D0 exit
    on a physical PC.
 9. **Interfaces**: at most 16, claims by table index below 32; at most 4
-   configurations are read at start.
+   configurations are read at start. Bluetooth adapters have 2 to 4
+   interfaces. If an adapter has more than 16, `GET_DEVICE_INFO` reports how
+   many were left out (`interfaces_left_out`), and the app logs a warning.
 10. **Isochronous reads that lose every packet: changed, not yet seen on
     hardware.** On 2026-12-21, with Driver Verifier on, six real voice links
     ran in the VM. In 4 of them, 1 to 5 reads failed with Win32 57 in some

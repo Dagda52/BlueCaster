@@ -530,6 +530,12 @@ impl<F: PortFile> DriverDevice<F> {
         if DeviceDescriptor::new(&info.device_descriptor).is_none() {
             return Err(LinkError::new(OpenRefusal::Other, None, "the device descriptor is malformed"));
         }
+        if info.interfaces_left_out > 0 {
+            tracing::warn!(
+                "USB: the driver has no room for {} of the adapter's interfaces; they cannot be used",
+                info.interfaces_left_out
+            );
+        }
         let configs = config_descriptors(&*file, info.num_configurations)?;
         let read_time = version.capabilities & driver_proto::CAP_READ_TIME != 0;
         tracing::debug!("USB: read completion times {}", if read_time { "on" } else { "not offered by the driver" });
