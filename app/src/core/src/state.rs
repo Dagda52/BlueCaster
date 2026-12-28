@@ -4836,6 +4836,9 @@ impl CoreState {
         pipeline::le::set_channel_shift(0);
         pipeline::le::set_channel_balance(0);
         pipeline::le::set_mono(false);
+        // The classic side too (the TWS mixer's by-ear levels and delays), and
+        // the next stream starts a fresh mode
+        matrix_mix::forget_tws_mode();
         let mut stream = self.with_snapshot(|s| s.stream.clone());
         if let Some(le) = stream.info.as_mut().and_then(|i| i.le.as_mut())
             && (le.channel_shift_us != 0 || le.channel_balance_mdb != 0 || le.mono)

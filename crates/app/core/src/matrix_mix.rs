@@ -8,7 +8,7 @@
 //! without restarting.
 
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::{LazyLock, Mutex};
 
 use ipc::{AuracastMix, AuracastMixPreset, AuracastMixState, AuracastSub};
@@ -179,6 +179,60 @@ pub fn classic_part() -> StereoPart {
     *CLASSIC.lock().unwrap_or_else(|e| e.into_inner())
 }
 
+/// The transport a stream to the TWS pair runs on. Kept so the earbud balance
+/// and shift set by ear (Tools > TWS) survive a codec change (the mode holds)
+/// but clear when the mode changes between a classic (A2DP) and an LE Audio
+/// stream. 0 none, 1 classic, 2 LE.
+static LAST_TWS_MODE: AtomicU8 = AtomicU8::new(0);
+
+/// Classic (A2DP) or LE Audio, the transport a stream to the TWS pair runs on
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TwsMode {
+    Classic = 1,
+    Le = 2,
+}
+
+/// Even the front pair's two levels and two delays to their shared base (the
+/// mean of the levels, the lesser of the delays) and Mono off: the earbud
+/// balance and shift set by ear back to the centre, a common level or delay
+/// kept. The matrix, EQ and the rest of the mixer are left as they are.
+fn recenter(s: &mut MixSettings) {
+    let level = (s.out_db[0] + s.out_db[1]) / 2.0;
+    (s.out_db[0], s.out_db[1]) = (level, level);
+    let delay = s.delay_ms[0].min(s.delay_ms[1]).max(0.0);
+    (s.delay_ms[0], s.delay_ms[1]) = (delay, delay);
+    s.mono_front = false;
+}
+
+/// The earbud balance and shift (and Mono) back to the centre: the mixer's
+/// front pair ([`recenter`]) and the LE stream's own copy (the atomics) at 0.
+/// Heard from the next block; not saved.
+fn recenter_pair() {
+    let h = handle(Target::Tws);
+    let mut s = h.get();
+    recenter(&mut s);
+    h.set(s);
+    pipeline::le::set_channel_shift(0);
+    pipeline::le::set_channel_balance(0);
+    pipeline::le::set_mono(false);
+}
+
+/// A stream to the TWS pair starts on `mode`. The earbud balance and shift set
+/// by ear are kept while the mode holds (so a codec change keeps them) and
+/// cleared when it changes (classic <-> LE). Call it as the stream starts.
+pub fn enter_tws_mode(mode: TwsMode) {
+    if LAST_TWS_MODE.swap(mode as u8, Ordering::Relaxed) != mode as u8 {
+        recenter_pair();
+    }
+}
+
+/// Tools > TWS is off: the earbud balance and shift end, and the next stream
+/// starts a fresh mode (it clears them again whatever it is).
+pub fn forget_tws_mode() {
+    LAST_TWS_MODE.store(0, Ordering::Relaxed);
+    recenter_pair();
+}
+
 /// The mixer of an A2DP stream to a device starting now (its TWS pair's
 /// second too): classic surround's half of the Auracast mixer, else the
 /// TWS mixer when on ([`tws_for_stream`]). The target it shows in.
@@ -190,7 +244,10 @@ pub fn a2dp_mix(dir: &Path) -> Option<(MixHandle, Target)> {
         h.set_stereo_part(part);
         return Some((h, Target::Auracast));
     }
-    tws_for_stream(dir).map(|h| (h, Target::Tws))
+    tws_for_stream(dir).map(|h| {
+        enter_tws_mode(TwsMode::Classic);
+        (h, Target::Tws)
+    })
 }
 
 /// TWS: the mixer for a stream to a device starting now, when turned on
@@ -474,6 +531,36 @@ mod tests {
     use super::*;
 
     const A: Target = Target::Auracast;
+
+    #[test]
+    fn the_mode_values_are_distinct_and_leave_zero_for_none() {
+        assert_eq!((TwsMode::Classic as u8, TwsMode::Le as u8), (1, 2));
+    }
+
+    #[test]
+    fn recentring_evens_the_pair_but_keeps_a_common_level_and_delay() {
+        // A balance (levels apart) and a shift (delays apart) on a common base
+        let mut s = MixSettings {
+            out_db: [-7.0, -3.0, 2.0, 0.0, 0.0, 0.0],
+            delay_ms: [9.0, 4.0, 1.0, 0.0, 0.0, 0.0],
+            mono_front: true,
+            invert: [false, true, false, false, false, false],
+            ..MixSettings::default()
+        };
+        recenter(&mut s);
+        // The pair evens to its mean level and its lesser delay
+        assert_eq!((s.out_db[0], s.out_db[1]), (-5.0, -5.0));
+        assert_eq!((s.delay_ms[0], s.delay_ms[1]), (4.0, 4.0));
+        assert!(!s.mono_front);
+        // Other outputs and the rest of the mixer are untouched
+        assert_eq!(s.out_db[2], 2.0);
+        assert_eq!(s.delay_ms[2], 1.0);
+        assert!(s.invert[1]);
+        // Already centred: nothing changes
+        let mut c = MixSettings { out_db: [-2.0, -2.0, 0.0, 0.0, 0.0, 0.0], ..MixSettings::default() };
+        recenter(&mut c);
+        assert_eq!((c.out_db[0], c.out_db[1]), (-2.0, -2.0));
+    }
 
     #[test]
     fn the_form_round_trips_and_is_held_to_the_ranges() {
