@@ -240,6 +240,12 @@ mod tests {
         assert!(!found[3].other_class());
         assert!(found[5].other_class());
         assert!(found.iter().all(|d| !d.in_use()));
+
+        // A network adapter: neither configuration says Bluetooth
+        for class in [(0xFF, 0xFF, 0), (2, 6, 0)] {
+            let network = &devices(vec![listed(0x0BDA, 0x8152, 0x0190_0000, (0, 0, 0), &[class])])[0];
+            assert!(!network.looks_like_bluetooth());
+        }
     }
 
     #[test]

@@ -12,17 +12,10 @@ const RULE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../packaging/linu
 const BEGIN: &str = "# --- Generated from BlueCaster's chip tables: begin ---\n";
 const END: &str = "# --- Generated from BlueCaster's chip tables: end ---\n";
 
-/// Realtek has these IDs on network adapters, too (usb.ids: RTL8150, RTL8151
-/// and RTL8152 Ethernet, RTL8192EU Wi-Fi). The rule leaves them to the class,
-/// so that it does not open somebody's network adapter.
-const ALSO_NETWORK: [(u16, u16); 4] = [(0x0BDA, 0x8150), (0x0BDA, 0x8151), (0x0BDA, 0x8152), (0x0BDA, 0x818B)];
-
 fn list() -> String {
     let line =
         |(vid, pid)| format!("ATTR{{idVendor}}==\"{vid:04x}\", ATTR{{idProduct}}==\"{pid:04x}\", TAG+=\"uaccess\"\n");
-    let ids = chips::known_usb_ids();
-    assert!(ALSO_NETWORK.iter().all(|id| ids.contains(id)), "ALSO_NETWORK has an ID that is in no chip table");
-    ids.into_iter().filter(|id| !ALSO_NETWORK.contains(id)).map(line).collect()
+    chips::known_usb_ids().into_iter().map(line).collect()
 }
 
 #[test]

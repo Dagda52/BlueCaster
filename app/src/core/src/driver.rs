@@ -814,10 +814,13 @@ fn move_method(kind: win_sys::driver::DriverKind) -> Option<&'static str> {
 }
 
 /// adapter.assign (and adapter.assign_winusb, with WinUSB): the adapter
-/// bound to BlueCaster by `method` through the helper
+/// bound to BlueCaster by `method` through the helper. Only a listed one: the
+/// helper would give any USB device's driver away.
 pub fn assign(state: &Arc<CoreState>, instance_id: &str, method: ipc::BindingMethod) -> Result<Value, ErrorInfo> {
     method_allowed(&state.service.settings(), method)?;
-    let adapter = listed(state, instance_id);
+    let Some(adapter) = listed(state, instance_id) else {
+        return Err(err("adapter.device_gone", "error.adapter_gone"));
+    };
     // The stack must let go of the adapter (it may be ours already)
     state.service.release_adapter();
     // WinUSB as it always ran: without --method
@@ -828,7 +831,7 @@ pub fn assign(state: &Arc<CoreState>, instance_id: &str, method: ipc::BindingMet
     let (code, result) = run(&state.config_dir(), &args)?;
     if code != 0 {
         state.refresh_adapters();
-        let e = with_filters(assign_error(code, &result), adapter.as_ref());
+        let e = with_filters(assign_error(code, &result), Some(&adapter));
         tracing::warn!("driver: assignment failed (exit {code}): {}", e.message.key);
         return Err(e);
     }

@@ -384,7 +384,9 @@ pub struct BtHost {
 fn usb_needs(voice: bool) -> UsbNeeds {
     // Realtek controllers BTstack's driver knows, and a few others that do
     // not identify as Bluetooth class
-    let mut known: Vec<(u16, u16)> = btstack_sys::realtek_usb_ids().into_iter().collect();
+    let mut known = btstack_sys::realtek_usb_ids();
+    // Network adapters have some of these IDs, too: there the class decides
+    known.retain(|&(vid, pid)| !chips::also_network(vid, pid));
     known.extend([(0x0A12, 0x0001), (0x8087, 0x0029), (0x8087, 0x0032)]);
     UsbNeeds { sco: voice, known, mediatek: chips::mediatek_usb_ids().collect() }
 }
