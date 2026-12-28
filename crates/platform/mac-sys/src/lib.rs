@@ -2,14 +2,16 @@
 //! as small safe functions. Like win-sys on Windows, this is the one crate
 //! with unsafe code for macOS: it takes no decision and writes no log line.
 //!
+//! - [`accent`]: the accent colour of the user's settings.
 //! - [`audio`]: what Core Audio knows about a device and cpal does not tell,
 //!   the device volume and the default device.
 //! - [`audio_notify`]: the audio devices, the default device or a volume
 //!   changing.
+//! - [`audio_process`]: the processes that record, and from which device.
 //! - [`clock`]: the clock every process shares, as a number.
 //! - [`power`]: sleep and wake, and what powers the Mac.
 //! - [`process`]: the CPU time and the threads of this process, and its
-//!   opt-out of App Nap.
+//!   opt-out of App Nap; the program of another one.
 //! - [`status_item`]: an item in the menu bar, with its menu.
 //! - [`system`]: the version of macOS.
 //! - [`thread_priority`]: the scheduling of the threads that carry audio.
@@ -19,8 +21,10 @@
 
 #![cfg(target_os = "macos")]
 
+pub mod accent;
 pub mod audio;
 pub mod audio_notify;
+pub mod audio_process;
 pub mod clock;
 pub mod power;
 pub mod process;

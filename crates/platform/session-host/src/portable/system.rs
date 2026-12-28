@@ -3,6 +3,7 @@
 //! pretends: what would change something fails, what would be read is not
 //! there.
 
+#[cfg(not(target_os = "macos"))]
 use std::convert::Infallible;
 use std::io::{Error, ErrorKind};
 use std::path::{Path, PathBuf};
@@ -17,50 +18,52 @@ use crate::elevation::ElevatedError;
 use crate::endpoints::{Changed, EndpointsWatch};
 #[cfg(target_os = "macos")]
 use crate::endpoints::{Msg, stopper};
+#[cfg(target_os = "macos")]
+use crate::launch_agent as autostart_entry;
 #[cfg(not(target_os = "linux"))]
 use crate::media::Key;
 #[cfg(target_os = "linux")]
 use crate::mpris;
 #[cfg(target_os = "linux")]
-use crate::xdg_autostart;
+use crate::xdg_autostart as autostart_entry;
 
 fn unsupported() -> Error {
     ErrorKind::Unsupported.into()
 }
 
-/// The entry `name` that starts the core when the user signs in. Only Windows
-/// and Linux have code for one: there is none elsewhere.
-#[cfg(target_os = "linux")]
+/// The entry `name` that starts BlueCaster when the user signs in. Only
+/// Windows, Linux and macOS have code for one: there is none elsewhere.
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 pub(crate) fn autostart_get(name: &str) -> Result<Option<String>, String> {
-    let Some(folder) = xdg_autostart::folder() else { return Ok(None) };
-    xdg_autostart::get(&folder, name).map_err(|e| e.to_string())
+    let Some(folder) = autostart_entry::folder() else { return Ok(None) };
+    autostart_entry::get(&folder, name).map_err(|e| e.to_string())
 }
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
 pub(crate) fn autostart_get(_name: &str) -> Result<Option<String>, String> {
     Ok(None)
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 pub(crate) fn autostart_set(name: &str, command: &str) -> Result<(), String> {
-    let folder = xdg_autostart::folder().ok_or_else(xdg_autostart::no_folder);
-    folder.and_then(|f| xdg_autostart::set(&f, name, command)).map_err(|e| e.to_string())
+    let folder = autostart_entry::folder().ok_or_else(autostart_entry::no_folder);
+    folder.and_then(|f| autostart_entry::set(&f, name, command)).map_err(|e| e.to_string())
 }
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
 pub(crate) fn autostart_set(_name: &str, _command: &str) -> Result<(), String> {
     Err(unsupported().to_string())
 }
 
 /// Ok(false): there was none
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 pub(crate) fn autostart_remove(name: &str) -> Result<bool, String> {
-    let Some(folder) = xdg_autostart::folder() else { return Ok(false) };
-    xdg_autostart::remove(&folder, name).map_err(|e| e.to_string())
+    let Some(folder) = autostart_entry::folder() else { return Ok(false) };
+    autostart_entry::remove(&folder, name).map_err(|e| e.to_string())
 }
 
 /// Ok(false): there was none
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
 pub(crate) fn autostart_remove(_name: &str) -> Result<bool, String> {
     Ok(false)
 }
@@ -126,12 +129,32 @@ pub(crate) fn send_media_key(_key: Key) -> Result<(), String> {
     Err(unsupported().to_string())
 }
 
+/// Whether an application records from a capture side
+#[cfg(target_os = "macos")]
+pub(crate) struct Recorders(audio_capture::RecordingDevice);
+
+#[cfg(target_os = "macos")]
+impl Recorders {
+    /// Ok(None): the output device has no input side
+    pub(crate) fn open(device_id: &str) -> Result<Option<Recorders>, String> {
+        let device = audio_capture::RecordingDevice::open(device_id).map_err(|e| e.to_string())?;
+        Ok(device.map(Recorders))
+    }
+
+    /// False for a device that is gone
+    pub(crate) fn active(&self) -> bool {
+        self.0.active().unwrap_or(false)
+    }
+}
+
 /// Who records from a capture side. [`Recorders::open`] always fails for now,
 /// so no value of this type exists
+#[cfg(not(target_os = "macos"))]
 pub(crate) struct Recorders {
     never: Infallible,
 }
 
+#[cfg(not(target_os = "macos"))]
 impl Recorders {
     /// An error rather than "no capture side", which is not known
     pub(crate) fn open(_device_id: &str) -> Result<Option<Recorders>, String> {
@@ -205,9 +228,10 @@ mod tests {
 
     #[test]
     fn what_only_windows_has_is_refused_or_absent() {
-        // Linux has it (xdg_autostart, whose tests leave the user's own entry
-        // alone)
-        #[cfg(not(target_os = "linux"))]
+        // Linux and macOS have it (xdg_autostart, launch_agent). Not asked
+        // here: this host's entry is the user's own, and the tests of those
+        // two use a folder of their own
+        #[cfg(not(any(target_os = "linux", target_os = "macos")))]
         {
             assert_eq!(LocalHost.autostart_get("BlueCaster"), Ok(None));
             assert!(LocalHost.autostart_set("BlueCaster", "x").is_err());

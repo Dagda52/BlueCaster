@@ -389,7 +389,6 @@ Le reste de cette page décrit BlueCaster sous Windows. Sur un Mac, voici ce qui
 - **Réglages :** Vous pouvez aussi choisir **BlueCaster > Réglages…** dans la barre des menus ou appuyer sur Cmd+, (virgule).
 - **Source de sortie :** Choisissez **Sortie par défaut du système**, une sortie audio ou un périphérique virtuel. BlueCaster ne peut pas envoyer le son d'une seule application, ni celui d'un périphérique de sortie qui possède aussi un micro, comme un micro-casque USB.
 - **Volume :** **Synchro du volume Windows** s'appelle **Synchro du volume système**.
-- **Micro du casque :** **Auto** n'active pas encore le micro des casques Bluetooth classiques.
 - **Mises à jour :** BlueCaster ne peut pas se mettre à jour lui-même sous macOS. Remplacez l'application par la nouvelle version.
 - **Dossier des paramètres :** BlueCaster conserve ses paramètres dans `~/Library/Application Support/BlueCaster`.
 - **Pilotes :** macOS n'a besoin d'aucun pilote. BlueCaster n'affiche donc pas les boutons de pilote et ne peut pas importer les associations de Windows.

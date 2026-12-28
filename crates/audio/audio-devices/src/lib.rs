@@ -48,6 +48,10 @@ mod own_change;
 #[cfg(target_os = "linux")]
 #[path = "linux/props.rs"]
 mod props;
+// Plain logic, so its tests run everywhere
+#[cfg(any(target_os = "macos", test))]
+#[path = "macos/recorders.rs"]
+mod recorders;
 #[cfg(any(target_os = "linux", test))]
 #[path = "linux/streams.rs"]
 mod streams;
@@ -61,6 +65,8 @@ mod wasapi_error;
 #[path = "linux/watch.rs"]
 mod watch;
 
+#[cfg(target_os = "macos")]
+pub use devices::RecordingDevice;
 #[cfg(target_os = "linux")]
 pub use devices::{
     CaptureNode, OWN_DEVICE, OWN_DEVICE_NAME, OWN_MICROPHONE, OWN_MICROPHONE_NAME, capture_node, input_node,

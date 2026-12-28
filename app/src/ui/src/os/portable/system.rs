@@ -10,12 +10,6 @@ use crate::offers::Offers;
 /// What the screens offer here
 pub const OFFERS: Offers = Offers::PORTABLE;
 
-/// The accent colour of each theme ("#rrggbb")
-pub struct AccentColors {
-    pub light: String,
-    pub dark: String,
-}
-
 /// Text spoken: mono 16-bit PCM and its sample rate
 pub struct Speech {
     pub samples: Vec<i16>,
@@ -92,10 +86,8 @@ pub fn wheel_scroll_lines() -> u32 {
     1
 }
 
-/// Not read here: the window keeps its own accent colour
-pub fn accent_colors() -> Option<AccentColors> {
-    None
-}
+/// The accent colours of macOS; None on the other systems
+pub use ui_host::shell::accent_colors;
 
 /// No voice here yet
 pub fn speak(_text: &str, _lang: &str) -> Result<Speech, String> {

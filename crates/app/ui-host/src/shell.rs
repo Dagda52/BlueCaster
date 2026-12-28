@@ -176,15 +176,15 @@ pub fn licenses_dir() -> Option<PathBuf> {
     dir.is_dir().then_some(dir)
 }
 
-/// Windows' accent colour for each theme ("#rrggbb")
+/// The system's accent colour for each theme ("#rrggbb")
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Accent {
     pub light: String,
     pub dark: String,
 }
 
-/// Windows' accent colours (read again when the window gets the focus, so a
-/// change in Settings shows); None keeps the UI's default
+/// The system's accent colours (read again when the window gets the focus, so
+/// a change in its settings shows); None keeps the UI's default
 pub fn accent_colors() -> Option<Accent> {
     system::accent_colors()
 }

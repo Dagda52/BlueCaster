@@ -388,7 +388,6 @@ The rest of this page describes BlueCaster on Windows. On a Mac, the following i
 - **Settings:** You can also choose **BlueCaster > Settings…** in the menu bar or press Cmd+, (comma).
 - **Output Source:** Choose **System default**, a sound device or a virtual device. BlueCaster cannot send the sound of a single app, or of an output device that also has a microphone, such as a USB headset.
 - **Volume:** **Windows Volume Sync** is called **System Volume Sync**.
-- **Headset microphone:** **Auto** does not turn on the microphone of classic Bluetooth headphones yet.
 - **Updates:** BlueCaster cannot update itself on macOS. Replace the app with the new version.
 - **Settings folder:** BlueCaster keeps its settings in `~/Library/Application Support/BlueCaster`.
 - **Drivers:** macOS needs no driver, so BlueCaster has no driver buttons and cannot import pairings from Windows.
