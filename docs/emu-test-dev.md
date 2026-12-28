@@ -41,7 +41,7 @@ target/release/bluecaster-emu-test "peer/*" --bluecaster target/debug/bluecaster
 | `receiver` | `bluecaster-emu` and `bluecaster-sink`. `receiver-auto` does not run on Windows. |
 | `voice` | `bluecaster-emu`, `bluecaster-emu-headset` and `bluecaster_decode`. The `-agent` cases need Windows. |
 | `peer` | `bluecaster-emu`, `bluecaster-emu-peer`, and a debug build of `bluecaster-core` for most cases. The cases that stream audio, such as `share-audio`, also need `bluecaster-emu-headset`. |
-| `hid` | `bluecaster-emu`, `bluecaster-emu-peer` and Windows. The two `-helper` cases need a debug build. |
+| `hid` | `bluecaster-emu` and `bluecaster-emu-peer`. The `-helper` cases need Windows and a debug build. |
 | `le-audio` | `bluecaster-emu`, `bluecaster-emu-le-headset` and `bluecaster_decode`. The four `*-agent` cases need Windows. |
 | `le-probe` | `bluecaster-emu` and `bluecaster-lea-probe` |
 | `auracast` | `bluecaster-emu` and `bluecaster-emu-broadcast-sink` |
@@ -244,6 +244,8 @@ session, so they do not affect your desktop's sound. They need the packages
 ```
 cargo build --release -p bluecaster-emu-test
 target/release/bluecaster-emu-pipewire cargo test -p audio-capture --test pipewire -- --test-threads 1
+target/release/bluecaster-emu-pipewire cargo test -p audio-devices --test pipewire -- --test-threads 1
+target/release/bluecaster-emu-pipewire cargo test -p bluecaster-core --test pipewire_volume -- --test-threads 1
 ```
 
 ## The window

@@ -4,7 +4,7 @@
 //! exists while a capture of it runs (audio-capture creates it), but it can be
 //! chosen, and made the default device, at any time.
 //!
-//! The device volume and telling who records are not there yet.
+//! Telling who records is not there yet.
 
 use std::sync::{Mutex, PoisonError};
 

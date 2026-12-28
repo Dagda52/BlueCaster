@@ -50,6 +50,8 @@ pub enum UpdateUnavailable {
     Portable,
     /// Built without the updater key
     Unsigned,
+    /// No installer for this system: the user replaces the app
+    Manual,
 }
 
 /// The service add-on (ui_host::service::Route)
@@ -156,7 +158,11 @@ impl From<Phase> for UpdatePhase {
     fn from(p: Phase) -> UpdatePhase {
         match p {
             Phase::Unavailable { reason } => UpdatePhase::Unavailable {
-                reason: if reason == "unsigned" { UpdateUnavailable::Unsigned } else { UpdateUnavailable::Portable },
+                reason: match reason {
+                    "unsigned" => UpdateUnavailable::Unsigned,
+                    "manual" => UpdateUnavailable::Manual,
+                    _ => UpdateUnavailable::Portable,
+                },
             },
             Phase::Idle => UpdatePhase::Idle,
             Phase::Downloading { version, downloaded, total } => {

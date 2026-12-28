@@ -614,6 +614,7 @@ name = "audio-capture"
 version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "audio-devices",
+ "audio-driver-proto",
  "cpal",
  "linux-sys",
  "mac-sys",
@@ -1091,6 +1092,7 @@ version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "bluecaster-emu-headset",
  "bluecaster-emu-host",
+ "ipc",
  "regex",
  "serde_json",
 ]
@@ -1215,6 +1217,8 @@ version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "bt-hci",
  "driver-info",
+ "lzma-rust2",
+ "ruzstd",
  "serde_json",
  "tracing",
 ]
@@ -5851,6 +5855,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "lzma-rust2"
+version = "0.27.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "20067898f0c218545f6e00c366a15d9e266ef4214de13dd68923f4d57a62ce9f"
+dependencies = [
+ "sha2 0.11.3",
+]
+
+[[package]]
 name = "mac"
 version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -8643,6 +8656,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "ruzstd"
+version = "0.9.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "69e4ce4a039f42bf25920b95667e4d789e98749ab11bbb8d2c2936f788421bb5"
+dependencies = [
+ "twox-hash",
+]
+
+[[package]]
 name = "ryu"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -10167,6 +10189,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "twox-hash"
+version = "2.1.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "86a801b3cea342a06d468c8710662aa29e5e05e4f5c0d62f00bbb7f2ad7941c2"
+
+[[package]]
 name = "typenum"
 version = "1.20.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -10191,6 +10219,8 @@ dependencies = [
  "base64 0.22.1",
  "ipc",
  "minisign-verify",
+ "os-api",
+ "os-host",
  "reqwest",
  "rustls",
  "semver",

@@ -379,6 +379,7 @@ fn a_system_without_windows_parts_offers_none(cx: &mut TestAppContext) {
     assert_eq!(
         gone,
         [
+            "dev-feature-own-cable",
             "dev-feature-peripherals",
             "dev-feature-realtek-package-patch",
             "dev-feature-tray-battery",

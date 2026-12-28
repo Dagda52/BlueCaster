@@ -13,8 +13,7 @@ channels that Wi-Fi scans and the controller's own AFH map point at.
 - Available only in developer mode, with **Adapters > Developer > Blend mode for
   avoiding Wi-Fi channels** on: `blend-mild`, `blend-medium`, `blend-strong`.
 - With developer mode or that switch off, the core runs a saved `blend-*` as `auto`.
-- BlueCaster's own stack (`bt-stack-host`) does not read the controller's AFH map
-  yet. On that stack, Blend decides from the Wi-Fi scan alone.
+- Both stacks read the controller's AFH map every 5 s and decide the same way.
 - User documentation: [Blend](advanced#afh-blend).
 
 {: .warning }

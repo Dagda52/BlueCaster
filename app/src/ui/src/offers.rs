@@ -66,7 +66,7 @@ impl Offers {
         notifications: false,
         shortcut_keys: false,
         media_keys: false,
-        volume_sync: cfg!(target_os = "macos"),
+        volume_sync: cfg!(any(target_os = "macos", target_os = "linux")),
         volume_indicator: false,
         adapter_drivers: false,
         cables: false,
@@ -80,7 +80,7 @@ impl Offers {
         match id {
             "dev-feature-tray-battery" => self.tray,
             "dev-hide-cable-warning" => self.cables,
-            "dev-volume-mixer" => self.windows_tools,
+            "dev-volume-mixer" | "dev-feature-own-cable" => self.windows_tools,
             "dev-feature-peripherals" => self.peripherals,
             ui_model::view::developer::OWN_DRIVER_SWITCH
             | "dev-usb-priority-completions"

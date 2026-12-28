@@ -10,6 +10,8 @@ on:
       - "crates/**"
       # Built into bluecaster-driver.exe
       - "drivers/bluecaster-audio/cables/**"
+      # The udev rule, which a test compares with the chip tables
+      - "packaging/linux/**"
       - "Cargo.toml"
       - "Cargo.lock"
       - "deny.toml"
@@ -32,6 +34,8 @@ on:
       - "crates/**"
       # Built into bluecaster-driver.exe
       - "drivers/bluecaster-audio/cables/**"
+      # The udev rule, which a test compares with the chip tables
+      - "packaging/linux/**"
       - "Cargo.toml"
       - "Cargo.lock"
       - "deny.toml"
@@ -193,6 +197,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: python3 tools/check_lang.py
+      - run: python3 tools/check_lproj.py
 
   # Which crates may use which, and which may call Windows
   # (docs/architecture.md, Crate Structure). Reads the manifests only
@@ -237,23 +242,24 @@ jobs:
             libpipewire-0.3-dev libclang-dev pipewire pipewire-bin wireplumber \
             dbus-daemon dbus-session-bus-common
       - name: Clippy
-        # bt-store without its tests: they encrypt with Windows' own API
-        run: |
-          cargo clippy --workspace $NOT_ON_LINUX --exclude bt-store --all-targets --locked -- -D warnings
-          cargo clippy -p bt-store --locked -- -D warnings
+        run: cargo clippy --workspace $NOT_ON_LINUX --all-targets --locked -- -D warnings
       - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
         with:
           tool: cargo-nextest
       - name: Unit tests
         timeout-minutes: 20
-        run: cargo nextest run --workspace $NOT_ON_LINUX --exclude bt-store --locked --profile ci
-      - name: Audio capture (PipeWire)
+        run: cargo nextest run --workspace $NOT_ON_LINUX --locked --profile ci
+      - name: Audio capture and volume (PipeWire)
         # In a session of their own; the tests share its default device
-        timeout-minutes: 10
+        timeout-minutes: 20
         run: |
           cargo build --release --locked -p bluecaster-emu-test
           target/release/bluecaster-emu-pipewire \
             cargo test --locked -p audio-capture --test pipewire -- --test-threads 1
+          target/release/bluecaster-emu-pipewire \
+            cargo test --locked -p audio-devices --test pipewire -- --test-threads 1
+          target/release/bluecaster-emu-pipewire \
+            cargo test --locked -p bluecaster-core --test pipewire_volume -- --test-threads 1
       - name: bluecaster_decode (decoder tool)
         run: |
           cmake -S tools/a2dp_decode -B build/a2dp_decode -DCMAKE_BUILD_TYPE=Release

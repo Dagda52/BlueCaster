@@ -22,6 +22,7 @@ mod capture_path;
 pub mod classic_measure;
 pub mod codec_catalogue;
 pub mod compat;
+pub mod crash_report;
 pub mod crossfeed;
 pub mod default_input;
 pub mod devices;

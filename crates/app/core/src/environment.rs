@@ -709,7 +709,8 @@ fn arch_name(arch: &str) -> &str {
 // ---------------------------------------------------------------------------
 
 /// This system's name for the log and the diagnostics, with its version
-/// where os-api tells it ("macOS 15.1, build 24B83", "linux"). On Windows
+/// where os-api tells it ("macOS 15.1, build 24B83", "Ubuntu 24.04.3
+/// LTS, kernel 6.8.0-45-generic"). On Windows
 /// they have more to say ([`windows_text`]).
 pub fn os_text() -> String {
     crate::os_hooks::os().os_version().unwrap_or_else(|| std::env::consts::OS.into())

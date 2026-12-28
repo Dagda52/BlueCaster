@@ -44,7 +44,7 @@ pub struct LeAudio {
 /// | bt-config | here |
 /// |:--|:--|
 /// | `local_name`, `link_key_file`, `media_payload_limit`, `capture`, `a2dp` | the same |
-/// | `afh` (`AfhSource`) | `channels`: a closure over its `classify`, with an empty controller history (this stack does not read the controller's map) |
+/// | `afh` (`AfhSource`) | `channels`: a closure over its `classify` |
 /// | `le_audio`, `le_keys`, `asha` | `le` |
 /// | `battery`, `voice` | the same |
 /// | `hid` | the same; its LE devices need `le` |
