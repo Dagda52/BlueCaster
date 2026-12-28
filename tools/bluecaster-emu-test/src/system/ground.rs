@@ -13,7 +13,7 @@ use regex::Regex;
 use super::Helper;
 use crate::process::{Command, Running, wait_for};
 use crate::stage::{Outcome, Stage};
-use crate::{read_text, regex};
+use crate::{os, read_text, regex};
 
 static COLORS: LazyLock<Regex> = LazyLock::new(|| regex(r"\x1b\[[0-9;]*m"));
 
@@ -82,6 +82,11 @@ impl<'a> Ground<'a> {
             .env("BLUECASTER_CONFIG_DIR", self.user.join("config"))
             .folder(&self.user)
             .user(NOBODY)
+    }
+
+    /// Where that core has its socket
+    pub fn socket(&self, instance: &str) -> PathBuf {
+        os::socket(instance, &self.user, &self.user.join("config"))
     }
 
     /// Starts the core; its output is `<name>.log`

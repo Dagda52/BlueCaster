@@ -449,7 +449,7 @@ The peer never downloads files from the internet. It looks for them in this orde
    `%APPDATA%\BlueCaster\firmware` on Windows, `~/.config/bluecaster/firmware` on
    Linux.
 2. On Windows, the chip maker's Bluetooth driver, if it is installed.
-3. On Linux, `/lib/firmware`. Decompress files that end in `.zst` or `.xz` first.
+3. On Linux, `/lib/firmware`, including compressed files (`.zst`, `.xz`).
 
 If BlueCaster runs as a service, its firmware folder is
 `%ProgramData%\BlueCaster\firmware`. In that case, specify the folder with
@@ -529,7 +529,7 @@ The suite `peer` has these cases:
 | --- | --- | --- |
 | `peer-push` | Files between two peers arrive unchanged | |
 | `peer-gamepad` | Every report of the gamepad arrives unchanged | |
-| `peer-typing`, `peer-typing-le` | BlueCaster passes on exactly the input the peer sent | a debug build |
+| `peer-typing`, `peer-typing-le` | BlueCaster passes on exactly the input the peer sent | Windows, a debug build |
 | `peer-lights` | The keyboard lights arrive (test values from `--hid-leds`) | BlueCaster |
 | `share-typing` | A keyboard and mouse reach the stand-in for Windows, report by report | a debug build |
 | `share-reconnect` | A device is switched off and reconnects | a debug build |

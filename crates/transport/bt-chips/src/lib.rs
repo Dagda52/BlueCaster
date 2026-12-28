@@ -45,6 +45,7 @@ pub mod bringup;
 pub mod broadcom;
 pub mod broadcom_voice;
 pub mod chips;
+mod compressed;
 pub mod driver_facts;
 pub mod driver_files;
 pub mod driver_package;
