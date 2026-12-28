@@ -2440,7 +2440,7 @@ impl crate::voice::A2dp for A2dpSide<'_> {
 struct StreamedMark<'a>(&'a Inner, [u8; 6]);
 
 /// Ends the earbuds' control channel with the session
-struct EarbudsMark<'a>(&'a Inner);
+pub(crate) struct EarbudsMark<'a>(pub(crate) &'a Inner);
 
 struct HuaweiMark<'a>(&'a Inner);
 

@@ -53,6 +53,7 @@ pub fn access(m: &Method) -> Access {
         | Method::StreamSetEqPreset { .. }
         | Method::StreamSetEqGains { .. }
         | Method::StreamSetMultipoint { .. }
+        | Method::StreamSetLeQuality { .. }
         | Method::StreamSetChannelShift { .. }
         | Method::StreamSetMono { .. }
         | Method::StreamResync => Open,

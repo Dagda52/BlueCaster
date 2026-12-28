@@ -20,10 +20,12 @@ mod set;
 mod special;
 mod volume;
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
+use crate::clients;
 use crate::process::{Command, Exit, Running};
-use crate::stage::{DEVICE_START, Outcome, Stage};
+use crate::stage::{DEVICE_START, Outcome, SocketFolder, Stage};
 use crate::suites::codecs::strings;
 use crate::tone::Tones;
 use crate::watch::{Late, Watch, again_if_late};
@@ -92,6 +94,8 @@ pub struct LeAudioCase {
     /// BlueCaster takes the microphone, too
     pub microphone: Option<Microphone>,
     pub special: &'static [Special],
+    /// A program that uses the core's IPC meanwhile; developer mode is on then
+    pub client: Option<clients::Kind>,
 }
 
 /// What was left behind by a case
@@ -146,13 +150,39 @@ fn once(stage: &Stage, case: &LeAudioCase) -> Result<Outcome, String> {
         // An agent finds its core by the instance
         let instance = format!("emu-le-{}", ports[0]);
         let agent = more.iter().any(|a| a == "--session-agent" || a == "--capture-agent");
-        let env: &[(&str, &str)] = if agent { &[("BLUECASTER_INSTANCE", &instance)] } else { &[] };
-        let mut core = stage.core(name, &stage.out.join("config"), &args, env)?;
-        Ok::<Exit, String>(core.finish(Duration::from_secs(seconds.into()) + MORE))
+        let client = case.client.filter(|_| name == "bluecaster");
+        let sockets = client.map(|_| SocketFolder::new(&instance)).transpose()?;
+        let socket_folder = sockets.as_ref().map(|s| s.0.to_string_lossy().into_owned());
+        let mut env: Vec<(&str, &str)> = Vec::new();
+        if agent || client.is_some() {
+            env.push(("BLUECASTER_INSTANCE", &instance));
+        }
+        if let Some(folder) = &socket_folder {
+            env.push(("XDG_RUNTIME_DIR", folder));
+        }
+        let config = stage.out.join("config");
+        if client.is_some() {
+            std::fs::create_dir_all(&config).map_err(|e| format!("{}: {e}", config.display()))?;
+            let settings = config.join("settings.json");
+            std::fs::write(&settings, r#"{"debug_mode": true}"#).map_err(|e| format!("{}: {e}", settings.display()))?;
+        }
+        let mut core = stage.core(name, &config, &args, &env)?;
+        let limit = Duration::from_secs(seconds.into()) + MORE;
+        let Some((kind, sockets)) = client.zip(sockets.as_ref()) else {
+            return Ok::<(Exit, Vec<String>), String>((core.finish(limit), Vec::new()));
+        };
+        let over = AtomicBool::new(false);
+        Ok(std::thread::scope(|scope| {
+            let core_of = clients::Core { instance: &instance, folder: &sockets.0, out: &stage.out, over: &over };
+            let client = scope.spawn(move || clients::run(kind, &core_of));
+            let exit = core.finish(limit);
+            over.store(true, Ordering::Relaxed);
+            (exit, client.join().unwrap_or_else(|_| vec!["the IPC client panicked".to_string()]))
+        }))
     };
     let mut failures = Vec::new();
     if case.bond_first {
-        let exit = start("first", BOND_SECONDS, &addresses[1..], &[])?;
+        let (exit, _) = start("first", BOND_SECONDS, &addresses[1..], &[])?;
         if !exit.ok() {
             failures.push(format!("the bonding run exited with {exit} (see first.log)"));
         }
@@ -166,7 +196,8 @@ fn once(stage: &Stage, case: &LeAudioCase) -> Result<Outcome, String> {
         more.extend(strings(&[&["--headset-mic", "--mic-output", &recording.to_string_lossy()]]));
     }
     let others = if case.first_only { &[] } else { &addresses[1..] };
-    let exit = start("bluecaster", seconds, others, &more)?;
+    let (exit, client) = start("bluecaster", seconds, others, &more)?;
+    failures.extend(client);
     sinks.iter_mut().for_each(Running::stop);
     controllers.stop();
 

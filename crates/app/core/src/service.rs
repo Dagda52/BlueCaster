@@ -2610,6 +2610,32 @@ impl Inner {
             session.map(|s| Box::new(s) as Box<dyn crate::vendor::control::Earbuds>);
     }
 
+    /// An LE Audio stream starts: the settings Sony earbuds have for its link
+    /// ([`crate::vendor::sony_le`]), in developer mode until that was tried
+    /// with real earbuds
+    pub fn start_sony_le(&self, host: Arc<dyn Host>) {
+        use crate::vendor;
+        let used = vendor::mode(vendor::SONY) != vendor::Mode::Never
+            && vendor::vendor(vendor::SONY).is_some_and(|v| v.control_in(self.developer()).is_some());
+        if !used {
+            return;
+        }
+        let session = vendor::sony_le::Session::start(host, self.buds_report());
+        let old = std::mem::replace(
+            &mut *self.earbuds.lock().unwrap_or_else(|e| e.into_inner()),
+            session.map(|s| Box::new(s) as Box<dyn vendor::control::Earbuds>),
+        );
+        drop(old);
+    }
+
+    /// The LE Audio stream plays to `devices`; `new_links`: their links were
+    /// set up anew
+    pub fn earbuds_le_playing(&self, devices: &[bt_api::LeDeviceId], new_links: bool) {
+        if let Some(e) = self.earbuds.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
+            e.le_playing(devices, new_links);
+        }
+    }
+
     /// Opens a vendor's control channel of the stream to `device`, of the
     /// maker `makers` tries now (a running one ends first). While an IPC
     /// client controls the earbuds ([`Inner::external_channel`]), only
@@ -3460,6 +3486,13 @@ impl Service {
     /// Turns the connected earbuds' multipoint on or off; false: not offered
     pub fn set_multipoint(&self, on: bool) -> bool {
         self.inner.earbuds.lock().unwrap_or_else(|e| e.into_inner()).as_ref().is_some_and(|s| s.set_multipoint(on))
+    }
+
+    /// Chooses what the connected earbuds' LE Audio link favours; false: not
+    /// offered
+    pub fn set_le_quality(&self, mode: ipc::LeQuality) -> bool {
+        let mode = crate::buds::quality_from_ipc(mode);
+        self.inner.earbuds.lock().unwrap_or_else(|e| e.into_inner()).as_ref().is_some_and(|s| s.set_le_quality(mode))
     }
 
     /// An IPC client (`client`: its connection) opens an RFCOMM channel to

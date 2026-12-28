@@ -38,7 +38,7 @@ repository. The Rust crates are pinned in `Cargo.lock`.
 | HFreebuds (protocol description, packet cutting and test vectors) | commit `dab1f7e` | MIT | N2K02 | Huawei earbuds' sound quality and low latency modes (`crates/profiles/vendor-control/src/huawei.rs`), §20 | `bluecaster-core.exe` |
 | LHDC-Switch (protocol use, packet cutting and test vector) | commit `b33a758` | MIT | LHDC Switch contributors | OPPO earbuds' Hi-Res mode (`crates/profiles/vendor-control/src/oppo.rs`), §21 | `bluecaster-core.exe` |
 | vivo-tws (protocol description and packet cutting) | commit `1394938` | MIT | ex1side | vivo earbuds' game mode (`crates/profiles/vendor-control/src/vivo.rs`), §25 | `bluecaster-core.exe` |
-| SonyHeadphonesClient (protocol description) | branch `v1-compat` (December 2026) | MIT | mos9527, Amr Satrio and other contributors | Sony headphones' connection mode (`crates/profiles/vendor-control/src/sony.rs`), §26 | `bluecaster-core.exe` |
+| SonyHeadphonesClient (protocol description) | branch `v1-compat` (December 2026) | MIT | mos9527, Amr Satrio and other contributors | Sony headphones' connection mode and LE Audio connection quality (`crates/profiles/vendor-control/src/sony.rs`, `sony_le.rs`), §26 | `bluecaster-core.exe` |
 | nada and nadamas (protocol descriptions) | as read in December 2026 | MIT | chukfinley (nada); SoaOaoS and ezvk (nadamas) | Nothing earbuds' hi-res codec setting (`crates/profiles/vendor-control/src/nothing.rs`), §27 | `bluecaster-core.exe` |
 | SpanDSP G.722 encoder, ported to Rust | `g722_encode.c` 1.14 (2006) | Public domain | Steve Underwood; CMU (Chengxiang Lu, Alex Hauptmann) | G.722 encoding for ASHA hearing aids (proof of concept, `crates/codecs/codec-g722/src/lib.rs`), §23 | `bluecaster-core.exe` |
 | Rust crates (GPUI, tokio, serde, windows, nusb, wasapi, tray-icon, ...) | `Cargo.lock` | Apache-2.0, MIT and other permissive licenses; MPL-2.0 for one (§9) | their authors | Everything written in Rust that is not BlueCaster's own | all three programs |
@@ -1164,7 +1164,8 @@ SOFTWARE.
 - **Path in project**: `crates/profiles/vendor-control/src/sony.rs`: the control services, the
   frame layout, escaping, checksum and acknowledgement rules, the two protocol generations,
   the function list and the connection mode and alert commands come from its protocol
-  description. The code is written in Rust for BlueCaster
+  description; in `sony_le.rs`, the Bluetooth LE service and the LE Audio connection mode
+  commands. The code is written in Rust for BlueCaster
 - **License**: MIT
 - **Copyright**: Copyright (c) 2026 mos9527, Amr Satrio and other contributors
 

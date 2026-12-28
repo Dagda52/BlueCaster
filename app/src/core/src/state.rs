@@ -7180,6 +7180,13 @@ impl CoreState {
                 tracing::debug!("IPC: stream.set_multipoint {on}");
                 Ok(serde_json::Value::Null)
             }
+            Method::StreamSetLeQuality { mode } => {
+                if !self.service.set_le_quality(mode) {
+                    return Err(err("stream.no_le_quality", "ipc.error.no_le_quality"));
+                }
+                tracing::debug!("IPC: stream.set_le_quality {mode:?}");
+                Ok(serde_json::Value::Null)
+            }
             Method::StreamSetMono { mono } => {
                 // Tools > TWS, where its switch is
                 self.feature_only(CoreSettings::tws_mixer)?;

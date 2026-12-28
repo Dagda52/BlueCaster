@@ -155,6 +155,7 @@ pub fn setup(layout: Layout, args: &[&str]) -> Result<Setup, String> {
             "--ccp-mtu" => every(&["--att-mtu", value()?]),
             "--empty-db-hash" => every(&["--no-database-hash"]),
             "--silent-gatt" => every(&["--silent-gatt"]),
+            "--sony-quality" => every(&["--sony-quality", value()?]),
             // All of them, unless their numbers follow
             "--mic" => {
                 microphones = match args.next_if(|next| !next.starts_with("--")) {

@@ -165,6 +165,12 @@ With `--microphone`, the headphones send a 1 kHz tone back to BlueCaster. The
 runner looks for the tone in the WAV file that BlueCaster writes. It also
 compares the number of audio packets at each step.
 
+With `--sony-quality`, the headphones have the connection quality setting of
+Sony earbuds. A change ends the link. The case `sony-quality` changes the
+setting over IPC and checks that the stream comes back with the new mode. It
+uses `--le-app`, which streams as the app does. The other LE Audio cases use the
+command line's own flow.
+
 With `--set`, the headphones belong to a coordinated set, like a pair of
 earbuds. With `--volume`, they have a volume that BlueCaster and simulated buttons
 can change.
