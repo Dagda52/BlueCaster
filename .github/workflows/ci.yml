@@ -193,6 +193,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: python3 tools/check_lang.py
+      - run: python3 tools/check_lproj.py
 
   # Which crates may use which, and which may call Windows
   # (docs/architecture.md, Crate Structure). Reads the manifests only

@@ -28,7 +28,7 @@ objc2-core-wlan = { version = "0.3.2", default-features = false, features = ["st
 objc2 = "0.6"
 objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSArray", "NSData", "NSEnumerator", "NSGeometry", "NSProcessInfo", "NSString", "bitflags", "objc2-core-foundation"] }
 objc2-app-kit = { version = "0.3.2", default-features = false, features = [
-    "std", "objc2-core-foundation", "NSBitmapImageRep", "NSButton", "NSControl", "NSImage", "NSImageRep", "NSMenu",
+    "std", "objc2-core-foundation", "NSBitmapImageRep", "NSButton", "NSCell", "NSControl", "NSImage", "NSImageRep", "NSMenu",
     "NSMenuItem", "NSResponder", "NSStatusBar", "NSStatusBarButton", "NSStatusItem", "NSView",
 ] }
 

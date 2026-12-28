@@ -77,6 +77,13 @@ mkdir -p "$app/Contents/MacOS" "$licenses/bluecaster" "$licenses/third-party" "$
 
 sed -e "s/@SHORT_VERSION@/$short_version/" -e "s/@BUNDLE_VERSION@/$bundle_version/" \
     "$here/Info.plist.in" > "$app/Contents/Info.plist"
+# What macOS says when it asks for a permission, in the system's language.
+# tools/check_lproj.py compares these files with Info.plist.in. Not run on a
+# Mac yet.
+for lproj in "$here"/*.lproj; do
+    plutil -lint -s "$lproj/InfoPlist.strings" || die "$lproj/InfoPlist.strings is not valid"
+    cp -R "$lproj" "$resources/"
+done
 minimum=$(plutil -extract LSMinimumSystemVersion raw -o - "$app/Contents/Info.plist")
 
 # --- The programs ---
