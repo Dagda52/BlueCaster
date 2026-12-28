@@ -291,8 +291,12 @@ Windows 11 24H2 adds a **stable ID** for this purpose. It is the property
 `PKEY_AudioEndpoint_StableId`, `{1da5d803-d492-4edd-8c23-e0c0ffee7f0e},12`.
 Programs can open an endpoint with the stable ID, just as with the normal ID. **In
 the VM, the stable ID survived** three driver updates in a row and `rate`, with four
-cables. Each cable also kept its own volume. BlueCaster should store the stable ID
-where Windows has one.
+cables. Each cable also kept its own volume. BlueCaster's profiles
+keep the stable ID beside the endpoint ID (`follow_outputs` in
+`crates/app/core/src/profiles.rs`). When an endpoint ID is gone, BlueCaster finds
+the device by its stable ID and saves the new endpoint ID. This needs Windows 11
+24H2 or later, and a BlueCaster version that stores stable IDs must have run at
+least once before the update.
 
 **Each cable has its own reference strings**, such as `BlueCasterSpeaker0003` and
 `BlueCasterMicrophone0003`. When Windows copies the settings, it finds the old

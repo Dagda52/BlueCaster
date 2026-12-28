@@ -3100,6 +3100,18 @@ fn audio_device(d: audio_capture::DeviceInfo) -> AudioDevice {
     }
 }
 
+/// Windows' outputs with their stable IDs, for [`profiles::follow_outputs`]
+fn outputs_with_stable_ids(
+    devices: &[audio_capture::DeviceInfo],
+    stable: &[session_host::devices::StableId],
+) -> Vec<profiles::Output> {
+    let stable_id = |id: &str| stable.iter().find(|s| s.id == id).map(|s| s.stable_id.clone());
+    devices
+        .iter()
+        .map(|d| profiles::Output { id: d.id.clone(), name: d.name.clone(), stable_id: stable_id(&d.id) })
+        .collect()
+}
+
 /// VB-CABLE and the Hi-Fi Cable among Windows' outputs
 fn cables(devices: &[audio_capture::DeviceInfo]) -> profiles::Cables {
     let cable = |d: &audio_capture::DeviceInfo| profiles::Cable { id: d.id.clone(), name: d.name.clone() };
@@ -4558,8 +4570,15 @@ impl CoreState {
     /// the microphone plays into moves to the sound the rules give
     /// ([`profiles::unloop_sounds`]), and a source or microphone on a cable
     /// that is gone is chosen again ([`profiles::drop_cables`]); the names
-    /// saved follow Windows' ([`profiles::refresh_names`]).
+    /// saved follow Windows' ([`profiles::refresh_names`]). Before all of
+    /// that, a device with a new ID after a driver update is found again
+    /// ([`profiles::follow_outputs`]).
     pub fn watch_cables(&self, devices: &[audio_capture::DeviceInfo]) {
+        self.watch_outputs(devices, &session_host::devices::render_stable_ids());
+    }
+
+    /// [`CoreState::watch_cables`] with the outputs' stable IDs
+    fn watch_outputs(&self, devices: &[audio_capture::DeviceInfo], stable: &[session_host::devices::StableId]) {
         // One look at a time: two would both save the profiles
         static WATCHING: Mutex<()> = Mutex::new(());
         let _one = WATCHING.lock().unwrap_or_else(|e| e.into_inner());
@@ -4578,6 +4597,10 @@ impl CoreState {
             _ => None,
         }
         .cloned();
+        let followed = profiles::follow_outputs(&mut list, &outputs_with_stable_ids(devices, stable));
+        if followed.moved > 0 {
+            tracing::info!("audio outputs: {} profile(s) follow a device to its new ID", followed.moved);
+        }
         let default_output = default_output_for_cables(devices, &snap.stream, &list);
         // What was there before the cable came, while it settles
         let since = {
@@ -4618,7 +4641,7 @@ impl CoreState {
                 if hifi_missing { "missing" } else { "there" },
             );
         }
-        if set_up + filled + renamed > 0 {
+        if set_up + filled + renamed + followed.changed > 0 {
             let active = Some(s.last_profile.clone()).filter(|n| list.iter().any(|p| &p.name == n));
             if let Err(e) = self.save_profiles(&list, active) {
                 tracing::warn!("cables: profiles not saved: {}", e.code);
@@ -6130,6 +6153,15 @@ impl CoreState {
             if let Err(e) = r {
                 tracing::warn!("cannot save the device {address}: {e}");
             }
+        }
+        // A device just chosen: its stable ID is kept with it, for the time
+        // a driver update gives it a new ID
+        let names = |p: &CoreProfile| (p.audio_device_id.clone(), p.mic_device_id.clone());
+        if before.as_ref().map(names).unwrap_or_default() != names(&merged)
+            && let Ok(devices) = session_host::devices::render_devices()
+        {
+            let outputs = outputs_with_stable_ids(&devices, &session_host::devices::render_stable_ids());
+            profiles::follow_outputs(std::slice::from_mut(&mut merged), &outputs);
         }
         match pos {
             Some(i) => list[i] = merged,
@@ -10791,6 +10823,47 @@ mod tests {
             ("{vb}", "CABLE Input (VB-Audio Virtual Cable)")
         );
         assert!(!state.service.settings().awaiting_vb_cable);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_driver_update_keeps_the_cables_the_profile_chose() {
+        crate::os::install();
+        let dir = std::env::temp_dir().join(format!("bluecaster-state-stable-ids-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let (tx, _rx) = std::sync::mpsc::channel();
+        let options = bluecaster_core::ServiceOptions {
+            config_dir: dir.clone(),
+            hci_tcp: None,
+            capture: bt_hci::capture::HciCapture::new(),
+            afh: None,
+            usb: Default::default(),
+        };
+        let state =
+            CoreState::new(Arc::new(Service::new(options, tx)), Box::new(|_| {}), Box::new(|| {}), Box::new(|_| {}));
+        // The 16-channel cable: only chosen by hand, and "gone" to
+        // profiles::drop_cables as soon as its ID is
+        const CABLE: &str = "CABLE In 16ch (VB-Audio Virtual Cable)";
+        let chosen = CoreProfile {
+            name: "Buds".into(),
+            device_address: "C0:11:22:33:44:55".into(),
+            capture_mode: "virtual".into(),
+            audio_device_id: "{old}".into(),
+            audio_device_name: CABLE.into(),
+            ..CoreProfile::default()
+        };
+        profiles::save(&dir, &[chosen]).unwrap();
+        let look = |id: &str| {
+            let devices =
+                [render_device("{spk}", "Speakers (Realtek(R) Audio)", true), render_device(id, CABLE, false)];
+            let stable = session_host::devices::StableId { id: id.into(), stable_id: "stable".into() };
+            state.watch_outputs(&devices, &[stable]);
+            let p = profiles::load(&dir).remove(0);
+            (p.capture_mode, p.audio_device_id)
+        };
+        assert_eq!(look("{old}"), ("virtual".into(), "{old}".into()));
+        assert_eq!(look("{new}"), ("virtual".into(), "{new}".into()));
         let _ = std::fs::remove_dir_all(&dir);
     }
 
