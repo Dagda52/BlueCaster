@@ -84,6 +84,11 @@ sha2 = "0.10"
 tray-icon = "0.26"
 tao = "0.37"
 
+# tests/session_end.rs: the messages of a session's end
+[target.'cfg(windows)'.dev-dependencies.windows]
+version = "0.62"
+features = ["Win32_Foundation", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging"]
+
 # os.rs: off Windows the tests run on the stand-in
 [target.'cfg(not(windows))'.dev-dependencies]
 os-api = { workspace = true, features = ["fake"] }

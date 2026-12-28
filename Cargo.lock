@@ -996,6 +996,7 @@ dependencies = [
  "tray-icon",
  "ureq",
  "win-sys",
+ "windows 0.62.2",
  "zeroize",
 ]
 

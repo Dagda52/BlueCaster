@@ -6546,17 +6546,16 @@ impl CoreState {
     }
 
     /// Exit (the tray, the window, app.quit): the next start connects
-    /// nothing. Windows shutting down ends the process without it.
+    /// nothing. Windows shutting down takes [`CoreState::end_with_system`].
     pub fn quit(&self) {
         self.remember_session(false);
         self.put_back_and_say_bye();
         (self.quit)();
     }
 
-    /// The process was told to end from outside (SIGTERM as the system shuts
-    /// down): as [`CoreState::quit`], but the next start connects the session
+    /// The process was told to end from outside (the system shuts down or the
+    /// user signs out; SIGTERM on Unix): as [`CoreState::quit`], but the next start connects the session
     /// again. The caller ends the process.
-    #[cfg(not(windows))]
     pub fn end_with_system(&self) {
         self.put_back_and_say_bye();
     }

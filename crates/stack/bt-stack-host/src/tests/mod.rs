@@ -24,6 +24,7 @@ use media_queue::MediaPacket;
 
 use super::*;
 use fake::{ADAPTER, Behaviour, Fake, HEADPHONES, SBC_ALL};
+use usb::UsbFake;
 
 const SBC: [u8; 4] = [0x21, 0x15, 2, 53];
 const TAG: u16 = 7;
@@ -264,6 +265,28 @@ fn a_start_that_fails_says_how() {
     let dead = Fake::new(Behaviour { dead: true, ..Behaviour::default() });
     assert_eq!(try_start(&dead, config()).err(), Some(InitFailure::NoAnswer));
     assert!(!dead.world().open);
+}
+
+/// Issue #1162 on a simulated USB adapter: hung, it is told as one that does
+/// not answer (which is what offers and runs a port reset), it starts once a
+/// reset cleared the hang, and the stack leaves it reset at the end
+#[test]
+fn a_hung_usb_adapter_starts_after_a_reset_and_is_left_reset() {
+    const RESET: &str = "command [03, 0c, 00]";
+    let usb = UsbFake::new(Behaviour { dead: true, ..paired() });
+    let start = || StackHost::start(config(), Box::new(usb.clone()), Arc::default());
+    let commands = || usb.state.log().into_iter().filter(|l| l.starts_with("command")).collect::<Vec<_>>();
+    assert_eq!(start().err(), Some(InitFailure::NoAnswer));
+    // Opening it again without a reset changes nothing
+    assert_eq!(start().err(), Some(InitFailure::NoAnswer));
+    usb.fake.world().how.dead = false;
+    let host: Arc<dyn Host> = Arc::new(start().unwrap());
+    play(&*host);
+    let before = commands().len();
+    host.shutdown();
+    let sent = commands();
+    assert!(sent.len() > before);
+    assert_eq!(sent.last().map(String::as_str), Some(RESET));
 }
 
 #[test]

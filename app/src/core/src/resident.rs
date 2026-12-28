@@ -248,6 +248,21 @@ fn acquire_instance(restarted: bool) -> Result<Option<win_sys::single_instance::
     }
 }
 
+/// The time to release the adapter while Windows ends the session: it calls
+/// a program that takes over 5 s hung, and may end it
+const SESSION_END_WAIT: Duration = Duration::from_millis(4500);
+
+/// Runs `work`, but goes on after `wait` when it takes longer; whether it was
+/// done by then
+fn done_within(wait: Duration, work: impl FnOnce() + Send + 'static) -> bool {
+    let (done, is_done) = mpsc::channel();
+    let spawned = std::thread::Builder::new().name("session-end".into()).spawn(move || {
+        work();
+        let _ = done.send(());
+    });
+    spawned.is_ok() && is_done.recv_timeout(wait).is_ok()
+}
+
 pub fn run(args: &[String]) -> i32 {
     let background = args.iter().any(|a| a == "--background" || a == "--minimized");
     // The service and a per-user core never share the adapter. The Run
@@ -376,6 +391,7 @@ pub fn run(args: &[String]) -> i32 {
     let mut notifier: Option<TrayNotifier> = None;
     let mut view: Option<TrayView> = None;
     let mut image = crate::tray_image::TrayImage::new();
+    let mut ended = false;
     event_loop.run(move |event, _, control_flow| {
         *control_flow = ControlFlow::Wait;
         match event {
@@ -465,7 +481,26 @@ pub fn run(args: &[String]) -> i32 {
                 tray = None;
                 crate::running::shut_down(&state);
                 crate::running::apply_settings_change();
+                ended = true;
                 *control_flow = ControlFlow::Exit;
+            }
+            // Without a Quit before it: Windows shuts down or the user signs
+            // out (WM_ENDSESSION), and tao ends the process after this. The
+            // adapter must be closed first: with fast startup the PC resumes
+            // with it as it was left (issue #1162).
+            TaoEvent::LoopDestroyed if !ended => {
+                ended = true;
+                tracing::info!("Windows ends the session");
+                let state = state.clone();
+                let done = done_within(SESSION_END_WAIT, move || {
+                    state.end_with_system();
+                    crate::running::shut_down(&state);
+                });
+                if done {
+                    tracing::info!("the adapter was released before the session ended");
+                } else {
+                    tracing::warn!("the adapter was not released in time");
+                }
             }
             _ => {}
         }
@@ -475,6 +510,21 @@ pub fn run(args: &[String]) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_session_end_waits_for_the_adapter_but_not_forever() {
+        let (tx, rx) = mpsc::channel();
+        assert!(done_within(Duration::from_secs(20), move || tx.send(()).unwrap()));
+        assert!(rx.try_recv().is_ok());
+        // Hung: Windows gets its answer all the same
+        let (hold, held) = mpsc::channel::<()>();
+        assert!(!done_within(Duration::from_millis(50), move || {
+            let _ = held.recv();
+        }));
+        drop(hold);
+        // A panic is not a release
+        assert!(!done_within(Duration::from_secs(20), || panic!("expected by the test")));
+    }
 
     #[test]
     fn an_installed_service_keeps_the_per_user_core_from_starting() {
