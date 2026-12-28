@@ -1,0 +1,14 @@
+# BlueCaster has no window on Linux yet, so NoDisplay keeps this entry out of
+# the app menu. It gives the desktop the program's name and icon. A copy in
+# ~/.config/autostart, named BlueCaster.desktop as the core's own setting
+# names it, starts the core when the user signs in.
+[Desktop Entry]
+Type=Application
+Name=BlueCaster
+Comment=Hi-Fi Bluetooth audio
+Icon=io.github.seiyafunaokajp.bluecaster
+TryExec=bluecaster-core
+Exec=bluecaster-core --background
+Terminal=false
+NoDisplay=true
+Categories=AudioVideo;Audio;
