@@ -80,7 +80,7 @@ impl Offers {
         match id {
             "dev-feature-tray-battery" => self.tray,
             "dev-hide-cable-warning" => self.cables,
-            "dev-volume-mixer" => self.windows_tools,
+            "dev-volume-mixer" | "dev-feature-own-cable" => self.windows_tools,
             "dev-feature-peripherals" => self.peripherals,
             ui_model::view::developer::OWN_DRIVER_SWITCH
             | "dev-usb-priority-completions"

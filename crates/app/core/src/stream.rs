@@ -203,6 +203,7 @@ impl StreamRequest {
                     | SourceRequest::InputDevice { .. }
                     | SourceRequest::Received
                     | SourceRequest::PcLink
+                    | SourceRequest::Cable { .. }
             )
     }
 }
@@ -754,6 +755,7 @@ fn open_source(request: &SourceRequest, rate: u32) -> Result<Option<(DeviceSourc
         SourceRequest::TestTone => crate::measure::tone_source(),
         SourceRequest::Received => Source::Received,
         SourceRequest::PcLink => Source::PcLink,
+        SourceRequest::Cable { number } => Source::Cable { number: *number },
         SourceRequest::SystemLoopback => Source::SystemLoopback,
         SourceRequest::VirtualDevice { id, .. } => {
             if id.is_empty() {
@@ -790,6 +792,8 @@ fn open_source(request: &SourceRequest, rate: u32) -> Result<Option<(DeviceSourc
             tracing::error!("audio capture: {e}");
             let key = if matches!(e, CaptureError::NoAudioServer) {
                 "error.no_audio_server"
+            } else if matches!(request, SourceRequest::Cable { .. }) {
+                cable_error(&e)
             } else if matches!(request, SourceRequest::VirtualDevice { .. }) {
                 "error.virtual_capture_init"
             } else if matches!(e, CaptureError::NoDevice) {
@@ -801,6 +805,16 @@ fn open_source(request: &SourceRequest, rate: u32) -> Result<Option<(DeviceSourc
             };
             Err(Msg::new(key))
         }
+    }
+}
+
+/// Why BlueCaster's own cable cannot be read
+fn cable_error(e: &CaptureError) -> &'static str {
+    match e {
+        CaptureError::DeviceNotFound(_) => "error.no_cable",
+        // Only the service may read it, or a core that runs elevated
+        e if e.access_denied() => "error.cable_needs_service",
+        _ => "error.virtual_capture_init",
     }
 }
 
