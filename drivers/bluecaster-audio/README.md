@@ -98,7 +98,9 @@ cargo wdk build --profile release --sign-mode off
 
 The package lands in `target\release\bluecasteraudio_package\`:
 `bluecasteraudio.sys`, `bluecasteraudio.inf`, `bluecasteraudio.cat` and the
-PDB. The files are unsigned. Add `--target-arch arm64` for ARM64.
+PDB. The files are unsigned. Add `--target-arch arm64` for ARM64. For a package
+that ships, set `STAMPINF_VERSION` first, as for the
+[USB driver](../bluecaster-usb/README.md#building).
 
 Do not set `CARGO_TARGET_DIR`: wdk-build looks for `Cargo.lock` above the
 target folder and stops when the folder is somewhere else.

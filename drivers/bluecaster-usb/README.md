@@ -103,6 +103,10 @@ The app compares `DriverVer` with the installed driver, the date first, and
 offers an update when the shipped package is newer. Ship the same package
 again until the driver changes.
 
+The `driver` workflow sets `STAMPINF_VERSION` this way for both drivers. In a
+local build the version stays the time of day, so each rebuild counts as newer
+in the test VM.
+
 `cargo make` (the older flow, see `Makefile.toml`) builds the same package,
 but it needs permission to create symbolic links (Developer Mode or an
 elevated shell). With current Cargo, its scripts can also fail to link
