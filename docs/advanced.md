@@ -275,6 +275,14 @@ As an A2DP sink, PipeWire has decoded Opus 05 since 0.3.57 and Android's Opus (`
 - Galaxy Buds 2 list 44.1 and 48 kHz in 16 bit and 48 kHz in 24 bit, but no 96 kHz mode. SSC therefore runs at 48 kHz, 24 bit and 192 kbps on these earbuds.
 - BlueCaster is not affiliated with Samsung, and Samsung has not certified BlueCaster's SSC support.
 
+### Game Mode (LE Audio) {#game-mode}
+
+- **Game Mode** is a low-latency game codec that some LE Audio headsets and earbuds support in addition to LC3.
+- To show the **Game Mode** card, turn on developer mode and open **LC3 settings** (the gear on the **LC3** card) on **Codecs**. Then turn on the Game Mode switch on the **Developer** tab.
+- BlueCaster uses Game Mode only when you choose it. If the headphones do not support the codec, BlueCaster uses LC3 instead.
+- Game Mode runs at 48 kHz. The bit rate is 328 kbps for a stereo headset, or 138 kbps for each earbud of a pair.
+- The sound may have artefacts. Game Mode plays on the Creative Aurvana Ace 2 (see [Verified Hardware](hardware#headphones)).
+
 ### OPPO Hi-Res {#oppo-hi-res-again}
 
 **Ask for Hi-Res again**, in LHDC V5's settings, forgets what the device listed and that BlueCaster already asked. The next connection then asks again (see [OPPO Hi-Res](usage#oppo-hi-res)).
@@ -798,7 +806,7 @@ Anyone with these keys can impersonate the device. Do not share them.
 - **Actions ATS2851**: the adapter lists commands it does not support. BlueCaster hides them.
 - **"Realtek Bluetooth 6.0" dongle (0BDA:A760)**: reports LMP subversion 0x8761.
 - **Realtek firmware**: if linux-firmware has no config file for a chip, **Download Firmware** saves an empty `_config.bin`, and the chip uses its own settings. BlueCaster checks each file against its expected SHA-256 hash.
-- **LE Audio on the MediaTek MT7925** (experimental) played only in some tests.
+- **LE Audio on the MediaTek MT7925** played only in some tests.
 
 ## Test equipment {#test-equipment}
 

@@ -276,6 +276,14 @@ Opus 05 是 PipeWire 自有的 A2DP Opus 廠商編解碼器（廠商 ID 0x000005
 - Galaxy Buds 2 列出 16 位元的 44.1 與 48 kHz，以及 24 位元的 48 kHz，但沒有 96 kHz 模式。因此 SSC 在這款耳機上以 48 kHz、24 位元、192 kbps 運作。
 - BlueCaster 與 Samsung 沒有任何關係，BlueCaster 的 SSC 支援也未經 Samsung 認證。
 
+### 遊戲模式（LE Audio） {#game-mode}
+
+- **遊戲模式** 是一種低延遲的遊戲編解碼器，部分 LE Audio 耳機除了 LC3 之外也支援它。
+- 要顯示 **遊戲模式** 卡片，請開啟開發人員模式，並在 **編解碼器** 畫面開啟 **LC3 設定**（**LC3** 卡片上的齒輪）。然後在 **開發者** 分頁開啟遊戲模式開關。
+- 遊戲模式只在您選擇時使用。如果耳機不支援此編解碼器，則改用 LC3 播放。
+- 遊戲模式以 48 kHz 運作。立體聲頭戴式耳機的位元率為 328 kbps，左右成對的耳機則為每隻 138 kbps。
+- 聲音可能有瑕疵。遊戲模式可在 Creative Aurvana Ace 2 上播放（請參閱[已驗證的硬體](hardware#headphones)）。
+
 ### OPPO Hi-Res {#oppo-hi-res-again}
 
 LHDC V5 設定中的 **重新要求 Hi-Res** 會清除裝置列出的內容，以及 BlueCaster 已要求過的記錄。下次連線時便會再次要求（請參閱 [OPPO Hi-Res](usage#oppo-hi-res)）。
@@ -799,7 +807,7 @@ LE 金鑰的來源：
 - **Actions ATS2851**：介面卡會列出一些實際不支援的命令，BlueCaster 會將其隱藏。
 - **「Realtek Bluetooth 6.0」接收器（0BDA:A760）**：回報的 LMP subversion 為 0x8761。
 - **Realtek 韌體**：若 linux-firmware 中沒有該晶片的組態檔，**下載韌體** 會儲存一個空的 `_config.bin`，晶片則使用自己的設定。BlueCaster 會以預期的 SHA-256 雜湊值檢查每個檔案。
-- **MediaTek MT7925 上的 LE Audio**（實驗性）僅在部分測試中播放成功。
+- **MediaTek MT7925 上的 LE Audio**僅在部分測試中播放成功。
 
 ## 測試設備 {#test-equipment}
 

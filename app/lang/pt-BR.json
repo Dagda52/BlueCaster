@@ -128,7 +128,7 @@
   "error.hearing_aid_connect": "Não foi possível conectar ao aparelho auditivo (%s).",
   "error.hearing_aid_stream": "O aparelho auditivo não iniciou a reprodução (%s).",
   "error.auracast": "Auracast: não foi possível iniciar a transmissão (%s).",
-  "error.le_audio_capture": "O LE Audio (experimental) só permite capturar áudio de dispositivos de som e dispositivos virtuais.",
+  "error.le_audio_capture": "O LE Audio só permite capturar áudio de dispositivos de som e dispositivos virtuais.",
   "error.shared_scan_busy": "Uma busca LE Audio está em andamento. Tente novamente quando terminar.",
   "error.shared_scan_developer": "A busca por periféricos para compartilhamento requer o modo de desenvolvedor.",
   "error.aac_unavailable": "Codificador AAC indisponível (fdk-aac não compilado)",

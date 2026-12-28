@@ -19,7 +19,7 @@ nav_order: 5
 
 BlueCaster brings high-quality Bluetooth codecs to Windows without a kernel driver.
 
-- **Codecs**: LHDC V5, LDAC, aptX Adaptive, aptX HD, aptX Low Latency, aptX, Opus, AAC, SBC XQ and SBC, plus LC3 over LE Audio (experimental).
+- **Codecs**: LHDC V5, LDAC, aptX Adaptive, aptX HD, aptX Low Latency, aptX, Opus, AAC, SBC XQ and SBC, plus LC3 over LE Audio.
 - **Windows' own Bluetooth stack**: supports only SBC, classic aptX and AAC (Windows 11 only) for A2DP. BlueCaster adds the others.
 - **Transport**: **BTstack + WinUSB**. Everything runs in user mode, so no driver signing is needed.
   - BlueCaster's own adapter driver is in development as an experimental developer-mode option. See the [developer note](driver-method-dev).
@@ -607,6 +607,9 @@ When the chosen codec falls back and the Device ID or the maker's own service na
 | SBC XQ | the same SBC encoder | ~385/505/552 kbps | Dual channel, bitpool 47 / 43 at 44.1 / 48 kHz (High); only when the sink's SBC allows dual channel and a bitpool of at least 29 (the bitpool is then capped at the sink's maximum, as PipeWire); shares SBC's stream endpoint, media payload header and RTP header |
 | SBC | Rust port of the Bluedroid encoder | up to ~345 kbps | Mandatory A2DP baseline; bit-exact with the C encoder (tested over all configurations) |
 | FastStream | the same SBC encoder | 198/216 kbps (44.1/48 kHz) | CSR vendor codec, music direction only (no voice backchannel): SBC joint stereo bitpool 29, frames padded to 72 bytes, 3 per packet, no media payload header and no RTP header (as PipeWire); never chosen by Auto |
+| LC3 | liblc3 | 32–124 kbps per channel | LE Audio: 16/24/32/48 kHz, 16-bit, 7.5 or 10 ms frames, one frame per channel, sent over isochronous channels without an RTP header |
+| LC3 LL | the same LC3 encoder | 64–124 kbps per channel | The low-latency presets at 32/48 kHz: GMAP's if the headset supports GMAP, otherwise BAP's |
+| Game Mode | le-game-codec | 328 kbps stereo, or 138 kbps per earbud | LE Audio, 48 kHz: 5 ms stereo frames, or 6.25 ms frames for each earbud; developer mode only, never chosen by Auto |
 
 #### LHDC V5 queue guard
 

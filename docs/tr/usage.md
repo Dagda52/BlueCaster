@@ -663,6 +663,8 @@ Bluetooth kulaklığı Windows'ta bir çıkış cihazı olarak listelemek için 
 | aptX LL | Oyun, video (düşük gecikme) | Daha düşük ses kalitesi (16 bit) |
 | AAC | Apple cihazları, iyi verimlilik | Orta düzey kalite |
 | SSC | Samsung Galaxy Buds | Otomatik seçim bu codec'i hiçbir zaman seçmez |
+| LC3 | LE Audio kulaklıklar | LE Audio destekleyen bir bağdaştırıcı gerekir |
+| LC3 LL | LE Audio kulaklık setleriyle oyun (düşük gecikme) | Zayıf bağlantıda ses kesintisi olasılığı daha yüksek |
 | SBC XQ | SBC'si izin veren her cihazda SBC'den çok daha iyi | Dual channel ve bitpool ≥ 29 gerekir; ~385-552 kbps |
 | SBC | En yüksek uyumluluk | En düşük ses kalitesi |
 
@@ -831,12 +833,12 @@ Kurulumun cihaz adımındaki **Eşleştirmeleri Windows'tan içe aktar**, Window
 
 Eşleştirme anahtarları ve cihazın sunduğu hizmetler, cihazın **Hizmetler** etiketinde bulunur (bkz. [Hizmetler ve eşleştirme anahtarları](advanced#shared-pairing)).
 
-## LE Audio (deneysel) {#le-audio}
+## LE Audio {#le-audio}
 
 BlueCaster, LE Audio kulaklıklara ve kulak içi kulaklıklara da (LC3) akış yapabilir: kulaklık seti ses düzeyi, medya düğmeleri, bir çiftin iki kulaklığı ve oyun kulaklık setleri için düşük gecikme modu desteklenir.
 
 {: .warning }
-LE Audio **deneyseldir**. Realtek RTL8761C, Realtek RTL8922A veya MediaTek MT7922 yongalı olanlar gibi bazı bağdaştırıcılarda çalışır, ancak MediaTek MT7925'te henüz güvenilir değildir (bkz. [Doğrulanmış donanım](hardware#bluetooth-adapters)). Günlük dinleme için klasik Bluetooth sesini kullanın.
+LE Audio, Realtek RTL8761C, Realtek RTL8922A veya MediaTek MT7922 yongalı olanlar gibi bazı bağdaştırıcılarda çalışır, ancak MediaTek MT7925'te henüz güvenilir değildir (bkz. [Doğrulanmış donanım](hardware#bluetooth-adapters)). Günlük dinleme için klasik Bluetooth sesini kullanın.
 
 Gerekenler:
 

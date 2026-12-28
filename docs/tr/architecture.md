@@ -20,7 +20,7 @@ nav_order: 4
 
 BlueCaster, yüksek kaliteli Bluetooth codec'lerini çekirdek modu sürücüsü olmadan Windows'a getirir.
 
-- **Codec'ler**: LHDC V5, LDAC, aptX Adaptive, aptX HD, aptX Low Latency, aptX, Opus, AAC, SBC XQ ve SBC; ayrıca LE Audio üzerinden LC3 (deneysel).
+- **Codec'ler**: LHDC V5, LDAC, aptX Adaptive, aptX HD, aptX Low Latency, aptX, Opus, AAC, SBC XQ ve SBC; ayrıca LE Audio üzerinden LC3.
 - **Windows'un kendi Bluetooth yığını**: A2DP için yalnızca SBC, klasik aptX ve AAC'yi (yalnızca Windows 11'de) destekler. Diğer codec'leri BlueCaster ekler.
 - **Aktarım**: **BTstack + WinUSB**. Her şey kullanıcı modunda çalışır, bu nedenle sürücü imzalamaya gerek yoktur.
   - BlueCaster'ın bağdaştırıcılar için kendi sürücüsü, geliştirici modunda deneysel bir seçenek olarak geliştiriliyor. Ayrıntılar [geliştirici notunda](../driver-method-dev).
@@ -607,6 +607,9 @@ Bazı üreticilerin uygulamaları bir codec'i gizleyebilir (`vendor::APP_HINTS`)
 | SBC XQ | aynı SBC kodlayıcısı | ~385/505/552 kbps | Dual channel, 44,1 / 48 kHz'de bitpool 47 / 43 (Yüksek); yalnızca alıcının SBC'si dual channel'a ve en az 29 bitpool'a izin veriyorsa (bitpool bu durumda PipeWire'daki gibi alıcının üst sınırıyla sınırlanır); akış uç noktasını, medya yükü üst bilgisini ve RTP üst bilgisini SBC ile paylaşır |
 | SBC | Bluedroid kodlayıcısının Rust aktarımı | ~345 kbps'ye kadar | Zorunlu A2DP temeli; C kodlayıcısıyla bit düzeyinde aynı (tüm yapılandırmalarda test edildi) |
 | FastStream | aynı SBC kodlayıcısı | 198/216 kbps (44,1/48 kHz) | CSR üretici codec'i, yalnızca müzik yönü (ses geri kanalı yok): SBC joint stereo bitpool 29, 72 bayta doldurulmuş çerçeveler, paket başına 3, medya yükü üst bilgisi ve RTP üst bilgisi yok (PipeWire'daki gibi); Otomatik tarafından hiçbir zaman seçilmez |
+| LC3 | liblc3 | Kanal başına 32–124 kbps | LE Audio: 16/24/32/48 kHz, 16 bit, 7,5 veya 10 ms çerçeveler, kanal başına bir çerçeve, RTP üst bilgisi olmadan eşzamanlı (isochronous) kanallardan gönderilir |
+| LC3 LL | aynı LC3 kodlayıcısı | Kanal başına 64–124 kbps | 32/48 kHz düşük gecikme ön ayarları: kulaklık seti GMAP destekliyorsa GMAP'inkiler, aksi halde BAP'inkiler |
+| Oyun modu | le-game-codec | Stereo 328 kbps veya kulaklık teki başına 138 kbps | LE Audio, 48 kHz: 5 ms stereo çerçeveler veya her kulaklık teki için 6,25 ms çerçeveler; yalnızca geliştirici modunda, Otomatik tarafından hiçbir zaman seçilmez |
 
 #### LHDC V5 kuyruk koruması {#lhdc-v5-queue-guard}
 

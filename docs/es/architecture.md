@@ -20,7 +20,7 @@ nav_order: 4
 
 BlueCaster lleva los códecs Bluetooth de alta calidad a Windows sin un controlador de kernel.
 
-- **Códecs**: LHDC V5, LDAC, aptX Adaptive, aptX HD, aptX Low Latency, aptX, Opus, AAC, SBC XQ y SBC, y LC3 sobre LE Audio (experimental).
+- **Códecs**: LHDC V5, LDAC, aptX Adaptive, aptX HD, aptX Low Latency, aptX, Opus, AAC, SBC XQ y SBC, y LC3 sobre LE Audio.
 - **La pila Bluetooth propia de Windows**: solo admite SBC, aptX clásico y AAC (solo en Windows 11) para A2DP. BlueCaster añade los demás.
 - **Transporte**: **BTstack + WinUSB**. Todo se ejecuta en modo de usuario, así que no hace falta firmar controladores.
   - Un controlador propio de BlueCaster para adaptadores está en desarrollo como opción experimental del modo de desarrollador. Consulte la [nota para desarrolladores](../driver-method-dev).
@@ -607,6 +607,9 @@ A veces, el códec elegido se sustituye por otro y el Device ID o el servicio pr
 | SBC XQ | el mismo codificador SBC | ~385/505/552 kbps | Canal dual, bitpool 47 / 43 a 44.1 / 48 kHz (Alta); solo cuando el SBC del receptor admite canal dual y un bitpool de al menos 29 (el bitpool se limita entonces al máximo del receptor, como PipeWire); comparte con SBC el extremo de transmisión, el encabezado de carga útil multimedia y el encabezado RTP |
 | SBC | Port en Rust del codificador de Bluedroid | hasta ~345 kbps | Base obligatoria de A2DP; idéntico bit a bit al codificador en C (probado en todas las configuraciones) |
 | FastStream | el mismo codificador SBC | 198/216 kbps (44.1/48 kHz) | Códec de fabricante de CSR, solo en la dirección de música (sin canal de retorno de voz): SBC joint stereo con bitpool 29, tramas rellenadas hasta 72 bytes, 3 por paquete, sin encabezado de carga útil multimedia ni encabezado RTP (como PipeWire); Automático nunca lo elige |
+| LC3 | liblc3 | 32–124 kbps por canal | LE Audio: 16/24/32/48 kHz, 16 bits, tramas de 7.5 o 10 ms, una trama por canal, enviadas por canales isócronos sin encabezado RTP |
+| LC3 LL | el mismo codificador LC3 | 64–124 kbps por canal | Los preajustes de baja latencia a 32/48 kHz: los de GMAP si los auriculares admiten GMAP; si no, los de BAP |
+| Modo juego | le-game-codec | 328 kbps en estéreo o 138 kbps por auricular | LE Audio, 48 kHz: tramas estéreo de 5 ms o tramas de 6.25 ms para cada auricular; solo en el modo de desarrollador, Automático nunca lo elige |
 
 #### Control de la cola de LHDC V5 {#lhdc-v5-queue-guard}
 

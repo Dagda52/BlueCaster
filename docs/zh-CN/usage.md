@@ -663,6 +663,8 @@ flowchart TD
 | aptX LL | 游戏、视频（低延迟） | 音质较低（16-bit） |
 | AAC | Apple 设备，效率高 | 音质中等 |
 | SSC | Samsung Galaxy Buds | 自动选择从不选用 |
+| LC3 | LE Audio 耳机 | 需要支持 LE Audio 的适配器 |
+| LC3 LL | 使用 LE Audio 耳机玩游戏（低延迟） | 连接较弱时更容易断音 |
 | SBC XQ | 在 SBC 允许的任何设备上都远好于 SBC | 需要双声道和 bitpool ≥ 29；约 385-552 kbps |
 | SBC | 兼容性最佳 | 音质最低 |
 
@@ -831,12 +833,12 @@ capability discovery complete (LDAC=false aptX HD=false aptX LL=false aptX=true 
 
 设备的配对密钥和它提供的服务，位于其**服务**标记下（请参阅[服务与配对密钥](advanced#shared-pairing)）。
 
-## LE Audio（实验性） {#le-audio}
+## LE Audio {#le-audio}
 
 BlueCaster 还可以向 LE Audio 耳机和耳塞串流（LC3），支持耳机音量、媒体按键、一对耳塞的左右两只，以及游戏耳机的低延迟模式。
 
 {: .warning }
-LE Audio 是**实验性功能**。它可以在部分适配器上工作，例如采用 Realtek RTL8761C、Realtek RTL8922A 或 MediaTek MT7922 的适配器，但在 MediaTek MT7925 上尚不稳定（请参阅[已验证的硬件](hardware#bluetooth-adapters)）。日常收听请使用经典蓝牙音频。
+LE Audio 可以在部分适配器上工作，例如采用 Realtek RTL8761C、Realtek RTL8922A 或 MediaTek MT7922 的适配器，但在 MediaTek MT7925 上尚不稳定（请参阅[已验证的硬件](hardware#bluetooth-adapters)）。日常收听请使用经典蓝牙音频。
 
 需要：
 

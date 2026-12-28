@@ -3315,7 +3315,7 @@ fn le_run(a: &Args, service: &Service, running: &Arc<AtomicBool>) -> i32 {
     let is_running = || running.load(Ordering::Acquire);
 
     outln!(
-        "\n[LE Audio, experimental] Initializing BTstack ({} transport)...",
+        "\n[LE Audio] Initializing BTstack ({} transport)...",
         if a.hci_tcp.is_none() { system::USB_DRIVER } else { "H4 over TCP" }
     );
     let host = match service.ensure_host() {

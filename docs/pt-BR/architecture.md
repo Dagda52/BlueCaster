@@ -20,7 +20,7 @@ nav_order: 4
 
 O BlueCaster leva codecs Bluetooth de alta qualidade ao Windows sem um driver de kernel.
 
-- **Codecs**: LHDC V5, LDAC, aptX Adaptive, aptX HD, aptX Low Latency, aptX, Opus, AAC, SBC XQ e SBC, além de LC3 via LE Audio (experimental).
+- **Codecs**: LHDC V5, LDAC, aptX Adaptive, aptX HD, aptX Low Latency, aptX, Opus, AAC, SBC XQ e SBC, além de LC3 via LE Audio.
 - **Pilha Bluetooth do próprio Windows**: para A2DP, oferece suporte apenas a SBC, aptX clássico e AAC (somente no Windows 11). O BlueCaster adiciona os demais.
 - **Transporte**: **BTstack + WinUSB**. Tudo é executado no modo de usuário, então não é preciso assinar drivers.
   - Um driver próprio do BlueCaster para adaptadores está em desenvolvimento como opção experimental do modo de desenvolvedor. Veja a [nota para desenvolvedores](../driver-method-dev).
@@ -607,6 +607,9 @@ Alguns fones são compatíveis com LE Audio, mas não anunciam isso. Se o paream
 | SBC XQ | o mesmo codificador SBC | ~385/505/552 kbps | Canal duplo, bitpool 47 / 43 a 44.1 / 48 kHz (Alta); somente quando o SBC do receptor permite canal duplo e um bitpool de pelo menos 29 (o bitpool fica então limitado ao máximo do receptor, como no PipeWire); compartilha com o SBC o endpoint de transmissão, o cabeçalho de payload de mídia e o cabeçalho RTP |
 | SBC | Port em Rust do codificador do Bluedroid | até ~345 kbps | Base obrigatória do A2DP; idêntico bit a bit ao codificador em C (testado em todas as configurações) |
 | FastStream | o mesmo codificador SBC | 198/216 kbps (44.1/48 kHz) | Codec de fabricante da CSR, somente na direção de música (sem canal de retorno de voz): SBC joint stereo com bitpool 29, quadros preenchidos até 72 bytes, 3 por pacote, sem cabeçalho de payload de mídia e sem cabeçalho RTP (como no PipeWire); nunca é escolhido pelo Automático |
+| LC3 | liblc3 | 32–124 kbps por canal | LE Audio: 16/24/32/48 kHz, 16 bits, quadros de 7.5 ou 10 ms, um quadro por canal, enviados por canais isócronos sem cabeçalho RTP |
+| LC3 LL | o mesmo codificador LC3 | 64–124 kbps por canal | As predefinições de baixa latência a 32/48 kHz: as do GMAP se o headset for compatível com GMAP; caso contrário, as do BAP |
+| Modo jogo | le-game-codec | 328 kbps em estéreo ou 138 kbps por fone | LE Audio, 48 kHz: quadros estéreo de 5 ms ou quadros de 6.25 ms para cada fone; somente no modo de desenvolvedor, nunca é escolhido pelo Automático |
 
 #### Proteção da fila do LHDC V5 {#lhdc-v5-queue-guard}
 

@@ -128,7 +128,7 @@
   "error.hearing_aid_connect": "Keine Verbindung zum Hörgerät (%s).",
   "error.hearing_aid_stream": "Das Hörgerät hat die Wiedergabe nicht gestartet (%s).",
   "error.auracast": "Auracast: die Übertragung konnte nicht gestartet werden (%s).",
-  "error.le_audio_capture": "LE Audio (experimentell) kann nur von Soundgeräten und virtuellen Geräten aufnehmen.",
+  "error.le_audio_capture": "LE Audio kann nur von Soundgeräten und virtuellen Geräten aufnehmen.",
   "error.shared_scan_busy": "Eine LE-Audio-Suche läuft. Versuchen Sie es nach deren Ende erneut.",
   "error.shared_scan_developer": "Die Suche nach zu teilenden Geräten erfordert den Entwicklermodus.",
   "error.aac_unavailable": "AAC-Encoder nicht verfügbar (fdk-aac nicht kompiliert)",

@@ -663,6 +663,8 @@ Damit Bluetooth-Kopfhörer als Ausgabegerät in Windows erscheinen, wäre ein Au
 | aptX LL | Spiele, Video (geringe Latenz) | Geringere Audioqualität (16 Bit) |
 | AAC | Apple-Geräte, gute Effizienz | Mittlere Qualität |
 | SSC | Samsung Galaxy Buds | Wird von der automatischen Auswahl nie gewählt |
+| LC3 | LE-Audio-Kopfhörer und -Ohrhörer | Benötigt einen Adapter mit LE-Audio-Unterstützung |
+| LC3 LL | Spiele mit LE-Audio-Headsets (geringe Latenz) | Bei schwacher Verbindung sind Aussetzer wahrscheinlicher |
 | SBC XQ | Deutlich besser als SBC bei jedem Gerät, dessen SBC es zulässt | Benötigt Dual Channel und Bitpool ≥ 29; ~385-552 kbps |
 | SBC | Maximale Kompatibilität | Niedrigste Audioqualität |
 
@@ -831,12 +833,12 @@ Im Entwicklermodus lässt sich einstellen, wie lange ein Paket warten darf, bevo
 
 Die Kopplungsschlüssel und die Dienste eines Geräts finden Sie unter seiner Markierung **Dienste** (siehe [Dienste und Kopplungsschlüssel](advanced#shared-pairing)).
 
-## LE Audio (experimentell) {#le-audio}
+## LE Audio {#le-audio}
 
 BlueCaster kann auch an LE-Audio-Kopfhörer und -Ohrhörer streamen (LC3), mit Headset-Lautstärke, Medientasten, beiden Ohrhörern eines Paars und einem Modus mit niedriger Latenz für Gaming-Headsets.
 
 {: .warning }
-LE Audio ist **experimentell**. Auf einigen Adaptern funktioniert es, etwa mit Realtek RTL8761C, Realtek RTL8922A oder MediaTek MT7922. Auf dem MediaTek MT7925 ist es noch nicht zuverlässig (siehe [Geprüfte Hardware](hardware#bluetooth-adapters)). Verwenden Sie zum normalen Hören klassisches Bluetooth-Audio.
+LE Audio funktioniert auf einigen Adaptern, etwa mit Realtek RTL8761C, Realtek RTL8922A oder MediaTek MT7922. Auf dem MediaTek MT7925 ist es noch nicht zuverlässig (siehe [Geprüfte Hardware](hardware#bluetooth-adapters)). Verwenden Sie zum normalen Hören klassisches Bluetooth-Audio.
 
 Voraussetzungen:
 

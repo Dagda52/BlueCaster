@@ -20,7 +20,7 @@ nav_order: 4
 
 BlueCaster は、カーネルドライバーを使わずに、Windows で高音質の Bluetooth コーデックを使えるようにします。
 
-- **コーデック**: LHDC V5、LDAC、aptX Adaptive、aptX HD、aptX Low Latency、aptX、Opus、AAC、SBC XQ、SBC。LE Audio の LC3 にも実験的に対応しています。
+- **コーデック**: LHDC V5、LDAC、aptX Adaptive、aptX HD、aptX Low Latency、aptX、Opus、AAC、SBC XQ、SBC。LE Audio の LC3 にも対応しています。
 - **Windows 標準の Bluetooth スタック**: A2DP で対応するのは、SBC、クラシック aptX、AAC（Windows 11 のみ）だけです。BlueCaster がそれ以外のコーデックを追加します。
 - **トランスポート**: **BTstack + WinUSB**。すべてユーザーモードで動作するので、ドライバー署名は不要です。
   - BlueCaster 独自のアダプター用ドライバーを、開発者モードの実験的なオプションとして開発中です。詳しくは[開発者向けノート](../driver-method-dev)をご覧ください。
@@ -607,6 +607,9 @@ LE Audio に対応していても、それをアドバタイズしないイヤ�
 | SBC XQ | 同じ SBC エンコーダー | 約 385/505/552 kbps | デュアルチャネル、bitpool 47 / 43（44.1 / 48 kHz、High）。シンクの SBC がデュアルチャネルと 29 以上の bitpool を許すときだけ（bitpool は PipeWire と同じくシンクの最大で抑える）。SBC のストリームエンドポイント、メディアペイロードヘッダー、RTP ヘッダーを共用 |
 | SBC | Bluedroid エンコーダーの Rust 移植 | 最大約 345 kbps | A2DP の必須のベースライン。C 版とビット単位で一致（すべての設定でテスト） |
 | FastStream | 同じ SBC エンコーダー | 198/216 kbps（44.1/48 kHz） | CSR のベンダーコーデック、音楽の方向のみ（音声の戻りのチャネルなし）: SBC ジョイントステレオ bitpool 29、フレームを 72 バイトに埋め、1 パケットに 3 フレーム、メディアペイロードヘッダーも RTP ヘッダーもなし（PipeWire と同じ）。自動では選ばない |
+| LC3 | liblc3 | 1 チャネルあたり 32–124 kbps | LE Audio: 16/24/32/48 kHz、16 ビット、7.5 ms または 10 ms のフレーム、1 チャネルに 1 フレーム。アイソクロナスチャネルで送信し、RTP ヘッダーなし |
+| LC3 LL | 同じ LC3 エンコーダー | 1 チャネルあたり 64–124 kbps | 32/48 kHz の低遅延プリセット。ヘッドセットが GMAP に対応していれば GMAP のもの、それ以外は BAP のもの |
+| ゲームモード | le-game-codec | ステレオで 328 kbps、またはイヤホン片側につき 138 kbps | LE Audio、48 kHz: 5 ms のステレオフレーム、またはイヤホン片側ごとに 6.25 ms のフレーム。開発者モードのみ。自動では選ばれない |
 
 #### LHDC V5 のキューガード {#lhdc-v5-queue-guard}
 

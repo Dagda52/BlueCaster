@@ -128,7 +128,7 @@
   "error.hearing_aid_connect": "Could not connect to the hearing aid (%s).",
   "error.hearing_aid_stream": "The hearing aid did not start playing (%s).",
   "error.auracast": "Auracast: the broadcast could not start (%s).",
-  "error.le_audio_capture": "LE Audio (experimental) can only capture from sound devices and virtual devices.",
+  "error.le_audio_capture": "LE Audio can only capture from sound devices and virtual devices.",
   "error.shared_scan_busy": "An LE Audio scan is running. Try again when it ends.",
   "error.shared_scan_developer": "Scanning for peripherals to share needs developer mode.",
   "error.aac_unavailable": "AAC encoder not available (fdk-aac not built)",

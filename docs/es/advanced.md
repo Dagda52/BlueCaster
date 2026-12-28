@@ -276,6 +276,14 @@ Como receptor A2DP, PipeWire decodifica Opus 05 desde la 0.3.57 y el Opus de And
 - Los Galaxy Buds 2 anuncian 44,1 y 48 kHz a 16 bits y 48 kHz a 24 bits, pero ningún modo de 96 kHz. Por eso, con estos auriculares SSC funciona a 48 kHz, 24 bits y 192 kbps.
 - BlueCaster no está afiliado a Samsung, y Samsung no ha certificado la compatibilidad de BlueCaster con SSC.
 
+### Modo juego (LE Audio) {#game-mode}
+
+- El **Modo juego** es un códec de juego de baja latencia que algunos auriculares LE Audio admiten además de LC3.
+- Para mostrar la tarjeta **Modo juego**, active el modo de desarrollador y abra **Ajustes de LC3** (el engranaje de la tarjeta **LC3**) en **Códecs**. Después, active el interruptor del Modo juego en la pestaña **Desarrollador**.
+- BlueCaster solo usa el Modo juego si lo elige. Si los auriculares no admiten el códec, BlueCaster usa LC3 en su lugar.
+- El Modo juego funciona a 48 kHz. La tasa de bits es de 328 kbps con unos auriculares estéreo de diadema, o de 138 kbps por auricular con unos auriculares de botón.
+- El sonido puede tener artefactos. El Modo juego funciona con los Creative Aurvana Ace 2 (consulte [Hardware verificado](hardware#headphones)).
+
 ### OPPO Hi-Res {#oppo-hi-res-again}
 
 **Volver a pedir Hi-Res**, en los ajustes de LHDC V5, olvida lo que anunció el dispositivo y que BlueCaster ya se lo pidió. La siguiente conexión vuelve a pedirlo (consulte [OPPO Hi-Res](usage#oppo-hi-res)).
@@ -799,7 +807,7 @@ Cualquiera que tenga estas claves puede hacerse pasar por el dispositivo. No las
 - **Actions ATS2851**: el adaptador anuncia comandos que no admite. BlueCaster los oculta.
 - **Llave «Realtek Bluetooth 6.0» (0BDA:A760)**: indica la subversión LMP 0x8761.
 - **Firmware de Realtek**: si linux-firmware no tiene archivo config para un chip, **Descargar firmware** guarda un `_config.bin` vacío, y el chip usa su propia configuración. BlueCaster comprueba cada archivo con su hash SHA-256 esperado.
-- **LE Audio en el MediaTek MT7925** (experimental) solo reprodujo audio en algunas pruebas.
+- **LE Audio en el MediaTek MT7925** solo reprodujo audio en algunas pruebas.
 
 ## Equipo de prueba {#test-equipment}
 

@@ -276,6 +276,14 @@ PipeWire, A2DP alıcısı olarak Opus 05'i 0.3.57 sürümünden, Android'in Opus
 - Galaxy Buds 2, 16 bitte 44,1 ve 48 kHz'i, 24 bitte 48 kHz'i bildirir, ancak 96 kHz modu bildirmez. Bu nedenle SSC bu kulak içi kulaklıklarda 48 kHz, 24 bit ve 192 kbps'de çalışır.
 - BlueCaster'ın Samsung ile bir bağlantısı yoktur ve Samsung, BlueCaster'ın SSC desteğini onaylamamıştır.
 
+### Oyun modu (LE Audio) {#game-mode}
+
+- **Oyun modu**, bazı LE Audio kulaklık setlerinin ve kulak içi kulaklıkların LC3'e ek olarak desteklediği düşük gecikmeli bir oyun codec'idir.
+- **Oyun modu** kartını göstermek için geliştirici modunu açın ve **Codec'ler** ekranında **LC3 ayarları**'na (**LC3** kartındaki dişli simgesi) girin. Ardından **Geliştirici** sekmesinde oyun modu anahtarını açın.
+- BlueCaster, oyun modunu yalnızca siz seçtiğinizde kullanır. Kulaklık bu codec'i desteklemiyorsa bunun yerine LC3 kullanılır.
+- Oyun modu 48 kHz'de çalışır. Bit hızı stereo kulaklık setinde 328 kbps, kulak içi kulaklıklarda ise her bir tek için 138 kbps'dir.
+- Seste bozulmalar olabilir. Oyun modu Creative Aurvana Ace 2 ile çalışır (bkz. [Doğrulanmış donanım](hardware#headphones)).
+
 ### OPPO Hi-Res {#oppo-hi-res-again}
 
 LHDC V5 ayarlarındaki **Hi-Res'i yeniden iste**, cihazın bildirdiklerini ve BlueCaster'ın daha önce istekte bulunduğunu unutur. Bir sonraki bağlantıda istek yeniden gönderilir (bkz. [OPPO Hi-Res](usage#oppo-hi-res)).
@@ -799,7 +807,7 @@ Bu anahtarlara sahip olan herkes cihazın kimliğine bürünebilir. Anahtarları
 - **Actions ATS2851**: Bağdaştırıcı, desteklemediği komutları listeler. BlueCaster bu komutları gizler.
 - **"Realtek Bluetooth 6.0" USB bağdaştırıcısı (0BDA:A760)**: LMP subversion olarak 0x8761 bildirir.
 - **Realtek üretici yazılımı**: linux-firmware'de bir yonga için yapılandırma dosyası yoksa **Üretici yazılımını indir** boş bir `_config.bin` kaydeder ve yonga kendi ayarlarını kullanır. BlueCaster her dosyayı beklenen SHA-256 karmasıyla denetler.
-- **MediaTek MT7925'te LE Audio** (deneysel) yalnızca bazı testlerde ses çaldı.
+- **MediaTek MT7925'te LE Audio** yalnızca bazı testlerde ses çaldı.
 
 ## Test donanımı {#test-equipment}
 

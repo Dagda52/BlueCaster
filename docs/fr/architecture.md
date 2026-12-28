@@ -20,7 +20,7 @@ nav_order: 4
 
 BlueCaster apporte à Windows des codecs Bluetooth de haute qualité, sans pilote noyau.
 
-- **Codecs** : LHDC V5, LDAC, aptX Adaptive, aptX HD, aptX Low Latency, aptX, Opus, AAC, SBC XQ et SBC, ainsi que LC3 via LE Audio (expérimental).
+- **Codecs** : LHDC V5, LDAC, aptX Adaptive, aptX HD, aptX Low Latency, aptX, Opus, AAC, SBC XQ et SBC, ainsi que LC3 via LE Audio.
 - **Pile Bluetooth de Windows** : ne prend en charge que SBC, l'aptX classique et AAC (Windows 11 uniquement) pour A2DP. BlueCaster ajoute les autres.
 - **Transport** : **BTstack + WinUSB**. Tout s'exécute en mode utilisateur, sans signature de pilote.
   - Un pilote BlueCaster pour les adaptateurs est en cours de développement, comme option expérimentale du mode développeur. Consultez la [note pour les développeurs](../driver-method-dev).
@@ -607,6 +607,9 @@ Il arrive que le codec choisi soit remplacé par un codec de repli alors que le 
 | SBC XQ | le même encodeur SBC | ~385/505/552 kbps | Dual channel, bitpool 47 / 43 à 44,1 / 48 kHz (Haute) ; uniquement si le SBC du récepteur autorise le dual channel et un bitpool d'au moins 29 (le bitpool est alors plafonné au maximum du récepteur, comme PipeWire) ; partage le stream endpoint, l'en-tête de charge utile média et l'en-tête RTP de SBC |
 | SBC | Portage en Rust de l'encodeur Bluedroid | jusqu'à ~345 kbps | Base A2DP obligatoire ; identique bit à bit à l'encodeur C (testé sur toutes les configurations) |
 | FastStream | le même encodeur SBC | 198/216 kbps (44.1/48 kHz) | Codec constructeur CSR, sens musique uniquement (pas de voie retour vocale) : SBC joint stereo bitpool 29, trames complétées à 72 octets, 3 par paquet, sans en-tête de charge utile média ni en-tête RTP (comme PipeWire) ; jamais choisi par Auto |
+| LC3 | liblc3 | 32–124 kbps par canal | LE Audio : 16/24/32/48 kHz, 16 bits, trames de 7,5 ou 10 ms, une trame par canal, envoyées sur des canaux isochrones sans en-tête RTP |
+| LC3 LL | le même encodeur LC3 | 64–124 kbps par canal | Les préréglages à faible latence en 32/48 kHz : ceux de GMAP si le casque prend en charge GMAP, sinon ceux de BAP |
+| Mode jeu | le-game-codec | 328 kbps en stéréo, ou 138 kbps par écouteur | LE Audio, 48 kHz : trames stéréo de 5 ms, ou trames de 6,25 ms pour chaque écouteur ; mode développeur uniquement, jamais choisi par Auto |
 
 #### Protection de file LHDC V5 {#lhdc-v5-queue-guard}
 

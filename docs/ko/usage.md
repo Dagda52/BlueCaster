@@ -663,6 +663,8 @@ Bluetooth 헤드폰을 Windows 출력 장치로 표시하려면 커널 모드 �
 | aptX LL | 게임, 동영상 (저지연) | 음질이 낮음 (16비트) |
 | AAC | Apple 장치, 높은 효율 | 보통 음질 |
 | SSC | Samsung Galaxy Buds | 자동 선택에서는 선택되지 않음 |
+| LC3 | LE Audio 헤드폰과 이어폰 | LE Audio를 지원하는 어댑터 필요 |
+| LC3 LL | LE Audio 헤드셋으로 하는 게임 (저지연) | 연결이 약하면 소리가 끊기기 쉬움 |
 | SBC XQ | SBC가 허용하는 모든 장치에서 SBC보다 훨씬 좋은 음질 | 듀얼 채널과 비트풀 ≥ 29 필요, 약 385-552 kbps |
 | SBC | 최대 호환성 | 가장 낮은 음질 |
 
@@ -831,12 +833,12 @@ Bluetooth는 혼잡한 채널을 자동으로 피하지만(AFH), Wi-Fi가 있다
 
 장치의 페어링 키와 장치가 제공하는 서비스는 그 장치의 **서비스** 태그에 있습니다([서비스와 페어링 키](advanced#shared-pairing) 참조).
 
-## LE Audio (실험적) {#le-audio}
+## LE Audio {#le-audio}
 
 BlueCaster는 LE Audio 헤드폰과 이어폰으로도 스트리밍할 수 있습니다(LC3). 헤드셋 볼륨, 미디어 버튼, 한 쌍의 양쪽 이어폰, 게이밍 헤드셋용 저지연 모드를 지원합니다.
 
 {: .warning }
-LE Audio는 **실험적** 기능입니다. Realtek RTL8761C, Realtek RTL8922A, MediaTek MT7922를 쓰는 어댑터 등 일부 어댑터에서는 작동합니다. MediaTek MT7925에서는 아직 불안정합니다([검증된 하드웨어](hardware#bluetooth-adapters) 참조). 평소 감상에는 클래식 Bluetooth 오디오를 사용하세요.
+LE Audio는 Realtek RTL8761C, Realtek RTL8922A, MediaTek MT7922를 쓰는 어댑터 등 일부 어댑터에서는 작동합니다. MediaTek MT7925에서는 아직 불안정합니다([검증된 하드웨어](hardware#bluetooth-adapters) 참조). 평소 감상에는 클래식 Bluetooth 오디오를 사용하세요.
 
 필요한 것:
 

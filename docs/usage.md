@@ -662,6 +662,8 @@ Listing Bluetooth headphones as a Windows output device would need a kernel-mode
 | aptX LL | Gaming, video (low latency) | Lower audio quality (16-bit) |
 | AAC | Apple devices, good efficiency | Moderate quality |
 | SSC | Samsung Galaxy Buds | Auto never picks it |
+| LC3 | LE Audio headphones and earbuds | Needs an adapter that supports LE Audio |
+| LC3 LL | Gaming with LE Audio headsets (low latency) | Dropouts are more likely on a weak connection |
 | SBC XQ | Much better than SBC on any device whose SBC allows it | Needs dual channel and bitpool ≥ 29; ~385-552 kbps |
 | SBC | Maximum compatibility | Lowest audio quality |
 
@@ -830,12 +832,12 @@ Developer mode can change how long a packet may wait before it is dropped (see [
 
 The pairing keys and the services a device offers are under its **Services** tag (see [Services and Pairing Keys](advanced#shared-pairing)).
 
-## LE Audio (experimental) {#le-audio}
+## LE Audio {#le-audio}
 
 BlueCaster can also stream to LE Audio headphones and earbuds (LC3), with headset volume, media buttons, both earbuds of a pair and a low-latency mode for gaming headsets.
 
 {: .warning }
-LE Audio is **experimental**. It works on some adapters, such as those with a Realtek RTL8761C, Realtek RTL8922A or MediaTek MT7922 chip, but is not reliable on the MediaTek MT7925 yet (see [Verified Hardware](hardware#bluetooth-adapters)). Use classic Bluetooth audio for everyday listening.
+LE Audio works on some adapters, such as those with a Realtek RTL8761C, Realtek RTL8922A or MediaTek MT7922 chip, but is not reliable on the MediaTek MT7925 yet (see [Verified Hardware](hardware#bluetooth-adapters)). Use classic Bluetooth audio for everyday listening.
 
 What it needs:
 
