@@ -449,7 +449,7 @@ The peer never downloads files from the internet. It looks for them in this orde
    `%APPDATA%\BlueCaster\firmware` on Windows, `~/.config/bluecaster/firmware` on
    Linux.
 2. On Windows, the chip maker's Bluetooth driver, if it is installed.
-3. On Linux, `/lib/firmware`. Decompress files that end in `.zst` or `.xz` first.
+3. On Linux, `/lib/firmware`, including compressed files (`.zst`, `.xz`).
 
 If BlueCaster runs as a service, its firmware folder is
 `%ProgramData%\BlueCaster\firmware`. In that case, specify the folder with
