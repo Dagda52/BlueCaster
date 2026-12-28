@@ -7,6 +7,7 @@
 //! - `realtime_kit`: asks RealtimeKit for it over D-Bus.
 //! - `sched`: the system calls behind it. The unsafe code is there.
 //! - [`sleep`]: sleep and resume, from systemd-logind over D-Bus.
+//! - [`bluez`]: the devices paired with the system's own Bluetooth.
 //! - [`mpris`]: the media players of the user's session, over D-Bus.
 //!
 //! `test_bus` is for tests alone, also those of other crates (feature
@@ -16,6 +17,7 @@
 
 #![cfg(target_os = "linux")]
 
+pub mod bluez;
 pub mod mpris;
 mod realtime_kit;
 mod sched;

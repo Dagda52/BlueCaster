@@ -986,6 +986,7 @@ dependencies = [
  "ipc",
  "lan-audio",
  "le-audio",
+ "linux-sys",
  "media-queue",
  "os-api",
  "os-host",

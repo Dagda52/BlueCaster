@@ -1543,6 +1543,10 @@ fn adapter_chip(vendor: ChipVendor, realtek_pid: Option<u16>, settings: &CoreSet
 /// The devices paired in Windows' Bluetooth (its list is one for all its
 /// radios): what BlueCaster adds may then be taken by both
 fn windows_paired() -> Vec<String> {
+    // The window's question about such a device names Windows
+    if !cfg!(windows) {
+        return Vec::new();
+    }
     match crate::system::bt_paired::paired_devices() {
         Ok(list) => {
             list.iter().filter(|d| d.remembered || d.authenticated).map(|d| bt_api::addr_str(&d.address)).collect()

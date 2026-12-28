@@ -1278,6 +1278,20 @@ fn parse(args: &[String]) -> Result<Args, String> {
     Ok(a)
 }
 
+/// v1's listing of the devices the system has paired (BtDeviceDiscovery::
+/// print_devices)
+#[cfg(any(windows, target_os = "linux"))]
+fn print_paired(devices: &[crate::system::bt_paired::PairedDevice]) {
+    if devices.is_empty() {
+        outln!("No paired Bluetooth devices found");
+        return;
+    }
+    for d in devices {
+        outln!("  [{}] {} ({})", if d.is_a2dp_sink() { "A2DP" } else { "----" }, d.name, d.address_string());
+    }
+    outln!("Found {} devices ({} with A2DP Sink)", devices.len(), devices.iter().filter(|d| d.is_a2dp_sink()).count());
+}
+
 /// The command line, on a thread for audio paths (`--le-audio` builds one
 /// itself)
 pub fn run(args: &[String]) -> i32 {
