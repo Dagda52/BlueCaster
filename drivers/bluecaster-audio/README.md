@@ -98,7 +98,9 @@ cargo wdk build --profile release --sign-mode off
 
 The package lands in `target\release\bluecasteraudio_package\`:
 `bluecasteraudio.sys`, `bluecasteraudio.inf`, `bluecasteraudio.cat` and the
-PDB. The files are unsigned. Add `--target-arch arm64` for ARM64.
+PDB. The files are unsigned. Add `--target-arch arm64` for ARM64. For a package
+that ships, set `STAMPINF_VERSION` first, as for the
+[USB driver](../bluecaster-usb/README.md#building).
 
 Do not set `CARGO_TARGET_DIR`: wdk-build looks for `Cargo.lock` above the
 target folder and stops when the folder is somewhere else.
@@ -133,6 +135,10 @@ this driver too. Build the package, then the tools with
 
 `vm.ps1` needs both tools in the guest: list `audio-check.exe` and
 `audio-cable.exe` under `AudioAppFiles` in `vm.config.psd1`.
+
+To copy the files to a test machine yourself, run
+`..\package-dev.ps1 -Driver audio` in the same folder. The script puts a
+test-signed package into a `driver` folder beside the tools.
 
 The [VM checklist](../../docs/virtual-audio-driver-dev.md#vm-checklist) lists what
 is still open.

@@ -162,14 +162,20 @@ impl Cables<'_> {
     }
 
     /// Removes every device of the driver, also those that other tools
-    /// created: for an uninstaller
+    /// created: for an uninstaller. A device that cannot be removed does not
+    /// keep the others; the first error is returned at the end.
     pub fn remove_all(&self) -> Result<Applied, Error> {
-        let mut applied = Applied::Now;
+        let (mut applied, mut result) = (Applied::Now, Ok(()));
         for device in self.0.list()? {
-            if self.0.remove(&device.id)? == Applied::AfterRestart {
-                applied = Applied::AfterRestart;
+            match self.0.remove(&device.id) {
+                Ok(Applied::Now) => {}
+                Ok(Applied::AfterRestart) => applied = Applied::AfterRestart,
+                Err(e) => result = result.and(Err(e)),
             }
         }
+        // The leftovers include the private devices of cables that are still
+        // there
+        result?;
         // Devices that wait for the restart are still in use
         if applied == Applied::Now {
             self.0.remove_leftovers()?;
@@ -235,6 +241,8 @@ mod tests {
         taken: RefCell<Vec<String>>,
         /// Devices that only go with a restart of Windows
         in_use: Vec<String>,
+        /// Devices that cannot be removed, and Windows' answer
+        stuck: Vec<(String, &'static str)>,
         cleaned: RefCell<bool>,
     }
 
@@ -260,6 +268,9 @@ mod tests {
         }
 
         fn remove(&self, id: &str) -> Result<Applied, Error> {
+            if let Some((_, why)) = self.stuck.iter().find(|(s, _)| s == id) {
+                return Err(Error::Windows("removing the cable", (*why).into()));
+            }
             self.devices.borrow_mut().retain(|d| d.id != id);
             Ok(applied(self.in_use.iter().any(|u| u == id)))
         }
@@ -370,6 +381,23 @@ mod tests {
         }
         // The first one's answer survives the second one's
         assert_eq!(cables.remove_all(), Ok(Applied::AfterRestart));
+        assert!(!*fake.cleaned.borrow());
+    }
+
+    #[test]
+    fn a_cable_that_stays_does_not_keep_the_others() {
+        let fake = Fake {
+            in_use: vec![InstanceId(1).to_string()],
+            stuck: vec![(InstanceId(2).to_string(), "first"), (InstanceId(4).to_string(), "second")],
+            ..Default::default()
+        };
+        let cables = Cables(&fake);
+        for _ in 0..5 {
+            let _ = cables.add(None).unwrap();
+        }
+        assert_eq!(cables.remove_all(), Err(Error::Windows("removing the cable", "first".into())));
+        assert_eq!(cables.list().unwrap().iter().map(|c| c.number).collect::<Vec<_>>(), [2, 4]);
+        // The private devices of the two are still in use
         assert!(!*fake.cleaned.borrow());
     }
 }
