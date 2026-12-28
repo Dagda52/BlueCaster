@@ -267,6 +267,9 @@ fn a_link_tells_about_itself_and_its_peer() {
     let channels = [0xFF, 0xFF, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x7F];
     net.done(A, SET_AFH_HOST_CHANNEL_CLASSIFICATION, &channels);
     assert_eq!(net.done(A, READ_AFH_CHANNEL_MAP, &handle)[3..], channels);
+    assert_eq!(net.done(A, READ_AFH_CHANNEL_ASSESSMENT_MODE, &[]), [1]);
+    net.done(A, WRITE_AFH_CHANNEL_ASSESSMENT_MODE, &[0]);
+    assert_eq!(net.done(A, READ_AFH_CHANNEL_ASSESSMENT_MODE, &[]), [0]);
 
     // The central sets the supervision timeout, the peer hears of it
     net.done(A, WRITE_LINK_SUPERVISION_TIMEOUT, &[&handle[..], &[0x40, 0x1F]].concat());

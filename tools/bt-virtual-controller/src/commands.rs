@@ -103,6 +103,8 @@ commands! {
     WRITE_INQUIRY_MODE 0x0C45 Some((12, 7)), Complete;
     READ_PAGE_SCAN_TYPE 0x0C46 Some((13, 0)), Complete;
     WRITE_PAGE_SCAN_TYPE 0x0C47 Some((13, 1)), Complete;
+    READ_AFH_CHANNEL_ASSESSMENT_MODE 0x0C48 Some((13, 2)), Complete;
+    WRITE_AFH_CHANNEL_ASSESSMENT_MODE 0x0C49 Some((13, 3)), Complete;
     READ_EXTENDED_INQUIRY_RESPONSE 0x0C51 Some((17, 0)), Complete;
     WRITE_EXTENDED_INQUIRY_RESPONSE 0x0C52 Some((17, 1)), Complete;
     READ_SIMPLE_PAIRING_MODE 0x0C55 Some((17, 5)), Complete;

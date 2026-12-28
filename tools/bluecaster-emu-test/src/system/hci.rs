@@ -316,7 +316,7 @@ impl Bench<'_> {
         // The core lets only its own user's programs in
         let client = {
             let _user = ActingAs::user(NOBODY).map_err(|e| format!("as another user: {e}"))?;
-            Client::connect(INSTANCE, &self.ground.user, "emu-resident/1", || false)
+            Client::connect(INSTANCE, &self.ground.socket(INSTANCE), "emu-resident/1", || false)
         };
         match client {
             Ok(client) => Ok(Resident { core, client: Some(client) }),

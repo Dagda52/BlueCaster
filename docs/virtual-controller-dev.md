@@ -209,6 +209,9 @@ ordinary waits can end up to 16 ms late.
   report retransmissions, sub-events, bursts and flush timeouts but do not
   simulate them. Packing, framing and clock accuracy have no effect, and data
   paths always carry data to and from the host.
+- **BR/EDR channels.** Adaptive frequency hopping is always on. Read AFH Channel
+  Map returns the channels that the host allows. The channel assessment mode is
+  stored and reported, but has no effect.
 - **LE channels.** The channel map is stored and reported, but has no effect.
 - **LE connections per pair.** Two controllers can have only one LE connection
   with each other, in addition to their BR/EDR connection.

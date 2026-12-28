@@ -28,6 +28,12 @@ pub fn a2dp_sink(s: &Settings) -> bool {
     feature(s, |f| f.a2dp_sink)
 }
 
+/// BlueCaster's own virtual audio cable is offered as a source, as the core
+/// has it
+pub fn own_cable(s: &Settings) -> bool {
+    feature(s, |f| f.own_cable)
+}
+
 /// Developer > Tools > LE Audio sink: the PC as a Bluetooth LE Audio
 /// speaker (BAP unicast sink, LC3 over CIS)
 pub fn le_audio_sink(s: &Settings) -> bool {
@@ -100,6 +106,13 @@ pub fn feature_groups() -> Vec<FeatureGroup> {
                     Some("ui.dev.crossfeed_hint"),
                     |s| s.dev_features.crossfeed,
                     |s, v| s.dev_features.crossfeed = v,
+                ),
+                switch(
+                    "dev-feature-own-cable",
+                    "ui.dev.feature_own_cable",
+                    Some("ui.dev.feature_own_cable_hint"),
+                    |s| s.dev_features.own_cable,
+                    |s, v| s.dev_features.own_cable = v,
                 ),
             ],
         },

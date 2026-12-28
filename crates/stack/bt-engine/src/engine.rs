@@ -418,6 +418,15 @@ impl Engine {
         self.hci.send(Command::SetAfhHostChannelClassification { map });
     }
 
+    /// Reads the channels the link to a device hops over now, not only every
+    /// few seconds: [`Detail::Channels`] follows
+    pub fn read_channels(&mut self, now: Time, addr: BdAddr) {
+        if let Some(handle) = self.core.links.handle(addr) {
+            self.details.read_channels(handle);
+            self.settle(now);
+        }
+    }
+
     /// [`Config::media_flush`] of the links that come up from now on
     pub fn set_media_flush(&mut self, flush: Option<Duration>) {
         self.config.media_flush = flush;

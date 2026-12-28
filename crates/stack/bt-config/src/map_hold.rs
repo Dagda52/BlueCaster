@@ -21,8 +21,11 @@ const HOLD_SLACK: usize = 4;
 /// classification's map, AFH never came on (79 channels, 15 % of the audio
 /// lost), so it only goes off on a map that was read back whole, and comes on
 /// again before a new classification, on a new link and when the stream ends.
+///
+/// Each stack sends the commands itself: bt-host between its timer's
+/// readings, the Rust stack on its AFH thread (bt-stack-host's `afh.rs`).
 #[derive(Debug, Default)]
-pub(crate) struct MapHold {
+pub struct MapHold {
     /// The controller's assessment is off
     off: bool,
     /// Refused, or the held map went wrong: not tried again on this link
@@ -33,16 +36,16 @@ pub(crate) struct MapHold {
 
 impl MapHold {
     /// A new stack: its HCI reset turned the assessment on again
-    pub(crate) fn reset(&mut self) {
+    pub fn reset(&mut self) {
         *self = MapHold::default();
     }
 
-    pub(crate) fn is_off(&self) -> bool {
+    pub fn is_off(&self) -> bool {
         self.off
     }
 
     /// A map read from the link; None when AFH is off on it
-    pub(crate) fn read(&mut self, map: Option<[u8; 10]>) {
+    pub fn read(&mut self, map: Option<[u8; 10]>) {
         self.map = map;
     }
 
@@ -53,7 +56,7 @@ impl MapHold {
     /// assessment is then all that keeps the link off a busy channel.
     /// A map that was cut down before the assessment went off is given back:
     /// frozen, it could neither grow nor move.
-    pub(crate) fn step(&mut self, wanted: bool, requested: Option<&[u8; 10]>) -> Option<bool> {
+    pub fn step(&mut self, wanted: bool, requested: Option<&[u8; 10]>) -> Option<bool> {
         if !wanted {
             self.given_up = false;
             return self.off.then_some(true);
@@ -73,13 +76,13 @@ impl MapHold {
     }
 
     /// Channels of the map last read
-    pub(crate) fn channels(&self) -> Option<usize> {
+    pub fn channels(&self) -> Option<usize> {
         self.map.as_ref().map(count)
     }
 
     /// The command went out. A map read before the assessment came on again
     /// says nothing about the next one
-    pub(crate) fn sent(&mut self, on: bool) {
+    pub fn sent(&mut self, on: bool) {
         self.off = !on;
         if on {
             self.map = None;
@@ -87,7 +90,7 @@ impl MapHold {
     }
 
     /// The controller did not take it
-    pub(crate) fn refused(&mut self) {
+    pub fn refused(&mut self) {
         self.off = false;
         self.given_up = true;
     }

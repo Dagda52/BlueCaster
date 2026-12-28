@@ -959,6 +959,12 @@ impl Settings {
         self.debug_mode && self.dev_features.a2dp_sink
     }
 
+    /// BlueCaster's own virtual audio cable may be a stream's source, read
+    /// from its driver
+    pub fn own_cable(&self) -> bool {
+        self.debug_mode && self.dev_features.own_cable
+    }
+
     /// The LE Audio sink tool (Tools) may run: developer mode
     /// with Features > LE Audio sink on
     pub fn le_audio_sink(&self) -> bool {
@@ -1055,12 +1061,14 @@ impl Settings {
     }
 
     /// A source as a stream or a broadcast takes it: what the A2DP sink tool
-    /// receives only while the tool may run ([`Settings::a2dp_sink`]), System
-    /// Loopback without it
+    /// receives only while the tool may run ([`Settings::a2dp_sink`]), the
+    /// own cable only with its feature ([`Settings::own_cable`]), System
+    /// Loopback without them
     pub fn received_source(&self, source: crate::stream::SourceRequest) -> crate::stream::SourceRequest {
-        use crate::stream::SourceRequest::{Received, SystemLoopback};
+        use crate::stream::SourceRequest::{Cable, Received, SystemLoopback};
         match source {
             Received if !self.a2dp_sink() => SystemLoopback,
+            Cable { .. } if !self.own_cable() => SystemLoopback,
             other => other,
         }
     }
@@ -1306,6 +1314,21 @@ mod tests {
         assert_eq!(s.source_in_force(SourceRequest::Received), SourceRequest::SystemLoopback);
         assert_eq!(s.received_source(SourceRequest::Received), SourceRequest::SystemLoopback);
         assert_eq!(s.received_source(SourceRequest::TestTone), SourceRequest::TestTone);
+    }
+
+    #[test]
+    fn the_own_cable_is_a_source_only_with_its_feature() {
+        use crate::stream::SourceRequest;
+        let cable = SourceRequest::Cable { number: Some(1) };
+        let mut s = Settings::default();
+        assert!(!s.dev_features.own_cable, "off by default");
+        s.debug_mode = true;
+        assert_eq!(s.source_in_force(cable.clone()), SourceRequest::SystemLoopback);
+        s.dev_features.own_cable = true;
+        assert_eq!(s.source_in_force(cable.clone()), cable);
+        s.debug_mode = false;
+        assert_eq!(s.source_in_force(cable.clone()), SourceRequest::SystemLoopback);
+        assert_eq!(s.received_source(cable), SourceRequest::SystemLoopback);
     }
 
     #[test]

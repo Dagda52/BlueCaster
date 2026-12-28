@@ -249,6 +249,11 @@ impl Details {
         }
     }
 
+    /// Reads the channel map now, out of turn
+    pub fn read_channels(&mut self, handle: u16) {
+        self.send(opcode::READ_AFH_CHANNEL_MAP, handle, &[]);
+    }
+
     pub fn on_role_changed(&mut self, handle: u16) {
         let Some(l) = self.link(handle) else { return };
         l.central_asked = None;
@@ -457,6 +462,17 @@ mod tests {
         d.on_event(&Event::RemoteVersion { status: 0, handle: H, lmp: 12, company: 0x94, subversion: 1 });
         let version = Detail::Version { lmp: 12, company: 0x94, subversion: 1 };
         assert_eq!(d.next_output(), Some(Output::Told { handle: H, detail: version }));
+    }
+
+    #[test]
+    fn the_channels_are_read_when_asked_for() {
+        let mut d = details();
+        d.read_channels(H);
+        assert_eq!(opcodes(&mut d), [0x1406]);
+        d.on_refused(&Command::Raw { opcode: 0x1406, params: vec![H as u8, 0] }, Some(1));
+        while d.next_output().is_some() {}
+        d.read_channels(H);
+        assert_eq!(opcodes(&mut d), []);
     }
 
     #[test]

@@ -51,16 +51,13 @@ jobs:
       - name: Tags of extern/opus
         run: git -C extern/opus fetch --depth 1 --tags origin
       - name: Clippy
-        # bt-store without its tests: they encrypt with Windows' own API
-        run: |
-          cargo clippy --workspace $NOT_ON_MACOS --exclude bt-store --all-targets --locked -- -D warnings
-          cargo clippy -p bt-store --locked -- -D warnings
+        run: cargo clippy --workspace $NOT_ON_MACOS --all-targets --locked -- -D warnings
       - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
         with:
           tool: cargo-nextest
       - name: Unit tests
         timeout-minutes: 20
-        run: cargo nextest run --workspace $NOT_ON_MACOS --exclude bt-store --locked --profile ci
+        run: cargo nextest run --workspace $NOT_ON_MACOS --locked --profile ci
       # The steps below run after a failed test too: each shows something
       # the unit tests do not
       - name: nusb's isochronous transfers (vendored, outside the workspace)

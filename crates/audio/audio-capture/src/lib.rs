@@ -1,6 +1,7 @@
 //! Audio sources for BlueCaster: loopback of the default output device
 //! or a chosen one (virtual or output device mode), per-application loopback, and the
-//! test tone; plus the device list, endpoint volume and app list the UI and
+//! test tone, or BlueCaster's own virtual cable read from its driver
+//! (`cable`); plus the device list, endpoint volume and app list the UI and
 //! core need around them (the device functions, the mixer and
 //! [`CaptureError`] come from audio-devices and are re-exported here).
 //!
@@ -33,6 +34,10 @@ mod apps;
 // and Linux
 #[cfg_attr(any(target_os = "macos", target_os = "linux"), allow(dead_code))]
 mod audio_app;
+// Only Windows has the driver; the tests read an in-memory cable
+#[cfg(any(windows, test))]
+#[cfg_attr(not(windows), allow(dead_code))]
+mod cable;
 #[cfg_attr(any(target_os = "macos", target_os = "linux"), allow(dead_code))]
 mod format;
 #[cfg_attr(any(target_os = "macos", target_os = "linux"), allow(dead_code))]
@@ -55,6 +60,9 @@ pub mod request;
 mod side;
 mod silence;
 pub mod supervise;
+#[cfg(windows)]
+#[path = "windows/cable.rs"]
+mod system_cable;
 mod target;
 #[cfg_attr(windows, path = "windows/thread_priority.rs")]
 #[cfg_attr(target_os = "macos", path = "macos/thread_priority.rs")]
@@ -130,6 +138,12 @@ pub enum Source {
     /// one sends ([`received::Origin::PcLink`]), delivered as
     /// [`Source::Received`]. Always opened in this process.
     PcLink,
+    /// BlueCaster's own virtual audio cable (developer mode), read from its
+    /// driver: what apps play to it, as float stereo at the requested rate.
+    /// `number`: the cable's, None = the one with the lowest. Windows only.
+    /// Always opened in this process: the driver lets only SYSTEM and
+    /// administrators in, which the session agent is not.
+    Cable { number: Option<u32> },
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -246,6 +260,8 @@ enum Backend {
     Remote(Box<dyn AgentChannel>),
     /// Bluetooth receive, or the PC audio link
     Received(received::Origin),
+    #[cfg(windows)]
+    Cable(cable::Opened<system_cable::SystemPort>),
 }
 
 /// An opened source, not started yet: the format is known, nothing is
@@ -257,13 +273,13 @@ pub struct Capture {
 }
 
 /// Whether `source` always opens in this process, even with a session agent
-/// installed: the received audio is decoded here, and the test tone and the
-/// measurement signals are generated here. A service without a signed-in
+/// installed: the received audio is decoded here, the cable's driver knows
+/// this process's rights, and the test tone and the measurement signals are generated here. A service without a signed-in
 /// user can then still play them. Tests can send the generated ones
 /// through the agent (`generated_in_agent`, [`generate_in_agent`]).
 fn opens_here(source: &Source, generated_in_agent: bool) -> bool {
     match source {
-        Source::Received | Source::PcLink => true,
+        Source::Received | Source::PcLink | Source::Cable { .. } => true,
         Source::TestTone | Source::Signal { .. } => !generated_in_agent,
         _ => false,
     }
@@ -330,6 +346,13 @@ impl Capture {
                 };
                 (received::format(rate), STEREO_MASK, Backend::Received(origin))
             }
+            #[cfg(windows)]
+            Source::Cable { number } => {
+                let o = cable::Opened::open(system_cable::SystemPort, *number, options)?;
+                (o.format, STEREO_MASK, Backend::Cable(o))
+            }
+            #[cfg(not(windows))]
+            Source::Cable { .. } => return Err(CaptureError::Unsupported("BlueCaster's audio cable")),
         };
         Ok(Capture { format, channel_mask, backend: Some(backend) })
     }
@@ -356,6 +379,8 @@ impl Capture {
         let format = self.format;
         let (thread, shared) = match self.backend.take().expect("backend present until start") {
             Backend::Loopback(o) => o.start(sink)?,
+            #[cfg(windows)]
+            Backend::Cable(o) => o.start(sink)?,
             Backend::Remote(channel) => return remote::start(channel, format, sink),
             Backend::Tone(signal) => {
                 let shared = Arc::new(Shared::default());
@@ -541,6 +566,7 @@ mod tests {
         assert!(opens_here(&Source::Signal { text: "sweep".into() }, false));
         assert!(opens_here(&Source::Received, false));
         assert!(opens_here(&Source::PcLink, false));
+        assert!(opens_here(&Source::Cable { number: None }, false));
         // What Windows plays is only reachable in the user's session
         assert!(!opens_here(&Source::SystemLoopback, false));
         assert!(!opens_here(&Source::RenderDevice { id: "x".into() }, false));
