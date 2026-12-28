@@ -43,10 +43,12 @@ Ya da Dosya Gezgini'nde `build.bat` dosyasına çift tıklayın. `build.bat`, `b
 |:--------|:-----|
 | `bluecaster-core.exe` | Arka planda çalışan çekirdek: Bluetooth, ses, bildirim alanı. `bluecaster-core.exe --cli` pencere olmadan akış yapar |
 | `bluecaster.exe` | Pencere |
-| `bluecaster-driver.exe` | WinUSB sürücüsünü atayan ve geri yükleyen, yönetici haklarıyla çalışan yardımcı program |
+| `bluecaster-driver.exe` | Bir bağdaştırıcıya sürücü atayan ve önceki sürücüyü geri yükleyen, yönetici haklarıyla çalışan yardımcı program: varsayılan olarak WinUSB'yi, `--method driver` ile BlueCaster'ın kendi sürücüsünü atar. [`audio-cable` komutları](../virtual-audio-driver-dev#commands-of-bluecasters-helper), BlueCaster'ın henüz deneysel olan kendi sanal ses kablolarını yönetir |
 
 {: .note }
 Üç programı da aynı klasörde tutun.
+
+`bluecaster-driver.exe assign <instance-id> --method driver` komutu için programın yanındaki `driver` klasöründe BlueCaster'ın kendi sürücü paketi bulunmalıdır. `build.ps1` bu paketi derlemez. Henüz deneysel olan bu sürücü [geliştirici notunda](../driver-method-dev) açıklanır.
 
 ### Anahtarlar {#switches}
 
@@ -73,11 +75,11 @@ sudo apt install build-essential cmake pkg-config libpipewire-0.3-dev libclang-d
 cargo build --release -p bluecaster-core-exe -p bluecaster-hci-open
 ```
 
-Ses yakalayan testler için `pipewire`, `pipewire-bin` ve `wireplumber` paketleri de gerekir. Testler, masaüstünüzün oturumundan ayrı, kendi PipeWire oturumlarında çalışır:
+Ses yakalayan ve çalan testler için `pipewire`, `pipewire-bin` ve `wireplumber` paketleri de gerekir. Testler, masaüstünüzün oturumundan ayrı, kendi PipeWire oturumlarında çalışır:
 
 ```bash
 cargo build --release -p bluecaster-emu-test
-target/release/bluecaster-emu-pipewire cargo test -p audio-capture --test pipewire -- --test-threads 1
+target/release/bluecaster-emu-pipewire cargo test -p audio-capture -p audio-render --test pipewire -- --test-threads 1
 ```
 
 Programı `target/release/bluecaster-core --cli` komutuyla başlatın. Bağdaştırıcı erişiminin nasıl ayarlanacağı ve gönderilecek sesin nasıl seçileceği [kurulum kılavuzunda](setup#linux) açıklanır.
@@ -117,7 +119,7 @@ BlueCaster/
 │   ├── src/
 │   │   ├── core/           bluecaster-core.exe: resident core, tray, IPC server, --cli
 │   │   ├── ui/             bluecaster.exe: the window and the tray flyout (GPUI)
-│   │   ├── driver/         bluecaster-driver.exe: WinUSB assign / restore (elevated)
+│   │   ├── driver/         bluecaster-driver.exe: adapter driver assign / restore, virtual audio cables (elevated)
 │   │   └── hci-open/       bluecaster-hci-open: takes over a controller from the kernel (Linux)
 │   ├── lang/               Localization (en.json is the source; tools/check_lang.py checks the others)
 │   └── resources/          Icon and manifest
@@ -137,7 +139,7 @@ BlueCaster/
 │   ├── bluecaster-usb/     USB driver for the Bluetooth adapter
 │   └── bluecaster-audio/   Virtual audio cable
 ├── installer/              Release script, Inno Setup script, updater notes (installer/README.md)
-├── packaging/              Linux: udev rule and scripts for adapter access; macOS: app bundle script
+├── packaging/              Linux: Debian package script, udev rule, scripts for adapter access; macOS: app bundle script
 ├── compat/                 MSVC compatibility headers for the AOSP code
 ├── docs/                   Documentation (this site)
 ├── extern/                 Third-party C libraries (git submodules)

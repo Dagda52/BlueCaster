@@ -309,6 +309,60 @@ Linux에서는 드라이버를 설치할 필요가 없습니다. BlueCaster는 �
 {: .warning }
 BlueCaster가 어댑터를 사용하는 동안에는 시스템의 Bluetooth가 그 어댑터를 쓸 수 없습니다. 그 어댑터로 연결된 키보드, 마우스 등의 장치는 연결이 끊어집니다.
 
+### Debian 패키지로 설정 {#linux-package}
+
+Debian과 Ubuntu에서는 패키지 하나로 두 방법을 한 번에 설정할 수 있으므로 아래의 수동 단계를 건너뛰어도 됩니다. 아직 다운로드할 수 있는 패키지는 없지만 직접 빌드할 수 있습니다.
+
+1. [빌드 요구 사항](building#linux)과 cargo-about을 설치합니다.
+
+   ```bash
+   cargo install cargo-about --locked
+   ```
+
+2. BlueCaster를 빌드한 다음 패키지를 빌드합니다.
+
+   ```bash
+   cargo build --release --locked -p bluecaster-core-exe -p bluecaster-hci-open
+   sh packaging/linux/build-deb.sh
+   ```
+
+3. 패키지를 설치합니다.
+
+   ```bash
+   sudo apt install ./target/dist/bluecaster_*.deb
+   ```
+
+4. 어댑터가 이미 꽂혀 있었다면 뽑았다가 다시 꽂습니다.
+
+이제 어느 폴더에서나 `bluecaster-core`를 실행할 수 있습니다. Linux용 BlueCaster에는 아직 창이 없으므로 앱 메뉴에는 표시되지 않습니다.
+
+- **업데이트:** 새 패키지를 빌드해서 설치하세요. 그 뒤에 스크립트를 실행할 필요는 없습니다.
+- **제거:** `sudo apt remove bluecaster`를 실행하세요. 설정과 페어링은 그대로 남습니다.
+- **이전에 수동으로 설정한 경우:** `sudo rm -rf /usr/local/libexec/bluecaster /etc/udev/rules.d/60-bluecaster.rules`로 이전 파일을 삭제하세요.
+
+### 로그인할 때 BlueCaster 시작 {#linux-autostart}
+
+패키지를 설치했다면 로그인할 때부터 BlueCaster를 백그라운드에서 실행할 수 있습니다. 다음 방법 중 하나를 선택하세요.
+
+- **systemd 사용:** 충돌이 발생해도 BlueCaster가 자동으로 다시 시작됩니다.
+
+  ```bash
+  systemctl --user enable --now bluecaster.service
+  ```
+
+  끄려면 `systemctl --user disable --now bluecaster.service`를 실행하세요.
+
+- **데스크톱의 자동 시작 사용:** 시스템에 systemd가 없으면 이 방법을 사용하세요.
+
+  ```bash
+  mkdir -p ~/.config/autostart
+  cp /usr/share/applications/io.github.seiyafunaokajp.bluecaster.desktop ~/.config/autostart/BlueCaster.desktop
+  ```
+
+  끄려면 이 폴더에서 `BlueCaster.desktop`을 삭제하세요.
+
+BlueCaster가 백그라운드에서 실행되는 동안 다른 프로그램이 [소켓](integration#socket)을 통해 BlueCaster를 제어할 수 있습니다. BlueCaster를 종료하려면 `bluecaster-core --quit`을 실행하세요.
+
 ### 시스템 드라이버 사용 {#linux-system-driver}
 
 1. BlueCaster와 도우미를 빌드합니다.
@@ -348,7 +402,7 @@ BlueCaster가 어댑터를 사용하는 동안에는 시스템의 Bluetooth가 �
 2. 어댑터를 뽑았다가 다시 꽂습니다.
 
 - **어댑터를 시스템에 돌려주기:** BlueCaster를 종료하세요. 그래도 시스템의 Bluetooth가 어댑터를 쓰지 못하면 어댑터를 뽑았다가 다시 꽂으세요.
-- **펌웨어:** BlueCaster는 자체 펌웨어 폴더를 먼저 찾고, 그다음 `/lib/firmware`를 찾습니다. BlueCaster는 압축된 파일(`.zst`, `.xz`)을 읽지 못합니다. 이런 파일은 BlueCaster의 펌웨어 폴더에 압축을 풀어 넣으세요.
+- **펌웨어:** BlueCaster는 자체 펌웨어 폴더를 먼저 찾고, 그다음 `/lib/firmware`를 찾습니다. `/lib/firmware`에 있는 압축 파일(`.zst`, `.xz`)도 사용할 수 있습니다.
 - **Realtek 어댑터:** TP-Link UB500 같은 어댑터용 펌웨어 로더는 새로 만든 것이며, 아직 실제 하드웨어에서 테스트하지 않았습니다. [Linux의 Realtek 칩](chip-support#realtek-chips-on-linux)을 참고하세요.
 
 ### 어댑터 선택 {#linux-choose-adapter}
@@ -378,8 +432,29 @@ BlueCaster가 소리를 캡처하려면 WirePlumber 세션 관리자를 쓰는 [
 - **소리를 헤드폰으로만 들으려면** `-m virtual`을 사용하세요. BlueCaster가 **BlueCaster**라는 출력 장치를 추가하고, 스트리밍하는 동안 기본 장치로 설정합니다. 스트리밍이 끝나면 BlueCaster가 이전 기본 출력 장치를 복원합니다.
 - **옵션이 없으면** 스피커에서도 소리가 계속 납니다. 스피커를 음소거해도 헤드폰에서는 소리가 계속 납니다.
 - 스트리밍 중에 기본 출력 장치를 바꾸면 BlueCaster가 새 장치로 전환합니다.
+- **볼륨:** BlueCaster가 [백그라운드에서 실행 중](integration#socket)이면 스피커의 볼륨 슬라이더로 헤드폰 볼륨도 조절되고, 헤드폰의 볼륨 버튼을 누르면 슬라이더도 움직입니다. 스트리밍이 끝나면 스피커는 이전 볼륨으로 돌아갑니다. `--cli`에서는 두 볼륨이 서로 연동되지 않습니다.
+- **`-m virtual`의 볼륨:** **BlueCaster** 출력 장치의 볼륨 슬라이더는 헤드폰으로 보내는 소리의 크기를 바꿉니다. 헤드폰 자체의 볼륨은 그대로입니다.
 - Linux에서는 아직 앱 하나만 골라 캡처할 수 없습니다.
 - **컴퓨터 사용량이 많을 때 소리가 끊기면** BlueCaster 로그에서 `normal priority`를 찾아보세요. 이 문구가 있으면 `rtkit` 패키지를 설치하고 BlueCaster를 다시 시작하세요.
+
+### 헤드폰 마이크 사용 {#linux-microphone}
+
+헤드폰 마이크를 사용하려면 BlueCaster가 [어댑터를 직접 사용](#linux-direct)해야 합니다. `--headset-mic`을 추가하세요.
+
+```bash
+target/release/bluecaster-core --cli -d XX:XX:XX:XX:XX:XX --headset-mic
+```
+
+마이크가 켜져 있는 동안 시스템에 **BlueCaster Microphone**이라는 입력 장치가 나타납니다. 앱이나 시스템의 소리 설정에서 이 장치를 마이크로 선택하세요. 가상 케이블은 필요 없습니다.
+
+| 옵션 | 마이크 소리를 보내는 곳 |
+|:-------|:------|
+| 없음 | **BlueCaster Microphone** 입력 장치 |
+| `--mic-output <name>` | 이 이름의 출력 장치 |
+| `--mic-output <file>.wav` | WAV 파일 |
+
+- 앱이 녹음하는 동안에만 마이크를 켜는 `--headset-mic auto`는 아직 Linux에서 작동하지 않습니다.
+- Linux에서 BlueCaster의 마이크 기능은 아직 실제 헤드폰으로 테스트하지 않았습니다.
 
 ## macOS (실험적) {#macos}
 

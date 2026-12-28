@@ -835,7 +835,7 @@ Die wichtigsten Optionen von `bluecaster-core.exe --cli` (Grundlagen: [CLI-Modus
 | `--audio-device <id>` | Wiedergabegerät für `-m virtual` |
 | `--app <exe>` | Ausführbare Datei für `-m app` (z. B. `spotify.exe`) |
 | `--headset-mic` | Headset-Mikrofon (siehe [Eingangsquelle](usage#input-source)): spielt das Mikrofon der Kopfhörer in `--mic-output`; ein klassisches Gerät spielt währenddessen in Anrufqualität. Mit `--le-audio` wird die LE-Audio-Konfiguration verwendet, die auch das Mikrofon überträgt |
-| `--mic-output <name>` | Das Ausgabegerät, in das das Mikrofon spielt, angegeben über einen Teil seines Namens (z. B. `"CABLE Input"`; Standard: die Windows-Standardausgabe), oder eine `.wav`-Datei, die geschrieben wird |
+| `--mic-output <name>` | Das Ausgabegerät, in das das Mikrofon spielt, angegeben über einen Teil seines Namens (z. B. `"CABLE Input"`; Standard: die Windows-Standardausgabe), oder eine `.wav`-Datei, die geschrieben wird. Unter Linux ist ein Eingabegerät namens [BlueCaster Microphone](setup#linux-microphone) der Standard |
 | `--voice-codec <cvsd\|msbc\|lc3_swb>` | Mit `--headset-mic` bei einem klassischen Gerät: der beste zu verwendende Anrufcodec (der nächstniedrigere, wenn die Kopfhörer ihn nicht unterstützen; Standard: der beste, den beide Seiten unterstützen) |
 | `--mic-rate <Hz>` | Mit `--headset-mic --le-audio`: die Abtastrate des Mikrofons (z. B. `16000`; unterstützen die Kopfhörer sie nicht, wird die erste unterstützte Rate verwendet) |
 | `--mic-gain <dB>` | Mit `--headset-mic`: die Verstärkung des Mikrofons (-12 bis 24; Standard 0) |

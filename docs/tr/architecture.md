@@ -18,12 +18,12 @@ nav_order: 4
 
 ## Genel bakış {#overview}
 
-BlueCaster, yüksek kaliteli Bluetooth codec'lerini çekirdek modu sürücüsü olmadan Windows'a getirir.
+BlueCaster, yüksek kaliteli Bluetooth codec'lerini Windows'a getirir. BlueCaster varsayılan olarak Windows ile birlikte gelen WinUSB sürücüsünü kullanır. Bu nedenle ayrı bir çekirdek modu sürücüsü yüklemeniz gerekmez.
 
 - **Codec'ler**: LHDC V5, LDAC, aptX Adaptive, aptX HD, aptX Low Latency, aptX, Opus, AAC, SBC XQ ve SBC; ayrıca LE Audio üzerinden LC3.
 - **Windows'un kendi Bluetooth yığını**: A2DP için yalnızca SBC, klasik aptX ve AAC'yi (yalnızca Windows 11'de) destekler. Diğer codec'leri BlueCaster ekler.
-- **Aktarım**: **BTstack + WinUSB**. Her şey kullanıcı modunda çalışır, bu nedenle sürücü imzalamaya gerek yoktur.
-  - BlueCaster'ın bağdaştırıcılar için kendi sürücüsü, geliştirici modunda deneysel bir seçenek olarak geliştiriliyor. Ayrıntılar [geliştirici notunda](../driver-method-dev).
+- **Aktarım**: varsayılan olarak **BTstack + WinUSB**. Bu durumda BlueCaster'ın tüm kodu kullanıcı modunda çalışır, bu nedenle sürücü imzalamaya gerek yoktur.
+  - BlueCaster'ın bağdaştırıcı için kendi çekirdek modu sürücüsü, geliştirici modunda deneysel bir seçenek olarak geliştiriliyor. Bu sürücü WinUSB'nin yerini alır. Ayrıntılar [geliştirici notunda](../driver-method-dev).
 - **Dil**: BlueCaster, 2.0 sürümünden beri Rust ile yazılmaktadır.
   - Değiştirilemeyen C kitaplıkları (BTstack ve codec kodlayıcıları) kaynak koddan derlenir ve küçük FFI crate'leri üzerinden çağrılır.
   - SBC kodlayıcısı dahil geri kalan her şey Rust'tır.
@@ -36,7 +36,7 @@ BlueCaster en fazla üç program olarak çalışır:
 |:--------|:-----|:-----|
 | `bluecaster-core.exe` | BlueCaster çalıştığı sürece (pencere, Başlat menüsü veya **Windows ile başlat** tarafından başlatılır) | Bluetooth, ses yakalama ve kodlama, profiller ve ayarlar, bildirim alanı simgesi ve menüsü, IPC sunucusu. `--cli`, aynı çekirdeği bunun yerine bir konsolda çalıştırır |
 | `bluecaster.exe` | Yalnızca bir pencere açıkken (son pencere kapatıldıktan 3 dakika sonra çıkar) | Ana pencere ve bildirim alanı açılır paneli (Rust, GPUI). Kendine ait durum tutmaz |
-| `bluecaster-driver.exe` | Sürücü değişikliği veya anahtar içe aktarma için kısa süreliğine, yönetici haklarıyla (UAC) | Bir bağdaştırıcıya WinUSB atar, bağdaştırıcının önceki sürücüsünü geri yükler veya Windows Bluetooth'unun bir bağdaştırıcı için sakladığı bağlantı anahtarlarını okur (`windows-keys`), ardından çıkar |
+| `bluecaster-driver.exe` | Sürücü değişikliği veya anahtar içe aktarma için kısa süreliğine, yönetici haklarıyla (UAC) | Bir bağdaştırıcıya WinUSB'yi (veya BlueCaster'ın deneysel olan kendi sürücüsünü) atar, bağdaştırıcının önceki sürücüsünü geri yükler veya Windows Bluetooth'unun bir bağdaştırıcı için sakladığı bağlantı anahtarlarını okur (`windows-keys`), ardından çıkar. Ayrıca BlueCaster'ın kendi sanal ses sürücüsünün kablolarını yönetir ([`audio-cable`](../virtual-audio-driver-dev#commands-of-bluecasters-helper), deneysel) |
 
 ```mermaid
 ---
@@ -61,7 +61,7 @@ flowchart TB
     src --> cap
     bt -->|"WinUSB (nusb)"| usb["USB Bluetooth bağdaştırıcısı<br>(WinUSB sürücüsü)"]
     usb -. Bluetooth .-> hp["Kulaklık / hoparlör"]
-    svc -->|UAC| drv["bluecaster-driver.exe<br>(yönetici haklarıyla):<br>WinUSB atama / geri yükleme,<br>Windows bağlantı anahtarlarını okuma"]
+    svc -->|UAC| drv["bluecaster-driver.exe<br>(yönetici haklarıyla):<br>bağdaştırıcı sürücüsünü atama / geri yükleme,<br>Windows bağlantı anahtarlarını okuma"]
     drv -->|SetupAPI| usb
 ```
 
@@ -220,8 +220,8 @@ Diğer crate'ler, işletim sisteminden gerekenleri bir hook veya trait aracılı
 | Klasör | Crate | Ne yapar |
 |:--|:--|:--|
 | `crates/audio` | `audio-capture` | WASAPI yakalama (`wasapi` crate'i): sistem geri döngüsü, sanal cihaz, tek uygulama (işlem geri döngüsü); Linux'ta PipeWire yakalama (`pipewire` crate'i): varsayılan çıkış cihazı, BlueCaster'ın kendi çıkış cihazı; macOS'ta Core Audio yakalama (`cpal` crate'i): bir çıkış veya giriş cihazı; uygulama listesi, test sesi, duran bir kaynağın yeniden açılması (`supervise`) |
-| `crates/audio` | `audio-render` | Windows ve macOS'ta çalma: kulaklık seti mikrofonunu ve A2DP alıcı aracının müziğini bir çıkış cihazında çalma (WASAPI veya Core Audio), WAV dosyaları, ikinci bir çıkışta test sinyalleri |
-| `crates/audio` | `audio-devices` | Sistemin ses cihazları: cihaz listeleri, varsayılan cihaz, çıkış ses düzeyi, uygulama başına ses düzeyi (Ses karıştırıcısı, yalnızca Windows) |
+| `crates/audio` | `audio-render` | Çalma: kulaklık seti mikrofonunu ve A2DP alıcı aracının müziğini bir çıkış cihazında çalma (WASAPI, Core Audio veya PipeWire), Linux'ta BlueCaster'ın kendi mikrofon cihazı, WAV dosyaları, ikinci bir çıkışta test sinyalleri |
+| `crates/audio` | `audio-devices` | Sistemin ses cihazları: cihaz listeleri, varsayılan cihaz, çıkış ses düzeyi, uygulama başına ses düzeyi (Ses karıştırıcısı, yalnızca Windows ve Linux) |
 | `crates/audio` | `audio-driver-proto` | Uygulama ile BlueCaster'ın kendi sanal ses sürücüsü arasındaki iletiler |
 | `crates/audio` | `pcm-link` | İki işlem arasında PCM: paylaşılan bellekte kilitsiz bir halka arabellek ve bir uyandırma olayı |
 | `crates/audio` | `resample` | Ses API'si örnekleme hızını dönüştürmeyen sistemlerde akış sesinin hızını dönüştürür. Bant sınırlıdır ve bir ses geri çağrısında güvenle çalışabilir |
@@ -244,7 +244,7 @@ Diğer crate'ler, işletim sisteminden gerekenleri bir hook veya trait aracılı
 | `crates/processing` | `dsp`, `speaker-layout` | Ekolayzer, gürültü kapısı ve sınırlayıcı; her kanalın hoparlörü ve stereoya indirme |
 | `crates/profiles` | `le-audio` | LE Audio: BTstack ve Windows olmadan mantık (atanmış numaralar, LTV, PACS / ASCS PDU'ları, ön ayarlar, CSIP / VCP / MCP / CCP modelleri) |
 | `crates/profiles` | `auracast` | Auracast yayınları: yayının yapılandırması ve ses düzeyi, iki bağdaştırıcıdan gönderilen 5.1, alıcılara yayını çalmalarını söyleyen yardımcı |
-| `crates/profiles` | `voice-link` | Kulaklık seti mikrofonunun sesi: yukarı bağlantı için kanal sayısı azaltılan yakalama ve SCO yükleri üzerinden CVSD / mSBC / LC3-SWB ses codec'leri. Mikrofon sesini seçilen çıkış cihazında `audio-render` çalar |
+| `crates/profiles` | `voice-link` | Kulaklık seti mikrofonunun sesi: yukarı bağlantı için kanal sayısı azaltılan yakalama ve SCO yükleri üzerinden CVSD / mSBC / LC3-SWB ses codec'leri. `audio-render`, mikrofon sesini seçilen çıkış cihazında çalar veya Linux'ta uygulamalara giriş cihazı olarak sunar |
 | `crates/profiles` | `lan-audio` | PC ses bağlantısı: yerel ağ üzerinden bir PC'den diğerine PCM, eşleştirilmiş ve şifreli |
 | `crates/profiles` | `hid-types`, `hid-input`, `input-helper` | Klavyeler ve fareler: HID raporları tuş ve fare olaylarına çözülür. Kullanıcının oturumundaki bir yardımcı işlem bunları Windows'a iletir. `hid-types`, `bt-api`'nin kullandığı giriş türlerini içerir |
 | `crates/profiles` | `link-api` | Yığının üstündeki kodun bağlı bir cihazla iletişim kurmak için kullandığı API: RFCOMM, L2CAP, GATT ve SDP için birer trait ve veri türleri. Bunların tümü `bt-api` içinde de bulunur |
@@ -267,7 +267,7 @@ Diğer crate'ler, işletim sisteminden gerekenleri bir hook veya trait aracılı
 | `crates/transport` | `driver-logic` | BlueCaster'ın kendi USB sürücüsünün Windows'u çağırmadan verdiği kararlar. Böylece bu kararlar sürücü geliştirme seti olmadan test edilebilir. Yalnızca sürücü kullanır |
 | `crates/transport` | `driver-info` | Windows'un bir USB bağdaştırıcısı ve sürücüsü hakkında bildikleri, düz veri olarak: kimlikleri ve durumuyla aygıt, sürücü paketlerinin INF dosyaları, Zadig gibi araçların oluşturduğu paketler, yüklü sürücü. `win-sys` bu verileri okur, `bt-chips` ve çekirdek kullanır |
 | `crates/platform` | `win-sys` | Rust kitaplığı olmayan Win32 API'leri: MMCSS, varsayılan ses cihazı (IPolicyConfig), WLAN API (AFH), güç bildirimleri, Run anahtarı, medya tuşları, kanalın DACL'si, yetki yükseltme, WinUSB sürücü ataması (SetupAPI) ve Windows'un kendi Bluetooth'u (radyoları, eşleştirilmiş cihazları ve bağlantı anahtarları) |
-| `crates/platform` | `mac-sys` | Güvenli bir Rust kitaplığı olmayan macOS API'leri: ses iş parçacıklarının zamanlanması, bir ses cihazının nasıl bağlı olduğu, ses düzeyi, varsayılan cihaz, cihazlar değiştiğinde gelen bildirimler, ortak saat, uyku ve uyanma, güç kaynağı, macOS sürümü, işlemin CPU süresi ve iş parçacıkları. Diğer sistemlerde boştur |
+| `crates/platform` | `mac-sys` | Güvenli bir Rust kitaplığı olmayan macOS API'leri: ses iş parçacıklarının zamanlanması, bir ses cihazının nasıl bağlı olduğu, ses düzeyi, varsayılan cihaz, cihazlar değiştiğinde gelen bildirimler, ortak saat, uyku ve uyanma, güç kaynağı, macOS sürümü, işlemin CPU süresi ve iş parçacıkları, App Nap'in işlem için devre dışı bırakılması, Wi-Fi kanalları ve menü çubuğundaki simge. Diğer sistemlerde boştur |
 | `crates/platform` | `linux-sys` | Linux'ta ses iş parçacıklarının önceliğini yükseltir: D-Bus üzerinden RealtimeKit ile veya Linux çekirdeğini doğrudan çağırarak. Diğer sistemlerde boştur |
 | `crates/platform` | `os-api` | Çekirdeğin işletim sisteminden ihtiyaç duydukları: her rol için bir trait (şifreli dosyalar, USB bağdaştırıcıları, Windows'un kendi Bluetooth'u, Wi-Fi, güç, sistem bilgileri, işlem, giriş, adlar) ve veri türleri |
 | `crates/platform` | `os-host` | `os-api` trait'lerini uygular: Windows'ta `win-sys`, macOS'ta `mac-sys`, Linux'ta ise `linux-sys`, Linux çekirdeği ve D-Bus ile |
@@ -281,7 +281,7 @@ Diğer crate'ler, işletim sisteminden gerekenleri bir hook veya trait aracılı
 | `crates/vendored` | `nusb`, `gpui-pre-windows`, `accesskit-windows` | BlueCaster'ın değiştirdiği üçüncü taraf crate'ler; crates.io sürümlerinin yerine kullanılır |
 | `app/src` | `bluecaster-core-exe` (`app/src/core`) | `bluecaster-core.exe`: çekirdek, bildirim alanı (`tao` olay döngüsü üzerinde `tray-icon`), IPC sunucusu, `--cli` |
 | `app/src` | `bluecaster-ui` (`app/src/ui`) | `bluecaster.exe`: GPUI (`gpui-kit`) üzerine kurulu ekranlar, denetimler ve tema, ayrıca bildirim alanı açılır paneli. macOS'ta menü çubuğunda bir simge (`os/macos`) vardır, açılır panel yoktur. Farklı olan kod `os/windows` ve `os/portable` içindedir |
-| `app/src` | `bluecaster-driver` (`app/src/driver`) | `bluecaster-driver.exe`: yönetici haklarıyla çalışan yardımcı program |
+| `app/src` | `bluecaster-driver` (`app/src/driver`) | `bluecaster-driver.exe`: yönetici haklarıyla çalışan yardımcı program. `audio-cable` komutları, ses sürücüsünün çalışma alanındaki `audio-cables` crate'ini (`drivers/bluecaster-audio/cables`) kullanır |
 | `app/src` | `bluecaster-hci-open` (`app/src/hci-open`) | BlueCaster çekirdeği için bir denetleyiciyi Linux çekirdeğinin Bluetooth sürücüsünden devralan Linux yardımcı programı. Bağdaştırıcı paylaşılırken Linux çekirdeğinin sanal denetleyicilere yönelik aygıt düğümünü de açar |
 
 ## Ses yolu ve iş parçacıkları {#audio-path-and-threads}
@@ -400,6 +400,12 @@ Windows 8 ve sonraki sürümler, Microsoft tarafından imzalanmış WinUSB sür�
 - Atama veya geri yükleme için çekirdek, yardımcı programı bir UAC istemiyle (`ShellExecuteEx` "runas") başlatır ve yardımcı programın JSON sonucunu okur.
 - Bağdaştırıcıları ve sürücülerini listelemek için yönetici hakları gerekmez.
 
+**BlueCaster'ın kendi sürücüsü** (deneysel, geliştirici modu):
+- `assign --method driver`, bağdaştırıcıya WinUSB yerine BlueCaster'ın kendi sürücüsünü yükler. `--method` verilmezse yardımcı program WinUSB atar.
+- Sürücü paketi, `bluecaster-driver.exe` dosyasının yanındaki `driver` klasöründe olmalıdır. Henüz hiçbir sürüm bu paketi içermediğinden atama `driver_package_missing` hatasıyla başarısız olur.
+- **Geri yükleme** her iki sürücüde de aynı şekilde çalışır.
+- Sürücü ve güncel durumu [geliştirici notunda](../driver-method-dev) açıklanır.
+
 ```mermaid
 sequenceDiagram
     participant Core as bluecaster-core
@@ -513,9 +519,19 @@ Windows'ta `audio-capture`, Windows Audio Session API'yi kullanır:
   - Sistem geri döngüsü varsayılan çıkış cihazını kaydeder ve varsayılan cihaz değişince yeni cihaza geçer.
   - Sanal cihaz, BlueCaster'ın kendi sanal ses cihazıdır (yalnızca hoparlör). Cihaz, yakalama akışının kendisidir. Bu nedenle yalnızca yakalama sırasında vardır ve sürücü gerektirmez. Aynı amaçlı [Windows sürücüsü](../virtual-audio-driver-dev) geliştirme aşamasındadır.
   - PipeWire sesi istenen örnekleme hızına dönüştürür ve float32 olarak kendi gerçek zamanlı iş parçacığında verir.
-- **Uygulama ses düzeyi** (`audio-devices`): Windows'un ses karıştırıcısı gibi, bir uygulamanın varsayılan çıkıştaki ses düzeyini ve sessize alma durumunu ayarlar.
+- **Uygulama ses düzeyi** (`audio-devices`): Windows'un ses karıştırıcısı gibi, bir uygulamanın varsayılan çıkıştaki ses düzeyini ve sessize alma durumunu ayarlar. Linux'ta, uygulamanın PipeWire akışlarının ses düzeyini tüm çıkışlarda ayarlar.
   - Bir oturumun ses düzeyi geri döngü yakalamasına da uygulanır.
   - Bu kural, çekirdek **Varsayılan cihaz** kaynağıyla akış yaparken o çıkışı sessize aldığında da geçerlidir (`bluecaster-core::mute_output`).
+
+### Ses çalma (`audio-render`) {#audio-playback-audio-render}
+
+- **Windows'ta** WASAPI üzerinden, paylaşılan modda çalar. Örnekleme hızını Windows dönüştürür.
+- **macOS'ta** (`src/macos/`) Core Audio üzerinden (`cpal` crate'i), cihazın geçerli hızında çalar. Örnekleme hızını BlueCaster dönüştürür.
+- **Linux'ta** (`src/linux/`) PipeWire üzerinden çalar (`pipewire` crate'i). Örnekleme hızını PipeWire dönüştürür.
+  - Cihaz seçilmediyse ses, varsayılan çıkış cihazında çalar ve varsayılan cihaz değişince yeni cihaza geçer.
+  - Kulaklık seti mikrofonunun kendi giriş cihazı vardır: **BlueCaster Microphone**. Cihaz, çalma akışının kendisidir. Bu nedenle yalnızca mikrofon açıkken vardır ve sürücü gerektirmez.
+  - Hiçbir uygulama bu cihazdan kayıt yapmıyorken BlueCaster mikrofonun sesini okumayı sürdürür, ancak okuduğu sesi kullanmadan atar. Böylece kayda başlayan bir uygulama güncel sesi alır.
+  - Çalma şimdiye kadar yalnızca sessiz cihazların bulunduğu bir PipeWire oturumunda test edildi, ses kartı olan bir masaüstünde henüz test edilmedi.
 
 ### Üretici protokolleri (`vendor-control`) {#vendor-protocols-bluecaster-corevendor}
 
@@ -736,7 +752,7 @@ Her şey ayarlar klasöründe saklanır: Windows'ta `%APPDATA%\BlueCaster`, Linu
 | `pairing\le_audio_bonds.tlv`, `pairing\le_audio_csip.txt` | LE Audio: LE bağları (GATT sunucusunun kalıcı CCC değerleriyle) ve koordineli kümeler |
 | `pairing\windows_le_keys.txt`, `pairing\replaced_windows_keys.json` | Windows'tan alınan ve bir yığının eklemesini bekleyen LE anahtarları; **Orijinal sürücüyü geri yükle** işleminin değiştirdiği Windows anahtarları |
 | `adapters\adapter_caps.json` | Yığının her bağdaştırıcı hakkında öğrendikleri (LE Audio desteği, adres, HCI sürümü, Windows'taki adı) |
-| `adapters\driver\<instance id>.json` | WinUSB atanmış her bağdaştırıcının önceki sürücüsü |
+| `adapters\driver\<instance id>.json` | BlueCaster'ın sürücüsünü değiştirdiği her bağdaştırıcının önceki sürücüsü |
 | `firmware\` | Üretici yazılımı dosyaları (`*.bin`, `*.hcd`, `ibt-*`; Intel'in dosyaları linux-firmware düzeninde `firmware\intel\` içinde de bulunur); önceki sürümlerin doğrudan ayarlar klasöründe tuttuğu dosyalar buraya taşınır |
 | `logs\<YYYY-MM-DD>\core.log`, `ui.log`, `driver.log` | Çekirdeğin, pencerenin ve sürücü yardımcı programının günlükleri, gün başına bir klasör (UTC); maskelenmez |
 | `hci_<date>_<time>.pklg` | Kendiniz başlattığınız HCI yakalamaları (Tanılama). Eşleştirme anahtarlarını içerdikleri için tanılama paketlerine eklenmezler |

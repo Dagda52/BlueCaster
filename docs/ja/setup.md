@@ -309,6 +309,60 @@ Linux では、ドライバーをインストールする必要はありませ�
 {: .warning }
 BlueCaster がアダプターを使っている間、システムの Bluetooth はそのアダプターを使えません。そのアダプターで接続しているキーボードやマウスなどのデバイスは切断されます。
 
+### Debian パッケージで準備する {#linux-package}
+
+Debian と Ubuntu では、パッケージをインストールすると両方の方法をまとめて準備できます。この場合、この後の手動の手順は不要です。ダウンロードできるパッケージはまだありませんが、次の手順でビルドできます。
+
+1. [ビルドに必要なもの](building#linux)と cargo-about をインストールします。
+
+   ```bash
+   cargo install cargo-about --locked
+   ```
+
+2. BlueCaster をビルドしてから、パッケージをビルドします。
+
+   ```bash
+   cargo build --release --locked -p bluecaster-core-exe -p bluecaster-hci-open
+   sh packaging/linux/build-deb.sh
+   ```
+
+3. パッケージをインストールします。
+
+   ```bash
+   sudo apt install ./target/dist/bluecaster_*.deb
+   ```
+
+4. アダプターをすでに接続していた場合は、抜いて挿し直します。
+
+これで、どのフォルダーからでも `bluecaster-core` を実行できます。Linux 版の BlueCaster にはまだウィンドウがないため、アプリのメニューには表示されません。
+
+- **更新:** 新しいパッケージをビルドしてインストールします。その後にスクリプトを実行する必要はありません。
+- **アンインストール:** `sudo apt remove bluecaster` を実行します。設定とペアリングは残ります。
+- **以前に手動で準備した場合:** `sudo rm -rf /usr/local/libexec/bluecaster /etc/udev/rules.d/60-bluecaster.rules` で古いファイルを削除してください。
+
+### サインイン時に BlueCaster を起動する {#linux-autostart}
+
+パッケージをインストールした場合は、サインインしたときから BlueCaster をバックグラウンドで実行できます。次のどちらかの方法を選んでください。
+
+- **systemd を使う:** クラッシュしたときも、BlueCaster が自動的に再起動します。
+
+  ```bash
+  systemctl --user enable --now bluecaster.service
+  ```
+
+  オフにするには、`systemctl --user disable --now bluecaster.service` を実行します。
+
+- **デスクトップの自動起動を使う:** システムに systemd がない場合は、この方法を使ってください。
+
+  ```bash
+  mkdir -p ~/.config/autostart
+  cp /usr/share/applications/io.github.seiyafunaokajp.bluecaster.desktop ~/.config/autostart/BlueCaster.desktop
+  ```
+
+  オフにするには、このフォルダーから `BlueCaster.desktop` を削除します。
+
+BlueCaster がバックグラウンドで動作している間は、ほかのプログラムから[ソケット](integration#socket)を通して BlueCaster を操作できます。BlueCaster を終了するには、`bluecaster-core --quit` を実行します。
+
 ### システムのドライバーを使う {#linux-system-driver}
 
 1. BlueCaster とヘルパーをビルドします。
@@ -348,7 +402,7 @@ BlueCaster がアダプターを使っている間、システムの Bluetooth �
 2. アダプターを抜いて、挿し直します。
 
 - **アダプターをシステムに戻す:** BlueCaster を終了します。それでもシステムの Bluetooth がアダプターを使えないときは、アダプターを抜いて挿し直してください。
-- **ファームウェア:** BlueCaster は、まず自身のファームウェアフォルダーを探し、次に `/lib/firmware` を探します。圧縮されたファイル（`.zst`、`.xz`）は読み込めません。圧縮されたファイルは、BlueCaster のファームウェアフォルダーに展開してください。
+- **ファームウェア:** BlueCaster は、まず自身のファームウェアフォルダーを探し、次に `/lib/firmware` を探します。`/lib/firmware` にある圧縮ファイル（`.zst`、`.xz`）も使えます。
 - **Realtek アダプター:** TP-Link UB500 などのアダプター向けのファームウェアローダーは新しく、実機ではまだ検証していません。[Linux での Realtek チップ](chip-support#realtek-chips-on-linux)を参照してください。
 
 ### アダプターを選ぶ {#linux-choose-adapter}
@@ -378,8 +432,29 @@ BlueCaster がアダプターを使っている間、システムの Bluetooth �
 - **音声をヘッドホンだけで聞くには**、`-m virtual` を使います。BlueCaster は **BlueCaster** という名前の出力デバイスを追加し、配信中はそのデバイスを既定にします。配信が終わると、元の既定の出力デバイスに戻します。
 - **オプションなし**の場合は、スピーカーも鳴り続けます。スピーカーをミュートしても、ヘッドホンは鳴り続けます。
 - 配信中に既定の出力デバイスを変更すると、BlueCaster は新しいデバイスに切り替えます。
+- **音量:** BlueCaster が[バックグラウンドで動作している](integration#socket)ときは、スピーカーの音量スライダーでヘッドホンの音量も変わり、ヘッドホンの音量ボタンを押すとスライダーも動きます。配信が終わると、スピーカーは元の音量に戻ります。`--cli` では、2 つの音量は連動しません。
+- **`-m virtual` での音量:** 出力デバイス **BlueCaster** の音量スライダーで、ヘッドホンに送る音声のレベルが変わります。ヘッドホン自体の音量は変わりません。
 - Linux では、アプリ単位の取り込みにはまだ対応していません。
 - **パソコンの負荷が高いときに音が途切れる場合**は、BlueCaster のログで `normal priority` を検索してください。見つかった場合は、`rtkit` パッケージをインストールして BlueCaster を再起動します。
+
+### ヘッドホンのマイクを使う {#linux-microphone}
+
+ヘッドホンのマイクを使うには、BlueCaster が[アダプターを直接使える](#linux-direct)必要があります。`--headset-mic` を付けて実行します。
+
+```bash
+target/release/bluecaster-core --cli -d XX:XX:XX:XX:XX:XX --headset-mic
+```
+
+マイクがオンの間、システムに **BlueCaster Microphone** という名前の入力デバイスが表示されます。アプリまたはシステムのサウンド設定で、このデバイスをマイクとして選んでください。仮想ケーブルは不要です。
+
+| オプション | マイクの音声の送り先 |
+|:-------|:------|
+| なし | 入力デバイス **BlueCaster Microphone** |
+| `--mic-output <name>` | 指定した名前の出力デバイス |
+| `--mic-output <file>.wav` | WAV ファイル |
+
+- アプリが録音している間だけマイクをオンにする `--headset-mic auto` は、Linux ではまだ使えません。
+- Linux でのマイクの動作は、実際のヘッドホンではまだ確認していません。
 
 ## macOS（実験的） {#macos}
 

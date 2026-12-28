@@ -18,12 +18,12 @@ nav_order: 4
 
 ## Descripción general {#overview}
 
-BlueCaster lleva los códecs Bluetooth de alta calidad a Windows sin un controlador de kernel.
+BlueCaster lleva los códecs Bluetooth de alta calidad a Windows. De forma predeterminada, BlueCaster usa el controlador WinUSB que incluye Windows, así que no hace falta instalar un controlador de kernel aparte.
 
 - **Códecs**: LHDC V5, LDAC, aptX Adaptive, aptX HD, aptX Low Latency, aptX, Opus, AAC, SBC XQ y SBC, y LC3 sobre LE Audio.
 - **La pila Bluetooth propia de Windows**: solo admite SBC, aptX clásico y AAC (solo en Windows 11) para A2DP. BlueCaster añade los demás.
-- **Transporte**: **BTstack + WinUSB**. Todo se ejecuta en modo de usuario, así que no hace falta firmar controladores.
-  - Un controlador propio de BlueCaster para adaptadores está en desarrollo como opción experimental del modo de desarrollador. Consulte la [nota para desarrolladores](../driver-method-dev).
+- **Transporte**: **BTstack + WinUSB** de forma predeterminada. En ese caso, todo el código de BlueCaster se ejecuta en modo de usuario, así que no hace falta firmar controladores.
+  - Un controlador de kernel propio de BlueCaster para el adaptador está en desarrollo como opción experimental del modo de desarrollador. Este controlador sustituye a WinUSB. Consulte la [nota para desarrolladores](../driver-method-dev).
 - **Lenguaje**: BlueCaster está escrito en Rust desde la versión 2.0.
   - Las bibliotecas en C que no se pueden sustituir (BTstack y los codificadores de los códecs) se compilan desde el código fuente y se llaman a través de pequeños crates FFI.
   - Todo lo demás es Rust, incluido el codificador SBC.
@@ -36,7 +36,7 @@ BlueCaster se ejecuta como hasta tres programas:
 |:--------|:-----|:-----|
 | `bluecaster-core.exe` | Mientras BlueCaster está en ejecución (lo inician la ventana, el menú Inicio o **Iniciar con Windows**) | Bluetooth, captura y codificación del audio, perfiles y configuración, el icono de la bandeja y su menú, el servidor IPC. `--cli` ejecuta el mismo núcleo desde una consola |
 | `bluecaster.exe` | Solo mientras hay una ventana abierta (se cierra 3 minutos después de cerrar la última) | La ventana principal y el panel desplegable de la bandeja (Rust, GPUI). No guarda ningún estado propio |
-| `bluecaster-driver.exe` | Brevemente, con derechos de administrador (UAC), para un cambio de controlador o una importación de claves | Asigna WinUSB a un adaptador, restaura el controlador anterior del adaptador o lee las claves de enlace que el Bluetooth de Windows guarda para un adaptador (`windows-keys`), y se cierra |
+| `bluecaster-driver.exe` | Brevemente, con derechos de administrador (UAC), para un cambio de controlador o una importación de claves | Asigna WinUSB (o el controlador propio de BlueCaster, experimental) a un adaptador, restaura el controlador anterior del adaptador o lee las claves de enlace que el Bluetooth de Windows guarda para un adaptador (`windows-keys`), y se cierra. También administra los cables del controlador de audio virtual propio de BlueCaster ([`audio-cable`](../virtual-audio-driver-dev#commands-of-bluecasters-helper), experimental) |
 
 ```mermaid
 ---
@@ -61,7 +61,7 @@ flowchart TB
     src --> cap
     bt -->|"WinUSB (nusb)"| usb["Adaptador Bluetooth USB<br>(controlador WinUSB)"]
     usb -. Bluetooth .-> hp["Auriculares / altavoces"]
-    svc -->|UAC| drv["bluecaster-driver.exe (elevado):<br>asignar / restaurar WinUSB,<br>leer las claves de enlace de Windows"]
+    svc -->|UAC| drv["bluecaster-driver.exe (elevado):<br>asignar / restaurar el controlador del adaptador,<br>leer las claves de enlace de Windows"]
     drv -->|SetupAPI| usb
 ```
 
@@ -220,8 +220,8 @@ Los demás crates obtienen lo que necesitan del sistema operativo mediante un ho
 | Carpeta | Crate | Función |
 |:--|:--|:--|
 | `crates/audio` | `audio-capture` | Captura WASAPI (crate `wasapi`): loopback del sistema, dispositivo virtual, una aplicación (loopback de proceso); en Linux, captura PipeWire (crate `pipewire`): dispositivo de salida predeterminado, dispositivo de salida propio de BlueCaster; en macOS, captura Core Audio (crate `cpal`): un dispositivo de salida o de entrada; lista de aplicaciones, tono de prueba, reapertura de una fuente que se detuvo (`supervise`) |
-| `crates/audio` | `audio-render` | Reproducción en Windows y macOS: el micrófono del auricular y la música de la herramienta de receptor A2DP en un dispositivo de salida (WASAPI o Core Audio), archivos WAV, señales de prueba en una segunda salida |
-| `crates/audio` | `audio-devices` | Los dispositivos de audio del sistema: listas de dispositivos, dispositivo predeterminado, volumen de salida, volumen por aplicación (Mezclador de volumen, solo en Windows) |
+| `crates/audio` | `audio-render` | Reproducción: el micrófono del auricular y la música de la herramienta de receptor A2DP en un dispositivo de salida (WASAPI, Core Audio o PipeWire), el dispositivo de micrófono propio de BlueCaster en Linux, archivos WAV, señales de prueba en una segunda salida |
+| `crates/audio` | `audio-devices` | Los dispositivos de audio del sistema: listas de dispositivos, dispositivo predeterminado, volumen de salida, volumen por aplicación (Mezclador de volumen, solo en Windows y Linux) |
 | `crates/audio` | `audio-driver-proto` | Los mensajes entre la aplicación y el controlador de audio virtual propio de BlueCaster |
 | `crates/audio` | `pcm-link` | PCM entre dos procesos: un búfer circular sin bloqueos en memoria compartida y un evento de activación |
 | `crates/audio` | `resample` | Convierte la frecuencia de muestreo del audio en transmisión en los sistemas cuya API de audio no lo hace. De banda limitada y apto para ejecutarse en un callback de audio |
@@ -244,7 +244,7 @@ Los demás crates obtienen lo que necesitan del sistema operativo mediante un ho
 | `crates/processing` | `dsp`, `speaker-layout` | Ecualizador, puerta de ruido y limitador; el altavoz de cada canal y la mezcla a estéreo |
 | `crates/profiles` | `le-audio` | LE Audio: la lógica sin BTstack ni Windows (números asignados, LTV, PDU de PACS / ASCS, preajustes, los modelos CSIP / VCP / MCP / CCP) |
 | `crates/profiles` | `auracast` | Transmisiones Auracast: la configuración y el volumen de una transmisión, 5.1 desde dos adaptadores, el asistente que indica a los receptores que reproduzcan la transmisión |
-| `crates/profiles` | `voice-link` | El audio del micrófono del auricular: la captura mezclada a mono para el sentido de subida y los códecs de voz CVSD / mSBC / LC3-SWB sobre cargas SCO. `audio-render` reproduce el micrófono en el dispositivo de salida elegido |
+| `crates/profiles` | `voice-link` | El audio del micrófono del auricular: la captura mezclada a mono para el sentido de subida y los códecs de voz CVSD / mSBC / LC3-SWB sobre cargas SCO. `audio-render` reproduce el micrófono en el dispositivo de salida elegido o, en Linux, lo ofrece a las aplicaciones como dispositivo de entrada |
 | `crates/profiles` | `lan-audio` | Enlace de audio entre PC: PCM de un PC a otro por la red local, emparejado y cifrado |
 | `crates/profiles` | `hid-types`, `hid-input`, `input-helper` | Teclados y ratones: decodifica los informes HID en eventos de teclas y de ratón. Un proceso auxiliar en la sesión del usuario los pasa a Windows. `hid-types` contiene los tipos de entrada que usa `bt-api` |
 | `crates/profiles` | `link-api` | Cómo se comunica con un dispositivo conectado el código que está por encima de la pila: un trait para cada uno de RFCOMM, L2CAP, GATT y SDP, y sus tipos de datos. `bt-api` también lo incluye todo |
@@ -267,7 +267,7 @@ Los demás crates obtienen lo que necesitan del sistema operativo mediante un ho
 | `crates/transport` | `driver-logic` | Lo que el controlador USB propio de BlueCaster decide sin llamar a Windows, para poder probarlo sin el kit de controladores. Solo lo usa ese controlador |
 | `crates/transport` | `driver-info` | Lo que Windows sabe de un adaptador USB y de su controlador, como datos simples: el dispositivo con sus identificadores y su estado, los INF de los paquetes de controladores, los paquetes generados por herramientas como Zadig y el controlador instalado. `win-sys` lee los datos; `bt-chips` y el núcleo los utilizan |
 | `crates/platform` | `win-sys` | API de Win32 sin biblioteca de Rust: MMCSS, el dispositivo de audio predeterminado (IPolicyConfig), la API WLAN (AFH), las notificaciones de energía, la clave Run, las teclas multimedia, la DACL de la canalización, la elevación, la asignación del controlador WinUSB (SetupAPI) y el Bluetooth propio de Windows (sus radios, dispositivos emparejados y claves de enlace) |
-| `crates/platform` | `mac-sys` | API de macOS sin una biblioteca segura de Rust: la planificación de los hilos de audio, el tipo de conexión de un dispositivo de audio, su volumen, el dispositivo predeterminado, los avisos cuando cambian los dispositivos, el reloj compartido, la suspensión y la reactivación, la fuente de alimentación, la versión de macOS, y el tiempo de CPU y los hilos del proceso. Vacío en los demás sistemas |
+| `crates/platform` | `mac-sys` | API de macOS sin una biblioteca segura de Rust: la planificación de los hilos de audio, el tipo de conexión de un dispositivo de audio, su volumen, el dispositivo predeterminado, los avisos cuando cambian los dispositivos, el reloj compartido, la suspensión y la reactivación, la fuente de alimentación, la versión de macOS, el tiempo de CPU y los hilos del proceso, la desactivación de App Nap para el proceso, los canales Wi-Fi y el icono de la barra de menús. Vacío en los demás sistemas |
 | `crates/platform` | `linux-sys` | Aumenta la prioridad de los hilos de audio en Linux, ya sea con RealtimeKit a través de D-Bus o llamando directamente al kernel. Vacío en los demás sistemas |
 | `crates/platform` | `os-api` | Lo que el núcleo necesita del sistema operativo, con un trait por función (archivos cifrados, adaptadores USB, el Bluetooth propio de Windows, Wi-Fi, energía, información del sistema, el proceso, entrada y nombres), y sus tipos de datos |
 | `crates/platform` | `os-host` | Implementa los traits de `os-api`: con `win-sys` en Windows, con `mac-sys` en macOS, y con `linux-sys`, el kernel y D-Bus en Linux |
@@ -281,7 +281,7 @@ Los demás crates obtienen lo que necesitan del sistema operativo mediante un ho
 | `crates/vendored` | `nusb`, `gpui-pre-windows`, `accesskit-windows` | Crates de terceros con cambios de BlueCaster, que sustituyen a sus versiones de crates.io |
 | `app/src` | `bluecaster-core-exe` (`app/src/core`) | `bluecaster-core.exe`: núcleo, bandeja (`tray-icon` sobre un bucle de eventos `tao`), servidor IPC, `--cli` |
 | `app/src` | `bluecaster-ui` (`app/src/ui`) | `bluecaster.exe`: las pantallas, los controles y el tema, creados sobre GPUI (`gpui-kit`), y la ventana del panel desplegable de la bandeja. En macOS, la ventana tiene un icono en la barra de menús (`os/macos`) y no hay panel desplegable; `os/windows` y `os/portable` contienen el código que difiere |
-| `app/src` | `bluecaster-driver` (`app/src/driver`) | `bluecaster-driver.exe`: el auxiliar elevado |
+| `app/src` | `bluecaster-driver` (`app/src/driver`) | `bluecaster-driver.exe`: el auxiliar elevado. Sus comandos `audio-cable` usan el crate `audio-cables` del espacio de trabajo del controlador de audio (`drivers/bluecaster-audio/cables`) |
 | `app/src` | `bluecaster-hci-open` (`app/src/hci-open`) | El programa auxiliar de Linux que toma un controlador HCI del controlador Bluetooth del kernel para el núcleo. Con un adaptador compartido, también abre el nodo de dispositivo del kernel para controladores HCI virtuales |
 
 ## Ruta del audio e hilos {#audio-path-and-threads}
@@ -400,6 +400,12 @@ Windows 8 y posteriores incluyen el controlador WinUSB firmado por Microsoft (`w
 - Para una asignación o una restauración, el núcleo inicia el auxiliar con una solicitud de UAC (`ShellExecuteEx` "runas") y lee el resultado JSON del auxiliar.
 - Enumerar los adaptadores y sus controladores no requiere elevación.
 
+**Controlador propio de BlueCaster** (experimental, modo de desarrollador):
+- `assign --method driver` instala en el adaptador el controlador propio de BlueCaster en lugar de WinUSB. Sin `--method`, el auxiliar asigna WinUSB.
+- El paquete del controlador debe estar en la carpeta `driver`, junto a `bluecaster-driver.exe`. Ninguna versión incluye todavía el paquete, así que la asignación falla con `driver_package_missing`.
+- La **restauración** funciona igual con ambos controladores.
+- La [nota para desarrolladores](../driver-method-dev) describe el controlador y su estado actual.
+
 ```mermaid
 sequenceDiagram
     participant Core as bluecaster-core
@@ -513,9 +519,19 @@ En Windows, `audio-capture` usa Windows Audio Session API:
   - El loopback del sistema graba el dispositivo de salida predeterminado y sigue al nuevo dispositivo cuando el predeterminado cambia.
   - El dispositivo virtual es el dispositivo de audio virtual propio de BlueCaster (solo altavoz). El dispositivo es el propio flujo de captura, así que solo existe durante una captura y no necesita controlador. El [controlador de Windows](../virtual-audio-driver-dev) con el mismo fin está en desarrollo.
   - PipeWire convierte el sonido a la frecuencia solicitada y entrega float32 en su hilo de tiempo real.
-- **Volumen de la aplicación** (`audio-devices`): ajusta el volumen y el silencio de una aplicación en la salida predeterminada, como hace el mezclador de volumen de Windows.
+- **Volumen de la aplicación** (`audio-devices`): ajusta el volumen y el silencio de una aplicación en la salida predeterminada, como hace el mezclador de volumen de Windows. En Linux, ajusta el volumen de los flujos de PipeWire de la aplicación en todas las salidas.
   - El volumen de una sesión se aplica a la captura loopback.
   - Esto se mantiene incluso mientras el núcleo silencia esa salida durante una transmisión con Loopback del sistema (`bluecaster-core::mute_output`).
+
+### Reproducción de audio (`audio-render`) {#audio-playback-audio-render}
+
+- **En Windows**, reproduce a través de WASAPI en modo compartido. Windows convierte la frecuencia de muestreo.
+- **En macOS** (`src/macos/`), reproduce a través de Core Audio (crate `cpal`) a la frecuencia actual del dispositivo. BlueCaster convierte la frecuencia de muestreo.
+- **En Linux** (`src/linux/`), reproduce a través de PipeWire (crate `pipewire`), que convierte la frecuencia de muestreo.
+  - Si no se elige un dispositivo, la reproducción sigue al dispositivo de salida predeterminado.
+  - El micrófono del auricular tiene su propio dispositivo de entrada, **BlueCaster Microphone**. El dispositivo es el propio flujo de reproducción, así que solo existe mientras el micrófono está activado y no necesita controlador.
+  - Mientras ninguna aplicación graba de ese dispositivo, BlueCaster sigue leyendo el sonido del micrófono y lo descarta. Así, una aplicación que empieza a grabar recibe el sonido actual.
+  - La reproducción solo se ha probado en una sesión de PipeWire con dispositivos silenciosos, todavía no en un escritorio con tarjeta de sonido.
 
 ### Protocolos de fabricante (`vendor-control`) {#vendor-protocols-bluecaster-corevendor}
 
@@ -736,7 +752,7 @@ Todo se guarda en la carpeta de configuración: `%APPDATA%\BlueCaster` en Window
 | `pairing\le_audio_bonds.tlv`, `pairing\le_audio_csip.txt` | LE Audio: los vínculos LE (con los valores CCC persistentes del servidor GATT) y los conjuntos coordinados |
 | `pairing\windows_le_keys.txt`, `pairing\replaced_windows_keys.json` | Claves LE tomadas de Windows hasta que una pila las añade; las claves de Windows que reemplazó **Restaurar el controlador original** |
 | `adapters\adapter_caps.json` | Lo que la pila averiguó de cada adaptador (compatibilidad con LE Audio, dirección, versión HCI, el nombre que le da Windows) |
-| `adapters\driver\<instance id>.json` | El controlador anterior de cada adaptador al que se asignó WinUSB |
+| `adapters\driver\<instance id>.json` | El controlador anterior de cada adaptador cuyo controlador cambió BlueCaster |
 | `firmware\` | Archivos de firmware (`*.bin`, `*.hcd`, `ibt-*`; los de Intel también en `firmware\intel\`, como los organiza linux-firmware); los archivos que versiones anteriores dejaban sueltos en la carpeta de configuración se mueven aquí |
 | `logs\<YYYY-MM-DD>\core.log`, `ui.log`, `driver.log` | Los registros del núcleo, de la ventana y del auxiliar del controlador, una carpeta por día (UTC); sin enmascarar |
 | `hci_<date>_<time>.pklg` | Capturas HCI que inicia usted mismo (Diagnóstico). Conservan las claves de emparejamiento, por eso los paquetes de diagnóstico no las incluyen |

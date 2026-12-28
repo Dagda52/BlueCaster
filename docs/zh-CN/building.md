@@ -43,10 +43,12 @@ pwsh ./build.ps1
 |:--------|:-----|
 | `bluecaster-core.exe` | 常驻核心：蓝牙、音频、托盘。`bluecaster-core.exe --cli` 可在不打开窗口的情况下串流 |
 | `bluecaster.exe` | 窗口 |
-| `bluecaster-driver.exe` | 以提升权限运行、负责分配 / 恢复 WinUSB 驱动程序的辅助程序 |
+| `bluecaster-driver.exe` | 以提升权限运行的辅助程序，负责分配适配器的驱动程序并恢复之前的驱动程序：默认使用 WinUSB，加上 `--method driver` 则使用 BlueCaster 自己的驱动程序。它的 [`audio-cable` 命令](../virtual-audio-driver-dev#commands-of-bluecasters-helper)用于管理 BlueCaster 自己的虚拟音频线缆，这些线缆目前仍是实验性的 |
 
 {: .note }
 请将这三个程序放在同一个文件夹中。
+
+`bluecaster-driver.exe assign <instance-id> --method driver` 需要 BlueCaster 自己的驱动程序包，并且该程序包必须放在程序旁边的 `driver` 文件夹中。`build.ps1` 不会构建这个程序包。该驱动程序目前仍是实验性的，详情请参阅[开发者笔记](../driver-method-dev)。
 
 ### 开关 {#switches}
 
@@ -73,11 +75,11 @@ sudo apt install build-essential cmake pkg-config libpipewire-0.3-dev libclang-d
 cargo build --release -p bluecaster-core-exe -p bluecaster-hci-open
 ```
 
-捕获声音的测试还需要 `pipewire`、`pipewire-bin` 和 `wireplumber` 软件包。这些测试在自己的 PipeWire 会话中运行，与桌面的会话相互独立：
+捕获和播放声音的测试还需要 `pipewire`、`pipewire-bin` 和 `wireplumber` 软件包。这些测试在自己的 PipeWire 会话中运行，与桌面的会话相互独立：
 
 ```bash
 cargo build --release -p bluecaster-emu-test
-target/release/bluecaster-emu-pipewire cargo test -p audio-capture --test pipewire -- --test-threads 1
+target/release/bluecaster-emu-pipewire cargo test -p audio-capture -p audio-render --test pipewire -- --test-threads 1
 ```
 
 使用 `target/release/bluecaster-core --cli` 启动程序。如何设置适配器的访问权限、如何选择要发送的声音，请参阅[安装与设置](setup#linux)。
@@ -117,7 +119,7 @@ BlueCaster/
 │   ├── src/
 │   │   ├── core/           bluecaster-core.exe: resident core, tray, IPC server, --cli
 │   │   ├── ui/             bluecaster.exe: the window and the tray flyout (GPUI)
-│   │   ├── driver/         bluecaster-driver.exe: WinUSB assign / restore (elevated)
+│   │   ├── driver/         bluecaster-driver.exe: adapter driver assign / restore, virtual audio cables (elevated)
 │   │   └── hci-open/       bluecaster-hci-open: takes over a controller from the kernel (Linux)
 │   ├── lang/               Localization (en.json is the source; tools/check_lang.py checks the others)
 │   └── resources/          Icon and manifest
@@ -137,7 +139,7 @@ BlueCaster/
 │   ├── bluecaster-usb/     USB driver for the Bluetooth adapter
 │   └── bluecaster-audio/   Virtual audio cable
 ├── installer/              Release script, Inno Setup script, updater notes (installer/README.md)
-├── packaging/              Linux: udev rule and scripts for adapter access; macOS: app bundle script
+├── packaging/              Linux: Debian package script, udev rule, scripts for adapter access; macOS: app bundle script
 ├── compat/                 MSVC compatibility headers for the AOSP code
 ├── docs/                   Documentation (this site)
 ├── extern/                 Third-party C libraries (git submodules)

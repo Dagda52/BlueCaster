@@ -33,7 +33,7 @@ BlueCaster управляет адаптером Bluetooth напрямую (ч�
 
 В большинстве дистрибутивов файлы прошивки уже лежат в `/lib/firmware/rtl_bt`. Если в вашем дистрибутиве их нет, скопируйте файлы из папки `rtl_bt/` пакета linux-firmware в `~/.config/bluecaster/firmware`. Адаптеру TP-Link UB500 нужны `rtl8761bu_fw.bin` и `rtl8761bu_config.bin`.
 
-Если имя файла заканчивается на `.zst` или `.xz`, распакуйте файл в `~/.config/bluecaster/firmware`.
+В `/lib/firmware` BlueCaster может читать и сжатые файлы (`.zst`, `.xz`). Если вы копируете такой файл в `~/.config/bluecaster/firmware`, сначала распакуйте его.
 
 ### Добавление загрузчика {#adding-a-loader}
 

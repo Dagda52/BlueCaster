@@ -835,7 +835,7 @@ LE 키를 얻는 방법:
 | `--audio-device <id>` | `-m virtual`에 사용할 렌더링 장치 |
 | `--app <exe>` | `-m app`에 사용할 실행 파일 (예: `spotify.exe`) |
 | `--headset-mic` | 헤드셋 마이크([입력 소스](usage#input-source) 참조): 헤드폰의 마이크를 `--mic-output`으로 재생합니다. 그동안 클래식 장치는 통화 음질로 재생합니다. `--le-audio`와 함께 쓰면 마이크도 전달하는 LE Audio 구성을 사용합니다 |
-| `--mic-output <name>` | 마이크를 재생할 출력 장치. 이름의 일부로 지정 (예: `"CABLE Input"`. 기본값: Windows 기본 출력), 또는 기록할 `.wav` 파일 |
+| `--mic-output <name>` | 마이크를 재생할 출력 장치. 이름의 일부로 지정 (예: `"CABLE Input"`. 기본값: Windows 기본 출력), 또는 기록할 `.wav` 파일. Linux에서 기본값은 [BlueCaster Microphone](setup#linux-microphone)이라는 입력 장치 |
 | `--voice-codec <cvsd\|msbc\|lc3_swb>` | `--headset-mic`와 함께, 클래식 장치: 사용할 가장 좋은 통화 코덱 (헤드폰이 지원하지 않으면 한 단계 낮은 코덱. 기본값: 양쪽이 지원하는 가장 좋은 코덱) |
 | `--mic-rate <Hz>` | `--headset-mic --le-audio`와 함께: 마이크의 샘플링 속도 (예: `16000`. 헤드폰이 지원하지 않으면 지원하는 첫 번째 속도를 사용) |
 | `--mic-gain <dB>` | `--headset-mic`와 함께: 마이크 게인 (-12~24, 기본값 0) |

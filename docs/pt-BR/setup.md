@@ -309,6 +309,60 @@ Nenhuma das duas maneiras foi testada ainda com LE Audio em adaptadores reais.
 {: .warning }
 Enquanto o BlueCaster usa um adaptador, o Bluetooth do próprio sistema não pode usar esse adaptador. Teclados, mouses e outros dispositivos conectados por esse adaptador são desconectados.
 
+### Preparar tudo com um pacote Debian {#linux-package}
+
+No Debian e no Ubuntu, um pacote prepara as duas maneiras de uma só vez, e você pode pular as etapas manuais abaixo. Ainda não há um pacote para baixar, mas você pode criá-lo:
+
+1. Instale os [requisitos de compilação](building#linux) e o cargo-about:
+
+   ```bash
+   cargo install cargo-about --locked
+   ```
+
+2. Compile o BlueCaster e depois crie o pacote:
+
+   ```bash
+   cargo build --release --locked -p bluecaster-core-exe -p bluecaster-hci-open
+   sh packaging/linux/build-deb.sh
+   ```
+
+3. Instale o pacote:
+
+   ```bash
+   sudo apt install ./target/dist/bluecaster_*.deb
+   ```
+
+4. Se o adaptador já estava conectado, desconecte-o e conecte-o novamente.
+
+Agora você pode executar o `bluecaster-core` em qualquer pasta. O BlueCaster não aparece no menu de aplicativos, porque ainda não tem janela no Linux.
+
+- **Atualizações:** Crie e instale o novo pacote. Não é preciso executar nenhum script depois.
+- **Desinstalação:** Execute `sudo apt remove bluecaster`. Suas configurações e seus pareamentos são mantidos.
+- **Preparação manual anterior:** Remova os arquivos antigos com `sudo rm -rf /usr/local/libexec/bluecaster /etc/udev/rules.d/60-bluecaster.rules`.
+
+### Iniciar o BlueCaster ao entrar no sistema {#linux-autostart}
+
+Se você instalou o pacote, o BlueCaster pode ser executado em segundo plano desde o momento em que você entra no sistema. Escolha um destes métodos:
+
+- **Com o systemd:** O BlueCaster também reinicia automaticamente após uma falha.
+
+  ```bash
+  systemctl --user enable --now bluecaster.service
+  ```
+
+  Para desativar, execute `systemctl --user disable --now bluecaster.service`.
+
+- **Com a inicialização automática da sua área de trabalho:** Use este método se o seu sistema não tiver o systemd.
+
+  ```bash
+  mkdir -p ~/.config/autostart
+  cp /usr/share/applications/io.github.seiyafunaokajp.bluecaster.desktop ~/.config/autostart/BlueCaster.desktop
+  ```
+
+  Para desativar, exclua `BlueCaster.desktop` dessa pasta.
+
+Enquanto o BlueCaster é executado em segundo plano, outros programas podem controlá-lo pelo [socket](integration#socket). Para encerrar o BlueCaster, execute `bluecaster-core --quit`.
+
 ### Usar o driver do sistema {#linux-system-driver}
 
 1. Compile o BlueCaster e o programa auxiliar:
@@ -348,7 +402,7 @@ Enquanto o BlueCaster usa um adaptador, o Bluetooth do próprio sistema não pod
 2. Desconecte o adaptador e conecte-o novamente.
 
 - **Devolver o adaptador ao sistema:** Feche o BlueCaster. Se o Bluetooth do sistema ainda não conseguir usar o adaptador, desconecte o adaptador e conecte-o novamente.
-- **Firmware:** O BlueCaster procura primeiro na própria pasta de firmware e depois em `/lib/firmware`. O BlueCaster não consegue ler arquivos compactados (`.zst`, `.xz`). Descompacte esses arquivos na pasta de firmware do BlueCaster.
+- **Firmware:** O BlueCaster procura primeiro na própria pasta de firmware e depois em `/lib/firmware`. Arquivos compactados (`.zst`, `.xz`) em `/lib/firmware` também funcionam.
 - **Adaptadores Realtek:** O carregador de firmware para adaptadores como o TP-Link UB500 é novo e ainda não foi testado em hardware real. Consulte [Chips Realtek no Linux](chip-support#realtek-chips-on-linux).
 
 ### Escolher o adaptador {#linux-choose-adapter}
@@ -378,8 +432,29 @@ Para capturar o som, o BlueCaster precisa do [PipeWire](https://pipewire.org) co
 - **Para ouvir o som apenas nos fones de ouvido**, use `-m virtual`. O BlueCaster adiciona um dispositivo de saída chamado **BlueCaster** e o define como padrão durante a transmissão. Quando a transmissão termina, o BlueCaster restaura o dispositivo de saída padrão anterior.
 - **Sem nenhuma opção**, os alto-falantes também continuam tocando. Se você silenciar os alto-falantes, os fones de ouvido continuam tocando.
 - Se você mudar o dispositivo de saída padrão durante a transmissão, o BlueCaster passa a usar o novo dispositivo.
+- **Volume:** Quando o BlueCaster [é executado em segundo plano](integration#socket), o controle de volume dos alto-falantes também ajusta o volume dos fones de ouvido, e os botões de volume dos fones movem esse controle. Quando a transmissão termina, os alto-falantes voltam ao volume anterior. Com `--cli`, os dois volumes são independentes.
+- **Volume com `-m virtual`:** O controle de volume do dispositivo de saída **BlueCaster** muda o nível do áudio enviado aos fones de ouvido. O volume dos próprios fones não muda.
 - No Linux, o BlueCaster ainda não consegue capturar um único aplicativo.
 - **Se o som falhar quando o computador estiver sobrecarregado**, procure `normal priority` no registro do BlueCaster. Se encontrar esse texto, instale o pacote `rtkit` e reinicie o BlueCaster.
+
+### Usar o microfone dos fones de ouvido {#linux-microphone}
+
+Para usar o microfone dos fones de ouvido, o BlueCaster precisa de [acesso direto ao adaptador](#linux-direct). Adicione `--headset-mic`:
+
+```bash
+target/release/bluecaster-core --cli -d XX:XX:XX:XX:XX:XX --headset-mic
+```
+
+Enquanto o microfone está ativado, o sistema tem um dispositivo de entrada chamado **BlueCaster Microphone**. Escolha esse dispositivo como microfone no seu aplicativo ou nas configurações de som do sistema. Você não precisa de um cabo virtual.
+
+| Opção | Para onde vai o som do microfone |
+|:-------|:------|
+| Nenhuma | Para o dispositivo de entrada **BlueCaster Microphone** |
+| `--mic-output <name>` | Para o dispositivo de saída com esse nome |
+| `--mic-output <file>.wav` | Para um arquivo WAV |
+
+- `--headset-mic auto` ainda não funciona no Linux. Essa opção ativa o microfone somente enquanto um aplicativo está gravando.
+- O uso do microfone com o BlueCaster no Linux ainda não foi testado com fones de ouvido reais.
 
 ## macOS (experimental) {#macos}
 

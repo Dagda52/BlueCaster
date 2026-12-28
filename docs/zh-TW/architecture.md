@@ -18,12 +18,12 @@ nav_order: 4
 
 ## 概觀 {#overview}
 
-BlueCaster 不需要核心模式驅動程式，就能讓 Windows 使用高音質的藍牙編解碼器。
+BlueCaster 讓 Windows 能夠使用高音質的藍牙編解碼器。BlueCaster 預設使用 Windows 內建的 WinUSB 驅動程式，因此不需要另外安裝核心模式驅動程式。
 
 - **編解碼器**：LHDC V5、LDAC、aptX Adaptive、aptX HD、aptX Low Latency、aptX、Opus、AAC、SBC XQ 與 SBC，以及透過 LE Audio 的 LC3。
 - **Windows 本身的藍牙堆疊**：在 A2DP 上只支援 SBC、傳統 aptX 與 AAC（僅限 Windows 11）。其他編解碼器由 BlueCaster 加入。
-- **傳輸**：**BTstack + WinUSB**。所有程式碼都在使用者模式下執行，因此不需要驅動程式簽章。
-  - BlueCaster 自有的介面卡驅動程式正在開發中，將作為開發人員模式下的實驗性選項提供。詳情請參閱[開發人員筆記](../driver-method-dev)。
+- **傳輸**：預設使用 **BTstack + WinUSB**。此時 BlueCaster 的所有程式碼都在使用者模式下執行，因此不需要驅動程式簽章。
+  - BlueCaster 自有的介面卡核心模式驅動程式正在開發中，將作為開發人員模式下的實驗性選項提供。這個驅動程式會取代 WinUSB。詳情請參閱[開發人員筆記](../driver-method-dev)。
 - **語言**：BlueCaster 自 2.0 版起以 Rust 撰寫。
   - 無法取代的 C 程式庫（BTstack 與各編解碼器的編碼器）從原始碼編譯，並透過小型 FFI crate 呼叫。
   - 其餘部分（包括 SBC 編碼器）全都是 Rust。
@@ -36,7 +36,7 @@ BlueCaster 最多以三個程式執行：
 |:--------|:-----|:-----|
 | `bluecaster-core.exe` | BlueCaster 執行期間（由視窗、「開始」功能表或 **隨 Windows 啟動** 啟動） | 藍牙、音訊擷取與編碼、設定檔與設定、系統匣圖示及其選單、IPC 伺服器。`--cli` 則改從主控台執行同一個核心 |
 | `bluecaster.exe` | 只在視窗開啟期間執行（最後一個視窗關閉 3 分鐘後結束） | 主視窗與系統匣視窗（Rust、GPUI）。本身不保存任何狀態 |
-| `bluecaster-driver.exe` | 變更驅動程式或匯入金鑰時，以系統管理員權限（UAC）短暫執行 | 為介面卡指派 WinUSB、還原介面卡先前的驅動程式，或讀取 Windows 藍牙為介面卡保存的連結金鑰（`windows-keys`），然後結束 |
+| `bluecaster-driver.exe` | 變更驅動程式或匯入金鑰時，以系統管理員權限（UAC）短暫執行 | 為介面卡指派 WinUSB（或 BlueCaster 自有的實驗性驅動程式）、還原介面卡先前的驅動程式，或讀取 Windows 藍牙為介面卡保存的連結金鑰（`windows-keys`），然後結束。也可管理 BlueCaster 自有虛擬音訊驅動程式的線材（[`audio-cable`](../virtual-audio-driver-dev#commands-of-bluecasters-helper)，實驗性） |
 
 ```mermaid
 ---
@@ -61,7 +61,7 @@ flowchart TB
     src --> cap
     bt -->|"WinUSB (nusb)"| usb["USB 藍牙介面卡<br>(WinUSB 驅動程式)"]
     usb -. 藍牙 .-> hp["耳機 / 喇叭"]
-    svc -->|UAC| drv["bluecaster-driver.exe (提高權限):<br>指派 / 還原 WinUSB、<br>讀取 Windows 的連結金鑰"]
+    svc -->|UAC| drv["bluecaster-driver.exe (提高權限):<br>指派 / 還原介面卡的驅動程式、<br>讀取 Windows 的連結金鑰"]
     drv -->|SetupAPI| usb
 ```
 
@@ -220,8 +220,8 @@ flowchart LR
 | 資料夾 | Crate | 工作內容 |
 |:--|:--|:--|
 | `crates/audio` | `audio-capture` | WASAPI 擷取（`wasapi` crate）：系統回送、虛擬裝置、單一應用程式（處理程序回送）；在 Linux 上則是 PipeWire 擷取（`pipewire` crate）：預設輸出裝置、BlueCaster 自有的輸出裝置；在 macOS 上則是 Core Audio 擷取（`cpal` crate）：輸出裝置或輸入裝置；應用程式清單、測試音、重新開啟已停止的音源（`supervise`） |
-| `crates/audio` | `audio-render` | Windows 與 macOS 上的播放：在輸出裝置上播放耳機麥克風與 A2DP 接收工具的音樂（WASAPI 或 Core Audio）、WAV 檔案、在第二個輸出上播放測試訊號 |
-| `crates/audio` | `audio-devices` | 系統的音訊裝置：裝置清單、預設裝置、輸出音量、各應用程式的音量（音量混音程式，僅限 Windows） |
+| `crates/audio` | `audio-render` | 播放：在輸出裝置上播放耳機麥克風與 A2DP 接收工具的音樂（WASAPI、Core Audio 或 PipeWire）、Linux 上 BlueCaster 自有的麥克風裝置、WAV 檔案、在第二個輸出上播放測試訊號 |
+| `crates/audio` | `audio-devices` | 系統的音訊裝置：裝置清單、預設裝置、輸出音量、各應用程式的音量（音量混音程式，僅限 Windows 與 Linux） |
 | `crates/audio` | `audio-driver-proto` | 應用程式與 BlueCaster 自有虛擬音訊驅動程式之間的訊息 |
 | `crates/audio` | `pcm-link` | 在兩個處理程序之間傳遞 PCM：共用記憶體中的無鎖環形緩衝區，以及喚醒事件 |
 | `crates/audio` | `resample` | 在音訊 API 不會自行轉換取樣率的系統上，轉換串流音訊的取樣率。轉換採頻寬限制，並可安全地在音訊回呼中執行 |
@@ -244,7 +244,7 @@ flowchart LR
 | `crates/processing` | `dsp`、`speaker-layout` | 等化器、雜訊閘與限幅器；各聲道對應的喇叭以及立體聲降混 |
 | `crates/profiles` | `le-audio` | LE Audio：不依賴 BTstack 或 Windows 的邏輯（assigned numbers、LTV、PACS / ASCS PDU、預設組合、CSIP / VCP / MCP / CCP 模型） |
 | `crates/profiles` | `auracast` | Auracast 廣播：廣播的設定與音量、透過兩張介面卡傳送 5.1、指示接收器播放廣播的助理 |
-| `crates/profiles` | `voice-link` | 耳機麥克風的音訊：將擷取的音訊降混為單聲道供上行使用，以及透過 SCO 酬載傳送的 CVSD / mSBC / LC3-SWB 語音編解碼器。麥克風的播放由 `audio-render` 負責 |
+| `crates/profiles` | `voice-link` | 耳機麥克風的音訊：將擷取的音訊降混為單聲道供上行使用，以及透過 SCO 酬載傳送的 CVSD / mSBC / LC3-SWB 語音編解碼器。`audio-render` 會在所選的輸出裝置上播放麥克風的聲音，在 Linux 上也可以將麥克風作為輸入裝置提供給應用程式 |
 | `crates/profiles` | `lan-audio` | PC 音訊連結：透過區域網路將 PCM 從一台 PC 傳到另一台 PC，經過配對與加密 |
 | `crates/profiles` | `hid-types`、`hid-input`、`input-helper` | 鍵盤與滑鼠：將 HID 報告解碼為按鍵與滑鼠事件，再由使用者工作階段中的協助程式傳給 Windows。`hid-types` 提供 `bt-api` 使用的輸入型別 |
 | `crates/profiles` | `link-api` | 協定堆疊之上的程式碼與已連線裝置通訊所用的 API：RFCOMM、L2CAP、GATT 與 SDP 各一個 trait，以及其資料型別。`bt-api` 也包含這些內容 |
@@ -267,7 +267,7 @@ flowchart LR
 | `crates/transport` | `driver-logic` | BlueCaster 自有 USB 驅動程式中不需呼叫 Windows 就能做出的判斷，因此不用驅動程式套件也能測試。只有該驅動程式使用 |
 | `crates/transport` | `driver-info` | 以純資料表示 Windows 中有關 USB 介面卡及其驅動程式的資訊：裝置的 ID 和狀態、驅動程式套件的 INF、Zadig 等工具產生的套件、已安裝的驅動程式。由 `win-sys` 讀取，供 `bt-chips` 和核心使用 |
 | `crates/platform` | `win-sys` | 沒有 Rust 程式庫的 Win32 API：MMCSS、預設音訊裝置（IPolicyConfig）、WLAN API（AFH）、電源通知、Run 機碼、媒體鍵、管道的 DACL、提高權限、WinUSB 驅動程式指派（SetupAPI），以及 Windows 本身的藍牙（其無線電、已配對的裝置與連結金鑰） |
-| `crates/platform` | `mac-sys` | 沒有安全 Rust 程式庫的 macOS API：音訊執行緒的排程、音訊裝置的連接方式與音量、預設裝置、裝置變更通知、共用時鐘、睡眠與喚醒、電源來源、macOS 版本，以及處理程序的 CPU 時間與執行緒。在其他系統上為空 |
+| `crates/platform` | `mac-sys` | 沒有安全 Rust 程式庫的 macOS API：音訊執行緒的排程、音訊裝置的連接方式與音量、預設裝置、裝置變更通知、共用時鐘、睡眠與喚醒、電源來源、macOS 版本、處理程序的 CPU 時間與執行緒、為處理程序停用 App Nap、Wi-Fi 頻道，以及選單列中的圖示。在其他系統上為空 |
 | `crates/platform` | `linux-sys` | 在 Linux 上提高音訊執行緒的優先順序：透過 D-Bus 使用 RealtimeKit，或直接呼叫 Linux 核心。在其他系統上為空 |
 | `crates/platform` | `os-api` | 核心需要作業系統提供的功能：每種角色一個 trait（加密檔案、USB 介面卡、Windows 本身的藍牙、Wi-Fi、電源、系統資訊、處理程序、輸入、名稱）及其資料型別 |
 | `crates/platform` | `os-host` | 實作 `os-api` 的 trait：在 Windows 上使用 `win-sys`，在 macOS 上使用 `mac-sys`，在 Linux 上使用 `linux-sys`、Linux 核心與 D-Bus |
@@ -281,7 +281,7 @@ flowchart LR
 | `crates/vendored` | `nusb`、`gpui-pre-windows`、`accesskit-windows` | 經 BlueCaster 修改的第三方 crate，用來取代其 crates.io 版本 |
 | `app/src` | `bluecaster-core-exe`（`app/src/core`） | `bluecaster-core.exe`：核心、系統匣（在 `tao` 事件迴圈上使用 `tray-icon`）、IPC 伺服器、`--cli` |
 | `app/src` | `bluecaster-ui`（`app/src/ui`） | `bluecaster.exe`：以 GPUI（`gpui-kit`）建構的畫面、控制項與佈景主題，以及系統匣視窗。在 macOS 上有選單列圖示（`os/macos`），沒有系統匣視窗；`os/windows` 與 `os/portable` 包含各系統不同的程式碼 |
-| `app/src` | `bluecaster-driver`（`app/src/driver`） | `bluecaster-driver.exe`：提高權限的輔助程式 |
+| `app/src` | `bluecaster-driver`（`app/src/driver`） | `bluecaster-driver.exe`：提高權限的輔助程式。它的 `audio-cable` 命令使用音訊驅動程式工作區中的 `audio-cables` crate（`drivers/bluecaster-audio/cables`） |
 | `app/src` | `bluecaster-hci-open`（`app/src/hci-open`） | Linux 上的輔助程式，替 BlueCaster 的核心從 Linux 核心的藍牙驅動程式接手控制器。共用介面卡時，也會開啟 Linux 核心中用於虛擬控制器的裝置節點 |
 
 ## 音訊路徑與執行緒 {#audio-path-and-threads}
@@ -400,6 +400,12 @@ Windows 8 以上內建由 Microsoft 簽署的 WinUSB 驅動程式（`winusb.inf`
 - 進行指派或還原時，核心會以 UAC 提示（`ShellExecuteEx` "runas"）啟動輔助程式，並讀取輔助程式的 JSON 結果。
 - 列出介面卡及其驅動程式不需要提高權限。
 
+**BlueCaster 自有的驅動程式**（實驗性，開發人員模式）：
+- `assign --method driver` 會在介面卡上安裝 BlueCaster 自有的驅動程式，而不是 WinUSB。未加上 `--method` 時，輔助程式會指派 WinUSB。
+- 驅動程式套件必須位於 `bluecaster-driver.exe` 旁邊的 `driver` 資料夾。目前還沒有任何版本包含這個套件，因此指派會失敗，並傳回 `driver_package_missing`。
+- 兩種驅動程式的**還原**方式相同。
+- 這個驅動程式及其目前狀態，請參閱[開發人員筆記](../driver-method-dev)。
+
 ```mermaid
 sequenceDiagram
     participant Core as bluecaster-core
@@ -513,9 +519,19 @@ flowchart TD
   - 系統回送會錄製預設輸出裝置，預設裝置變更時也會跟著切換。
   - 虛擬裝置是 BlueCaster 自有的虛擬音訊裝置（僅喇叭）。這個裝置就是擷取串流本身，因此只在擷取期間存在，也不需要驅動程式。用途相同的 [Windows 驅動程式](../virtual-audio-driver-dev) 正在開發中。
   - PipeWire 會把聲音轉換成要求的取樣率，並在自己的即時執行緒上以 float32 提供。
-- **應用程式音量**（`audio-devices`）：與 Windows 的音量混音程式一樣，設定預設輸出上各應用程式的音量與靜音。
+- **應用程式音量**（`audio-devices`）：與 Windows 的音量混音程式一樣，設定預設輸出上各應用程式的音量與靜音。在 Linux 上，則會設定該應用程式的 PipeWire 串流在所有輸出上的音量。
   - 工作階段的音量會套用到回送擷取。
   - 即使核心在系統回送串流期間將該輸出靜音（`bluecaster-core::mute_output`），這一點仍然成立。
+
+### 音訊播放 (`audio-render`) {#audio-playback-audio-render}
+
+- **在 Windows 上**，透過 WASAPI 以共用模式播放。取樣率由 Windows 轉換。
+- **在 macOS 上**（`src/macos/`），透過 Core Audio（`cpal` crate）以裝置目前的取樣率播放。取樣率由 BlueCaster 轉換。
+- **在 Linux 上**（`src/linux/`），透過 PipeWire（`pipewire` crate）播放。取樣率由 PipeWire 轉換。
+  - 如果沒有選擇裝置，一律在目前的預設輸出裝置上播放。
+  - 耳機麥克風的聲音會送到專用的輸入裝置 **BlueCaster Microphone**。這個裝置就是播放串流本身，因此只在麥克風開啟期間存在，也不需要驅動程式。
+  - 沒有應用程式從這個裝置錄音時，BlueCaster 仍會持續讀取麥克風的聲音並捨棄。因此，應用程式開始錄音時，收到的是當下的聲音。
+  - 播放功能目前只在使用無聲裝置的 PipeWire 工作階段中測試過，尚未在有音效卡的桌面系統上測試。
 
 ### 廠商協定 (`vendor-control`) {#vendor-protocols-bluecaster-corevendor}
 
@@ -736,7 +752,7 @@ AAC 與 SBC 使用 A2DP 規格中定義的標準 Codec ID。
 | `pairing\le_audio_bonds.tlv`、`pairing\le_audio_csip.txt` | LE Audio：LE 綁定資訊（含 GATT 伺服器持久保存的 CCC 值）以及協調集 |
 | `pairing\windows_le_keys.txt`、`pairing\replaced_windows_keys.json` | 從 Windows 匯入的 LE 金鑰（保存到藍牙堆疊將其加入為止）；以及 **還原原始驅動程式** 所取代的 Windows 金鑰 |
 | `adapters\adapter_caps.json` | 堆疊對每個介面卡得知的資訊（是否支援 LE Audio、位址、HCI 版本、Windows 中的名稱） |
-| `adapters\driver\<instance id>.json` | 每個曾指派 WinUSB 的介面卡先前使用的驅動程式 |
+| `adapters\driver\<instance id>.json` | 每個曾由 BlueCaster 變更驅動程式的介面卡先前使用的驅動程式 |
 | `firmware\` | 韌體檔案（`*.bin`、`*.hcd`、`ibt-*`；Intel 的也放在 `firmware\intel\`，與 linux-firmware 的配置相同）；舊版直接放在設定資料夾中的檔案會移到這裡 |
 | `logs\<YYYY-MM-DD>\core.log`、`ui.log`、`driver.log` | 核心、視窗與驅動程式輔助程式的記錄，每天一個資料夾（UTC）；未經遮蔽 |
 | `hci_<date>_<time>.pklg` | 您自行開始的 HCI 擷取檔（診斷）。其中保留配對金鑰，因此不會放入診斷套件 |

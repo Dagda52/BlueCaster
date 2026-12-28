@@ -309,6 +309,60 @@ En çok bağdaştırıcıyla çalışan sistem sürücüsüyle başlayın. İki 
 {: .warning }
 BlueCaster bir bağdaştırıcıyı kullanırken sistemin kendi Bluetooth'u o bağdaştırıcıyı kullanamaz. O bağdaştırıcı üzerinden bağlı klavyelerin, farelerin ve diğer cihazların bağlantısı kesilir.
 
+### Debian paketiyle kurma {#linux-package}
+
+Debian ve Ubuntu'da bir paket iki yolu da tek seferde kurar. Böylece aşağıdaki elle kurulum adımlarını atlayabilirsiniz. Henüz indirilebilecek bir paket yok, ancak paketi kendiniz oluşturabilirsiniz:
+
+1. [Derleme gereksinimlerini](building#linux) ve cargo-about'u yükleyin:
+
+   ```bash
+   cargo install cargo-about --locked
+   ```
+
+2. BlueCaster'ı derleyin, ardından paketi oluşturun:
+
+   ```bash
+   cargo build --release --locked -p bluecaster-core-exe -p bluecaster-hci-open
+   sh packaging/linux/build-deb.sh
+   ```
+
+3. Paketi yükleyin:
+
+   ```bash
+   sudo apt install ./target/dist/bluecaster_*.deb
+   ```
+
+4. Bağdaştırıcınız zaten takılıysa çıkarıp yeniden takın.
+
+Artık `bluecaster-core` programını herhangi bir klasörden çalıştırabilirsiniz. BlueCaster'ın Linux'ta henüz penceresi olmadığından uygulama menüsünde görünmez.
+
+- **Güncelleştirmeler:** Yeni paketi oluşturup yükleyin. Sonrasında betik çalıştırmanız gerekmez.
+- **Kaldırma:** `sudo apt remove bluecaster` komutunu çalıştırın. Ayarlarınız ve eşleştirmeleriniz korunur.
+- **Daha önce elle kurduysanız:** Eski dosyaları `sudo rm -rf /usr/local/libexec/bluecaster /etc/udev/rules.d/60-bluecaster.rules` komutuyla kaldırın.
+
+### BlueCaster'ı oturum açılınca başlatma {#linux-autostart}
+
+Paketi yüklediyseniz BlueCaster, oturum açtığınız andan itibaren arka planda çalışabilir. Şu yöntemlerden birini seçin:
+
+- **systemd ile:** BlueCaster kilitlenirse de otomatik olarak yeniden başlar.
+
+  ```bash
+  systemctl --user enable --now bluecaster.service
+  ```
+
+  Kapatmak için `systemctl --user disable --now bluecaster.service` komutunu çalıştırın.
+
+- **Masaüstünüzün otomatik başlatma özelliğiyle:** Sisteminizde systemd yoksa bu yöntemi kullanın.
+
+  ```bash
+  mkdir -p ~/.config/autostart
+  cp /usr/share/applications/io.github.seiyafunaokajp.bluecaster.desktop ~/.config/autostart/BlueCaster.desktop
+  ```
+
+  Kapatmak için bu klasördeki `BlueCaster.desktop` dosyasını silin.
+
+BlueCaster arka planda çalışırken diğer programlar BlueCaster'ı [yuvası](integration#socket) üzerinden denetleyebilir. BlueCaster'dan çıkmak için `bluecaster-core --quit` komutunu çalıştırın.
+
 ### Sistemin sürücüsünü kullanma {#linux-system-driver}
 
 1. BlueCaster'ı ve yardımcı programını derleyin:
@@ -348,7 +402,7 @@ BlueCaster bir bağdaştırıcıyı kullanırken sistemin kendi Bluetooth'u o ba
 2. Bağdaştırıcıyı çıkarıp yeniden takın.
 
 - **Bağdaştırıcıyı sisteme geri verme:** BlueCaster'dan çıkın. Sistemin Bluetooth'u bağdaştırıcıyı hâlâ kullanamıyorsa bağdaştırıcıyı çıkarıp yeniden takın.
-- **Üretici yazılımı:** BlueCaster önce kendi üretici yazılımı klasörüne, sonra `/lib/firmware` klasörüne bakar. BlueCaster sıkıştırılmış dosyaları (`.zst`, `.xz`) okuyamaz. Bu dosyaların sıkıştırmasını BlueCaster'ın üretici yazılımı klasörüne açın.
+- **Üretici yazılımı:** BlueCaster önce kendi üretici yazılımı klasörüne, sonra `/lib/firmware` klasörüne bakar. `/lib/firmware` klasöründeki sıkıştırılmış dosyalar da (`.zst`, `.xz`) kullanılabilir.
 - **Realtek bağdaştırıcıları:** TP-Link UB500 gibi bağdaştırıcıların üretici yazılımı yükleyicisi yenidir ve henüz gerçek donanımda test edilmedi. Bkz. [Linux'ta Realtek yongaları](chip-support#realtek-chips-on-linux).
 
 ### Bağdaştırıcıyı seçme {#linux-choose-adapter}
@@ -378,8 +432,29 @@ BlueCaster'ın ses yakalaması için WirePlumber oturum yöneticisiyle birlikte 
 - **Sesi yalnızca kulaklıkta duymak için** `-m virtual` kullanın. BlueCaster, **BlueCaster** adlı bir çıkış cihazı ekler ve akış sırasında bu cihazı varsayılan yapar. Akış bitince BlueCaster önceki varsayılan çıkış cihazınızı geri yükler.
 - **Seçenek vermezseniz** hoparlörleriniz de çalmaya devam eder. Hoparlörlerin sesini kapatırsanız kulaklık çalmaya devam eder.
 - Akış sırasında varsayılan çıkış cihazını değiştirirseniz BlueCaster yeni cihaza geçer.
+- **Ses düzeyi:** BlueCaster [arka planda çalışırken](integration#socket) hoparlörlerinizin ses kaydırıcısı kulaklığın ses düzeyini de ayarlar, kulaklıktaki ses düğmeleri de kaydırıcıyı hareket ettirir. Akış bitince hoparlörleriniz önceki ses düzeyine döner. `--cli` ile iki ses düzeyi birbirinden bağımsızdır.
+- **`-m virtual` ile ses düzeyi:** **BlueCaster** çıkış cihazının ses kaydırıcısı, kulaklığa gönderilen sesin düzeyini değiştirir. Kulaklığın kendi ses düzeyi aynı kalır.
 - BlueCaster, Linux'ta henüz tek bir uygulamanın sesini yakalayamaz.
 - **Bilgisayarınız yoğunken ses kesiliyorsa** BlueCaster günlüğünde `normal priority` metnini arayın. Bu metni bulursanız `rtkit` paketini yükleyin ve BlueCaster'ı yeniden başlatın.
+
+### Kulaklığın mikrofonunu kullanma {#linux-microphone}
+
+Kulaklığın mikrofonunu kullanmak için BlueCaster'ın [bağdaştırıcıya doğrudan erişmesi](#linux-direct) gerekir. `--headset-mic` seçeneğini ekleyin:
+
+```bash
+target/release/bluecaster-core --cli -d XX:XX:XX:XX:XX:XX --headset-mic
+```
+
+Mikrofon açıkken sisteminizde **BlueCaster Microphone** adlı bir giriş cihazı bulunur. Uygulamanızda veya sisteminizin ses ayarlarında mikrofon olarak bu cihazı seçin. Sanal kablo gerekmez.
+
+| Seçenek | Mikrofon sesinin gittiği yer |
+|:-------|:------|
+| Yok | **BlueCaster Microphone** giriş cihazı |
+| `--mic-output <name>` | Bu ada sahip çıkış cihazı |
+| `--mic-output <file>.wav` | Bir WAV dosyası |
+
+- `--headset-mic auto` Linux'ta henüz çalışmıyor. Bu seçenek mikrofonu yalnızca bir uygulama kayıt yaparken açar.
+- BlueCaster'ın Linux'taki mikrofon desteği henüz gerçek kulaklıklarla test edilmedi.
 
 ## macOS (Deneysel) {#macos}
 
