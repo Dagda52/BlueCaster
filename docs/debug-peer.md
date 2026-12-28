@@ -529,7 +529,7 @@ The suite `peer` has these cases:
 | --- | --- | --- |
 | `peer-push` | Files between two peers arrive unchanged | |
 | `peer-gamepad` | Every report of the gamepad arrives unchanged | |
-| `peer-typing`, `peer-typing-le` | BlueCaster passes on exactly the input the peer sent | a debug build |
+| `peer-typing`, `peer-typing-le` | BlueCaster passes on exactly the input the peer sent | Windows, a debug build |
 | `peer-lights` | The keyboard lights arrive (test values from `--hid-leds`) | BlueCaster |
 | `share-typing` | A keyboard and mouse reach the stand-in for Windows, report by report | a debug build |
 | `share-reconnect` | A device is switched off and reconnects | a debug build |

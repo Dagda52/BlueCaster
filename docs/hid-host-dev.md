@@ -294,7 +294,7 @@ cargo build --release -p bluecaster-core-exe -p bluecaster-emu -p bluecaster-emu
 target/release/bluecaster-emu-test "hid/*"
 ```
 
-The two `-helper` cases need a debug build of `bluecaster-core`
+The `-helper` cases need Windows and a debug build of `bluecaster-core`
 ([test runner](emu-test-dev.md)).
 
 The emulator test never types into the PC: over `--hci-tcp`, BlueCaster
