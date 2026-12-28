@@ -95,11 +95,18 @@ impl TransportSource for UsbFake {
         link.isochronous = self.isochronous;
         let fake = self.fake.clone();
         fake.world().up = Some(ToPc::Usb(self.state.clone()));
-        self.state.set_controller(move |_, what| match what {
-            ToAdapter::Command(p) => fake.world().on_packet(1, p),
-            ToAdapter::Transfer(ISO_OUT, p) => fake.world().on_packet(5, p),
-            ToAdapter::Transfer(_, p) => fake.world().on_packet(2, p),
-            ToAdapter::Isochronous(_, p) => fake.world().on_packet(3, p),
+        self.state.set_controller(move |_, what| {
+            let mut world = fake.world();
+            // Hung: USB takes what is sent, and nothing comes back
+            if world.how.dead {
+                return;
+            }
+            match what {
+                ToAdapter::Command(p) => world.on_packet(1, p),
+                ToAdapter::Transfer(ISO_OUT, p) => world.on_packet(5, p),
+                ToAdapter::Transfer(_, p) => world.on_packet(2, p),
+                ToAdapter::Isochronous(_, p) => world.on_packet(3, p),
+            }
         });
         Box::new(UsbTransport::with_link(link, UsbSelector::default()).with_sco(sco))
     }

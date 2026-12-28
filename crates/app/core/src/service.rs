@@ -474,6 +474,15 @@ impl PowerState {
         first
     }
 
+    /// The PC woke `ago`, before this process ran: a fast startup, whose
+    /// resume notification no process of the user is there for (issue #1162)
+    fn woke_before_start(&self, ago: Option<Duration>) {
+        let at = ago.filter(|ago| *ago < RESUME_SETTLE).and_then(|ago| Instant::now().checked_sub(ago));
+        if at.is_some() {
+            *self.resumed_at.lock().unwrap_or_else(|e| e.into_inner()) = at;
+        }
+    }
+
     /// Going to sleep: the adapter is going away
     pub fn suspending(&self) -> bool {
         self.suspending.load(Ordering::Acquire)
@@ -3198,6 +3207,7 @@ impl Service {
             unlisted_keeps: Mutex::new(None),
             scan_classic: Mutex::new(Vec::new()),
         });
+        inner.power.woke_before_start(os.since_last_wake());
         // Without a window, also while only the tray runs
         let weak = Arc::downgrade(&inner);
         let power = os.watch_sleep(Box::new(move |e| {
@@ -5835,6 +5845,20 @@ mod tests {
         let p = PowerState::default();
         assert!(p.resume());
         assert!(p.stale() && !p.suspending());
+    }
+
+    #[test]
+    fn a_wake_just_before_the_start_is_waited_for() {
+        let p = PowerState::default();
+        for ago in [None, Some(RESUME_SETTLE), Some(Duration::from_secs(480))] {
+            p.woke_before_start(ago);
+            assert!(p.resumed_at().is_none(), "{ago:?}");
+        }
+        p.woke_before_start(Some(Duration::from_secs(1)));
+        let since = p.resumed_at().unwrap().elapsed();
+        assert!(since >= Duration::from_secs(1) && since < RESUME_SETTLE);
+        // No stack ran before it
+        assert!(!p.stale() && !p.suspending());
     }
 
     #[test]

@@ -558,6 +558,7 @@ pub struct Power {
     pub sleep: os_api::power::SleepSetup,
     pub uptime: Duration,
     pub last_wake: Option<Duration>,
+    pub wake_kind: os_api::power::WakeKind,
     /// The adapter's own values ([`os_api::Adapters::device_power`])
     pub adapter: Vec<(&'static str, u32)>,
     /// There is an adapter in use to read them from
@@ -599,6 +600,7 @@ fn power_source_text(s: &os_api::power::PowerSource) -> String {
 }
 
 fn power_lines(out: &mut String, p: &Power) {
+    use os_api::power::WakeKind;
     let source = power_source_text(&p.source);
     let plan = p.plan.scheme.map_or("unknown", plan_name);
     let _ = writeln!(
@@ -619,15 +621,14 @@ fn power_lines(out: &mut String, p: &Power) {
         (Some(false), _) => "off",
         (None, _) => "unknown",
     };
-    let wake = match p.last_wake {
-        Some(d) => format!("{} ago", duration_text(d)),
-        None => "none since Windows started".to_owned(),
+    let wake = match (p.last_wake.map(duration_text), p.wake_kind) {
+        (Some(d), WakeKind::Sleep) => format!("last wake from sleep {d} ago"),
+        (Some(d), WakeKind::Hibernation) => format!("last wake from hibernation {d} ago"),
+        (Some(d), WakeKind::FastStartup) => format!("last fast startup {d} ago"),
+        (Some(d), WakeKind::Unknown) => format!("last wake from sleep or fast startup {d} ago"),
+        (None, _) => "last wake from sleep none since Windows started".to_owned(),
     };
-    let _ = writeln!(
-        out,
-        "  Sleep: {sleep}, fast startup {fast}; up {}, last wake from sleep {wake}",
-        duration_text(p.uptime)
-    );
+    let _ = writeln!(out, "  Sleep: {sleep}, fast startup {fast}; up {}, {wake}", duration_text(p.uptime));
     if !p.adapter_known {
         return;
     }
@@ -792,6 +793,7 @@ pub fn gather(ctx: &Context) -> Report {
             sleep: os.sleep_setup(),
             uptime: os.uptime(),
             last_wake: os.since_last_wake(),
+            wake_kind: os.last_wake_kind(),
             adapter: in_use.map(|id| os.device_power(id)).unwrap_or_default(),
             adapter_known: in_use.is_some(),
         },
@@ -871,7 +873,7 @@ impl Report {
 mod tests {
     use super::*;
     use driver_info::usb::UsbNode;
-    use os_api::power::{PlanUsb, PowerSource, SleepSetup};
+    use os_api::power::{PlanUsb, PowerSource, SleepSetup, WakeKind};
     use os_api::system::{Hive, WindowsVersion};
 
     #[test]
@@ -1117,6 +1119,7 @@ mod tests {
                 },
                 uptime: Duration::from_secs(3 * 86_400 + 3600),
                 last_wake: Some(Duration::from_secs(125 * 60)),
+                wake_kind: WakeKind::Sleep,
                 adapter: vec![("IdleInWorkingState", 1), ("SystemWakeEnabled", 0)],
                 adapter_known: true,
             },
@@ -1143,6 +1146,21 @@ mod tests {
         assert_eq!(f.windows.as_deref(), Some("Windows 11 Home 24H2 (build 26100.4652, ARM64)"));
         assert_eq!(f.other_adapters, Some(1));
         assert_eq!(f.wifi_band.as_deref(), Some("2.4"));
+    }
+
+    /// Issue #1162: a fast startup read as a wake from sleep
+    #[test]
+    fn a_fast_startup_is_not_called_sleep() {
+        let mut r = sample();
+        for (kind, text) in [
+            (WakeKind::FastStartup, "last fast startup 2 h 5 min ago"),
+            (WakeKind::Hibernation, "last wake from hibernation 2 h 5 min ago"),
+            (WakeKind::Unknown, "last wake from sleep or fast startup 2 h 5 min ago"),
+        ] {
+            r.power.wake_kind = kind;
+            let s = r.section();
+            assert!(s.contains(&format!("fast startup on; up 3 d 1 h, {text}\n")), "{s}");
+        }
     }
 
     #[test]
