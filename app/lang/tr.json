@@ -128,7 +128,7 @@
   "error.hearing_aid_connect": "İşitme cihazına bağlanılamadı (%s).",
   "error.hearing_aid_stream": "İşitme cihazı çalmaya başlamadı (%s).",
   "error.auracast": "Auracast: yayın başlatılamadı (%s).",
-  "error.le_audio_capture": "LE Audio (deneysel) yalnızca ses cihazlarından ve sanal cihazlardan yakalama yapabilir.",
+  "error.le_audio_capture": "LE Audio yalnızca ses cihazlarından ve sanal cihazlardan yakalama yapabilir.",
   "error.shared_scan_busy": "Bir LE Audio taraması sürüyor. Tarama bitince yeniden deneyin.",
   "error.shared_scan_developer": "Paylaşılacak çevre birimlerini taramak için geliştirici modu gerekiyor.",
   "error.aac_unavailable": "AAC kodlayıcısı kullanılamıyor (fdk-aac derlenmemiş)",

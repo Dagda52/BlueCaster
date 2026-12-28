@@ -128,7 +128,7 @@
   "error.hearing_aid_connect": "補聴器に接続できませんでした（%s）。",
   "error.hearing_aid_stream": "補聴器で再生を開始できませんでした（%s）。",
   "error.auracast": "Auracast: ブロードキャストを開始できませんでした（%s）。",
-  "error.le_audio_capture": "LE Audio（実験的）では、サウンドデバイスと仮想デバイスからのみキャプチャできます。",
+  "error.le_audio_capture": "LE Audio では、サウンドデバイスと仮想デバイスからのみキャプチャできます。",
   "error.shared_scan_busy": "LE Audio のスキャン中です。終了後にもう一度お試しください。",
   "error.shared_scan_developer": "共有する周辺機器のスキャンには開発者モードが必要です。",
   "error.aac_unavailable": "AAC エンコーダーが利用できません（fdk-aac が未ビルド）",

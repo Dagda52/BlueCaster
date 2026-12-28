@@ -5,13 +5,13 @@ nav_exclude: true
 english_only: true
 ---
 
-# LE Audio (experimental) - developer note
+# LE Audio - developer note
 
 BlueCaster can stream to LE Audio devices as a **BAP unicast client** (audio
 source). It sends LC3 over Connected Isochronous Streams (CIS), on the same
 BTstack session and WinUSB adapter as A2DP.
 
-- **Experimental**: used only for a device's LE Audio entry, or with
+- **When it is used**: only for a device's LE Audio entry, or with
   `--le-audio` in CLI mode.
 - **Mode per device.** Adapters has no Classic / LE Audio / Both setting
   any more: the global mode is always Both (`Settings::le_mode_chosen`). A
@@ -68,7 +68,7 @@ The emulator's checks parse the log lines, so do not reword them.
 | `crates/app/core/src/service.rs` | `HostConfig.le_audio` from the setting or the CLI; the deferred toggle; `scan_devices` (classic + LE entries; also the CLI's `--scan` with `--le-audio`); `le_stream()` |
 | `crates/app/core/src/devices.rs` | `le_audio_devices.txt` (`load_le` / `save_le` / `remove_le`) |
 | `app/src/core/src/cli.rs` | `--le-audio`, `--le-device`, `--le-preset`, `--le-low-latency`, `--le-app` (the app's session instead of this flow), `--le-scan`, `--le-sim-volume`, `--mcp-dry-run`, `--ccp-sim`, `--ccp-console` (v1 `le_audio_cli.cpp`'s flow and lines); `--headset-mic`, `--mic-output` (the microphone) |
-| `app/src/core/src/state.rs`, `resident.rs` | The UI's state: LE settings, LE devices, `le_scanning`, `StreamInfo.le`, `LinkSample.iso`, `settings.set`'s `le_audio_deferred`. Diagnostics section `[LE Audio (experimental)]` (`crates/app/core/src/diag.rs`) |
+| `app/src/core/src/state.rs`, `resident.rs` | The UI's state: LE settings, LE devices, `le_scanning`, `StreamInfo.le`, `LinkSample.iso`, `settings.set`'s `le_audio_deferred`. Diagnostics section `[LE Audio]` (`crates/app/core/src/diag.rs`) |
 | `app/src/ui/src/`, `crates/app/ui-model/src/` | The LE parts of the window: see [below](#ui) |
 | `tools/a2dp_decode/le_audio_decode.cpp` | `bluecaster_decode --le-audio` |
 | `tools/bluecaster-emu-le-headset/` | The emulated headphones: one module per profile, and the headset microphone (`microphone.rs`) |
@@ -1788,7 +1788,7 @@ hold the LE keys of classic devices (issue #86).
 
 </details>
 
-## TODO (before LE Audio can leave "experimental")
+## TODO
 
 Collected from the v1 profile branches (2026-10-16) and the v2 port
 (2026-10-18). Last checked against the code and the issues on 2026-12-25.

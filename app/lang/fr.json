@@ -128,7 +128,7 @@
   "error.hearing_aid_connect": "Impossible de se connecter à l'appareil auditif (%s).",
   "error.hearing_aid_stream": "L'appareil auditif n'a pas démarré la lecture (%s).",
   "error.auracast": "Auracast : la diffusion n'a pas pu démarrer (%s).",
-  "error.le_audio_capture": "LE Audio (expérimental) ne peut capturer que depuis les sorties audio et les périphériques virtuels.",
+  "error.le_audio_capture": "LE Audio ne peut capturer que depuis les sorties audio et les périphériques virtuels.",
   "error.shared_scan_busy": "Une recherche LE Audio est en cours. Réessayez quand elle sera terminée.",
   "error.shared_scan_developer": "La recherche de périphériques à partager nécessite le mode développeur.",
   "error.aac_unavailable": "Encodeur AAC indisponible (fdk-aac non compilé)",

@@ -128,7 +128,7 @@
   "error.hearing_aid_connect": "보청기에 연결할 수 없습니다 (%s).",
   "error.hearing_aid_stream": "보청기에서 재생을 시작하지 못했습니다 (%s).",
   "error.auracast": "Auracast: 브로드캐스트를 시작할 수 없습니다 (%s).",
-  "error.le_audio_capture": "LE Audio(실험적)는 사운드 장치와 가상 장치에서만 캡처할 수 있습니다.",
+  "error.le_audio_capture": "LE Audio는 사운드 장치와 가상 장치에서만 캡처할 수 있습니다.",
   "error.shared_scan_busy": "LE Audio 검색이 진행 중입니다. 끝난 뒤 다시 시도하세요.",
   "error.shared_scan_developer": "공유할 주변기기를 검색하려면 개발자 모드가 필요합니다.",
   "error.aac_unavailable": "AAC 인코더를 사용할 수 없습니다(fdk-aac 미포함 빌드)",
