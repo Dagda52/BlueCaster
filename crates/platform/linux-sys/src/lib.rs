@@ -6,6 +6,7 @@
 //! - [`thread_priority`]: the scheduling of the threads that carry audio.
 //! - `realtime_kit`: asks RealtimeKit for it over D-Bus.
 //! - `sched`: the system calls behind it. The unsafe code is there.
+//! - [`sleep`]: sleep and resume, from systemd-logind over D-Bus.
 //!
 //! Empty on other systems.
 
@@ -13,4 +14,5 @@
 
 mod realtime_kit;
 mod sched;
+pub mod sleep;
 pub mod thread_priority;

@@ -79,3 +79,14 @@ fn a_thread_that_never_pauses_loses_its_priority() {
         .unwrap();
     }
 }
+
+/// No sleep is caused: only that a watch starts, or says why not, and ends
+#[test]
+fn a_sleep_watch_starts_and_stops() {
+    for _ in 0..5 {
+        match linux_sys::sleep::SleepWatch::new(|_| {}) {
+            Ok(watch) => std::thread::spawn(move || drop(watch)).join().unwrap(),
+            Err(e) => println!("no sleep watch here: {e}"),
+        }
+    }
+}
