@@ -502,6 +502,7 @@ impl Settings {
                 let progress = match &phase {
                     UpdatePhase::Unavailable { reason: UpdateUnavailable::Portable } => t("ui.update.portable"),
                     UpdatePhase::Unavailable { reason: UpdateUnavailable::Unsigned } => t("ui.update.unsigned"),
+                    UpdatePhase::Unavailable { reason: UpdateUnavailable::Manual } => t("ui.update.manual"),
                     UpdatePhase::Idle => String::new(),
                     UpdatePhase::Downloading { version, downloaded, total } => {
                         let version = if version.is_empty() { &u.version } else { version };
