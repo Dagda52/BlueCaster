@@ -13,7 +13,7 @@ Adaptadores e fones de ouvido usados com o BlueCaster, com base nos testes do ma
 ✅ Funciona · ⚠️ Funciona parcialmente ou com limitações · ❌ Não funciona · ❓ Não confirmado
 
 {: .note }
-Testou outro hardware? Conte para nós em uma [issue](https://github.com/SeiyaFunaokaJP/BlueCaster/issues) (ou na [#11](https://github.com/SeiyaFunaokaJP/BlueCaster/issues/11), no caso de codecs) e inclua o texto de **Diagnóstico > Copiar diagnóstico**.
+Testou outro hardware? Envie um [relatório do dispositivo](https://github.com/SeiyaFunaokaJP/BlueCaster/issues/new?template=device_report.yml). Para incluir os dados do chip, do driver e do firmware, cole em “Notes” o texto de **Diagnóstico > Copiar diagnóstico**.
 
 ## Conteúdo
 {: .no_toc .text-delta }

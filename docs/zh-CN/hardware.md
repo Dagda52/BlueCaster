@@ -13,7 +13,7 @@ nav_order: 2.5
 ✅ 可用 · ⚠️ 可用但有限制，或部分可用 · ❌ 不可用 · ❓ 未确认
 
 {: .note }
-在其他硬件上试过？请在 [issue](https://github.com/SeiyaFunaokaJP/BlueCaster/issues) 中告诉我们（编解码器相关请在 [#11](https://github.com/SeiyaFunaokaJP/BlueCaster/issues/11) 中），并附上**诊断 > 复制诊断信息**的文本。
+在其他硬件上试过？请提交[设备报告](https://github.com/SeiyaFunaokaJP/BlueCaster/issues/new?template=device_report.yml)。将**诊断 > 复制诊断信息**的文本粘贴到 Notes 栏，即可附上芯片、驱动程序和固件信息。
 
 ## 目录
 {: .no_toc .text-delta }

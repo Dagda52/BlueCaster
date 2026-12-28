@@ -13,7 +13,7 @@ BlueCaster에서 사용해 본 어댑터와 헤드폰입니다. 관리자의 테
 ✅ 작동 · ⚠️ 제한이 있거나 일부만 작동 · ❌ 작동하지 않음 · ❓ 확인되지 않음
 
 {: .note }
-다른 하드웨어를 사용해 보셨나요? [이슈](https://github.com/SeiyaFunaokaJP/BlueCaster/issues)(코덱은 [#11](https://github.com/SeiyaFunaokaJP/BlueCaster/issues/11))로 알려 주세요. **진단 > 진단 정보 복사**로 복사한 텍스트도 붙여 주세요.
+다른 하드웨어를 사용해 보셨나요? [기기 보고서](https://github.com/SeiyaFunaokaJP/BlueCaster/issues/new?template=device_report.yml)로 알려 주세요. **진단 > 진단 정보 복사**로 복사한 텍스트를 Notes 칸에 붙여 넣으면 칩, 드라이버, 펌웨어 정보도 함께 전달됩니다.
 
 ## 목차
 {: .no_toc .text-delta }

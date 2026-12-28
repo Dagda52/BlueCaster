@@ -13,7 +13,7 @@ nav_order: 2.5
 ✅ Працює · ⚠️ Працює з обмеженням або частково · ❌ Не працює · ❓ Не підтверджено
 
 {: .note }
-Пробували BlueCaster з іншим обладнанням? Напишіть нам в [issue](https://github.com/SeiyaFunaokaJP/BlueCaster/issues) (або в [#11](https://github.com/SeiyaFunaokaJP/BlueCaster/issues/11), якщо йдеться про кодеки). Додайте текст із **Діагностика > Копіювати діагностику**.
+Пробували BlueCaster з іншим обладнанням? Заповніть [звіт про пристрій](https://github.com/SeiyaFunaokaJP/BlueCaster/issues/new?template=device_report.yml). Щоб указати чип, драйвер і прошивку, вставте в поле Notes текст із **Діагностика > Копіювати діагностику**.
 
 ## Зміст
 {: .no_toc .text-delta }
