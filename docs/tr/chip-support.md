@@ -33,7 +33,7 @@ Linux'ta BlueCaster, Realtek üretici yazılımını farklı bir yükleyiciyle (
 
 Çoğu dağıtım, üretici yazılımı dosyalarını `/lib/firmware/rtl_bt` klasöründe bulundurur. Dağıtımınızda bu dosyalar yoksa linux-firmware'in `rtl_bt/` klasöründeki dosyaları `~/.config/bluecaster/firmware` klasörüne kopyalayın. TP-Link UB500 için `rtl8761bu_fw.bin` ve `rtl8761bu_config.bin` gerekir.
 
-Bir dosyanın adı `.zst` veya `.xz` ile bitiyorsa dosyanın sıkıştırmasını `~/.config/bluecaster/firmware` klasörüne açın.
+BlueCaster, `/lib/firmware` klasöründeki sıkıştırılmış dosyaları (`.zst`, `.xz`) okuyabilir. Bu dosyalardan birini `~/.config/bluecaster/firmware` klasörüne kopyalayacaksanız önce sıkıştırmasını açın.
 
 ### Yükleyici ekleme {#adding-a-loader}
 

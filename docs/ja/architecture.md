@@ -18,12 +18,12 @@ nav_order: 4
 
 ## 概要 {#overview}
 
-BlueCaster は、カーネルドライバーを使わずに、Windows で高音質の Bluetooth コーデックを使えるようにします。
+BlueCaster は、Windows で高音質の Bluetooth コーデックを使えるようにします。既定では Windows に付属の WinUSB ドライバーを使うので、カーネルドライバーを別途インストールする必要はありません。
 
 - **コーデック**: LHDC V5、LDAC、aptX Adaptive、aptX HD、aptX Low Latency、aptX、Opus、AAC、SBC XQ、SBC。LE Audio の LC3 にも対応しています。
 - **Windows 標準の Bluetooth スタック**: A2DP で対応するのは、SBC、クラシック aptX、AAC（Windows 11 のみ）だけです。BlueCaster がそれ以外のコーデックを追加します。
-- **トランスポート**: **BTstack + WinUSB**。すべてユーザーモードで動作するので、ドライバー署名は不要です。
-  - BlueCaster 独自のアダプター用ドライバーを、開発者モードの実験的なオプションとして開発中です。詳しくは[開発者向けノート](../driver-method-dev)をご覧ください。
+- **トランスポート**: 既定では **BTstack + WinUSB**。この場合、BlueCaster のコードはすべてユーザーモードで動作するので、ドライバー署名は不要です。
+  - BlueCaster 独自のアダプター用カーネルドライバーを、開発者モードの実験的なオプションとして開発中です。このドライバーは WinUSB の代わりに使います。詳しくは[開発者向けノート](../driver-method-dev)をご覧ください。
 - **言語**: BlueCaster は、バージョン 2.0 から Rust で書かれています。
   - 置き換えられない C ライブラリ（BTstack と各コーデックのエンコーダー）はソースからビルドし、小さな FFI クレートを通して呼び出します。
   - それ以外は、SBC エンコーダーも含めてすべて Rust です。
@@ -36,7 +36,7 @@ BlueCaster は、最大 3 つのプログラムで構成されます。
 |:--------|:-----|:-----|
 | `bluecaster-core.exe` | BlueCaster の実行中（ウィンドウ、スタートメニュー、**Windows 起動時に開始** から起動） | Bluetooth、音声の取り込みとエンコード、プロファイルと設定、トレイのアイコンとそのメニュー、IPC サーバー。`--cli` を付けると、同じコアをコンソールで動かします |
 | `bluecaster.exe` | ウィンドウを開いている間だけ（最後のウィンドウを閉じてから 3 分で終了） | メインウィンドウとトレイのフライアウト（Rust、GPUI）。独自の状態は持ちません |
-| `bluecaster-driver.exe` | ドライバーの変更やキーの取り込みのときだけ、管理者権限（UAC）で短時間 | アダプターへの WinUSB の割り当て、元のドライバーへの復元、または Windows の Bluetooth がそのアダプター用に保持しているリンクキーの読み取り（`windows-keys`）を行い、終了します |
+| `bluecaster-driver.exe` | ドライバーの変更やキーの取り込みのときだけ、管理者権限（UAC）で短時間 | アダプターへの WinUSB（または実験段階の BlueCaster 独自のドライバー）の割り当て、元のドライバーへの復元、または Windows の Bluetooth がそのアダプター用に保持しているリンクキーの読み取り（`windows-keys`）を行い、終了します。BlueCaster 独自の仮想オーディオドライバーのケーブルも管理します（[`audio-cable`](../virtual-audio-driver-dev#commands-of-bluecasters-helper)、実験的） |
 
 ```mermaid
 ---
@@ -61,7 +61,7 @@ flowchart TB
     src --> cap
     bt -->|"WinUSB (nusb)"| usb["USB Bluetooth アダプター<br>（WinUSB ドライバー）"]
     usb -. Bluetooth .-> hp["ヘッドホン / スピーカー"]
-    svc -->|UAC| drv["bluecaster-driver.exe（昇格）:<br>WinUSB の割り当て / 復元、<br>Windows のリンクキーの読み取り"]
+    svc -->|UAC| drv["bluecaster-driver.exe（昇格）:<br>アダプターのドライバーの割り当て / 復元、<br>Windows のリンクキーの読み取り"]
     drv -->|SetupAPI| usb
 ```
 
@@ -220,8 +220,8 @@ OS を呼び出すコードは、その機能を受け持つ層に置きます�
 | フォルダー | クレート | 役割 |
 |:--|:--|:--|
 | `crates/audio` | `audio-capture` | `wasapi` クレートによる WASAPI キャプチャ: システムループバック、仮想デバイス、アプリ単位（プロセスループバック）。Linux では `pipewire` クレートによる PipeWire キャプチャ: 既定の出力デバイス、BlueCaster 独自の出力デバイス。macOS では `cpal` クレートによる Core Audio キャプチャ: 出力デバイスまたは入力デバイス。アプリの一覧、テストトーン、止まったソースの開き直し（`supervise`） |
-| `crates/audio` | `audio-render` | Windows と macOS での音声出力: ヘッドセットマイクと A2DP シンクツールの音楽を出力デバイスで再生（WASAPI または Core Audio）、WAV ファイル、2 台目の出力でのテスト信号 |
-| `crates/audio` | `audio-devices` | システムのオーディオデバイス: デバイスの一覧、既定のデバイス、出力の音量、アプリごとの音量（音量ミキサー、Windows のみ） |
+| `crates/audio` | `audio-render` | 音声出力: ヘッドセットマイクと A2DP シンクツールの音楽を出力デバイスで再生（WASAPI、Core Audio または PipeWire）、Linux での BlueCaster 独自のマイクデバイス、WAV ファイル、2 台目の出力でのテスト信号 |
+| `crates/audio` | `audio-devices` | システムのオーディオデバイス: デバイスの一覧、既定のデバイス、出力の音量、アプリごとの音量（音量ミキサー、Windows と Linux のみ） |
 | `crates/audio` | `audio-driver-proto` | アプリと BlueCaster 独自の仮想オーディオドライバーの間のメッセージ |
 | `crates/audio` | `pcm-link` | 2 つのプロセス間での PCM の受け渡し: 共有メモリ上のロックフリーのリングと、起床用のイベント |
 | `crates/audio` | `resample` | オーディオ API がサンプルレートを変換しないシステムで、ストリーミング中の音声のサンプルレートを変換する。帯域制限付きで、オーディオコールバックの中でも安全に実行できる |
@@ -244,7 +244,7 @@ OS を呼び出すコードは、その機能を受け持つ層に置きます�
 | `crates/processing` | `dsp`、`speaker-layout` | イコライザー、ノイズゲート、リミッター。各チャンネルのスピーカー配置とステレオへのダウンミックス |
 | `crates/profiles` | `le-audio` | LE Audio: BTstack にも Windows にも依存しないロジック（Assigned Numbers、LTV、PACS / ASCS の PDU、プリセット、CSIP / VCP / MCP / CCP のモデル） |
 | `crates/profiles` | `auracast` | Auracast のブロードキャスト: 構成と音量、2 台のアダプターを使った 5.1 の送信、受信機にブロードキャストの再生を指示するアシスタント |
-| `crates/profiles` | `voice-link` | ヘッドセットマイクの音声: 上り方向のためのキャプチャのモノラル化、SCO ペイロード上の音声コーデック CVSD / mSBC / LC3-SWB。マイクの再生は `audio-render` が担当 |
+| `crates/profiles` | `voice-link` | ヘッドセットマイクの音声: 上り方向のためのキャプチャのモノラル化、SCO ペイロード上の音声コーデック CVSD / mSBC / LC3-SWB。選んだ出力デバイスでのマイクの再生と、Linux でアプリに入力デバイスとして提供する処理は `audio-render` が担当 |
 | `crates/profiles` | `lan-audio` | PC オーディオリンク: ローカルネットワーク経由で PC から別の PC へ PCM を送る。ペアリングと暗号化あり |
 | `crates/profiles` | `hid-types`、`hid-input`、`input-helper` | キーボードとマウス: HID レポートをキーとマウスのイベントにデコードする。ユーザーのセッションで動くヘルパープロセスが、それを Windows に渡す。`hid-types` は `bt-api` が使う入力の型 |
 | `crates/profiles` | `link-api` | スタックの上のコードが、接続中のデバイスと通信するための API。RFCOMM、L2CAP、GATT、SDP それぞれのトレイトと、そのデータ型。`bt-api` にもすべて含まれる |
@@ -267,7 +267,7 @@ OS を呼び出すコードは、その機能を受け持つ層に置きます�
 | `crates/transport` | `driver-logic` | BlueCaster 独自の USB ドライバーが Windows を呼び出さずに行う判断。ドライバーキットなしでテストできる。ドライバーだけが使う |
 | `crates/transport` | `driver-info` | USB アダプターとそのドライバーについて Windows が持つ情報を表すデータ: デバイスの ID と状態、ドライバーパッケージの INF、Zadig などのツールが生成したパッケージ、インストール済みのドライバー。`win-sys` が読み取り、`bt-chips` とコアが使う |
 | `crates/platform` | `win-sys` | Rust のライブラリがない Win32 API: MMCSS、既定のオーディオデバイス（IPolicyConfig）、WLAN API（AFH）、電源通知、Run キー、メディアキー、パイプの DACL、昇格、WinUSB ドライバーの割り当て（SetupAPI）、Windows 自身の Bluetooth（その無線、ペアリング済みのデバイス、リンクキー） |
-| `crates/platform` | `mac-sys` | 安全な Rust のライブラリがない macOS の API: オーディオスレッドのスケジューリング、オーディオデバイスの接続方法と音量、既定のデバイス、デバイスの変更通知、共有クロック、スリープと復帰、電源、macOS のバージョン、プロセスの CPU 時間とスレッド。ほかのシステムでは空 |
+| `crates/platform` | `mac-sys` | 安全な Rust のライブラリがない macOS の API: オーディオスレッドのスケジューリング、オーディオデバイスの接続方法と音量、既定のデバイス、デバイスの変更通知、共有クロック、スリープと復帰、電源、macOS のバージョン、プロセスの CPU 時間とスレッド、App Nap の無効化、Wi-Fi のチャンネル、メニューバーの項目。ほかのシステムでは空 |
 | `crates/platform` | `linux-sys` | Linux でオーディオスレッドの優先度を上げる。D-Bus 経由で RealtimeKit を使うか、カーネルを直接呼び出す。ほかのシステムでは空 |
 | `crates/platform` | `os-api` | コアが OS から必要とする機能。役割ごとのトレイト（暗号化ファイル、USB アダプター、Windows 自身の Bluetooth、Wi-Fi、電源、システム情報、プロセス、入力、名前）とデータ型 |
 | `crates/platform` | `os-host` | `os-api` のトレイトを実装する。Windows では `win-sys`、macOS では `mac-sys`、Linux では `linux-sys` とカーネル、D-Bus を使う |
@@ -281,7 +281,7 @@ OS を呼び出すコードは、その機能を受け持つ層に置きます�
 | `crates/vendored` | `nusb`、`gpui-pre-windows`、`accesskit-windows` | BlueCaster が変更を加えたサードパーティのクレート。crates.io 版の代わりに使う |
 | `app/src` | `bluecaster-core-exe`（`app/src/core`） | `bluecaster-core.exe`: コア、トレイ（`tao` のイベントループ上の `tray-icon`）、IPC サーバー、`--cli` |
 | `app/src` | `bluecaster-ui`（`app/src/ui`） | `bluecaster.exe`: GPUI（`gpui-kit`）で作った画面、コントロール、テーマと、トレイのフライアウトのウィンドウ。macOS ではメニューバーの項目（`os/macos`）があり、フライアウトはない。システムごとに異なるコードは `os/windows` と `os/portable` にある |
-| `app/src` | `bluecaster-driver`（`app/src/driver`） | `bluecaster-driver.exe`: 昇格ヘルパー |
+| `app/src` | `bluecaster-driver`（`app/src/driver`） | `bluecaster-driver.exe`: 昇格ヘルパー。`audio-cable` コマンドは、オーディオドライバーのワークスペースにある `audio-cables` クレート（`drivers/bluecaster-audio/cables`）を使います |
 | `app/src` | `bluecaster-hci-open`（`app/src/hci-open`） | コアのために、カーネルの Bluetooth ドライバーからコントローラーを引き継ぐ Linux 用ヘルパー。アダプターを共有するときは、仮想コントローラー用のカーネルのデバイスノードも開く |
 
 ## 音声の経路とスレッド {#audio-path-and-threads}
@@ -400,6 +400,12 @@ Windows 8 以降には、Microsoft 署名済みの WinUSB ドライバー（`win
 - 割り当てと復元のときは、コアが UAC の確認付きでヘルパーを起動し（`ShellExecuteEx` の "runas"）、ヘルパーが返す JSON の結果を読みます。
 - アダプターとそのドライバーの一覧表示には、昇格は不要です。
 
+**BlueCaster 独自のドライバー**（実験的、開発者モード）:
+- `assign --method driver` は、WinUSB の代わりに BlueCaster 独自のドライバーをアダプターにインストールします。`--method` を付けない場合、ヘルパーは WinUSB を割り当てます。
+- ドライバーパッケージは、`bluecaster-driver.exe` と同じ場所の `driver` フォルダーに置く必要があります。このパッケージを含むリリースはまだないため、割り当ては `driver_package_missing` で失敗します。
+- **復元**の動作は、どちらのドライバーでも同じです。
+- ドライバーの説明と現在の状況は、[開発者向けノート](../driver-method-dev)にあります。
+
 ```mermaid
 sequenceDiagram
     participant Core as bluecaster-core
@@ -513,9 +519,19 @@ Windows では、`audio-capture` は Windows Audio Session API（WASAPI）を使
   - システムループバックは既定の出力デバイスの音声を取り込み、既定のデバイスが変わると新しいデバイスに切り替えます。
   - 仮想デバイスは、BlueCaster 独自の仮想オーディオデバイス（スピーカーのみ）です。このデバイスはキャプチャストリームそのものなので、取り込み中にだけ存在し、ドライバーは不要です。同じ目的の [Windows ドライバー](../virtual-audio-driver-dev)は開発中です。
   - PipeWire は音声を要求されたレートに変換し、自身のリアルタイムスレッドで float32 を渡します。
-- **アプリの音量**（`audio-devices`）: Windows の音量ミキサーと同じように、既定の出力でのアプリの音量とミュートを設定します。
+- **アプリの音量**（`audio-devices`）: Windows の音量ミキサーと同じように、既定の出力でのアプリの音量とミュートを設定します。Linux では、アプリの PipeWire ストリームの音量をすべての出力で設定します。
   - セッションの音量は、ループバックのキャプチャに反映されます。
   - システムループバックでの配信中に、コアがその出力をミュートしている間（`bluecaster-core::mute_output`）も同様です。
+
+### 音声の再生（`audio-render`） {#audio-playback-audio-render}
+
+- **Windows**: WASAPI の共有モードで再生します。サンプルレートは Windows が変換します。
+- **macOS**（`src/macos/`）: `cpal` クレートを使い、Core Audio を通してデバイスの現在のレートで再生します。サンプルレートは BlueCaster が変換します。
+- **Linux**（`src/linux/`）: `pipewire` クレートを使い、PipeWire を通して再生します。サンプルレートは PipeWire が変換します。
+  - デバイスを選んでいない場合は、既定の出力デバイスで再生し、既定のデバイスが変わると切り替えます。
+  - ヘッドセットマイクの音声は、専用の入力デバイス **BlueCaster Microphone** に送ります。このデバイスは再生ストリームそのものなので、マイクがオンの間だけ存在し、ドライバーは不要です。
+  - このデバイスから録音しているアプリがない間も、BlueCaster はマイクの音声を読み続けて破棄します。そのため、録音を始めたアプリには、その時点の音声が届きます。
+  - 再生を確認したのは、音の出ないデバイスを使った PipeWire セッションだけです。サウンドカードのあるデスクトップでは、まだ確認していません。
 
 ### ベンダーのプロトコル（`vendor-control`） {#vendor-protocols-bluecaster-corevendor}
 
@@ -736,7 +752,7 @@ AAC と SBC は、A2DP の仕様で定義された標準のコーデック ID �
 | `pairing\le_audio_bonds.tlv`、`pairing\le_audio_csip.txt` | LE Audio: LE のボンディング情報（GATT サーバーが保持する CCC の値を含む）とコーディネートセット |
 | `pairing\windows_le_keys.txt`、`pairing\replaced_windows_keys.json` | Windows から引き継いだ LE のキー（スタックが取り込むまで）と、**元のドライバーに戻す** で置き換えた Windows のキー |
 | `adapters\adapter_caps.json` | スタックが各アダプターについて知ったこと（LE Audio への対応、アドレス、HCI のバージョン、Windows でのアダプターの名前） |
-| `adapters\driver\<instance id>.json` | WinUSB を割り当てた各アダプターの、元のドライバー |
+| `adapters\driver\<instance id>.json` | BlueCaster がドライバーを変更した各アダプターの、元のドライバー |
 | `firmware\` | ファームウェアのファイル（`*.bin`、`*.hcd`、`ibt-*`。Intel のものは linux-firmware と同じ配置で `firmware\intel\` にも）。以前のバージョンが設定フォルダーに直接置いていたファイルはここに移す |
 | `logs\<YYYY-MM-DD>\core.log`、`ui.log`、`driver.log` | コア、ウィンドウ、ドライバーのヘルパーのログ。1 日 1 フォルダー（UTC）。マスクはしない |
 | `hci_<date>_<time>.pklg` | 自分で開始した HCI キャプチャ（診断）。ペアリングキーが含まれるため、診断パッケージには入らない |

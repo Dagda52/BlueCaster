@@ -43,10 +43,12 @@ pwsh ./build.ps1
 |:---------|:-----|
 | `bluecaster-core.exe` | 상주 코어: Bluetooth, 오디오, 트레이. `bluecaster-core.exe --cli`를 쓰면 창 없이 스트리밍합니다 |
 | `bluecaster.exe` | 창 |
-| `bluecaster-driver.exe` | WinUSB 드라이버를 할당·복원하는, 관리자 권한으로 실행되는 도우미 |
+| `bluecaster-driver.exe` | 어댑터의 드라이버를 할당하고 이전 드라이버를 복원하는, 관리자 권한으로 실행되는 도우미. 기본값은 WinUSB이며, `--method driver`를 추가하면 BlueCaster 자체 드라이버를 할당합니다. [`audio-cable` 명령](../virtual-audio-driver-dev#commands-of-bluecasters-helper)으로는 아직 실험적인 BlueCaster 자체 가상 오디오 케이블을 관리합니다 |
 
 {: .note }
 세 프로그램은 같은 폴더에 두세요.
+
+`bluecaster-driver.exe assign <instance-id> --method driver`를 사용하려면 프로그램과 같은 위치의 `driver` 폴더에 BlueCaster 자체 드라이버 패키지가 있어야 합니다. `build.ps1`은 이 패키지를 빌드하지 않습니다. 이 드라이버는 아직 실험적이며, 자세한 내용은 [개발자 노트](../driver-method-dev)를 참고하세요.
 
 ### 스위치 {#switches}
 
@@ -73,11 +75,11 @@ sudo apt install build-essential cmake pkg-config libpipewire-0.3-dev libclang-d
 cargo build --release -p bluecaster-core-exe -p bluecaster-hci-open
 ```
 
-소리를 캡처하는 테스트에는 `pipewire`, `pipewire-bin`, `wireplumber` 패키지도 필요합니다. 이 테스트는 데스크톱의 PipeWire 세션과 분리된 자체 세션에서 실행됩니다.
+소리를 캡처하고 재생하는 테스트에는 `pipewire`, `pipewire-bin`, `wireplumber` 패키지도 필요합니다. 이 테스트는 데스크톱의 PipeWire 세션과 분리된 자체 세션에서 실행됩니다.
 
 ```bash
 cargo build --release -p bluecaster-emu-test
-target/release/bluecaster-emu-pipewire cargo test -p audio-capture --test pipewire -- --test-threads 1
+target/release/bluecaster-emu-pipewire cargo test -p audio-capture -p audio-render --test pipewire -- --test-threads 1
 ```
 
 `target/release/bluecaster-core --cli`로 프로그램을 시작하세요. 어댑터 접근 설정과 보낼 소리 선택은 [설치 가이드](setup#linux)에서 설명합니다.
@@ -117,7 +119,7 @@ BlueCaster/
 │   ├── src/
 │   │   ├── core/           bluecaster-core.exe: resident core, tray, IPC server, --cli
 │   │   ├── ui/             bluecaster.exe: the window and the tray flyout (GPUI)
-│   │   ├── driver/         bluecaster-driver.exe: WinUSB assign / restore (elevated)
+│   │   ├── driver/         bluecaster-driver.exe: adapter driver assign / restore, virtual audio cables (elevated)
 │   │   └── hci-open/       bluecaster-hci-open: takes over a controller from the kernel (Linux)
 │   ├── lang/               Localization (en.json is the source; tools/check_lang.py checks the others)
 │   └── resources/          Icon and manifest
@@ -137,7 +139,7 @@ BlueCaster/
 │   ├── bluecaster-usb/     USB driver for the Bluetooth adapter
 │   └── bluecaster-audio/   Virtual audio cable
 ├── installer/              Release script, Inno Setup script, updater notes (installer/README.md)
-├── packaging/              Linux: udev rule and scripts for adapter access; macOS: app bundle script
+├── packaging/              Linux: Debian package script, udev rule, scripts for adapter access; macOS: app bundle script
 ├── compat/                 MSVC compatibility headers for the AOSP code
 ├── docs/                   Documentation (this site)
 ├── extern/                 Third-party C libraries (git submodules)

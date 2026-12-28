@@ -33,7 +33,7 @@ En Linux, BlueCaster carga el firmware de Realtek con otro cargador (`realtek_co
 
 La mayoría de las distribuciones incluyen los archivos de firmware en `/lib/firmware/rtl_bt`. Si la suya no los incluye, copie los archivos de la carpeta `rtl_bt/` de linux-firmware en `~/.config/bluecaster/firmware`. El TP-Link UB500 necesita `rtl8761bu_fw.bin` y `rtl8761bu_config.bin`.
 
-Si un archivo termina en `.zst` o `.xz`, descomprímalo en `~/.config/bluecaster/firmware`.
+BlueCaster puede leer archivos comprimidos (`.zst`, `.xz`) en `/lib/firmware`. Si copia uno a `~/.config/bluecaster/firmware`, descomprímalo antes.
 
 ### Añadir un cargador {#adding-a-loader}
 

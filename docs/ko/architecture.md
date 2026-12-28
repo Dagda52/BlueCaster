@@ -18,12 +18,12 @@ nav_order: 4
 
 ## 개요 {#overview}
 
-BlueCaster는 커널 드라이버 없이 Windows에서 고음질 Bluetooth 코덱을 쓸 수 있게 해 줍니다.
+BlueCaster는 Windows에서 고음질 Bluetooth 코덱을 쓸 수 있게 해 줍니다. 기본적으로 Windows에 포함된 WinUSB 드라이버를 사용하므로 커널 드라이버를 따로 설치할 필요가 없습니다.
 
 - **코덱**: LHDC V5, LDAC, aptX Adaptive, aptX HD, aptX Low Latency, aptX, Opus, AAC, SBC XQ, SBC, 그리고 LE Audio를 통한 LC3.
 - **Windows 자체 Bluetooth 스택**: A2DP에서 SBC, 기본 aptX, AAC(Windows 11만)만 지원합니다. 나머지는 BlueCaster가 추가합니다.
-- **전송 계층**: **BTstack + WinUSB**. 모든 것이 사용자 모드에서 실행되므로 드라이버 서명이 필요 없습니다.
-  - BlueCaster 자체 어댑터 드라이버를 개발자 모드의 실험적 옵션으로 개발하고 있습니다. 자세한 내용은 [개발자 노트](../driver-method-dev)를 참고하세요.
+- **전송 계층**: 기본값은 **BTstack + WinUSB**. 이때 BlueCaster의 모든 코드는 사용자 모드에서 실행되므로 드라이버 서명이 필요 없습니다.
+  - 어댑터용 BlueCaster 자체 커널 드라이버를 개발자 모드의 실험적 옵션으로 개발하고 있습니다. 이 드라이버는 WinUSB를 대체합니다. 자세한 내용은 [개발자 노트](../driver-method-dev)를 참고하세요.
 - **언어**: BlueCaster는 2.0부터 Rust로 작성되어 있습니다.
   - 대체할 수 없는 C 라이브러리(BTstack과 코덱 인코더)는 소스에서 컴파일해 작은 FFI 크레이트로 호출합니다.
   - SBC 인코더를 포함한 나머지는 모두 Rust입니다.
@@ -36,7 +36,7 @@ BlueCaster는 최대 세 개의 프로그램으로 실행됩니다.
 |:---------|:----------|:-----|
 | `bluecaster-core.exe` | BlueCaster가 실행 중인 동안 (창, 시작 메뉴 또는 **Windows 시작 시 실행**으로 시작) | Bluetooth, 오디오 캡처와 인코딩, 프로필과 설정, 트레이 아이콘과 그 메뉴, IPC 서버. `--cli`를 지정하면 같은 코어를 콘솔에서 실행 |
 | `bluecaster.exe` | 창이 열려 있는 동안만 (마지막 창을 닫고 3분 후 종료) | 기본 창과 트레이 플라이아웃 (Rust, GPUI). 자체 상태를 갖지 않음 |
-| `bluecaster-driver.exe` | 드라이버 변경이나 키 가져오기 때 잠깐, 관리자 권한(UAC)으로 | 어댑터에 WinUSB를 할당하거나, 이전 드라이버를 복원하거나, Windows의 Bluetooth가 어댑터용으로 저장한 링크 키를 읽고(`windows-keys`) 종료 |
+| `bluecaster-driver.exe` | 드라이버 변경이나 키 가져오기 때 잠깐, 관리자 권한(UAC)으로 | 어댑터에 WinUSB(또는 실험적인 BlueCaster 자체 드라이버)를 할당하거나, 이전 드라이버를 복원하거나, Windows의 Bluetooth가 어댑터용으로 저장한 링크 키를 읽고(`windows-keys`) 종료. BlueCaster 자체 가상 오디오 드라이버의 케이블도 관리([`audio-cable`](../virtual-audio-driver-dev#commands-of-bluecasters-helper), 실험적) |
 
 ```mermaid
 ---
@@ -61,7 +61,7 @@ flowchart TB
     src --> cap
     bt -->|"WinUSB (nusb)"| usb["USB Bluetooth 어댑터<br>(WinUSB 드라이버)"]
     usb -. Bluetooth .-> hp["헤드폰 / 스피커"]
-    svc -->|UAC| drv["bluecaster-driver.exe (관리자 권한):<br>WinUSB 할당 / 복원,<br>Windows 링크 키 읽기"]
+    svc -->|UAC| drv["bluecaster-driver.exe (관리자 권한):<br>어댑터 드라이버 할당 / 복원,<br>Windows 링크 키 읽기"]
     drv -->|SetupAPI| usb
 ```
 
@@ -220,8 +220,8 @@ flowchart LR
 | 폴더 | 크레이트 | 역할 |
 |:--|:--|:--|
 | `crates/audio` | `audio-capture` | WASAPI 캡처(`wasapi` 크레이트): 시스템 루프백, 가상 장치, 한 응용 프로그램(프로세스 루프백). Linux에서는 PipeWire 캡처(`pipewire` 크레이트): 기본 출력 장치, BlueCaster 자체 출력 장치. macOS에서는 Core Audio 캡처(`cpal` 크레이트): 출력 장치 또는 입력 장치. 앱 목록, 테스트 톤, 멈춘 소스 다시 열기(`supervise`) |
-| `crates/audio` | `audio-render` | Windows와 macOS에서의 재생: 헤드셋 마이크와 A2DP 싱크 도구의 음악을 출력 장치에서 재생(WASAPI 또는 Core Audio), WAV 파일, 두 번째 출력의 테스트 신호 |
-| `crates/audio` | `audio-devices` | 시스템의 오디오 장치: 장치 목록, 기본 장치, 출력 볼륨, 앱별 볼륨(볼륨 믹서, Windows 전용) |
+| `crates/audio` | `audio-render` | 재생: 헤드셋 마이크와 A2DP 싱크 도구의 음악을 출력 장치에서 재생(WASAPI, Core Audio 또는 PipeWire), Linux의 BlueCaster 자체 마이크 장치, WAV 파일, 두 번째 출력의 테스트 신호 |
+| `crates/audio` | `audio-devices` | 시스템의 오디오 장치: 장치 목록, 기본 장치, 출력 볼륨, 앱별 볼륨(볼륨 믹서, Windows와 Linux 전용) |
 | `crates/audio` | `audio-driver-proto` | 앱과 BlueCaster 자체 가상 오디오 드라이버 사이의 메시지 |
 | `crates/audio` | `pcm-link` | 두 프로세스 사이의 PCM: 공유 메모리의 lock-free 링 버퍼와 깨우기 이벤트 |
 | `crates/audio` | `resample` | 오디오 API가 샘플링 속도를 변환해 주지 않는 시스템에서 스트리밍 오디오의 샘플링 속도를 변환. 대역 제한 방식이며 오디오 콜백 안에서도 안전하게 실행할 수 있음 |
@@ -244,7 +244,7 @@ flowchart LR
 | `crates/processing` | `dsp`, `speaker-layout` | 이퀄라이저, 노이즈 게이트, 리미터. 채널별 스피커 배치와 스테레오 다운믹스 |
 | `crates/profiles` | `le-audio` | LE Audio: BTstack이나 Windows에 의존하지 않는 로직(할당 번호, LTV, PACS / ASCS PDU, 프리셋, CSIP / VCP / MCP / CCP 모델) |
 | `crates/profiles` | `auracast` | Auracast 브로드캐스트: 브로드캐스트의 구성과 볼륨, 어댑터 두 개를 사용한 5.1 전송, 수신기에 브로드캐스트 재생을 지시하는 어시스턴트 |
-| `crates/profiles` | `voice-link` | 헤드셋 마이크의 오디오: 업링크용 캡처 다운믹스, SCO 페이로드로 전송하는 음성 코덱 CVSD / mSBC / LC3-SWB. 마이크 재생은 `audio-render`가 담당 |
+| `crates/profiles` | `voice-link` | 헤드셋 마이크의 오디오: 업링크용 캡처 다운믹스, SCO 페이로드로 전송하는 음성 코덱 CVSD / mSBC / LC3-SWB. 선택한 출력 장치에서 마이크를 재생하는 일과 Linux에서 마이크를 앱에 입력 장치로 제공하는 일은 `audio-render`가 담당 |
 | `crates/profiles` | `lan-audio` | PC 오디오 연결: 로컬 네트워크를 통해 한 PC에서 다른 PC로 PCM 전송. 페어링과 암호화 포함 |
 | `crates/profiles` | `hid-types`, `hid-input`, `input-helper` | 키보드와 마우스: HID 보고서를 키와 마우스 이벤트로 디코딩. 사용자 세션의 도우미 프로세스가 이를 Windows에 전달. `hid-types`는 `bt-api`가 사용하는 입력 타입 |
 | `crates/profiles` | `link-api` | 스택 위의 코드가 연결된 장치와 통신하는 데 사용하는 API: RFCOMM, L2CAP, GATT, SDP 각각의 트레이트와 그 데이터 타입. `bt-api`에도 모두 포함됨 |
@@ -267,7 +267,7 @@ flowchart LR
 | `crates/transport` | `driver-logic` | BlueCaster 자체 USB 드라이버가 Windows를 호출하지 않고 내리는 판단. 드라이버 키트 없이 테스트할 수 있음. 드라이버만 사용 |
 | `crates/transport` | `driver-info` | USB 어댑터와 드라이버에 대해 Windows가 가진 정보를 담은 데이터: 장치의 ID와 상태, 드라이버 패키지의 INF, Zadig 같은 도구가 생성한 패키지, 설치된 드라이버. `win-sys`가 읽고 `bt-chips`와 코어가 사용 |
 | `crates/platform` | `win-sys` | Rust 라이브러리가 없는 Win32 API: MMCSS, 기본 오디오 장치(IPolicyConfig), WLAN API(AFH), 전원 알림, Run 키, 미디어 키, 파이프의 DACL, 권한 상승, WinUSB 드라이버 할당(SetupAPI), 그리고 Windows 자체 Bluetooth(무선 장치, 페어링된 장치, 링크 키) |
-| `crates/platform` | `mac-sys` | 안전한 Rust 라이브러리가 없는 macOS API: 오디오 스레드의 스케줄링, 오디오 장치의 연결 방식과 볼륨, 기본 장치, 장치 변경 알림, 공유 클록, 잠자기와 깨우기, 전원 공급원, macOS 버전, 프로세스의 CPU 시간과 스레드. 다른 시스템에서는 비어 있음 |
+| `crates/platform` | `mac-sys` | 안전한 Rust 라이브러리가 없는 macOS API: 오디오 스레드의 스케줄링, 오디오 장치의 연결 방식과 볼륨, 기본 장치, 장치 변경 알림, 공유 클록, 잠자기와 깨우기, 전원 공급원, macOS 버전, 프로세스의 CPU 시간과 스레드, App Nap 사용 안 함 설정, Wi-Fi 채널, 메뉴 막대 항목. 다른 시스템에서는 비어 있음 |
 | `crates/platform` | `linux-sys` | Linux에서 오디오 스레드의 우선순위를 높임. D-Bus를 통해 RealtimeKit을 사용하거나 커널을 직접 호출. 다른 시스템에서는 비어 있음 |
 | `crates/platform` | `os-api` | 코어가 운영 체제에서 필요로 하는 기능: 역할별 트레이트(암호화된 파일, USB 어댑터, Windows 자체 Bluetooth, Wi-Fi, 전원, 시스템 정보, 프로세스, 입력, 이름)와 그 데이터 타입 |
 | `crates/platform` | `os-host` | `os-api`의 트레이트를 구현: Windows에서는 `win-sys`, macOS에서는 `mac-sys`, Linux에서는 `linux-sys`, 커널, D-Bus 사용 |
@@ -281,7 +281,7 @@ flowchart LR
 | `crates/vendored` | `nusb`, `gpui-pre-windows`, `accesskit-windows` | BlueCaster가 변경한 서드파티 크레이트. crates.io 버전 대신 사용 |
 | `app/src` | `bluecaster-core-exe` (`app/src/core`) | `bluecaster-core.exe`: 코어, 트레이(`tao` 이벤트 루프 위의 `tray-icon`), IPC 서버, `--cli` |
 | `app/src` | `bluecaster-ui` (`app/src/ui`) | `bluecaster.exe`: GPUI(`gpui-kit`)로 만든 화면, 컨트롤, 테마와 트레이 플라이아웃 창. macOS에서는 메뉴 막대 항목(`os/macos`)이 있고 플라이아웃은 없음. 시스템별로 다른 코드는 `os/windows`와 `os/portable`에 있음 |
-| `app/src` | `bluecaster-driver` (`app/src/driver`) | `bluecaster-driver.exe`: 관리자 권한으로 실행되는 도우미 |
+| `app/src` | `bluecaster-driver` (`app/src/driver`) | `bluecaster-driver.exe`: 관리자 권한으로 실행되는 도우미. `audio-cable` 명령은 오디오 드라이버 작업 영역의 `audio-cables` 크레이트(`drivers/bluecaster-audio/cables`)를 사용 |
 | `app/src` | `bluecaster-hci-open` (`app/src/hci-open`) | 코어를 위해 커널의 Bluetooth 드라이버에서 컨트롤러를 넘겨받는 Linux용 도우미. 어댑터를 공유할 때는 가상 컨트롤러용 커널 장치 노드도 엶 |
 
 ## 오디오 경로와 스레드 {#audio-path-and-threads}
@@ -400,6 +400,12 @@ Windows 8 이상에는 Microsoft가 서명한 WinUSB 드라이버(`winusb.inf`)�
 - 할당이나 복원이 필요하면 코어가 UAC 프롬프트로 도우미를 시작하고(`ShellExecuteEx` "runas") 도우미의 JSON 결과를 읽습니다.
 - 어댑터와 드라이버 목록을 가져오는 데는 권한 상승이 필요 없습니다.
 
+**BlueCaster 자체 드라이버**(실험적, 개발자 모드):
+- `assign --method driver`는 어댑터에 WinUSB 대신 BlueCaster 자체 드라이버를 설치합니다. `--method`가 없으면 도우미는 WinUSB를 할당합니다.
+- 드라이버 패키지는 `bluecaster-driver.exe`와 같은 위치의 `driver` 폴더에 있어야 합니다. 아직 이 패키지를 포함한 릴리스가 없으므로 할당은 `driver_package_missing` 오류로 실패합니다.
+- **복원**은 두 드라이버 모두 같은 방식으로 작동합니다.
+- 드라이버에 대한 설명과 현재 상태는 [개발자 노트](../driver-method-dev)에 있습니다.
+
 ```mermaid
 sequenceDiagram
     participant Core as bluecaster-core
@@ -513,9 +519,19 @@ Windows에서는 `audio-capture`가 Windows Audio Session API를 사용합니다
   - 시스템 루프백은 기본 출력 장치를 녹음하고, 기본 장치가 바뀌면 새 장치를 따라갑니다.
   - 가상 장치는 BlueCaster 자체 가상 오디오 장치(스피커만)입니다. 이 장치는 캡처 스트림 자체이므로 캡처하는 동안에만 존재하고 드라이버가 필요 없습니다. 같은 용도의 [Windows 드라이버](../virtual-audio-driver-dev)는 개발 중입니다.
   - PipeWire가 소리를 요청된 샘플링 속도로 변환하고, 자체 실시간 스레드에서 float32로 넘깁니다.
-- **앱 볼륨**(`audio-devices`): Windows 볼륨 믹서처럼 기본 출력에서 앱의 볼륨과 음소거를 설정합니다.
+- **앱 볼륨**(`audio-devices`): Windows 볼륨 믹서처럼 기본 출력에서 앱의 볼륨과 음소거를 설정합니다. Linux에서는 모든 출력에서 앱의 PipeWire 스트림 볼륨을 설정합니다.
   - 세션 볼륨은 루프백 캡처에도 반영됩니다.
   - System Loopback 스트림 중 코어가 그 출력을 음소거하고 있을 때도 마찬가지입니다(`bluecaster-core::mute_output`).
+
+### 오디오 재생 (`audio-render`) {#audio-playback-audio-render}
+
+- **Windows**: WASAPI 공유 모드로 재생합니다. 샘플 레이트는 Windows가 변환합니다.
+- **macOS**(`src/macos/`): `cpal` 크레이트를 사용해 Core Audio로, 장치의 현재 레이트에 맞춰 재생합니다. 샘플 레이트는 BlueCaster가 변환합니다.
+- **Linux**(`src/linux/`): `pipewire` 크레이트를 사용해 PipeWire로 재생합니다. 샘플 레이트는 PipeWire가 변환합니다.
+  - 장치를 선택하지 않으면 기본 출력 장치를 따라 재생합니다.
+  - 헤드셋 마이크의 소리는 전용 입력 장치인 **BlueCaster Microphone**으로 보냅니다. 이 장치는 재생 스트림 자체이므로 마이크가 켜져 있는 동안에만 존재하고 드라이버가 필요 없습니다.
+  - 이 장치에서 녹음하는 앱이 없는 동안에도 BlueCaster는 마이크 소리를 계속 읽어서 버립니다. 그래서 녹음을 시작한 앱은 그 시점의 소리를 받습니다.
+  - 재생은 소리가 나지 않는 장치를 사용한 PipeWire 세션에서만 테스트했습니다. 사운드 카드가 있는 데스크톱에서는 아직 테스트하지 않았습니다.
 
 ### 제조사 프로토콜 (`vendor-control`) {#vendor-protocols-bluecaster-corevendor}
 
@@ -736,7 +752,7 @@ AAC와 SBC는 A2DP 사양에 정의된 표준 A2DP 코덱 ID를 사용합니다.
 | `pairing\le_audio_bonds.tlv`, `pairing\le_audio_csip.txt` | LE Audio: LE 본딩 정보(GATT 서버가 유지하는 CCC 값 포함)와 조정 세트 |
 | `pairing\windows_le_keys.txt`, `pairing\replaced_windows_keys.json` | Windows에서 가져온 LE 키(스택이 추가할 때까지)와 **원래 드라이버 복원**이 교체한 Windows의 키 |
 | `adapters\adapter_caps.json` | 스택이 각 어댑터에 대해 알아낸 내용 (LE Audio 지원, 주소, HCI 버전, Windows에서의 이름) |
-| `adapters\driver\<instance id>.json` | WinUSB를 할당한 각 어댑터의 이전 드라이버 |
+| `adapters\driver\<instance id>.json` | BlueCaster가 드라이버를 변경한 각 어댑터의 이전 드라이버 |
 | `firmware\` | 펌웨어 파일 (`*.bin`, `*.hcd`, `ibt-*`. Intel 파일은 linux-firmware의 배치처럼 `firmware\intel\`에도 둠). 이전 버전이 설정 폴더에 그냥 두었던 파일은 이곳으로 옮겨짐 |
 | `logs\<YYYY-MM-DD>\core.log`, `ui.log`, `driver.log` | 코어, 창, 드라이버 도우미의 로그. 하루에 폴더 하나(UTC). 가려지지 않음 |
 | `hci_<date>_<time>.pklg` | 직접 시작한 HCI 캡처(진단). 페어링 키가 들어 있어 진단 패키지에는 포함되지 않음 |

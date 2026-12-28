@@ -33,7 +33,7 @@ CSR、Barrot 與 Actions 晶片直接從 ROM 執行，因此不需要載入程�
 
 大多數發行版都在 `/lib/firmware/rtl_bt` 內附韌體檔案。如果您的發行版沒有，請把 linux-firmware 的 `rtl_bt/` 資料夾中的檔案複製到 `~/.config/bluecaster/firmware`。TP-Link UB500 需要 `rtl8761bu_fw.bin` 與 `rtl8761bu_config.bin`。
 
-如果檔名結尾是 `.zst` 或 `.xz`，請把檔案解壓縮到 `~/.config/bluecaster/firmware`。
+BlueCaster 可以讀取 `/lib/firmware` 中的壓縮檔（`.zst`、`.xz`）。如果要把壓縮檔複製到 `~/.config/bluecaster/firmware`，請先解壓縮。
 
 ### 加入載入程式 {#adding-a-loader}
 

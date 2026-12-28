@@ -835,7 +835,7 @@ As principais opções de `bluecaster-core.exe --cli` (uso básico: [Modo CLI](u
 | `--audio-device <id>` | Dispositivo de reprodução para `-m virtual` |
 | `--app <exe>` | Executável para `-m app` (por exemplo, `spotify.exe`) |
 | `--headset-mic` | Microfone dos fones (consulte [Fonte de entrada](usage#input-source)): reproduz o microfone dos fones em `--mic-output`; enquanto isso, um dispositivo clássico toca com qualidade de chamada. Com `--le-audio`, usa a configuração de LE Audio que também transporta o microfone |
-| `--mic-output <name>` | O dispositivo de saída em que o microfone é reproduzido, indicado por parte do nome (por exemplo, `"CABLE Input"`; padrão: a saída padrão do Windows), ou um arquivo `.wav` a ser gravado |
+| `--mic-output <name>` | O dispositivo de saída em que o microfone é reproduzido, indicado por parte do nome (por exemplo, `"CABLE Input"`; padrão: a saída padrão do Windows), ou um arquivo `.wav` a ser gravado. No Linux, o padrão é um dispositivo de entrada chamado [BlueCaster Microphone](setup#linux-microphone) |
 | `--voice-codec <cvsd\|msbc\|lc3_swb>` | Com `--headset-mic` e um dispositivo clássico: o melhor codec de chamada a usar (o próximo inferior se os fones não o suportarem; padrão: o melhor que os dois lados suportam) |
 | `--mic-rate <Hz>` | Com `--headset-mic --le-audio`: a taxa de amostragem do microfone (por exemplo, `16000`; se os fones não a suportarem, é usada a primeira taxa que eles suportam) |
 | `--mic-gain <dB>` | Com `--headset-mic`: o ganho do microfone (de -12 a 24; padrão 0) |

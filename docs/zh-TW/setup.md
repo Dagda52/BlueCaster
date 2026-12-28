@@ -309,6 +309,60 @@ BlueCaster 會使用找到的第一張使用 WinUSB 的介面卡。若要使用�
 {: .warning }
 BlueCaster 使用介面卡期間，系統本身的藍牙無法使用這張介面卡。透過這張介面卡連線的鍵盤、滑鼠與其他裝置都會中斷連線。
 
+### 使用 Debian 套件進行設定 {#linux-package}
+
+在 Debian 與 Ubuntu 上，一個套件就能同時準備好兩種方式，因此可以略過下方的手動步驟。目前還沒有可供下載的套件，但您可以自行建置：
+
+1. 安裝[建置所需的軟體](building#linux)與 cargo-about：
+
+   ```bash
+   cargo install cargo-about --locked
+   ```
+
+2. 先建置 BlueCaster，再建置套件：
+
+   ```bash
+   cargo build --release --locked -p bluecaster-core-exe -p bluecaster-hci-open
+   sh packaging/linux/build-deb.sh
+   ```
+
+3. 安裝套件：
+
+   ```bash
+   sudo apt install ./target/dist/bluecaster_*.deb
+   ```
+
+4. 如果介面卡原本就已插入，請拔下再重新插入。
+
+現在您可以在任何資料夾中執行 `bluecaster-core`。BlueCaster 在 Linux 上還沒有視窗，因此不會出現在應用程式選單中。
+
+- **更新**：建置並安裝新的套件。之後不需要執行任何指令碼。
+- **解除安裝**：執行 `sudo apt remove bluecaster`。您的設定與配對資訊會保留。
+- **先前手動設定過**：請使用 `sudo rm -rf /usr/local/libexec/bluecaster /etc/udev/rules.d/60-bluecaster.rules` 移除舊檔案。
+
+### 登入時啟動 BlueCaster {#linux-autostart}
+
+如果您安裝了套件，BlueCaster 可以從您登入時起在背景執行。請選擇下列其中一種方法：
+
+- **使用 systemd**：BlueCaster 當機後也會自動重新啟動。
+
+  ```bash
+  systemctl --user enable --now bluecaster.service
+  ```
+
+  若要關閉此功能，請執行 `systemctl --user disable --now bluecaster.service`。
+
+- **使用桌面環境的自動啟動功能**：如果系統沒有 systemd，請使用此方法。
+
+  ```bash
+  mkdir -p ~/.config/autostart
+  cp /usr/share/applications/io.github.seiyafunaokajp.bluecaster.desktop ~/.config/autostart/BlueCaster.desktop
+  ```
+
+  若要關閉此功能，請從該資料夾刪除 `BlueCaster.desktop`。
+
+BlueCaster 在背景執行時，其他程式可以透過它的 [socket](integration#socket) 控制 BlueCaster。若要結束 BlueCaster，請執行 `bluecaster-core --quit`。
+
 ### 透過系統的驅動程式使用 {#linux-system-driver}
 
 1. 建置 BlueCaster 與輔助程式：
@@ -348,7 +402,7 @@ BlueCaster 使用介面卡期間，系統本身的藍牙無法使用這張介面
 2. 拔下介面卡再重新插入。
 
 - **把介面卡交還給系統**：結束 BlueCaster。如果系統的藍牙仍然無法使用介面卡，請拔下介面卡再重新插入。
-- **韌體**：BlueCaster 會先搜尋自己的韌體資料夾，再搜尋 `/lib/firmware`。BlueCaster 無法讀取壓縮檔（`.zst`、`.xz`）。請把這些檔案解壓縮到 BlueCaster 的韌體資料夾。
+- **韌體**：BlueCaster 會先搜尋自己的韌體資料夾，再搜尋 `/lib/firmware`。`/lib/firmware` 中的壓縮檔（`.zst`、`.xz`）也可以使用。
 - **Realtek 介面卡**：適用於 TP-Link UB500 這類介面卡的韌體載入程式是新寫的，尚未在實際硬體上測試。請參閱 [Linux 上的 Realtek 晶片](chip-support#realtek-chips-on-linux)。
 
 ### 選擇介面卡 {#linux-choose-adapter}
@@ -378,8 +432,29 @@ BlueCaster 需要 [PipeWire](https://pipewire.org) 搭配 WirePlumber 工作階�
 - **如果只想從耳機聽到聲音**，請使用 `-m virtual`。BlueCaster 會新增一個名為 **BlueCaster** 的輸出裝置，並在串流期間將這個裝置設為預設裝置。串流結束後，BlueCaster 會還原先前的預設輸出裝置。
 - **不加選項時**，喇叭也會繼續播放。即使將喇叭靜音，耳機仍會繼續播放。
 - 如果在串流期間變更預設輸出裝置，BlueCaster 會切換到新的裝置。
+- **音量**：BlueCaster [在背景執行](integration#socket)時，喇叭的音量滑桿也會調整耳機的音量，按下耳機上的音量按鈕時，滑桿也會跟著移動。串流結束後，喇叭會恢復先前的音量。使用 `--cli` 時，兩者的音量互不影響。
+- **使用 `-m virtual` 時的音量**：**BlueCaster** 輸出裝置的音量滑桿會變更傳送到耳機的音訊音量。耳機本身的音量維持不變。
 - 在 Linux 上，BlueCaster 目前還無法只擷取單一應用程式。
 - **如果電腦忙碌時聲音斷斷續續**，請在 BlueCaster 的記錄中尋找 `normal priority`。如果找到這段文字，請安裝 `rtkit` 套件，然後重新啟動 BlueCaster。
+
+### 使用耳機的麥克風 {#linux-microphone}
+
+若要使用耳機的麥克風，BlueCaster 需要[直接使用介面卡](#linux-direct)。請加上 `--headset-mic`：
+
+```bash
+target/release/bluecaster-core --cli -d XX:XX:XX:XX:XX:XX --headset-mic
+```
+
+麥克風開啟期間，系統中會有一個名為 **BlueCaster Microphone** 的輸入裝置。請在應用程式或系統的音效設定中，選擇這個裝置作為麥克風。不需要虛擬音訊線。
+
+| 選項 | 麥克風聲音的去向 |
+|:-------|:------|
+| 無 | **BlueCaster Microphone** 輸入裝置 |
+| `--mic-output <name>` | 使用此名稱的輸出裝置 |
+| `--mic-output <file>.wav` | WAV 檔案 |
+
+- `--headset-mic auto` 目前在 Linux 上還無法使用。這個選項只會在有應用程式錄音時開啟麥克風。
+- BlueCaster 在 Linux 上的麥克風功能尚未以實際的耳機測試過。
 
 ## macOS（實驗性） {#macos}
 

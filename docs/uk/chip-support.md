@@ -33,7 +33,7 @@ BlueCaster керує Bluetooth-адаптером напряму (WinUSB). То
 
 Більшість дистрибутивів містить файли мікропрограми в `/lib/firmware/rtl_bt`. Якщо у вашому дистрибутиві їх немає, скопіюйте файли з папки `rtl_bt/` пакета linux-firmware до `~/.config/bluecaster/firmware`. Адаптеру TP-Link UB500 потрібні `rtl8761bu_fw.bin` і `rtl8761bu_config.bin`.
 
-Якщо назва файлу закінчується на `.zst` або `.xz`, розпакуйте файл у `~/.config/bluecaster/firmware`.
+У `/lib/firmware` BlueCaster може читати й стиснуті файли (`.zst`, `.xz`). Якщо ви копіюєте такий файл у `~/.config/bluecaster/firmware`, спершу розпакуйте його.
 
 ### Додавання завантажувача {#adding-a-loader}
 

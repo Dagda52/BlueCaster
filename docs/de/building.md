@@ -43,10 +43,12 @@ Oder doppelklicken Sie im Explorer auf `build.bat`. `build.bat` führt `build.ps
 |:--------|:-----|
 | `bluecaster-core.exe` | Der residente Kern: Bluetooth, Audio, Infobereich. `bluecaster-core.exe --cli` streamt ohne das Fenster |
 | `bluecaster.exe` | Das Fenster |
-| `bluecaster-driver.exe` | Das Hilfsprogramm mit Administratorrechten, das den WinUSB-Treiber zuweist und wiederherstellt |
+| `bluecaster-driver.exe` | Das Hilfsprogramm mit Administratorrechten, das einem Adapter einen Treiber zuweist und den vorherigen wiederherstellt: standardmäßig WinUSB, mit `--method driver` den eigenen Treiber von BlueCaster. Seine [`audio-cable`-Befehle](../virtual-audio-driver-dev#commands-of-bluecasters-helper) verwalten die virtuellen Audiokabel von BlueCaster, die noch experimentell sind |
 
 {: .note }
 Lassen Sie alle drei Programme im selben Ordner.
+
+`bluecaster-driver.exe assign <instance-id> --method driver` braucht das Paket mit dem eigenen Treiber von BlueCaster in einem Ordner `driver` neben dem Programm. `build.ps1` erstellt dieses Paket nicht. Die [Entwicklernotiz](../driver-method-dev) beschreibt den Treiber, der noch experimentell ist.
 
 ### Schalter {#switches}
 
@@ -73,11 +75,11 @@ sudo apt install build-essential cmake pkg-config libpipewire-0.3-dev libclang-d
 cargo build --release -p bluecaster-core-exe -p bluecaster-hci-open
 ```
 
-Die Tests, die Ton aufnehmen, brauchen zusätzlich die Pakete `pipewire`, `pipewire-bin` und `wireplumber`. Die Tests laufen in einer eigenen PipeWire-Sitzung, getrennt von der Sitzung Ihres Desktops:
+Die Tests, die Ton aufnehmen und wiedergeben, brauchen zusätzlich die Pakete `pipewire`, `pipewire-bin` und `wireplumber`. Die Tests laufen in einer eigenen PipeWire-Sitzung, getrennt von der Sitzung Ihres Desktops:
 
 ```bash
 cargo build --release -p bluecaster-emu-test
-target/release/bluecaster-emu-pipewire cargo test -p audio-capture --test pipewire -- --test-threads 1
+target/release/bluecaster-emu-pipewire cargo test -p audio-capture -p audio-render --test pipewire -- --test-threads 1
 ```
 
 Starten Sie das Programm mit `target/release/bluecaster-core --cli`. Die [Einrichtung](setup#linux) erklärt, wie Sie den Zugriff auf den Adapter einrichten und auswählen, was gesendet wird.
@@ -117,7 +119,7 @@ BlueCaster/
 │   ├── src/
 │   │   ├── core/           bluecaster-core.exe: resident core, tray, IPC server, --cli
 │   │   ├── ui/             bluecaster.exe: the window and the tray flyout (GPUI)
-│   │   ├── driver/         bluecaster-driver.exe: WinUSB assign / restore (elevated)
+│   │   ├── driver/         bluecaster-driver.exe: adapter driver assign / restore, virtual audio cables (elevated)
 │   │   └── hci-open/       bluecaster-hci-open: takes over a controller from the kernel (Linux)
 │   ├── lang/               Localization (en.json is the source; tools/check_lang.py checks the others)
 │   └── resources/          Icon and manifest
@@ -137,7 +139,7 @@ BlueCaster/
 │   ├── bluecaster-usb/     USB driver for the Bluetooth adapter
 │   └── bluecaster-audio/   Virtual audio cable
 ├── installer/              Release script, Inno Setup script, updater notes (installer/README.md)
-├── packaging/              Linux: udev rule and scripts for adapter access; macOS: app bundle script
+├── packaging/              Linux: Debian package script, udev rule, scripts for adapter access; macOS: app bundle script
 ├── compat/                 MSVC compatibility headers for the AOSP code
 ├── docs/                   Documentation (this site)
 ├── extern/                 Third-party C libraries (git submodules)

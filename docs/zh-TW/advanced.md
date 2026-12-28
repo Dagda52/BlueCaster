@@ -835,7 +835,7 @@ LE 金鑰的來源：
 | `--audio-device <id>` | `-m virtual` 使用的播放裝置 |
 | `--app <exe>` | `-m app` 使用的執行檔（例如 `spotify.exe`） |
 | `--headset-mic` | 耳機麥克風（請參閱 [輸入來源](usage#input-source)）：將耳機的麥克風播放到 `--mic-output`；這段期間傳統裝置以通話音質播放。搭配 `--le-audio` 時，會使用同時傳輸麥克風的 LE Audio 設定 |
-| `--mic-output <name>` | 麥克風要播放到的輸出裝置，以其名稱的一部分指定（例如 `"CABLE Input"`；預設：Windows 預設輸出），或要寫入的 `.wav` 檔案 |
+| `--mic-output <name>` | 麥克風要播放到的輸出裝置，以其名稱的一部分指定（例如 `"CABLE Input"`；預設：Windows 預設輸出），或要寫入的 `.wav` 檔案。在 Linux 上，預設為名為 [BlueCaster Microphone](setup#linux-microphone) 的輸入裝置 |
 | `--voice-codec <cvsd\|msbc\|lc3_swb>` | 搭配 `--headset-mic`，傳統裝置：要使用的最佳通話編解碼器（耳機不支援時改用下一個較低的編解碼器；預設：雙方都支援的最佳編解碼器） |
 | `--mic-rate <Hz>` | 搭配 `--headset-mic --le-audio`：麥克風的取樣率（例如 `16000`；耳機不支援時，改用其支援的第一個取樣率） |
 | `--mic-gain <dB>` | 搭配 `--headset-mic`：麥克風的增益（-12 至 24；預設 0） |

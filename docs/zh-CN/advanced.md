@@ -835,7 +835,7 @@ LE 密钥的来源：
 | `--audio-device <id>` | 用于 `-m virtual` 的渲染设备 |
 | `--app <exe>` | 用于 `-m app` 的可执行文件（如 `spotify.exe`） |
 | `--headset-mic` | 耳机麦克风（请参阅[输入源](usage#input-source)）：把耳机的麦克风播放到 `--mic-output`；在此期间经典设备以通话音质播放。与 `--le-audio` 一起使用时，采用同时传输麦克风的 LE Audio 配置 |
-| `--mic-output <name>` | 播放麦克风的输出设备，按其名称的一部分指定（如 `"CABLE Input"`；默认：Windows 的默认输出），或要写入的 `.wav` 文件 |
+| `--mic-output <name>` | 播放麦克风的输出设备，按其名称的一部分指定（如 `"CABLE Input"`；默认：Windows 的默认输出），或要写入的 `.wav` 文件。在 Linux 上，默认是名为 [BlueCaster Microphone](setup#linux-microphone) 的输入设备 |
 | `--voice-codec <cvsd\|msbc\|lc3_swb>` | 与 `--headset-mic` 一起用于经典设备：要使用的最佳通话编解码器（耳机不支持时使用低一级的编解码器；默认：双方都支持的最佳编解码器） |
 | `--mic-rate <Hz>` | 与 `--headset-mic --le-audio` 一起使用：麦克风的采样率（如 `16000`；耳机不支持时，使用其支持的第一个采样率） |
 | `--mic-gain <dB>` | 与 `--headset-mic` 一起使用：麦克风的增益（-12 至 24；默认 0） |

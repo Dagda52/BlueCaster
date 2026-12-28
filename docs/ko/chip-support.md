@@ -33,7 +33,7 @@ Linux에서는 BlueCaster가 다른 로더(`bt-chips`의 `realtek_common`)로 Re
 
 대부분의 배포판에는 펌웨어 파일이 `/lib/firmware/rtl_bt`에 들어 있습니다. 파일이 없으면 linux-firmware의 `rtl_bt/` 폴더에 있는 파일을 `~/.config/bluecaster/firmware`에 복사하세요. TP-Link UB500에는 `rtl8761bu_fw.bin`과 `rtl8761bu_config.bin`이 필요합니다.
 
-파일 이름이 `.zst`나 `.xz`로 끝나면 `~/.config/bluecaster/firmware`에 압축을 풀어 넣으세요.
+BlueCaster는 `/lib/firmware`에 있는 압축 파일(`.zst`, `.xz`)을 읽을 수 있습니다. 압축 파일을 `~/.config/bluecaster/firmware`에 복사하려면 먼저 압축을 푸세요.
 
 ### 로더 추가하기 {#adding-a-loader}
 
