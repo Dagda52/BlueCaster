@@ -9,6 +9,7 @@
 //! - [`sleep`]: sleep and resume, from systemd-logind over D-Bus.
 //! - [`bluez`]: the devices paired with the system's own Bluetooth.
 //! - [`mpris`]: the media players of the user's session, over D-Bus.
+//! - [`notifications`]: those of the user's desktop, over D-Bus.
 //!
 //! `test_bus` is for tests alone, also those of other crates (feature
 //! "test-bus").
@@ -19,6 +20,7 @@
 
 pub mod bluez;
 pub mod mpris;
+pub mod notifications;
 mod realtime_kit;
 mod sched;
 pub mod sleep;

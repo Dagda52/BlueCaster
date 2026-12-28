@@ -78,6 +78,9 @@ mod hub;
 #[cfg(target_os = "linux")]
 #[path = "portable/mpris.rs"]
 mod mpris;
+#[cfg(target_os = "linux")]
+#[path = "portable/notifications.rs"]
+mod notifications;
 #[cfg(windows)]
 pub mod peer;
 #[cfg(windows)]
