@@ -80,6 +80,10 @@ pub mod peer;
 #[cfg(windows)]
 mod redact;
 pub mod sessions;
+// Plain file work, so its tests run everywhere
+#[cfg(any(target_os = "macos", test))]
+#[path = "portable/launch_agent.rs"]
+mod launch_agent;
 #[cfg_attr(windows, path = "windows/system.rs")]
 #[cfg_attr(not(windows), path = "portable/system.rs")]
 mod system;

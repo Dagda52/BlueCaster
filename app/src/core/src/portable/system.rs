@@ -34,9 +34,9 @@ pub(crate) async fn open_core(address: &Path) -> io::Result<UnixStream> {
 }
 
 /// The start with the system, which session-host has an entry for on Linux and
-/// refuses elsewhere. It is written when the setting changes only, not when the
-/// core starts: a user who deletes the entry in the desktop's settings has
-/// turned it off.
+/// macOS and refuses elsewhere. It is written when the setting changes only,
+/// not when the core starts: a user who deletes the entry in the desktop's
+/// settings has turned it off.
 pub(crate) mod autostart {
     use std::path::{Path, PathBuf};
 
@@ -44,13 +44,32 @@ pub(crate) mod autostart {
 
     pub(crate) const VALUE_NAME: &str = "BlueCaster";
 
+    /// What the entry starts, for the core `exe`. On macOS that is the window
+    /// beside it, without `args`: the item in the menu bar belongs to the
+    /// window's process, which starts the core. It has no start without a
+    /// window yet, so the window opens.
     pub(crate) fn command_line(exe: &Path, args: &str) -> String {
+        if cfg!(target_os = "macos") {
+            return format!("\"{}\"", exe.with_file_name("bluecaster").display());
+        }
         format!("\"{}\" {args}", exe.display())
     }
 
     /// The quoted program of a [`command_line`]
     pub(crate) fn program_of(command: &str) -> Option<PathBuf> {
         command.trim().strip_prefix('"')?.split_once('"').map(|(program, _)| program.into())
+    }
+
+    #[cfg(test)]
+    #[test]
+    fn the_entry_starts_the_program_that_shows_something() {
+        let command = command_line(Path::new("/opt/blue caster/bluecaster-core"), "--background");
+        let expected = if cfg!(target_os = "macos") {
+            r#""/opt/blue caster/bluecaster""#
+        } else {
+            r#""/opt/blue caster/bluecaster-core" --background"#
+        };
+        assert_eq!(command, expected);
     }
 }
 
