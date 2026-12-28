@@ -51,6 +51,8 @@ mod signal_out;
 mod tap;
 mod wav;
 
+#[cfg(target_os = "linux")]
+pub use audio_devices::{OWN_MICROPHONE, OWN_MICROPHONE_NAME};
 pub use render::{
     PcmConsumer, PcmCopy, PcmProducer, Processing, RenderError, RenderStats, Renderer, StereoFrame, StereoProducer,
     StereoRenderer, pcm_channel,

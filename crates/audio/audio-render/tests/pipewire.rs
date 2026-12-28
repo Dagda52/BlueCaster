@@ -15,10 +15,11 @@ use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use audio_capture::{
-    Capture, CaptureOptions, Format, Running, Sink, Source, default_render_device, render_devices,
+    Capture, CaptureOptions, EndpointRole, Format, Running, Sink, Source, capture_devices, default_capture_device,
+    default_render_device, paired_capture_device, render_devices, set_default_capture_device,
     set_default_render_device,
 };
-use audio_render::{RenderError, Renderer, SignalPlayer, StereoRenderer};
+use audio_render::{OWN_MICROPHONE, RenderError, Renderer, SignalPlayer, StereoRenderer};
 use test_signal::Signal;
 
 /// The output device the session starts with
@@ -357,6 +358,99 @@ fn nothing_piles_up_while_there_is_no_device() {
     assert!((taken as f64 - due).abs() < 3200.0, "{taken} frames, {due} due");
     record(&output(SPEAKERS)).plays(1000.0);
     assert_eq!(renderer.stats().overflow, 0);
+}
+
+/// What another program records in two seconds, from the default input device
+/// unless told which. As the program sees it: mono, 48 kHz, 16-bit.
+fn pw_record(target: Option<&str>) -> Vec<f32> {
+    let path = std::env::temp_dir().join(format!("bluecaster-heard-{}.wav", std::process::id()));
+    let mut command = Command::new("pw-cat");
+    command.args(["--record", "--rate", "48000", "--channels", "1", "--format", "s16"]);
+    if let Some(t) = target {
+        command.args(["--target", t]);
+    }
+    let mut child = command.arg(&path).stdin(Stdio::null()).stdout(Stdio::null()).spawn().unwrap();
+    std::thread::sleep(Duration::from_secs(2));
+    // It finishes the file on SIGINT
+    pw("kill", &["-INT", &child.id().to_string()]);
+    child.wait().unwrap();
+    let file = std::fs::read(&path).unwrap();
+    let _ = std::fs::remove_file(&path);
+    file[44..].as_chunks::<2>().0.iter().map(|&b| f32::from(i16::from_le_bytes(b)) / 32_768.0).collect()
+}
+
+/// Whether some half second of `heard` is a 1 kHz tone at half of full scale
+fn has_tone(heard: &[f32]) -> bool {
+    heard.as_chunks::<{ RATE as usize / 2 }>().0.iter().any(|part| (amplitude(part, 1000.0) - 0.5).abs() < 0.02)
+}
+
+fn microphone_exists() -> bool {
+    pw("pw-cli", &["ls", "Node"]).contains(&format!("node.name = \"{OWN_MICROPHONE}\""))
+}
+
+#[test]
+fn applications_record_the_own_microphone() {
+    let Some(_one) = session() else { return };
+    let speakers = record(&output(SPEAKERS));
+    for rate in [16_000, 32_000] {
+        let renderer = Renderer::open(OWN_MICROPHONE, rate, 40).unwrap();
+        let talker = Talker::mono(&renderer, 1000.0);
+        wait("microphone", microphone_exists);
+        assert!(has_tone(&pw_record(Some(OWN_MICROPHONE))), "{rate} Hz");
+        // Nobody records for longer than the session manager waits before it
+        // suspends a device: nothing old is left for the next one
+        std::thread::sleep(Duration::from_secs(7));
+        let s = renderer.stats();
+        println!("{rate} Hz: {s:?}");
+        assert_eq!(s.overflow, 0, "{s:?}");
+        assert!(s.queued < u64::from(rate) / 10, "{s:?}");
+        let heard = record(&Source::CaptureDevice { id: OWN_MICROPHONE.into() });
+        heard.plays(1000.0);
+        assert!(!renderer.ended());
+        drop(talker);
+        drop(renderer);
+        wait("end of the microphone", || !microphone_exists());
+    }
+    speakers.is_silent();
+    // It is not for BlueCaster to send
+    assert!(!capture_devices().unwrap().iter().any(|d| d.id == OWN_MICROPHONE));
+}
+
+#[test]
+fn the_own_microphone_is_the_default_input_while_connected() {
+    let Some(_one) = session() else { return };
+    let before = "test-microphone";
+    let props = format!(
+        "{{ factory.name=support.null-audio-sink media.class=Audio/Source/Virtual object.linger=true \
+         node.name={before} node.description={before} audio.rate=48000 audio.position=[ MONO ] }}"
+    );
+    pw("pw-cli", &["create-node", "adapter", &props]);
+    let default = || default_capture_device(EndpointRole::Console);
+    wait("the PC's microphone", || default().as_deref() == Some(before));
+    let configured = || pw("pw-metadata", &["0", "default.configured.audio.source"]);
+    let choice = configured();
+    let ours = paired_capture_device(OWN_MICROPHONE).unwrap();
+    // Two streams, as after a lost link. Once per role, as the core does it,
+    // and before the microphone exists
+    for _ in 0..2 {
+        for role in EndpointRole::ALL {
+            set_default_capture_device(&ours, role).unwrap();
+        }
+        wait("choice", || default().as_deref() == Some(OWN_MICROPHONE));
+        let renderer = Renderer::open(OWN_MICROPHONE, 16_000, 40).unwrap();
+        let _talker = Talker::mono(&renderer, 1000.0);
+        wait("microphone", || pw("pw-metadata", &["0", "default.audio.source"]).contains(OWN_MICROPHONE));
+        assert!(has_tone(&pw_record(None)));
+    }
+    // The stream has ended, and the choice is still BlueCaster's to undo
+    wait("end of the microphone", || !microphone_exists());
+    assert_eq!(default().as_deref(), Some(OWN_MICROPHONE));
+    for role in EndpointRole::ALL {
+        set_default_capture_device(before, role).unwrap();
+    }
+    wait("the PC's microphone", || default().as_deref() == Some(before));
+    assert_eq!(configured(), choice);
+    remove(before);
 }
 
 #[test]

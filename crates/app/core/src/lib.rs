@@ -87,7 +87,9 @@ pub use stream::{
     AacDetails, AacDeviceCaps, AptxAdaptiveDetails, CodecDetails, CodecDeviceCaps, KnownCodecs, SbcDetails,
     SbcDeviceCaps, SourceInfo, SourceRequest, StreamInfo, StreamRequest, StreamState, VolumeSync,
 };
-pub use voice::{HeadsetMic, MicOutput, MicTarget, apply_mic_processing, mic_conflict, resolve_mic_output};
+pub use voice::{
+    HeadsetMic, MicOutput, MicTarget, apply_mic_processing, mic_conflict, own_microphone, resolve_mic_output,
+};
 pub use voice_link::{MicDsp, VoiceCodec};
 pub mod diag;
 pub mod firmware;

@@ -52,7 +52,9 @@ mod wasapi_error;
 mod watch;
 
 #[cfg(target_os = "linux")]
-pub use devices::{CaptureNode, OWN_DEVICE, OWN_DEVICE_NAME, capture_node, input_node};
+pub use devices::{
+    CaptureNode, OWN_DEVICE, OWN_DEVICE_NAME, OWN_MICROPHONE, OWN_MICROPHONE_NAME, capture_node, input_node,
+};
 pub use devices::{
     EndpointVolume, capture_devices, default_capture_device, default_render_device, mic_capture_active, mic_recorders,
     mix_format, mix_rate, paired_capture_device, render_devices, set_default_capture_device, set_default_render_device,

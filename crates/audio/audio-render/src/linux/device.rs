@@ -8,9 +8,12 @@
 //!   the session manager moves it along when the default changes.
 //! - A chosen device: the stream stays with it and ends when the device goes
 //!   away.
+//! - BlueCaster's own microphone ([`OWN_MICROPHONE`]): the stream is an input
+//!   device, which applications record. It goes away with the stream, also
+//!   when BlueCaster crashes.
 //!
 //! PipeWire asks for the audio on a real-time thread of its own. While it
-//! does not ask (no device to play to, a suspended one), the thread that
+//! does not ask (no device to play to, nobody records from the microphone), the thread that
 //! opened the stream takes the audio by the clock and drops it. So a queue
 //! behind the stream stays at its level, and nothing old plays later.
 //!
@@ -23,7 +26,9 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
-use audio_devices::{CaptureError, OWN_DEVICE_NAME, capture_node, mix_rate};
+use audio_devices::{
+    CaptureError, OWN_DEVICE, OWN_DEVICE_NAME, OWN_MICROPHONE, OWN_MICROPHONE_NAME, capture_node, mix_rate,
+};
 use pipewire::context::ContextRc;
 use pipewire::main_loop::MainLoopRc;
 use pipewire::properties::PropertiesBox;
@@ -80,6 +85,8 @@ enum Kind {
     /// Plays to the default output device, whichever it is
     Default,
     Chosen(String),
+    /// Is BlueCaster's own input device
+    Microphone,
 }
 
 /// An output device that is there
@@ -93,25 +100,31 @@ impl Output {
     /// The output device with the node name `device_id` (empty: the default
     /// one)
     pub fn find(device_id: &str) -> Result<Output, RenderError> {
-        let id = (!device_id.is_empty()).then_some(device_id);
-        let node = capture_node(id).map_err(RenderError::from_devices)?;
-        let kind = id.map_or(Kind::Default, |id| Kind::Chosen(id.to_owned()));
+        let (kind, looked_up) = match device_id {
+            "" => (Kind::Default, None),
+            // It exists once the stream runs. The other device of
+            // BlueCaster's own has the same least quantum.
+            OWN_MICROPHONE => (Kind::Microphone, Some(OWN_DEVICE)),
+            id => (Kind::Chosen(id.to_owned()), Some(id)),
+        };
+        let node = capture_node(looked_up).map_err(RenderError::from_devices)?;
         Ok(Output { kind, packet_frames: PACKET_FRAMES.max(node.least_quantum) })
     }
 
     /// The rate PipeWire mixes at: a stream at this rate is not converted
     pub fn mix_rate(&self) -> u32 {
         let id = match &self.kind {
-            Kind::Default => None,
+            Kind::Default | Kind::Microphone => None,
             Kind::Chosen(id) => Some(id.as_str()),
         };
         mix_rate(id).unwrap_or(LATENCY_RATE)
     }
 
     /// The channels `fill` writes: front left and right, which PipeWire puts
-    /// on the device's
+    /// on the device's, or
+    /// the microphone's only one
     pub fn channels(&self) -> usize {
-        2
+        if self.kind == Kind::Microphone { 1 } else { 2 }
     }
 
     /// The time between two questions for audio
@@ -161,7 +174,7 @@ impl Output {
             .map_err(failed)?;
         let is_ready = Rc::new(Cell::new(false));
         let (state_link, state_ready, mut started) = (link.clone(), is_ready.clone(), Some(started));
-        let chosen = self.kind != Kind::Default;
+        let chosen = matches!(self.kind, Kind::Chosen(_));
         let state_listener = stream
             .add_local_listener::<()>()
             .state_changed(move |_, (), _, state| match state {
@@ -186,7 +199,10 @@ impl Output {
 
         let format = self.format_param(rate)?;
         let param = Pod::from_bytes(&format).ok_or_else(|| unsupported(rate))?;
-        let flags = StreamFlags::MAP_BUFFERS | StreamFlags::RT_PROCESS | StreamFlags::AUTOCONNECT;
+        let mut flags = StreamFlags::MAP_BUFFERS | StreamFlags::RT_PROCESS;
+        if self.kind != Kind::Microphone {
+            flags |= StreamFlags::AUTOCONNECT;
+        }
         stream.connect(Direction::Output, None, flags, &mut [param]).map_err(failed)?;
 
         let (tick_link, weak_loop, go_on) = (link.clone(), main_loop.downgrade(), RefCell::new(go_on));
@@ -223,6 +239,13 @@ impl Output {
         let mut p = PropertiesBox::new();
         p.insert("application.name", OWN_DEVICE_NAME);
         p.insert("node.latency", format!("{}/{LATENCY_RATE}", self.packet_frames));
+        if self.kind == Kind::Microphone {
+            p.insert("media.class", "Audio/Source");
+            p.insert("node.name", OWN_MICROPHONE);
+            p.insert("node.description", OWN_MICROPHONE_NAME);
+            p.insert("node.virtual", "true");
+            return p;
+        }
         // The front pair only, as on the other systems
         p.insert("channelmix.upmix", "false");
         p.insert("media.type", "Audio");
@@ -248,7 +271,11 @@ impl Output {
         info.set_rate(rate);
         info.set_channels(self.channels() as u32);
         let mut position = info.position();
-        position[..2].copy_from_slice(&[spa::SPA_AUDIO_CHANNEL_FL, spa::SPA_AUDIO_CHANNEL_FR]);
+        let names: &[u32] = match self.channels() {
+            1 => &[spa::SPA_AUDIO_CHANNEL_MONO],
+            _ => &[spa::SPA_AUDIO_CHANNEL_FL, spa::SPA_AUDIO_CHANNEL_FR],
+        };
+        position[..names.len()].copy_from_slice(names);
         info.set_position(position);
         let object = Value::Object(Object {
             type_: SpaTypes::ObjectParamFormat.as_raw(),
@@ -311,14 +338,19 @@ mod tests {
         assert_eq!(get(Kind::Default, "node.latency").as_deref(), Some("512/48000"));
         assert_eq!(get(Kind::Chosen("x".into()), "target.object").as_deref(), Some("x"));
         assert_eq!(get(Kind::Chosen("x".into()), "node.dont-reconnect").as_deref(), Some("true"));
+        assert_eq!(get(Kind::Microphone, "media.class").as_deref(), Some("Audio/Source"));
+        assert_eq!(get(Kind::Microphone, "target.object"), None);
     }
 
     #[test]
-    fn the_format_is_stereo_at_the_rate_of_the_audio() {
+    fn the_format_has_the_rate_of_the_audio() {
         let bytes = output(Kind::Default).format_param(16_000).unwrap();
         let mut info = AudioInfoRaw::new();
         info.parse(Pod::from_bytes(&bytes).unwrap()).unwrap();
         assert_eq!((info.rate(), info.channels(), info.format()), (16_000, 2, AudioFormat::F32LE));
         assert_eq!(info.position()[..2], [spa::SPA_AUDIO_CHANNEL_FL, spa::SPA_AUDIO_CHANNEL_FR]);
+        let bytes = output(Kind::Microphone).format_param(16_000).unwrap();
+        info.parse(Pod::from_bytes(&bytes).unwrap()).unwrap();
+        assert_eq!((info.channels(), info.position()[0]), (1, spa::SPA_AUDIO_CHANNEL_MONO));
     }
 }

@@ -419,7 +419,9 @@ impl Renderer {
     /// Opens the output device `device_id` (empty: the default one) for mono
     /// i16 at `rate` Hz. On Windows: WASAPI shared mode, event driven, with
     /// Windows converting; the thread "voice-render" runs at MMCSS "Audio".
-    /// On macOS: a Core Audio stream. On Linux: a PipeWire stream. Silence until `prefill_ms` is queued;
+    /// On macOS: a Core Audio stream. On Linux: a PipeWire stream, or with
+    /// the ID `OWN_MICROPHONE` an input device that applications record.
+    /// Silence until `prefill_ms` is queued;
     /// silence on underrun; a slow drift control drops or repeats a sample when the queue drifts
     /// past the prefill by more than one device period.
     pub fn open(device_id: &str, rate: u32, prefill_ms: u32) -> Result<Renderer, RenderError> {
