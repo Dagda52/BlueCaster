@@ -259,6 +259,11 @@ impl os_api::System for MacOs {
         unix::windows_version()
     }
 
+    fn os_version(&self) -> Option<String> {
+        let build = mac_sys::system::build();
+        mac_sys::system::product_version().map(|v| macos_text::version(&v, build.as_deref()))
+    }
+
     fn native_machine(&self) -> Option<u16> {
         if cfg!(target_arch = "aarch64") {
             return Some(MACHINE_ARM64);
@@ -359,6 +364,7 @@ mod tests {
         // The host name is always there, if only as "localhost"
         assert!(MacOs.computer_names().len() >= 2);
         assert!(MacOs.uptime() > Duration::ZERO);
+        assert!(MacOs.os_version().is_some_and(|v| v.starts_with("macOS ") && v.contains(", build ")));
         assert!(MacOs.running_programs().iter().any(|p| p == "launchd"));
         assert!(MacOs.power_source().ac.is_some());
         assert!(MacOs.process_cpu_time().is_some());

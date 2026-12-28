@@ -708,6 +708,13 @@ fn arch_name(arch: &str) -> &str {
 // The report
 // ---------------------------------------------------------------------------
 
+/// This system's name for the log and the diagnostics, with its version
+/// where os-api tells it ("macOS 15.1, build 24B83", "linux"). On Windows
+/// they have more to say ([`windows_text`]).
+pub fn os_text() -> String {
+    crate::os_hooks::os().os_version().unwrap_or_else(|| std::env::consts::OS.into())
+}
+
 /// Everything [`gather`] read
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Report {
@@ -715,6 +722,8 @@ pub struct Report {
     /// Bluetooth, security settings, power plan, the old app) is then not
     /// known, and [`Report::section`] and [`Report::facts`] leave it out
     pub windows: Option<os_api::system::WindowsVersion>,
+    /// [`os_text`]
+    pub os: String,
     /// The PC's processor architecture (IMAGE_FILE_MACHINE_*)
     pub machine: Option<u16>,
     /// The app's ("x86_64")
@@ -775,6 +784,7 @@ pub fn gather(ctx: &Context) -> Report {
     );
     Report {
         windows: cfg!(windows).then(|| os.windows_version()),
+        os: os_text(),
         machine: os.native_machine(),
         app_arch: std::env::consts::ARCH,
         service: ctx.service,
@@ -843,7 +853,7 @@ impl Report {
         let app = arch_name(self.app_arch);
         let emulated = if self.machine.is_some_and(|m| machine_name(m) != app) { ", emulated" } else { "" };
         let Some(windows) = &self.windows else {
-            let _ = writeln!(out, "  OS: {} on {machine}; app {app}{emulated}", std::env::consts::OS);
+            let _ = writeln!(out, "  OS: {} on {machine}; app {app}{emulated}", self.os);
             receiver_lines(&mut out, &self.receivers);
             wifi_lines(&mut out, &self.wifi);
             let _ = writeln!(out, "  Power: {}", power_source_text(&self.power.source));
@@ -1067,6 +1077,7 @@ mod tests {
                 ubr: Some(4652),
                 installation_type: Some("Client".into()),
             }),
+            os: "windows".into(),
             machine: Some(0xAA64),
             app_arch: "x86_64",
             service: false,
@@ -1205,19 +1216,16 @@ mod tests {
 
     #[test]
     fn another_system_reports_nothing_only_windows_has() {
-        let mut r = Report { windows: None, ..sample() };
+        let mut r = Report { windows: None, os: "macOS 15.1, build 24B83".into(), ..sample() };
         r.receivers.clear();
         r.wifi = Err("0x80004001".into());
         assert_eq!(
             r.section(),
-            format!(
-                "\n[Environment]\n\
-                 \x20 OS: {} on ARM64; app x64, emulated\n\
-                 \x20 Wi-Fi: not readable (0x80004001)\n\
-                 \x20 Power: battery, battery saver on\n\
-                 \x20 Up 3 d 1 h\n",
-                std::env::consts::OS
-            )
+            "\n[Environment]\n\
+             \x20 OS: macOS 15.1, build 24B83 on ARM64; app x64, emulated\n\
+             \x20 Wi-Fi: not readable (0x80004001)\n\
+             \x20 Power: battery, battery saver on\n\
+             \x20 Up 3 d 1 h\n"
         );
         let f = r.facts();
         assert_eq!((f.windows, f.other_adapters, f.wifi_band), (None, None, None));
