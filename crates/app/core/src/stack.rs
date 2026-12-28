@@ -225,10 +225,12 @@ fn start_own(config: StackConfig, stats: Arc<LinkStats>) -> Result<Arc<dyn Host>
     let StackConfig { mut host, transport } = config;
     let firmware = firmware(&host, &transport.config);
     let le = le_setup(&mut host);
-    // The adapter of a loader opens whatever class it names
+    // The adapter of a loader opens whatever class it names, unless a network
+    // adapter may have its ID
+    let loaders = host.firmware_adapter.into_iter().chain(host.realtek_adapter);
     let usb = UsbNeeds {
         sco: host.voice,
-        known: host.firmware_adapter.into_iter().chain(host.realtek_adapter).collect(),
+        known: loaders.filter(|&(vid, pid)| !chips::also_network(vid, pid)).collect(),
         mediatek: chips::mediatek_usb_ids().collect(),
     };
     let channels = host.afh.map(|mut source| {
