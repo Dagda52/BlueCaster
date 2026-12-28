@@ -17,6 +17,7 @@ use ui_model::i18n::t;
 use ui_model::t;
 
 use crate::app;
+use crate::screens::auracast_mixer::AuracastMixer;
 use crate::theme::{self, ActivePalette as _};
 use crate::ui::{self, ButtonKind};
 
@@ -41,6 +42,13 @@ fn in_force(snap: &Snapshot) -> Option<i32> {
     playing_le(snap).map(|le| le.channel_balance_mdb)
 }
 
+/// A classic (A2DP) stream to a device plays (not LE, not a broadcast): its
+/// balance is the TWS mixer's two output levels
+fn playing_classic(snap: &Snapshot) -> bool {
+    let s = &snap.stream;
+    s.state == StreamState::Streaming && s.broadcast.is_none() && s.info.as_ref().is_some_and(|i| i.le.is_none())
+}
+
 /// `v` in the slider's steps
 fn steps(v: i32) -> i32 {
     (f64::from(v) / f64::from(FINE)).round() as i32
@@ -59,6 +67,9 @@ fn text(v: i32) -> String {
 
 pub struct ChannelBalance {
     slider: Entity<SliderState>,
+    /// Tools > TWS: the two-earbud mixer, so a classic (A2DP) stream's balance
+    /// is set through it (its two outputs' levels). None until given
+    mix: Option<WeakEntity<AuracastMixer>>,
     /// What was set here, until the core says the same
     held: Option<i32>,
     last_sent: Option<Instant>,
@@ -78,10 +89,31 @@ impl ChannelBalance {
                 SliderEvent::Release(_) => {}
             }),
         ];
-        ChannelBalance { slider, held: None, last_sent: None, pending: None, release: None, _subs: subs }
+        ChannelBalance { slider, mix: None, held: None, last_sent: None, pending: None, release: None, _subs: subs }
+    }
+
+    /// Tools > TWS: an LE stream's balance as usual, a classic stream's through
+    /// the two-earbud mixer `mix`
+    pub fn for_tws(mix: WeakEntity<AuracastMixer>, cx: &mut Context<Self>) -> ChannelBalance {
+        let mut this = ChannelBalance::new(cx);
+        this.mix = Some(mix);
+        this
+    }
+
+    /// Tools > TWS with a classic (A2DP) stream playing and the two-earbud
+    /// mixer turned on: the control drives the mixer. None for an LE stream,
+    /// a mixer that is off, or no mixer.
+    fn classic_mix(&self, cx: &gpui_kit::App) -> Option<Entity<AuracastMixer>> {
+        let snap = app::core(cx).read(cx).snap()?;
+        playing_classic(snap).then_some(())?;
+        let mix = self.mix.as_ref()?.upgrade()?;
+        mix.read(cx).tws_pair_ready().then_some(mix)
     }
 
     fn shown(&self, cx: &gpui_kit::App) -> Option<i32> {
+        if let Some(mix) = self.classic_mix(cx) {
+            return Some(self.held.unwrap_or_else(|| mix.read(cx).pair_balance_mdb()));
+        }
         let snap = app::core(cx).read(cx).snap()?;
         let now = in_force(snap)?;
         Some(self.held.unwrap_or(now))
@@ -100,6 +132,12 @@ impl ChannelBalance {
                 cx.notify();
             });
         }));
+        // A classic stream: through the TWS mixer's two output levels (it
+        // debounces and sends TwsMixSet itself)
+        if let Some(mix) = self.classic_mix(cx) {
+            mix.update(cx, |m, cx| m.set_pair_balance(v, cx));
+            return;
+        }
         let method = Method::StreamSetChannelBalance { balance_mdb: v };
         let go = move |this: &mut ChannelBalance, cx: &mut Context<Self>| {
             this.last_sent = Some(cx.background_executor().now());
@@ -145,26 +183,33 @@ impl Render for ChannelBalance {
         let db_more = step("channel-balance-db-more", t!("ui.dev.balance_db", "+1"), DB, cx);
         let less = step("channel-balance-less", "\u{2212}0.1".into(), -FINE, cx);
         let more = step("channel-balance-more", "+0.1".into(), FINE, cx);
-        ui::section(label.clone(), Some(div().child(reset).into_any_element()), cx)
-            .child(ui::hint(t(if off { "ui.dev.balance_off" } else { "ui.dev.balance_hint" }), cx))
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(theme::S3)
-                    .child(db_less)
-                    .child(less)
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .child(Slider::new(&self.slider).disabled(off).accessibility_label(label)),
-                    )
-                    .child(more)
-                    .child(db_more)
-                    // Wide enough for both sides' texts: the slider keeps its width
-                    .child(div().w(px(170.)).text_right().text_color(p.text_2).child(text(v))),
-            )
+        let hint = if self.classic_mix(cx).is_some() {
+            "ui.dev.tws_classic_balance_hint"
+        } else if off {
+            // A classic stream plays but its mixer is off (nothing to trim)
+            if app::core(cx).read(cx).snap().is_some_and(playing_classic) {
+                "ui.dev.tws_mixer_off"
+            } else {
+                "ui.dev.balance_off"
+            }
+        } else {
+            "ui.dev.balance_hint"
+        };
+        ui::section(label.clone(), Some(div().child(reset).into_any_element()), cx).child(ui::hint(t(hint), cx)).child(
+            div()
+                .flex()
+                .items_center()
+                .gap(theme::S3)
+                .child(db_less)
+                .child(less)
+                .child(
+                    div().flex_1().min_w_0().child(Slider::new(&self.slider).disabled(off).accessibility_label(label)),
+                )
+                .child(more)
+                .child(db_more)
+                // Wide enough for both sides' texts: the slider keeps its width
+                .child(div().w(px(170.)).text_right().text_color(p.text_2).child(text(v))),
+        )
     }
 }
 

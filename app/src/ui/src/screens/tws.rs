@@ -36,8 +36,8 @@ impl Tws {
             cx.observe_in(&core, window, |this, _, window, cx| this.sync(window, cx)),
             cx.observe(&mixer, |_, _, cx| cx.notify()),
         ];
-        let shift = cx.new(ChannelShift::new);
-        let balance = cx.new(ChannelBalance::new);
+        let shift = cx.new(|cx| ChannelShift::for_tws(mixer.downgrade(), cx));
+        let balance = cx.new(|cx| ChannelBalance::for_tws(mixer.downgrade(), cx));
         let mut this = Tws { core, mixer, shift, balance, _subs: subs };
         this.sync(window, cx);
         this

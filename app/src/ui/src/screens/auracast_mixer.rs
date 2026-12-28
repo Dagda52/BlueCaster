@@ -237,6 +237,50 @@ impl AuracastMixer {
         self.state.as_ref()
     }
 
+    /// The TWS tool's two-earbud mixer is ready to take an "by ear" shift or
+    /// balance: it is the TWS mixer, its state is read, and it is turned on
+    /// (off it does nothing to the stream)
+    pub fn tws_pair_ready(&self) -> bool {
+        self.tws() && self.state.as_ref().is_some_and(|s| s.enabled)
+    }
+
+    /// The shift between the two earbuds of the TWS stream from their delays
+    /// (us; positive: the left one later, the sound moves right — as the LE
+    /// shift)
+    pub fn pair_shift_us(&self) -> i32 {
+        self.mix().map_or(0, pair_shift_us)
+    }
+
+    /// The loudness balance between the two earbuds from their levels (mdB;
+    /// positive: the right one louder — as the LE balance)
+    pub fn pair_balance_mdb(&self) -> i32 {
+        self.mix().map_or(0, pair_balance_mdb)
+    }
+
+    /// Both earbuds play the front pair's mean (mix.mono_front)
+    pub fn pair_mono(&self) -> bool {
+        self.mix().is_some_and(|m| m.mono_front)
+    }
+
+    /// Sets the shift as [`Self::pair_shift_us`] reads it: the two delays
+    /// move apart by it from their shared base (the lesser), so a common
+    /// delay is kept
+    pub fn set_pair_shift(&mut self, us: i32, cx: &mut Context<Self>) {
+        self.edit(|mix| set_pair_shift(mix, us), cx);
+    }
+
+    /// Sets the balance as [`Self::pair_balance_mdb`] reads it: the two
+    /// levels split it symmetrically about their mean (a common level is
+    /// kept)
+    pub fn set_pair_balance(&mut self, mdb: i32, cx: &mut Context<Self>) {
+        self.edit(|mix| set_pair_balance(mix, mdb), cx);
+    }
+
+    /// Both earbuds play the front pair's mean, or not (mix.mono_front)
+    pub fn set_pair_mono(&mut self, on: bool, cx: &mut Context<Self>) {
+        self.edit(|mix| mix.mono_front = on, cx);
+    }
+
     fn mix(&self) -> Option<&AuracastMix> {
         self.state.as_ref().map(|s| &s.mix)
     }
@@ -1423,6 +1467,91 @@ fn width_percents() -> Vec<Choice<u32>> {
 
 fn width_splits() -> Vec<Choice<u32>> {
     WIDTH_SPLIT_CHOICES.iter().map(|hz| Choice::new(*hz, format!("{hz} Hz"))).collect()
+}
+
+/// A pair output's delay (ms), 0 when missing
+fn out_delay(mix: &AuracastMix, i: usize) -> f32 {
+    mix.delay_ms.get(i).copied().unwrap_or(0.0)
+}
+
+/// The front pair's shift from its two outputs' delays (us; positive: the
+/// left one later, the sound moves right)
+fn pair_shift_us(mix: &AuracastMix) -> i32 {
+    ((out_delay(mix, 0) - out_delay(mix, 1)) * 1000.0).round() as i32
+}
+
+/// The front pair's balance from its two outputs' levels (mdB; positive: the
+/// right one louder)
+fn pair_balance_mdb(mix: &AuracastMix) -> i32 {
+    let l = mix.out_db.first().copied().unwrap_or(0.0);
+    let r = mix.out_db.get(1).copied().unwrap_or(0.0);
+    ((r - l) * 1000.0).round() as i32
+}
+
+/// Sets the front pair's two delays to a shift (us), kept apart from their
+/// shared base (the lesser) so a common delay holds
+fn set_pair_shift(mix: &mut AuracastMix, us: i32) {
+    let d = &mut mix.delay_ms;
+    d.resize(2.max(d.len()), 0.0);
+    let base = d[0].min(d[1]).max(0.0);
+    let ms = us.unsigned_abs() as f32 / 1000.0;
+    let (l, r) = if us > 0 { (ms, 0.0) } else { (0.0, ms) };
+    (d[0], d[1]) = (base + l, base + r);
+}
+
+/// Sets the front pair's two levels to a balance (mdB), split symmetrically
+/// about their mean so a common level holds
+fn set_pair_balance(mix: &mut AuracastMix, mdb: i32) {
+    let o = &mut mix.out_db;
+    o.resize(2.max(o.len()), 0.0);
+    let base = (o[0] + o[1]) / 2.0;
+    let half = mdb as f32 / 2000.0;
+    (o[0], o[1]) = (base - half, base + half);
+}
+
+#[cfg(test)]
+mod pair_tests {
+    use super::*;
+
+    fn mix() -> AuracastMix {
+        AuracastMix::default()
+    }
+
+    #[test]
+    fn a_pair_shift_moves_the_two_delays_apart_and_round_trips() {
+        let mut m = mix();
+        // Positive: the left (output 0) later; a common base delay holds
+        m.delay_ms = vec![2.0, 2.0];
+        set_pair_shift(&mut m, 5_000);
+        assert_eq!(m.delay_ms, vec![7.0, 2.0]);
+        assert_eq!(pair_shift_us(&m), 5_000);
+        // Negative: the right later
+        set_pair_shift(&mut m, -3_000);
+        assert_eq!(m.delay_ms, vec![2.0, 5.0]);
+        assert_eq!(pair_shift_us(&m), -3_000);
+        // Back to centre: both at the base
+        set_pair_shift(&mut m, 0);
+        assert_eq!(m.delay_ms, vec![2.0, 2.0]);
+        assert_eq!(pair_shift_us(&m), 0);
+    }
+
+    #[test]
+    fn a_pair_balance_splits_the_two_levels_and_round_trips() {
+        let mut m = mix();
+        // +6 dB: +3 on the right, -3 on the left, about a kept mean
+        m.out_db = vec![1.0, 1.0];
+        set_pair_balance(&mut m, 6_000);
+        assert_eq!(m.out_db, vec![-2.0, 4.0]);
+        assert_eq!(pair_balance_mdb(&m), 6_000);
+        // Mirror
+        set_pair_balance(&mut m, -2_000);
+        assert_eq!(m.out_db, vec![2.0, 0.0]);
+        assert_eq!(pair_balance_mdb(&m), -2_000);
+        // Empty levels: starts from 0
+        let mut e = mix();
+        set_pair_balance(&mut e, 4_000);
+        assert_eq!(e.out_db, vec![-2.0, 2.0]);
+    }
 }
 
 #[cfg(test)]
