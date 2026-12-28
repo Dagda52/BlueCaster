@@ -25,11 +25,12 @@ core-foundation = "0.10"
 # wifi.rs: the Wi-Fi interfaces and their channels (CoreWLAN)
 objc2-core-wlan = { version = "0.3.2", default-features = false, features = ["std", "CWChannel", "CWInterface", "CWWiFiClient", "CoreWLANTypes", "bitflags"] }
 # status_item.rs: the item in the menu bar, its image and its menu;
+# accent.rs: the accent colour;
 # process.rs: the activity that keeps the process at full speed
 objc2 = "0.6"
 objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSArray", "NSData", "NSEnumerator", "NSGeometry", "NSProcessInfo", "NSString", "bitflags", "objc2-core-foundation"] }
 objc2-app-kit = { version = "0.3.2", default-features = false, features = [
-    "std", "objc2-core-foundation", "NSBitmapImageRep", "NSButton", "NSControl", "NSImage", "NSImageRep", "NSMenu",
+    "std", "objc2-core-foundation", "NSBitmapImageRep", "NSButton", "NSColor", "NSColorSpace", "NSControl", "NSImage", "NSImageRep", "NSMenu",
     "NSMenuItem", "NSResponder", "NSStatusBar", "NSStatusBarButton", "NSStatusItem", "NSView",
 ] }
 

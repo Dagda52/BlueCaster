@@ -2,6 +2,7 @@
 //! as small safe functions. Like win-sys on Windows, this is the one crate
 //! with unsafe code for macOS: it takes no decision and writes no log line.
 //!
+//! - [`accent`]: the accent colour of the user's settings.
 //! - [`audio`]: what Core Audio knows about a device and cpal does not tell,
 //!   the device volume and the default device.
 //! - [`audio_notify`]: the audio devices, the default device or a volume
@@ -20,6 +21,7 @@
 
 #![cfg(target_os = "macos")]
 
+pub mod accent;
 pub mod audio;
 pub mod audio_notify;
 pub mod audio_process;

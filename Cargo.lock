@@ -10187,6 +10187,7 @@ dependencies = [
  "accesskit_windows",
  "base64 0.22.1",
  "ipc",
+ "mac-sys",
  "minisign-verify",
  "reqwest",
  "rustls",
