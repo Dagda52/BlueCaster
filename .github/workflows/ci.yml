@@ -10,6 +10,8 @@ on:
       - "crates/**"
       # Built into bluecaster-driver.exe
       - "drivers/bluecaster-audio/cables/**"
+      # The udev rule, which a test compares with the chip tables
+      - "packaging/linux/**"
       - "Cargo.toml"
       - "Cargo.lock"
       - "deny.toml"
@@ -32,6 +34,8 @@ on:
       - "crates/**"
       # Built into bluecaster-driver.exe
       - "drivers/bluecaster-audio/cables/**"
+      # The udev rule, which a test compares with the chip tables
+      - "packaging/linux/**"
       - "Cargo.toml"
       - "Cargo.lock"
       - "deny.toml"
