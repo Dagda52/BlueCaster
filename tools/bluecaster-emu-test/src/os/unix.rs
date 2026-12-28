@@ -1,7 +1,7 @@
 use std::io::{self, Read, Write};
 use std::os::unix::net::UnixStream;
 use std::os::unix::process::CommandExt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::{Mutex, MutexGuard};
 
@@ -170,14 +170,18 @@ pub fn read_secret(path: &Path) -> Result<Vec<u8>, String> {
     Ok(std::fs::read(path).unwrap_or_default())
 }
 
+/// The socket of a core with this instance, XDG_RUNTIME_DIR and settings
+/// folder
+pub fn socket(instance: &str, runtime: &Path, settings: &Path) -> PathBuf {
+    ipc::socket::path_in(Some(runtime.to_owned()), settings, &format!("-{instance}"))
+}
+
 /// The core's Unix domain socket
 pub struct Connection(UnixStream);
 
 impl Connection {
-    /// `folder`: the core's XDG_RUNTIME_DIR
-    pub fn open(instance: &str, folder: &Path) -> io::Result<Connection> {
-        let stream = UnixStream::connect(folder.join("bluecaster").join(format!("core-{instance}.sock")))?;
-        Ok(Connection(stream))
+    pub fn open(_instance: &str, socket: &Path) -> io::Result<Connection> {
+        Ok(Connection(UnixStream::connect(socket)?))
     }
 
     pub fn write(&mut self, bytes: &[u8]) -> io::Result<()> {

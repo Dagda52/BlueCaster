@@ -11,7 +11,7 @@ use crate::case::{After, AgentKill, Case, Core, Counterpart, ExitCheck, Headset,
 use crate::pipewire::{SPEAKERS, Session};
 use crate::process::{Command, Exit, Programs, Running, kill, wait_for};
 use crate::{
-    BLUECASTER_ADDRESS, auracast, checks, clients, hearing_aid, hid, le_audio, le_pairing, le_probe, multi, peer,
+    BLUECASTER_ADDRESS, auracast, checks, clients, hearing_aid, hid, le_audio, le_pairing, le_probe, multi, os, peer,
     read_text, receiver, regex, sink, suites, system, voice, window,
 };
 
@@ -210,22 +210,57 @@ fn fill(args: &[String], out: &Path, duration: u32, ports: &[u16]) -> Vec<String
 
 /// Where the core has its socket, on systems without named pipes: a short
 /// path, as the system needs
-pub struct SocketFolder(pub PathBuf);
+pub struct SocketFolder {
+    folder: PathBuf,
+    settings: PathBuf,
+    /// The socket itself
+    pub socket: PathBuf,
+}
 
 impl SocketFolder {
-    pub fn new(instance: &str) -> Result<SocketFolder, String> {
-        let folder = std::env::temp_dir().join(format!("bc-{instance}"));
+    /// For the core with this instance and settings folder
+    pub fn new(instance: &str, settings: &Path) -> Result<SocketFolder, String> {
+        // The temporary folder of macOS has a long path
+        let base = if cfg!(target_os = "macos") { PathBuf::from("/tmp") } else { std::env::temp_dir() };
+        let folder = base.join(format!("bc-{instance}"));
+        let failed = |e| format!("{}: {e}", folder.display());
         if cfg!(unix) {
-            std::fs::create_dir_all(&folder).map_err(|e| format!("{}: {e}", folder.display()))?;
+            std::fs::create_dir_all(&folder).map_err(failed)?;
         }
-        Ok(SocketFolder(folder))
+        // There the socket is in the settings folder, whose path may be long, too
+        #[cfg(unix)]
+        let settings =
+            if cfg!(target_os = "macos") { &short_way(&folder, settings).map_err(failed)? } else { settings };
+        let socket = os::socket(instance, &folder, settings);
+        Ok(SocketFolder { settings: settings.to_owned(), socket, folder })
     }
+
+    /// The core's XDG_RUNTIME_DIR
+    pub fn runtime(&self) -> String {
+        self.folder.to_string_lossy().into_owned()
+    }
+
+    /// The settings folder, by the path to start the core with
+    pub fn settings(&self) -> &Path {
+        &self.settings
+    }
+}
+
+/// A link in `folder` to the settings folder, which is made when it is missing
+#[cfg(unix)]
+fn short_way(folder: &Path, settings: &Path) -> std::io::Result<PathBuf> {
+    std::fs::create_dir_all(settings)?;
+    let link = folder.join("config");
+    // Of a run that was killed
+    let _ = std::fs::remove_file(&link);
+    std::os::unix::fs::symlink(std::path::absolute(settings)?, &link)?;
+    Ok(link)
 }
 
 impl Drop for SocketFolder {
     fn drop(&mut self) {
         if cfg!(unix) {
-            let _ = std::fs::remove_dir_all(&self.0);
+            let _ = std::fs::remove_dir_all(&self.folder);
         }
     }
 }
@@ -301,12 +336,12 @@ fn start<'p>(
     if core.debug_log {
         env.push(("BLUECASTER_LOG", "debug"));
     }
-    let sockets = core.client.map(|_| SocketFolder::new(&instance)).transpose()?;
-    let socket_folder = sockets.as_ref().map(|s| s.0.to_string_lossy().into_owned());
-    if let Some(folder) = &socket_folder {
-        env.push(("XDG_RUNTIME_DIR", folder));
-    }
-    let command = stage.core_command(&stage.out.join(core.config), &args, &env);
+    let config = stage.out.join(core.config);
+    let sockets = core.client.map(|_| SocketFolder::new(&instance, &config)).transpose()?;
+    let runtime = sockets.as_ref().map(SocketFolder::runtime);
+    env.extend(runtime.as_deref().map(|folder| ("XDG_RUNTIME_DIR", folder)));
+    let config = sockets.as_ref().map_or(config.as_path(), SocketFolder::settings);
+    let command = stage.core_command(config, &args, &env);
     let command = session.map_or(command.clone(), |s| s.command(command));
     let log = stage.out.join(format!("{}.log", core.name));
     let mut running = stage.programs.start(&command, &log)?;
@@ -319,7 +354,8 @@ fn start<'p>(
         Until::Ends(limit) => match plan.agent_kill {
             None => Some(std::thread::scope(|scope| {
                 let client = core.client.zip(sockets.as_ref()).map(|(kind, sockets)| {
-                    let core = clients::Core { instance: &instance, folder: &sockets.0, out: &stage.out, over: &over };
+                    let core =
+                        clients::Core { instance: &instance, socket: &sockets.socket, out: &stage.out, over: &over };
                     scope.spawn(move || clients::run(kind, &core))
                 });
                 let exit = running.finish(limit);
@@ -427,6 +463,24 @@ mod tests {
         assert_eq!(new(), Ok(()));
         assert!(!file.exists());
         std::fs::remove_dir_all(&out).expect("removed");
+    }
+
+    /// Removing the short way leaves the settings
+    #[cfg(unix)]
+    #[test]
+    fn long_settings_folders_have_a_short_way() {
+        let base = std::env::temp_dir().join(format!("bc-emu-test-short-{}", std::process::id()));
+        let (folder, settings) = (base.join("s"), base.join("x".repeat(120)).join("config"));
+        std::fs::create_dir_all(&folder).expect("made");
+        for _ in 0..2 {
+            let link = short_way(&folder, &settings).expect("linked");
+            assert_eq!(link, folder.join("config"));
+            std::fs::write(link.join("settings.json"), "{}").expect("written");
+            assert!(settings.join("settings.json").exists());
+        }
+        std::fs::remove_dir_all(&folder).expect("removed");
+        assert!(settings.join("settings.json").exists());
+        std::fs::remove_dir_all(&base).expect("removed");
     }
 
     #[test]

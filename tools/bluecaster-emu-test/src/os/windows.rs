@@ -3,7 +3,7 @@ use std::fs::File;
 use std::io::{self, Read, Write};
 use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle, RawHandle};
 use std::os::windows::process::CommandExt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Child, Command};
 
 use crate::process::Priority;
@@ -276,8 +276,13 @@ fn user_sid() -> io::Result<String> {
     Ok(sid)
 }
 
+/// Pipes need none
+pub fn socket(_instance: &str, _runtime: &Path, _settings: &Path) -> PathBuf {
+    PathBuf::new()
+}
+
 impl Connection {
-    pub fn open(instance: &str, _folder: &Path) -> io::Result<Connection> {
+    pub fn open(instance: &str, _socket: &Path) -> io::Result<Connection> {
         let path = format!(r"\\.\pipe\bluecaster-{}-{instance}", user_sid()?);
         Ok(Connection(File::options().read(true).write(true).open(path)?))
     }
