@@ -390,7 +390,6 @@ El resto de esta página describe BlueCaster en Windows. En un Mac cambia lo sig
 - **Origen de salida:** Elija **Predeterminado del sistema**, un dispositivo de sonido o un dispositivo virtual. BlueCaster no puede enviar el sonido de una sola aplicación ni el de un dispositivo de salida que también tenga micrófono, como unos auriculares USB con micrófono.
 - **Volumen:** **Sincronizar volumen de Windows** se llama **Sincronizar volumen del sistema**.
 - **Micrófono de los auriculares:** **Auto** todavía no activa el micrófono de los auriculares Bluetooth clásicos.
-- **Canales Wi-Fi:** **Automático** todavía no puede detectar el canal Wi-Fi del Mac. Para evitar un canal, elija **Manual** e introduzca el canal.
 - **Actualizaciones:** En macOS, BlueCaster no puede actualizarse solo. Sustituya la aplicación por la nueva versión.
 - **Carpeta de configuración:** BlueCaster guarda su configuración en `~/Library/Application Support/BlueCaster`.
 - **Controladores:** macOS no necesita ningún controlador, así que BlueCaster no muestra los botones del controlador ni puede importar emparejamientos de Windows.

@@ -23,7 +23,7 @@ pub fn write_crash_report(_reason: &str, _backtrace: &str) -> Option<PathBuf> {
 
 /// The system, for the log's first line
 pub fn system_text() -> String {
-    std::env::consts::OS.into()
+    bluecaster_core::environment::os_text()
 }
 
 /// The running program, for the log's first line: without its folder, which

@@ -8,9 +8,9 @@ use std::process::Command;
 
 use tokio::net::UnixStream;
 
-/// The system's name, for the diagnostic bundle
+/// The system's name and version, for the diagnostic bundle
 pub(crate) fn version() -> String {
-    std::env::consts::OS.into()
+    bluecaster_core::environment::os_text()
 }
 
 /// No program opens a console window here

@@ -1463,6 +1463,8 @@ pub struct Environment {
     pub app_version: String,
     /// None on another system than Windows
     pub windows_build: Option<u32>,
+    /// [`crate::environment::os_text`], for the systems without that build
+    pub os: String,
     pub arch: &'static str,
 }
 
@@ -1484,6 +1486,7 @@ impl Environment {
             windows_build: Some(audio_capture::windows_build()),
             #[cfg(not(windows))]
             windows_build: None,
+            os: crate::environment::os_text(),
             arch: std::env::consts::ARCH,
         }
     }
@@ -1913,7 +1916,7 @@ pub fn diag_text(d: &DiagInput<'_>) -> String {
     let _ = writeln!(out, "Version      : {}", d.env.app_version);
     let _ = match d.env.windows_build {
         Some(build) => writeln!(out, "OS           : Windows build {build} ({})", d.env.arch),
-        None => writeln!(out, "OS           : {} ({})", std::env::consts::OS, d.env.arch),
+        None => writeln!(out, "OS           : {} ({})", d.env.os, d.env.arch),
     };
     let _ = writeln!(out, "Language     : {}, theme {}", s.language, s.theme);
     let _ = writeln!(
@@ -3024,6 +3027,7 @@ mod tests {
                 generated: "2026-10-17 10:00:00".into(),
                 app_version: "2.0.0-alpha.1".into(),
                 windows_build: Some(26200),
+                os: "windows".into(),
                 arch: "x86_64",
             },
             settings: &settings,
@@ -3065,6 +3069,10 @@ mod tests {
         assert!(with_clients.contains("Clients      : bluecaster-ui/2.0.2, encodeck/1.14.0\n"), "{with_clients}");
         input.clients = &[];
         assert!(text.contains("OS           : Windows build 26200 (x86_64)\n"));
+        let mac = Environment { windows_build: None, os: "macOS 15.1, build 24B83".into(), ..input.env.clone() };
+        let windows = std::mem::replace(&mut input.env, mac);
+        assert!(diag_text(&input).contains("OS           : macOS 15.1, build 24B83 (x86_64)\n"));
+        input.env = windows;
         assert!(
             text.contains(
                 "  Remote chip: Qualcomm (CSR) (0x000A), Bluetooth 5.2, LMP subversion 0x22BB; EDR 2/3 Mbps, up to 3-DH5\n"
