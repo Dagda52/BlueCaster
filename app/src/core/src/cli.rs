@@ -236,7 +236,8 @@ Headset microphone:
                         output's recording side (a WAV file counts as always)
   --mic-output <name|path.wav>
                         the microphone's output device (a part of its name;
-                        default: the default output), or a WAV file to write
+                        default: the default output, on Linux the input device
+                        \"BlueCaster Microphone\"), or a WAV file to write
   --voice-codec <cvsd|msbc|lc3_swb>
                         classic devices: the best call codec to use (one the
                         headphones lack falls back to the next lower one;

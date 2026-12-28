@@ -178,7 +178,7 @@ In `app/src/core/src/cli.rs`, "Headset microphone":
   value, on. In an `--le-audio` run: the conversational configuration.
 - **`--mic-output <name|path.wav>`**: a render device by id or part of its
   friendly name, or a WAV file to write. Defaults to the Windows default
-  output.
+  output, on Linux to BlueCaster's own microphone (below).
 - **`--voice-codec <cvsd|msbc|lc3_swb>`** and **`--mic-rate <hz>`**: see
   [Choosing the microphone's codec](#choosing-the-microphones-codec-issue-86).
 - **`--headset-mic-toggle <on_s>,<off_s>[,<on_s>,<off_s>...]`** (development /
@@ -408,7 +408,8 @@ stateDiagram-v2
   `audio-render`, `dsp`, `rtrb`, `tracing`, `sbc-voice-sys` / `lc3-sys`
   (codecs), `thiserror`.
 - audio-render's dependencies: `wasapi`, `win-sys` (COM apartment, MMCSS),
-  `test-signal`, `rtrb`, `tracing`, `thiserror`; on macOS `cpal` and `resample`.
+  `test-signal`, `rtrb`, `tracing`, `thiserror`; on macOS `cpal` and `resample`;
+  on Linux `pipewire`, `audio-devices` and `resample`.
 - `voice_link` is in `OWN_TARGETS` in `app/src/core/src/logging.rs`.
   audio-render logs under voice-link's targets (`voice_link::render`,
   `voice_link::wav`, `voice_link::signal_out`).
@@ -481,9 +482,12 @@ impl MicTarget {
     pub fn device_id(&self) -> &str;     // "" for a file
     pub fn nth(&self, n: u32) -> MicTarget; // x.wav, x-2.wav, ... for later LE streams
 }
-/// id, friendly-name part, ".wav" path; None / "": the default output.
+/// id, friendly-name part, ".wav" path; None / "": own_microphone(), else
+/// the default output.
 /// None when there is no output device at all.
 pub fn resolve_mic_output(spec: Option<&str>) -> Option<MicTarget>;
+/// Linux: the input device BlueCaster makes; None elsewhere
+pub fn own_microphone() -> Option<MicTarget>;
 /// profiles::mic_output_conflicts against the default output now
 pub fn mic_conflict(target: &MicTarget, source: &SourceRequest) -> Option<&'static str>;
 pub enum MicOutput { Device(Renderer), Wav(WavSink) }
@@ -500,6 +504,14 @@ impl MicOutput {
 - **LE session**: opens it at the microphone's LC3 rate when the stream starts
   (`le_stream::LeMicPath`). The le-decode thread's `PcmOut` is a small adapter
   around the `PcmProducer`.
+- **On Linux**, the default output is the PipeWire input device
+  `bluecaster-microphone` ("BlueCaster Microphone"), which `Renderer` creates.
+  - It is its own recording side (`paired_capture_device`), so the default input
+    switch works. The switch may come before the device exists: PipeWire keeps
+    the choice, and the device takes over once it is there.
+  - It is not in the list of input devices that BlueCaster can send.
+  - Auto does not work yet: `mic_capture_active` cannot tell who records, and
+    the device does not exist while the voice link is closed.
 
 ## SCO transport (crates `hci-transport`, `win-sys`, `btstack-sys`)
 

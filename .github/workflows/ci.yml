@@ -249,13 +249,13 @@ jobs:
       - name: Unit tests
         timeout-minutes: 20
         run: cargo nextest run --workspace $NOT_ON_LINUX --locked --profile ci
-      - name: Audio capture and volume (PipeWire)
+      - name: Audio capture, playback and volume (PipeWire)
         # In a session of their own; the tests share its default device
         timeout-minutes: 20
         run: |
           cargo build --release --locked -p bluecaster-emu-test
           target/release/bluecaster-emu-pipewire \
-            cargo test --locked -p audio-capture --test pipewire -- --test-threads 1
+            cargo test --locked -p audio-capture -p audio-render --test pipewire -- --test-threads 1
           target/release/bluecaster-emu-pipewire \
             cargo test --locked -p audio-devices --test pipewire -- --test-threads 1
           target/release/bluecaster-emu-pipewire \

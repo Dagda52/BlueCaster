@@ -20,8 +20,8 @@ use bluecaster_core::receiver::{self, ReceiverClient};
 use bluecaster_core::settings::Settings as CoreSettings;
 use bluecaster_core::vendor;
 use bluecaster_core::{
-    CodecStopKind, IdleListen, LeStreamDetails, ScannedDevice, Service, ServiceEvent, SourceRequest, StreamRequest,
-    StreamState as CoreStreamState, VolumeSync, devices, le_sets, measure_mic, realtek_usb_firmware,
+    CodecStopKind, IdleListen, LeStreamDetails, MicTarget, ScannedDevice, Service, ServiceEvent, SourceRequest,
+    StreamRequest, StreamState as CoreStreamState, VolumeSync, devices, le_sets, measure_mic, realtek_usb_firmware,
 };
 use bt_api::HeadsetMic;
 use bt_chips::chips::{self, ChipVendor};
@@ -3017,9 +3017,14 @@ fn codec_named_in_place(stream: &StreamStatus, before: Option<&CoreProfile>, sav
 /// cable (the microphone would loop into the stream). An LE Audio one
 /// stays closed (Off) with it: LE Audio takes Auto as On
 /// ([`profiles::fill_mic_outputs`]). Windows' list can still be missing the
-/// cables then: [`CoreState::watch_cables`] gives them later.
+/// cables then: [`CoreState::watch_cables`] gives them later. On Linux it is
+/// BlueCaster's own microphone, which needs no cable.
 fn default_mic_output(p: &mut CoreProfile, stream: &StreamStatus, list: &[CoreProfile]) {
     if !p.mic_device_id.is_empty() || HeadsetMic::parse(&p.headset_mic) == HeadsetMic::Off {
+        return;
+    }
+    if let Some(MicTarget::Device { id, name }) = bluecaster_core::own_microphone() {
+        (p.mic_device_id, p.mic_device_name) = (id, name);
         return;
     }
     let devices = session_host::devices::render_devices().unwrap_or_default();
