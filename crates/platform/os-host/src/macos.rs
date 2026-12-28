@@ -177,10 +177,10 @@ impl os_api::Process for MacOs {
         unix::timer_resolution()
     }
 
-    /// Not there yet: macOS slows programs down too (App Nap, timer
-    /// coalescing), and opting out takes NSProcessInfo's activities
+    /// Opts out of App Nap and timer coalescing. macOS reports no refusal.
     fn run_at_full_speed(&self) -> Result<(), OsError> {
-        Err(not_yet("opting out of App Nap"))
+        mac_sys::process::run_at_full_speed();
+        Ok(())
     }
 
     /// Real-time scheduling. Every thread that asks (encoding, the Bluetooth

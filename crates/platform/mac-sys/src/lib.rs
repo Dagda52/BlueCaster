@@ -8,7 +8,8 @@
 //!   changing.
 //! - [`clock`]: the clock every process shares, as a number.
 //! - [`power`]: sleep and wake, and what powers the Mac.
-//! - [`process`]: the CPU time and the threads of this process.
+//! - [`process`]: the CPU time and the threads of this process, and its
+//!   opt-out of App Nap.
 //! - [`status_item`]: an item in the menu bar, with its menu.
 //! - [`system`]: the version of macOS.
 //! - [`thread_priority`]: the scheduling of the threads that carry audio.
