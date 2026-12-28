@@ -121,6 +121,7 @@ impl Watcher {
             if !s.is_target(addr) {
                 return false;
             }
+            self.shared.afh.on_link_down();
             let was_up = s.connected || s.streaming;
             s.end_stream();
             if was_up {

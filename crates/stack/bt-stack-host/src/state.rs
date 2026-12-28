@@ -11,6 +11,7 @@ use bt_stack::{ControllerInfo, RemoteEndpoint, StreamConfig};
 use media_queue::LinkStats;
 use media_queue::stats::LinkDetails;
 
+use crate::afh::Afh;
 use crate::discovery::Scan;
 use crate::outputs::Slots;
 
@@ -140,6 +141,8 @@ pub struct Shared {
     pub outputs: Slots,
     /// This PC as a speaker
     pub sink: crate::sink::Tool,
+    /// The channels left to Wi-Fi
+    pub afh: Afh,
 }
 
 impl Shared {
@@ -154,6 +157,7 @@ impl Shared {
             media_keys: Arc::new(AtomicBool::new(true)),
             outputs: Slots::default(),
             sink: crate::sink::Tool::default(),
+            afh: Afh::default(),
         }
     }
 

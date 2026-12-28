@@ -232,10 +232,8 @@ fn start_own(config: StackConfig, stats: Arc<LinkStats>) -> Result<Arc<dyn Host>
         mediatek: chips::mediatek_usb_ids().collect(),
     };
     let channels = host.afh.map(|mut source| {
-        // This stack does not read the controller's own channel map
-        let history = ControllerHistory::default();
-        let choose = move |policy: &str| {
-            let c = source.classify(policy, &history)?;
+        let choose = move |policy: &str, controller: &ControllerHistory| {
+            let c = source.classify(policy, controller)?;
             Some(ChannelChoice { map: c.map, usable: c.usable, avoided: c.avoided })
         };
         Box::new(choose) as Box<dyn ChannelChooser>

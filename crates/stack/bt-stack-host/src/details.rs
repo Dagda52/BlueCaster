@@ -24,11 +24,15 @@ impl Shared {
             Detail::Channels { adaptive, map } => {
                 // Adaptive hopping off: all of them
                 let all = [0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x7F];
+                let read = map.filter(|_| *adaptive);
                 let map = map.map(|m| if *adaptive { m } else { all });
                 let in_use = map.map(|m| m.iter().map(|b| b.count_ones()).sum::<u32>());
                 tracing::debug!("radio: AFH mode {}, {in_use:?} channels in use", u8::from(*adaptive));
                 if self.update(|s| s.is_target(addr)) {
                     self.stats.with_radio(|r| (r.afh_in_use, r.afh_map) = (in_use, map));
+                    if let Some(read) = read {
+                        self.afh.on_map(addr, &read);
+                    }
                 }
                 return;
             }

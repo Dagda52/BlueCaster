@@ -17,6 +17,7 @@ use bt_api::{
     A2dpSetup, Button, CapsObserver, ConfigureError, ConnectFailure, EndpointDef, Host, HostEvent, InitFailure,
     MediaKey, RawSep, ReconnectError, RemoteSeps, RfcommError, SepHint, SetConfiguration,
 };
+use bt_config::afh::ControllerHistory;
 use bt_proto::avdtp::signal;
 use bt_proto::hci::status;
 use bt_stack::operation;
@@ -603,7 +604,7 @@ fn a_shutdown_closes_a_running_stream() {
 fn channels_are_left_to_wifi() {
     let fake = Fake::new(paired());
     let mut config = config();
-    config.channels = Some(Box::new(|policy: &str| {
+    config.channels = Some(Box::new(|policy: &str, _: &ControllerHistory| {
         (policy == "6").then(|| ChannelChoice { map: [0x0F; 10], usable: 40, avoided: "6".into() })
     }));
     let host = try_start(&fake, config).unwrap();
@@ -614,6 +615,38 @@ fn channels_are_left_to_wifi() {
     assert_eq!((host.stats().radio().afh_usable, &*host.stats().radio().afh_avoided), (Some(40), "6"));
     host.set_afh_policy("off");
     until("all channels again", || sent() == 2);
+}
+
+#[test]
+fn the_controllers_own_channel_map_reaches_the_chooser() {
+    // The first 8 channels are left out
+    let map = [0, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF];
+    let fake = Fake::new(Behaviour { channels: Some((1, map)), ..paired() });
+    let (tx, seen) = mpsc::channel();
+    let mut config = config();
+    config.channels = Some(Box::new(move |policy: &str, controller: &ControllerHistory| {
+        let _ = tx.send((policy.to_owned(), controller.readings()));
+        None
+    }));
+    let host = try_start(&fake, config).unwrap();
+    let host: &dyn Host = &host;
+    let next = || seen.recv_timeout(Duration::from_secs(5)).unwrap();
+    assert_eq!(next(), ("auto".into(), 0));
+    play(host);
+    until("a reading", || host.stats().radio().afh_map.is_some());
+    let radio = host.stats().radio();
+    // Bit 79 is no channel
+    assert_eq!((radio.afh_in_use, radio.afh_map.unwrap()[9]), (Some(71), 0x7F));
+    let ask = |policy: &str| {
+        host.set_afh_policy(policy);
+        next()
+    };
+    let (policy, readings) = ask("blend-mild");
+    assert!(policy == "blend-mild" && readings > 0);
+    // The next link's maps are other ones
+    assert!(host.release_classic_link(HEADPHONES));
+    assert_eq!(ask("off"), ("off".into(), 0));
+    assert_eq!(host.stats().radio().afh_map, None);
 }
 
 /// A folder of the test's own

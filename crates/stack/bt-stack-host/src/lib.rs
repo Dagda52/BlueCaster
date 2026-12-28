@@ -338,7 +338,7 @@ impl StackHost {
         let host = StackHost {
             profiles: profiles.transpose()?,
             canceller: stack.canceller(),
-            afh: channels.map(|c| afh::Worker::start(c, stack.clone(), stats.clone())),
+            afh: channels.map(|c| afh::Worker::start(c, stack.clone(), shared.clone())),
             stack,
             shared,
             keys,
