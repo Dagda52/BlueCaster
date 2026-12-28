@@ -14,8 +14,8 @@ use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use bt_api::{
-    A2dpSetup, Button, CapsObserver, ConfigureError, ConnectFailure, EndpointDef, Host, HostEvent, InitFailure,
-    MediaKey, RawSep, ReconnectError, RemoteSeps, RfcommError, SepHint, SetConfiguration,
+    A2dpSetup, A2dpSource as _, BusyStart, Button, CapsObserver, ConfigureError, ConnectFailure, EndpointDef, Host,
+    HostEvent, InitFailure, MediaKey, RawSep, ReconnectError, RemoteSeps, RfcommError, SepHint, SetConfiguration,
 };
 use bt_config::afh::ControllerHistory;
 use bt_proto::avdtp::signal;
@@ -647,6 +647,79 @@ fn the_controllers_own_channel_map_reaches_the_chooser() {
     assert!(host.release_classic_link(HEADPHONES));
     assert_eq!(ask("off"), ("off".into(), 0));
     assert_eq!(host.stats().radio().afh_map, None);
+}
+
+/// Without the first 8 channels
+const FEWER: [u8; 10] = [0, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x7F];
+const BUSY: Option<BusyStart> = Some(BusyStart { afh_wait: Duration::from_secs(20), hold_map: true });
+
+/// A host that leaves those out, on a controller with adaptive hopping off
+fn start_with_channels(how: Behaviour) -> (Fake, Arc<dyn Host>) {
+    let fake = Fake::new(Behaviour { channels: Some((0, FEWER)), ..how });
+    let mut config = config();
+    config.channels = Some(Box::new(|_: &str, _: &ControllerHistory| {
+        Some(ChannelChoice { map: FEWER, usable: 71, avoided: "1".into() })
+    }));
+    let host = try_start(&fake, config).unwrap();
+    until("the channels", || fake.world().commands.contains(&0x0C3F));
+    host.set_busy_start(BUSY);
+    (fake, Arc::new(host))
+}
+
+#[test]
+fn a_busy_stream_waits_for_its_channels_and_keeps_them() {
+    let (fake, host) = start_with_channels(paired());
+    let seps = connect(&*host).0.unwrap();
+    assert!(host.configure(&rebuild(&seps).unwrap()).is_ok());
+    std::thread::scope(|s| {
+        let started = s.spawn(|| host.start_stream());
+        until("a reading", || fake.world().commands.iter().filter(|&&c| c == 0x1406).count() > 2);
+        // Adaptive hopping is on, but not yet over the channels asked for
+        fake.world().how.channels = Some((1, [0xFF; 10]));
+        std::thread::sleep(Duration::from_millis(600));
+        assert!(!host.is_streaming() && !fake.world().signals.contains(&signal::START));
+        assert!(fake.world().assessments.is_empty());
+        fake.world().how.channels = Some((1, FEWER));
+        assert!(started.join().unwrap());
+    });
+    until("the channels held", || fake.world().assessments == [false]);
+    // Only the first start waits
+    fake.world().how.channels = Some((1, [0xFF; 10]));
+    assert!(host.restart_stream());
+    host.disconnect();
+    until("the end of that", || fake.world().assessments == [false, true]);
+}
+
+#[test]
+fn a_wait_for_the_channels_ends_with_the_connection() {
+    let (fake, host) = start_with_channels(paired());
+    let seps = connect(&*host).0.unwrap();
+    assert!(host.configure(&rebuild(&seps).unwrap()).is_ok());
+    std::thread::scope(|s| {
+        let started = s.spawn(|| host.start_stream());
+        until("a reading", || fake.world().commands.contains(&0x1406));
+        fake.world().link_down(status::CONNECTION_TIMEOUT);
+        assert!(!started.join().unwrap());
+    });
+    let seps = connect(&*host).0.unwrap();
+    assert!(host.configure(&rebuild(&seps).unwrap()).is_ok());
+    std::thread::scope(|s| {
+        let started = s.spawn(|| host.start_stream());
+        std::thread::sleep(Duration::from_millis(300));
+        host.cancel_pending_waits();
+        assert!(!started.join().unwrap());
+    });
+    assert!(!fake.world().signals.contains(&signal::START) && fake.world().assessments.is_empty());
+}
+
+#[test]
+fn another_makers_controller_is_not_waited_for() {
+    // CSR
+    let (fake, host) = start_with_channels(Behaviour { company: 0x0A, ..paired() });
+    play(&*host);
+    fake.world().how.channels = Some((1, FEWER));
+    until("a reading", || host.stats().radio().afh_map == Some(FEWER));
+    assert!(fake.world().assessments.is_empty());
 }
 
 /// A folder of the test's own

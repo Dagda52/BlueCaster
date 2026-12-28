@@ -233,6 +233,7 @@ enum Message {
     /// Opcode and parameters
     Command(u16, Vec<u8>),
     AfhChannels([u8; 10]),
+    ReadChannels(BdAddr),
     FollowClock(BdAddr),
     Inquire(u8),
     CancelInquiry,
@@ -477,6 +478,12 @@ impl Stack {
     /// Which of the 79 channels the controller may use (bit n: channel n)
     pub fn set_afh_channels(&self, map: [u8; 10]) {
         let _ = self.messages.send(Message::AfhChannels(map));
+    }
+
+    /// Asks which channels the link to `addr` hops over now, beside the
+    /// reading every few seconds: the observer is told ([`Detail::Channels`])
+    pub fn read_channels(&self, addr: BdAddr) {
+        let _ = self.messages.send(Message::ReadChannels(addr));
     }
 
     /// The stream to come follows the link's clock, which is read from now

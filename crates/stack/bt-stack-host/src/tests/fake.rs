@@ -130,6 +130,8 @@ pub struct World {
     pub pages: u32,
     pub authentications: u32,
     pub commands: Vec<u16>,
+    /// The controller's own channel assessment, each time it is set
+    pub assessments: Vec<bool>,
     /// The chip maker's own commands, whole
     pub vendor_commands: Vec<Vec<u8>>,
     /// ISO packets received, none of them reported completed
@@ -471,6 +473,10 @@ impl World {
             }
             0x1406 if let Some((mode, map)) = self.how.channels => {
                 self.complete(opcode, &[&[0, HANDLE as u8, 0, mode][..], &map].concat());
+            }
+            0x0C49 => {
+                self.assessments.push(params[0] == 1);
+                self.complete(opcode, &[0]);
             }
             0x1408 => self.complete(opcode, &[0, HANDLE as u8, 0, self.how.key_size]),
             // A Realtek adapter, over USB with its firmware loaded: without

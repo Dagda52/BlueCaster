@@ -95,6 +95,9 @@ pub struct State {
     pub security: Option<u8>,
     /// The key encrypted the link of the last connect
     pub encrypted: bool,
+    /// The stream's link hops over the channels as asked for, since a start
+    /// waited for it
+    pub afh_in_force: bool,
 }
 
 impl State {
@@ -129,8 +132,8 @@ pub struct Shared {
     state: Mutex<State>,
     events: Mutex<Sender<HostEvent>>,
     pub stats: Arc<LinkStats>,
-    /// The scan went on (discovery.rs)
-    pub scanned: Condvar,
+    /// The scan went on (discovery.rs), or AFH came on (stream.rs)
+    pub changed: Condvar,
     /// Upper limit of the media payload, for the streams set up next
     pub payload_limit: AtomicU16,
     /// The headphones' volume: unknown (-1) without AVRCP
@@ -151,7 +154,7 @@ impl Shared {
             state: Mutex::default(),
             events: Mutex::new(events),
             stats,
-            scanned: Condvar::new(),
+            changed: Condvar::new(),
             payload_limit: AtomicU16::new(0),
             volume: Arc::new(AtomicI32::new(-1)),
             media_keys: Arc::new(AtomicBool::new(true)),
@@ -166,7 +169,7 @@ impl Shared {
     }
 
     /// Waits until `f` gives a result, or for `time` at most
-    pub fn wait_scan<R>(&self, time: Duration, mut f: impl FnMut(&mut State) -> Option<R>) -> Option<R> {
+    pub fn wait_for<R>(&self, time: Duration, mut f: impl FnMut(&mut State) -> Option<R>) -> Option<R> {
         let until = Instant::now() + time;
         let mut state = lock(&self.state);
         loop {
@@ -174,7 +177,7 @@ impl Shared {
                 return Some(r);
             }
             let left = until.checked_duration_since(Instant::now())?;
-            state = self.scanned.wait_timeout(state, left).unwrap_or_else(|e| e.into_inner()).0;
+            state = self.changed.wait_timeout(state, left).unwrap_or_else(|e| e.into_inner()).0;
         }
     }
 

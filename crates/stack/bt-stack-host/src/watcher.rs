@@ -273,6 +273,7 @@ impl Watcher {
             }
             if s.is_target(addr) {
                 s.end_stream();
+                self.shared.afh.on_stream_over();
             }
         });
     }
@@ -430,6 +431,11 @@ impl bt_stack::Observer for Watcher {
                 }
             }
             Event::CommandMissing { opcode, status } => self.shared.on_command_missing(*opcode, *status),
+            Event::CommandAnswered { opcode: crate::afh::WRITE_ASSESSMENT_MODE, status } => {
+                if *status != Some(status::SUCCESS) {
+                    self.shared.afh.on_assessment_refused(*status);
+                }
+            }
             Event::CommandAnswered { opcode, status: Some(status) } => {
                 tracing::info!("command 0x{opcode:04X}: status 0x{status:02X}");
             }
@@ -466,7 +472,7 @@ impl bt_stack::Observer for Watcher {
         });
         self.shared.outputs.end();
         self.devices.end();
-        self.shared.scanned.notify_all();
+        self.shared.changed.notify_all();
         if failed {
             tracing::error!("Bluetooth stack stalled: {why}");
             self.shared.send(HostEvent::TransportFailed);
