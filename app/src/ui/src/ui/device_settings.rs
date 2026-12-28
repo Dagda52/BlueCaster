@@ -2,7 +2,8 @@
 //! what is captured for it (one list, as on Home) and whether a virtual
 //! device becomes the Windows default output (kept in its profile: the core
 //! reads them from the profile it streams; a device without one gets it with
-//! the first change). Windows Volume Sync, the buttons and the remembered
+//! the first change), and whether BlueCaster connects it by itself (kept in
+//! the settings, for both of its sides). Windows Volume Sync, the buttons and the remembered
 //! volume are one setting each for every device, above the list
 //! (screens/devices.rs); the max media packet size is on
 //! Developer > Stream > Codec settings.
@@ -501,10 +502,19 @@ impl Render for DeviceSettings {
         // right halves
         let input = input_source.read(cx).shown(cx);
         let right = |view: Entity<InputSource>| input.then(|| half(true).child(view));
+        let (auto, auto_disabled) = ui_model::profile::auto_connect(&snap.settings, &self.device.address);
+        let address = self.device.address.to_uppercase();
+        let auto_connect =
+            super::check("auto-connect", t("device.auto_connect"), auto, auto_disabled, move |v: &bool, _, cx| {
+                let (address, off) = (address.clone(), !*v);
+                app::save_settings(move |s| s.device_modes.entry(address).or_default().no_auto_connect = off, cx);
+            });
         let beside = super::hearing_aid::beside(&self.device, cx).map(|h| half(false).child(h));
         div()
             .flex()
             .flex_col()
+            // For the device as a whole: across both halves
+            .child(div().flex().px(theme::S3).py(theme::S2).border_t_1().border_color(p.border).child(auto_connect))
             .children(line(Some(output), right(input_source)))
             .children(line(Some(half(false).child(sound)), right(processing)))
             .children(line(beside, None))
