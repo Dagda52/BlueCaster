@@ -718,8 +718,8 @@ pub fn quiesce_interface(ctx: &DeviceContext, index: usize) {
 }
 
 /// Restarts the pipes of table entry `index` and accepts transfers again.
-/// The first failed start's status, if any: transfers on that pipe then
-/// fail and map to DEVICE_NOT_CONNECTED.
+/// The first failed start's status (WDF's, not the contract's), if any:
+/// transfers on that pipe then fail.
 pub fn resume_interface(ctx: &DeviceContext, index: usize) -> NtStatus {
     let mut pipes = [null_mut(); MAX_PIPES];
     let count = {

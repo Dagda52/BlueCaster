@@ -255,8 +255,8 @@ up (else `CANCELLED`). Input lengths must equal the structure's
 | `READ_PIPE` / `WRITE_PIPE` | default | `check::pipe_transfer`; pipe in a claimed interface's current setting; bulk or interrupt; direction; interface not changing (`DEVICE_BUSY`) | `URB_FUNCTION_BULK_OR_INTERRUPT_TRANSFER` on the app's MDL; WDF send timeout when `timeout_ms` > 0. A read with `PIPE_READ_TIME` (protocol 1.1) reads into a partial MDL of all but the last 8 bytes; the completion routine writes `KeQueryInterruptTimePrecise` there |
 | `ISOCH_READ` / `ISOCH_WRITE` | default | stream is this handle's; `check::isoch_transfer`; direction; READ output = `isoch_read_len`, WRITE 1..=slot length; slot free (`DEVICE_BUSY`) | the slot's `URB_FUNCTION_ISOCH_TRANSFER`, ASAP |
 | `CLAIM_INTERFACE` | passive | interface exists | nothing |
-| `RELEASE_INTERFACE` | passive | claimed | ends its streams, stops and drains its pipes, back to alt 0, restarts |
-| `SET_ALT_SETTING` | passive | claimed; setting exists | ends its streams, stops and drains its pipes, `WdfUsbInterfaceSelectSetting`, new pipe table, restarts |
+| `RELEASE_INTERFACE` | passive | claimed | ends its streams, stops and drains its pipes, back to alt 0, restarts. The interface is released even if this fails |
+| `SET_ALT_SETTING` | passive | claimed; setting exists | ends its streams, stops and drains its pipes, `WdfUsbInterfaceSelectSetting`, new pipe table, restarts. If a pipe does not start, the request fails but the new setting stays; sending the request again retries |
 | `ABORT_PIPE` | passive | any pipe of a claimed interface's current setting | `WdfUsbTargetPipeAbortSynchronously` (streams stay registered) |
 | `RESET_PIPE` | passive | as above | `WdfUsbTargetPipeResetSynchronously` (host side + CLEAR_FEATURE(ENDPOINT_HALT)) |
 | `ISOCH_REGISTER` | passive | isochronous pipe of a claimed interface's current setting; no other stream on it; ≤ 8 streams; `check::isoch_register` | nothing: allocates the stream and one URB per slot |
