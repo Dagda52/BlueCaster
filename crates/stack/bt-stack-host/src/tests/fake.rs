@@ -88,6 +88,9 @@ pub struct Behaviour {
     pub slow_voice: Duration,
     /// Inquiries go on until they are cancelled
     pub endless_inquiry: bool,
+    /// The controller tells the channels a link hops over: with adaptive
+    /// hopping on (1) or off (0), and the map
+    pub channels: Option<(u8, [u8; 10])>,
     /// The chip maker's company ID; 0: Realtek's
     pub company: u16,
     /// The controller's ISO buffers; 0: 6 of them
@@ -127,6 +130,8 @@ pub struct World {
     pub pages: u32,
     pub authentications: u32,
     pub commands: Vec<u16>,
+    /// The controller's own channel assessment, each time it is set
+    pub assessments: Vec<bool>,
     /// The chip maker's own commands, whole
     pub vendor_commands: Vec<Vec<u8>>,
     /// ISO packets received, none of them reported completed
@@ -466,6 +471,13 @@ impl World {
                 self.status(opcode);
                 self.event(0x07, &[&[0][..], &wire(), b"Fake\0"].concat());
             }
+            0x1406 if let Some((mode, map)) = self.how.channels => {
+                self.complete(opcode, &[&[0, HANDLE as u8, 0, mode][..], &map].concat());
+            }
+            0x0C49 => {
+                self.assessments.push(params[0] == 1);
+                self.complete(opcode, &[0]);
+            }
             0x1408 => self.complete(opcode, &[0, HANDLE as u8, 0, self.how.key_size]),
             // A Realtek adapter, over USB with its firmware loaded: without
             // it is refused there
@@ -479,6 +491,8 @@ impl World {
                 let mut commands = [0; 64];
                 commands[20] = 1 << 4;
                 commands[41] = 1 << 5;
+                // Read AFH Channel Map
+                commands[15] = u8::from(self.how.channels.is_some()) << 6;
                 self.complete(opcode, &[&[0][..], &commands].concat());
             }
             0x1003 => {

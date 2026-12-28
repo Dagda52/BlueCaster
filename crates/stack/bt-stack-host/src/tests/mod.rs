@@ -14,9 +14,10 @@ use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use bt_api::{
-    A2dpSetup, Button, CapsObserver, ConfigureError, ConnectFailure, EndpointDef, Host, HostEvent, InitFailure,
-    MediaKey, RawSep, ReconnectError, RemoteSeps, RfcommError, SepHint, SetConfiguration,
+    A2dpSetup, A2dpSource as _, BusyStart, Button, CapsObserver, ConfigureError, ConnectFailure, EndpointDef, Host,
+    HostEvent, InitFailure, MediaKey, RawSep, ReconnectError, RemoteSeps, RfcommError, SepHint, SetConfiguration,
 };
+use bt_config::afh::ControllerHistory;
 use bt_proto::avdtp::signal;
 use bt_proto::hci::status;
 use bt_stack::operation;
@@ -510,6 +511,50 @@ fn an_adapter_pulled_out_stalls_the_stack() {
     host.shutdown_lost();
 }
 
+/// The levels of the lines this crate logs about the end of the stack
+#[derive(Clone, Default)]
+struct EndLines(Arc<Mutex<Vec<(tracing::Level, String)>>>);
+
+impl<S: tracing::Subscriber> tracing_subscriber::Layer<S> for EndLines {
+    fn on_event(&self, event: &tracing::Event<'_>, _: tracing_subscriber::layer::Context<'_, S>) {
+        struct Text(String);
+        impl tracing::field::Visit for Text {
+            fn record_debug(&mut self, _: &tracing::field::Field, value: &dyn std::fmt::Debug) {
+                self.0 += &format!("{value:?}");
+            }
+        }
+        let mut text = Text(String::new());
+        event.record(&mut text);
+        if text.0.starts_with("Bluetooth stack st") {
+            lock(&self.0).push((*event.metadata().level(), text.0));
+        }
+    }
+}
+
+#[test]
+fn an_adapter_that_goes_as_the_pc_sleeps_is_no_error() {
+    use tracing_subscriber::layer::SubscriberExt;
+    // nextest runs each test in a process of its own; under cargo test the
+    // other tests' lines come here as well
+    let lines = EndLines::default();
+    let _ = tracing::subscriber::set_global_default(tracing_subscriber::registry().with(lines.clone()));
+    let end = |expected, why: &str| {
+        let (fake, host) = start(paired());
+        let events = host.take_events().unwrap();
+        expect_transport_loss(expected);
+        fake.world().pc().fail(why);
+        assert_eq!(events.recv_timeout(Duration::from_secs(5)), Ok(HostEvent::TransportFailed));
+        expect_transport_loss(false);
+        assert!(host.stalled());
+        let lines = lock(&lines.0);
+        lines.iter().find(|l| l.1.ends_with(why)).map(|l| (l.0, l.1.clone())).unwrap()
+    };
+    let slept = "Bluetooth stack stopped as expected: gone to sleep".to_owned();
+    assert_eq!(end(true, "gone to sleep"), (tracing::Level::INFO, slept));
+    let broke = "Bluetooth stack stalled: broken".to_owned();
+    assert_eq!(end(false, "broken"), (tracing::Level::ERROR, broke));
+}
+
 #[test]
 fn volume_and_buttons() {
     let (fake, host) = start(Behaviour { tells_volume: true, ..paired() });
@@ -606,7 +651,7 @@ fn a_shutdown_closes_a_running_stream() {
 fn channels_are_left_to_wifi() {
     let fake = Fake::new(paired());
     let mut config = config();
-    config.channels = Some(Box::new(|policy: &str| {
+    config.channels = Some(Box::new(|policy: &str, _: &ControllerHistory| {
         (policy == "6").then(|| ChannelChoice { map: [0x0F; 10], usable: 40, avoided: "6".into() })
     }));
     let host = try_start(&fake, config).unwrap();
@@ -617,6 +662,111 @@ fn channels_are_left_to_wifi() {
     assert_eq!((host.stats().radio().afh_usable, &*host.stats().radio().afh_avoided), (Some(40), "6"));
     host.set_afh_policy("off");
     until("all channels again", || sent() == 2);
+}
+
+#[test]
+fn the_controllers_own_channel_map_reaches_the_chooser() {
+    // The first 8 channels are left out
+    let map = [0, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF];
+    let fake = Fake::new(Behaviour { channels: Some((1, map)), ..paired() });
+    let (tx, seen) = mpsc::channel();
+    let mut config = config();
+    config.channels = Some(Box::new(move |policy: &str, controller: &ControllerHistory| {
+        let _ = tx.send((policy.to_owned(), controller.readings()));
+        None
+    }));
+    let host = try_start(&fake, config).unwrap();
+    let host: &dyn Host = &host;
+    let next = || seen.recv_timeout(Duration::from_secs(5)).unwrap();
+    assert_eq!(next(), ("auto".into(), 0));
+    play(host);
+    until("a reading", || host.stats().radio().afh_map.is_some());
+    let radio = host.stats().radio();
+    // Bit 79 is no channel
+    assert_eq!((radio.afh_in_use, radio.afh_map.unwrap()[9]), (Some(71), 0x7F));
+    let ask = |policy: &str| {
+        host.set_afh_policy(policy);
+        next()
+    };
+    let (policy, readings) = ask("blend-mild");
+    assert!(policy == "blend-mild" && readings > 0);
+    // The next link's maps are other ones
+    assert!(host.release_classic_link(HEADPHONES));
+    assert_eq!(ask("off"), ("off".into(), 0));
+    assert_eq!(host.stats().radio().afh_map, None);
+}
+
+/// Without the first 8 channels
+const FEWER: [u8; 10] = [0, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x7F];
+const BUSY: Option<BusyStart> = Some(BusyStart { afh_wait: Duration::from_secs(20), hold_map: true });
+
+/// A host that leaves those out, on a controller with adaptive hopping off
+fn start_with_channels(how: Behaviour) -> (Fake, Arc<dyn Host>) {
+    let fake = Fake::new(Behaviour { channels: Some((0, FEWER)), ..how });
+    let mut config = config();
+    config.channels = Some(Box::new(|_: &str, _: &ControllerHistory| {
+        Some(ChannelChoice { map: FEWER, usable: 71, avoided: "1".into() })
+    }));
+    let host = try_start(&fake, config).unwrap();
+    until("the channels", || fake.world().commands.contains(&0x0C3F));
+    host.set_busy_start(BUSY);
+    (fake, Arc::new(host))
+}
+
+#[test]
+fn a_busy_stream_waits_for_its_channels_and_keeps_them() {
+    let (fake, host) = start_with_channels(paired());
+    let seps = connect(&*host).0.unwrap();
+    assert!(host.configure(&rebuild(&seps).unwrap()).is_ok());
+    std::thread::scope(|s| {
+        let started = s.spawn(|| host.start_stream());
+        until("a reading", || fake.world().commands.iter().filter(|&&c| c == 0x1406).count() > 2);
+        // Adaptive hopping is on, but not yet over the channels asked for
+        fake.world().how.channels = Some((1, [0xFF; 10]));
+        std::thread::sleep(Duration::from_millis(600));
+        assert!(!host.is_streaming() && !fake.world().signals.contains(&signal::START));
+        assert!(fake.world().assessments.is_empty());
+        fake.world().how.channels = Some((1, FEWER));
+        assert!(started.join().unwrap());
+    });
+    until("the channels held", || fake.world().assessments == [false]);
+    // Only the first start waits
+    fake.world().how.channels = Some((1, [0xFF; 10]));
+    assert!(host.restart_stream());
+    host.disconnect();
+    until("the end of that", || fake.world().assessments == [false, true]);
+}
+
+#[test]
+fn a_wait_for_the_channels_ends_with_the_connection() {
+    let (fake, host) = start_with_channels(paired());
+    let seps = connect(&*host).0.unwrap();
+    assert!(host.configure(&rebuild(&seps).unwrap()).is_ok());
+    std::thread::scope(|s| {
+        let started = s.spawn(|| host.start_stream());
+        until("a reading", || fake.world().commands.contains(&0x1406));
+        fake.world().link_down(status::CONNECTION_TIMEOUT);
+        assert!(!started.join().unwrap());
+    });
+    let seps = connect(&*host).0.unwrap();
+    assert!(host.configure(&rebuild(&seps).unwrap()).is_ok());
+    std::thread::scope(|s| {
+        let started = s.spawn(|| host.start_stream());
+        std::thread::sleep(Duration::from_millis(300));
+        host.cancel_pending_waits();
+        assert!(!started.join().unwrap());
+    });
+    assert!(!fake.world().signals.contains(&signal::START) && fake.world().assessments.is_empty());
+}
+
+#[test]
+fn another_makers_controller_is_not_waited_for() {
+    // CSR
+    let (fake, host) = start_with_channels(Behaviour { company: 0x0A, ..paired() });
+    play(&*host);
+    fake.world().how.channels = Some((1, FEWER));
+    until("a reading", || host.stats().radio().afh_map == Some(FEWER));
+    assert!(fake.world().assessments.is_empty());
 }
 
 /// A folder of the test's own

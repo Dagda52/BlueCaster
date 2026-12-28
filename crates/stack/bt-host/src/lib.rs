@@ -39,7 +39,6 @@ pub use bt_store::{le_bond_file, le_gatt_cache, link_keys};
 pub mod le_import;
 pub mod le_survey;
 pub mod link_details;
-mod map_hold;
 pub use media_queue::media;
 pub mod outputs;
 pub mod rfcomm;
@@ -231,7 +230,7 @@ pub(crate) struct Controls {
     pub afh_version: AtomicU32,
     /// [`BtHost::set_busy_start`]
     busy_start: Mutex<Option<BusyStart>>,
-    /// The stream on the link keeps its channel map ([`map_hold::MapHold`])
+    /// The stream on the link keeps its channel map ([`bt_config::map_hold::MapHold`])
     pub hold_map: AtomicBool,
     /// The stream on the link needs the radio time page scan takes
     pub quiet_scan: AtomicBool,

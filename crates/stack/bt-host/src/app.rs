@@ -307,7 +307,7 @@ pub(crate) struct HostApp {
     afh_history: crate::afh::ControllerHistory,
     afh_history_handle: Option<u16>,
     /// Keeps the map whole under a stream at its full rate
-    map_hold: crate::map_hold::MapHold,
+    map_hold: bt_config::map_hold::MapHold,
     /// Page scan is off for a busy stream
     page_scan_off: bool,
     /// The adapter whose own LE bonds file this run uses (set once HCI init
@@ -3218,7 +3218,7 @@ impl HostApp {
     }
 
     /// Turns the controller's own channel assessment off or on when
-    /// [`crate::map_hold::MapHold`] says so; true when the command slot was
+    /// [`bt_config::map_hold::MapHold`] says so; true when the command slot was
     /// used
     fn hold_map(&mut self, stack: &Stack) -> bool {
         let wanted = self.controller_company == Some(COMPANY_ID_REALTEK)
