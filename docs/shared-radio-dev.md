@@ -424,12 +424,18 @@ In the code, logs and traces of the broker, "Windows" means the operating system
 
 ### Requirements
 
-- **Kernel modules:** `hci_vhci` for the virtual controller, and `uhid` for LE keyboards and mice. On Ubuntu, both are in the package `linux-modules-extra`. If `/dev/vhci` is missing, run `sudo modprobe hci_vhci`.
+- **Kernel modules:** `hci_vhci` for the virtual controller, and `uhid` for LE keyboards and mice. On Ubuntu, both are in the package `linux-modules-extra`. If `/dev/vhci` is missing, run `sudo modprobe hci_vhci`. To load `hci_vhci` at every startup, copy `packaging/linux/modules-load-bluecaster.conf` to `/etc/modules-load.d/bluecaster.conf`.
 - **Bluetooth service:** BlueZ must be running, and Bluetooth must be turned on. If the service does not use the virtual controller within 15 seconds, BlueCaster shows a message. The audio keeps playing.
 - **Permission:** Only root can open `/dev/vhci`. Install BlueCaster's helper with the option `--share`:
 
   ```bash
   sudo sh packaging/linux/install-helper.sh --share
+  ```
+
+  If you installed the Debian package, run this command instead. Run it again after each update.
+
+  ```bash
+  sudo sh /usr/libexec/bluecaster/allow-helper.sh --share
   ```
 
 {: .warning }
