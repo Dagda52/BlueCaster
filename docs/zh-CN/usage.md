@@ -833,12 +833,12 @@ capability discovery complete (LDAC=false aptX HD=false aptX LL=false aptX=true 
 
 设备的配对密钥和它提供的服务，位于其**服务**标记下（请参阅[服务与配对密钥](advanced#shared-pairing)）。
 
-## LE Audio（实验性） {#le-audio}
+## LE Audio {#le-audio}
 
 BlueCaster 还可以向 LE Audio 耳机和耳塞串流（LC3），支持耳机音量、媒体按键、一对耳塞的左右两只，以及游戏耳机的低延迟模式。
 
 {: .warning }
-LE Audio 是**实验性功能**。它可以在部分适配器上工作，例如采用 Realtek RTL8761C、Realtek RTL8922A 或 MediaTek MT7922 的适配器，但在 MediaTek MT7925 上尚不稳定（请参阅[已验证的硬件](hardware#bluetooth-adapters)）。日常收听请使用经典蓝牙音频。
+LE Audio 可以在部分适配器上工作，例如采用 Realtek RTL8761C、Realtek RTL8922A 或 MediaTek MT7922 的适配器，但在 MediaTek MT7925 上尚不稳定（请参阅[已验证的硬件](hardware#bluetooth-adapters)）。日常收听请使用经典蓝牙音频。
 
 需要：
 

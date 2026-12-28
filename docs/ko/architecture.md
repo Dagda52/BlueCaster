@@ -20,7 +20,7 @@ nav_order: 4
 
 BlueCaster는 커널 드라이버 없이 Windows에서 고음질 Bluetooth 코덱을 쓸 수 있게 해 줍니다.
 
-- **코덱**: LHDC V5, LDAC, aptX Adaptive, aptX HD, aptX Low Latency, aptX, Opus, AAC, SBC XQ, SBC, 그리고 LE Audio를 통한 LC3(실험적).
+- **코덱**: LHDC V5, LDAC, aptX Adaptive, aptX HD, aptX Low Latency, aptX, Opus, AAC, SBC XQ, SBC, 그리고 LE Audio를 통한 LC3.
 - **Windows 자체 Bluetooth 스택**: A2DP에서 SBC, 기본 aptX, AAC(Windows 11만)만 지원합니다. 나머지는 BlueCaster가 추가합니다.
 - **전송 계층**: **BTstack + WinUSB**. 모든 것이 사용자 모드에서 실행되므로 드라이버 서명이 필요 없습니다.
   - BlueCaster 자체 어댑터 드라이버를 개발자 모드의 실험적 옵션으로 개발하고 있습니다. 자세한 내용은 [개발자 노트](../driver-method-dev)를 참고하세요.

@@ -833,12 +833,12 @@ Bluetooth는 혼잡한 채널을 자동으로 피하지만(AFH), Wi-Fi가 있다
 
 장치의 페어링 키와 장치가 제공하는 서비스는 그 장치의 **서비스** 태그에 있습니다([서비스와 페어링 키](advanced#shared-pairing) 참조).
 
-## LE Audio (실험적) {#le-audio}
+## LE Audio {#le-audio}
 
 BlueCaster는 LE Audio 헤드폰과 이어폰으로도 스트리밍할 수 있습니다(LC3). 헤드셋 볼륨, 미디어 버튼, 한 쌍의 양쪽 이어폰, 게이밍 헤드셋용 저지연 모드를 지원합니다.
 
 {: .warning }
-LE Audio는 **실험적** 기능입니다. Realtek RTL8761C, Realtek RTL8922A, MediaTek MT7922를 쓰는 어댑터 등 일부 어댑터에서는 작동합니다. MediaTek MT7925에서는 아직 불안정합니다([검증된 하드웨어](hardware#bluetooth-adapters) 참조). 평소 감상에는 클래식 Bluetooth 오디오를 사용하세요.
+LE Audio는 Realtek RTL8761C, Realtek RTL8922A, MediaTek MT7922를 쓰는 어댑터 등 일부 어댑터에서는 작동합니다. MediaTek MT7925에서는 아직 불안정합니다([검증된 하드웨어](hardware#bluetooth-adapters) 참조). 평소 감상에는 클래식 Bluetooth 오디오를 사용하세요.
 
 필요한 것:
 

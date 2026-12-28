@@ -20,7 +20,7 @@ nav_order: 4
 
 С BlueCaster в Windows появляются качественные кодеки Bluetooth, и драйвер режима ядра для этого не нужен.
 
-- **Кодеки**: LHDC V5, LDAC, aptX Adaptive, aptX HD, aptX Low Latency, aptX, Opus, AAC, SBC XQ и SBC, а также LC3 через LE Audio (экспериментально).
+- **Кодеки**: LHDC V5, LDAC, aptX Adaptive, aptX HD, aptX Low Latency, aptX, Opus, AAC, SBC XQ и SBC, а также LC3 через LE Audio.
 - **Собственный стек Bluetooth Windows** поддерживает для A2DP только SBC, классический aptX и AAC (только в Windows 11). Остальные кодеки добавляет BlueCaster.
 - **Транспорт**: **BTstack + WinUSB**. Всё работает в пользовательском режиме, поэтому подпись драйвера не нужна.
   - Собственный драйвер BlueCaster для адаптеров разрабатывается как экспериментальная функция режима разработчика. Подробнее — в [заметке для разработчиков](../driver-method-dev).

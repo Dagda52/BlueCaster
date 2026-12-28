@@ -833,12 +833,12 @@ PC の音に対して聞こえる音が遅れるのは、いくつかの遅延�
 
 ペアリングキーとデバイスが提供するサービスは、デバイスの **サービス** タグにあります（[サービスとペアリングキー](advanced#shared-pairing)を参照）。
 
-## LE Audio（実験的） {#le-audio}
+## LE Audio {#le-audio}
 
 BlueCaster は、LE Audio のヘッドホンやイヤホンにも配信できます（LC3）。ヘッドセットの音量、メディアボタン、左右一組のイヤホン、ゲーミングヘッドセット向けの低遅延モードにも対応しています。
 
 {: .warning }
-LE Audio は **実験的** な機能です。Realtek RTL8761C、Realtek RTL8922A、MediaTek MT7922 など、一部のアダプターでは動作します。MediaTek MT7925 では、まだ安定しません（[検証済みの機器](hardware#bluetooth-adapters)を参照）。普段の視聴には、従来の Bluetooth オーディオを使ってください。
+LE Audio は、Realtek RTL8761C、Realtek RTL8922A、MediaTek MT7922 など、一部のアダプターでは動作します。MediaTek MT7925 では、まだ安定しません（[検証済みの機器](hardware#bluetooth-adapters)を参照）。普段の視聴には、従来の Bluetooth オーディオを使ってください。
 
 必要なもの:
 

@@ -20,7 +20,7 @@ nav_order: 4
 
 BlueCaster lleva los códecs Bluetooth de alta calidad a Windows sin un controlador de kernel.
 
-- **Códecs**: LHDC V5, LDAC, aptX Adaptive, aptX HD, aptX Low Latency, aptX, Opus, AAC, SBC XQ y SBC, y LC3 sobre LE Audio (experimental).
+- **Códecs**: LHDC V5, LDAC, aptX Adaptive, aptX HD, aptX Low Latency, aptX, Opus, AAC, SBC XQ y SBC, y LC3 sobre LE Audio.
 - **La pila Bluetooth propia de Windows**: solo admite SBC, aptX clásico y AAC (solo en Windows 11) para A2DP. BlueCaster añade los demás.
 - **Transporte**: **BTstack + WinUSB**. Todo se ejecuta en modo de usuario, así que no hace falta firmar controladores.
   - Un controlador propio de BlueCaster para adaptadores está en desarrollo como opción experimental del modo de desarrollador. Consulte la [nota para desarrolladores](../driver-method-dev).

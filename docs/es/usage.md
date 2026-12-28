@@ -833,12 +833,12 @@ El modo de desarrollador permite cambiar cuánto tiempo puede esperar un paquete
 
 Las claves de emparejamiento y los servicios que ofrece un dispositivo están en su etiqueta **Servicios** (consulte [Servicios y claves de emparejamiento](advanced#shared-pairing)).
 
-## LE Audio (experimental) {#le-audio}
+## LE Audio {#le-audio}
 
 BlueCaster también puede transmitir a auriculares LE Audio (LC3), con el volumen de los auriculares, los botones multimedia, los dos auriculares de un par y un modo de baja latencia para auriculares gaming.
 
 {: .warning }
-LE Audio es **experimental**. Funciona con algunos adaptadores, como los que llevan el chip Realtek RTL8761C, Realtek RTL8922A o MediaTek MT7922, pero todavía no es fiable con el MediaTek MT7925 (consulte [Hardware verificado](hardware#bluetooth-adapters)). Para el uso diario, use el audio Bluetooth clásico.
+LE Audio funciona con algunos adaptadores, como los que llevan el chip Realtek RTL8761C, Realtek RTL8922A o MediaTek MT7922, pero todavía no es fiable con el MediaTek MT7925 (consulte [Hardware verificado](hardware#bluetooth-adapters)). Para el uso diario, use el audio Bluetooth clásico.
 
 Qué se necesita:
 

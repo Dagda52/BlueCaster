@@ -807,7 +807,7 @@ LE のキーの入手元:
 - **Actions ATS2851**: このアダプターは対応していないコマンドも一覧に挙げるため、BlueCaster がそれらを隠します。
 - **「Realtek Bluetooth 6.0」ドングル（0BDA:A760）**: LMP サブバージョン 0x8761 を報告します。
 - **Realtek のファームウェア**: linux-firmware にそのチップの config ファイルがない場合、**ファームウェアをダウンロード** は空の `_config.bin` を保存し、チップは自身の設定を使います。BlueCaster は、それぞれのファイルを想定している SHA-256 と照合します。
-- **MediaTek MT7925 での LE Audio**（実験的）は、一部のテストで再生できただけです。
+- **MediaTek MT7925 での LE Audio**は、一部のテストで再生できただけです。
 
 ## テスト用の機材 {#test-equipment}
 

@@ -807,7 +807,7 @@ LE 키를 얻는 방법:
 - **Actions ATS2851**: 실제로는 지원하지 않는 명령을 지원 목록에 올리므로 BlueCaster가 숨깁니다.
 - **"Realtek Bluetooth 6.0" 동글 (0BDA:A760)**: LMP 서브버전 0x8761을 보고합니다.
 - **Realtek 펌웨어**: linux-firmware에 config 파일이 없는 칩이면 **펌웨어 다운로드**가 빈 `_config.bin`을 저장하고, 칩은 자체 설정을 사용합니다. BlueCaster는 각 파일을 예상 SHA-256 해시와 대조합니다.
-- **MediaTek MT7925의 LE Audio**(실험적)는 일부 테스트에서만 재생되었습니다.
+- **MediaTek MT7925의 LE Audio**는 일부 테스트에서만 재생되었습니다.
 
 ## 테스트 장비 {#test-equipment}
 

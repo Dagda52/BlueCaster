@@ -807,7 +807,7 @@ Bu anahtarlara sahip olan herkes cihazın kimliğine bürünebilir. Anahtarları
 - **Actions ATS2851**: Bağdaştırıcı, desteklemediği komutları listeler. BlueCaster bu komutları gizler.
 - **"Realtek Bluetooth 6.0" USB bağdaştırıcısı (0BDA:A760)**: LMP subversion olarak 0x8761 bildirir.
 - **Realtek üretici yazılımı**: linux-firmware'de bir yonga için yapılandırma dosyası yoksa **Üretici yazılımını indir** boş bir `_config.bin` kaydeder ve yonga kendi ayarlarını kullanır. BlueCaster her dosyayı beklenen SHA-256 karmasıyla denetler.
-- **MediaTek MT7925'te LE Audio** (deneysel) yalnızca bazı testlerde ses çaldı.
+- **MediaTek MT7925'te LE Audio** yalnızca bazı testlerde ses çaldı.
 
 ## Test donanımı {#test-equipment}
 

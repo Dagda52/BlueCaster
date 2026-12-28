@@ -807,7 +807,7 @@ LE 金鑰的來源：
 - **Actions ATS2851**：介面卡會列出一些實際不支援的命令，BlueCaster 會將其隱藏。
 - **「Realtek Bluetooth 6.0」接收器（0BDA:A760）**：回報的 LMP subversion 為 0x8761。
 - **Realtek 韌體**：若 linux-firmware 中沒有該晶片的組態檔，**下載韌體** 會儲存一個空的 `_config.bin`，晶片則使用自己的設定。BlueCaster 會以預期的 SHA-256 雜湊值檢查每個檔案。
-- **MediaTek MT7925 上的 LE Audio**（實驗性）僅在部分測試中播放成功。
+- **MediaTek MT7925 上的 LE Audio**僅在部分測試中播放成功。
 
 ## 測試設備 {#test-equipment}
 

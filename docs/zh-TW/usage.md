@@ -833,12 +833,12 @@ capability discovery complete (LDAC=false aptX HD=false aptX LL=false aptX=true 
 
 裝置的配對金鑰與提供的服務位於其 **服務** 標籤中（請參閱 [服務與配對金鑰](advanced#shared-pairing)）。
 
-## LE Audio（實驗性） {#le-audio}
+## LE Audio {#le-audio}
 
 BlueCaster 也可以串流到 LE Audio 耳機（LC3），並支援耳機音量、媒體按鈕、一對耳機的左右兩耳，以及遊戲耳機的低延遲模式。
 
 {: .warning }
-LE Audio 是**實驗性功能**。它可在部分介面卡上運作，例如採用 Realtek RTL8761C、Realtek RTL8922A 或 MediaTek MT7922 的介面卡，但在 MediaTek MT7925 上尚不穩定（請參閱 [已驗證的硬體](hardware#bluetooth-adapters)）。日常聆聽請使用傳統藍牙音訊。
+LE Audio 可在部分介面卡上運作，例如採用 Realtek RTL8761C、Realtek RTL8922A 或 MediaTek MT7922 的介面卡，但在 MediaTek MT7925 上尚不穩定（請參閱 [已驗證的硬體](hardware#bluetooth-adapters)）。日常聆聽請使用傳統藍牙音訊。
 
 需求：
 

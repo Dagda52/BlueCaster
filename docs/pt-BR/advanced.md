@@ -807,7 +807,7 @@ Qualquer pessoa com essas chaves pode se passar pelo dispositivo. Não compartil
 - **Actions ATS2851**: o adaptador lista comandos que não suporta. O BlueCaster oculta esses comandos.
 - **Dongle "Realtek Bluetooth 6.0" (0BDA:A760)**: informa a subversão LMP 0x8761.
 - **Firmware da Realtek**: se o linux-firmware não tiver um arquivo de configuração para um chip, **Baixar firmware** salva um `_config.bin` vazio, e o chip usa as próprias configurações. O BlueCaster verifica cada arquivo com o hash SHA-256 esperado.
-- **LE Audio no MediaTek MT7925** (experimental) reproduziu áudio apenas em alguns testes.
+- **LE Audio no MediaTek MT7925** reproduziu áudio apenas em alguns testes.
 
 ## Equipamento de teste {#test-equipment}
 
