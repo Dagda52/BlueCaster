@@ -308,6 +308,60 @@ Neither way has been tested with LE Audio on real adapters yet.
 {: .warning }
 While BlueCaster is using an adapter, the system's own Bluetooth cannot use that adapter. Keyboards, mice and other devices connected through that adapter are disconnected.
 
+### Setting up with a Debian package {#linux-package}
+
+On Debian and Ubuntu, a package sets up both ways at once, so you can skip the manual steps below. There is no package to download yet, but you can build one:
+
+1. Install the [build requirements](building#linux) and cargo-about:
+
+   ```bash
+   cargo install cargo-about --locked
+   ```
+
+2. Build BlueCaster, then the package:
+
+   ```bash
+   cargo build --release --locked -p bluecaster-core-exe -p bluecaster-hci-open
+   sh packaging/linux/build-deb.sh
+   ```
+
+3. Install the package:
+
+   ```bash
+   sudo apt install ./target/dist/bluecaster_*.deb
+   ```
+
+4. If your adapter was already plugged in, unplug it and plug it back in.
+
+You can now run `bluecaster-core` from any folder. BlueCaster does not appear in the app menu, because it has no window on Linux yet.
+
+- **Updates:** Build and install the new package. You do not need to run any script afterwards.
+- **Uninstalling:** Run `sudo apt remove bluecaster`. Your settings and pairings are kept.
+- **Earlier manual setup:** Remove the old files with `sudo rm -rf /usr/local/libexec/bluecaster /etc/udev/rules.d/60-bluecaster.rules`.
+
+### Starting BlueCaster when you sign in {#linux-autostart}
+
+If you installed the package, BlueCaster can run in the background from the moment you sign in. Choose one of these methods:
+
+- **With systemd:** BlueCaster also restarts automatically after a crash.
+
+  ```bash
+  systemctl --user enable --now bluecaster.service
+  ```
+
+  To turn this off, run `systemctl --user disable --now bluecaster.service`.
+
+- **With your desktop's autostart:** Use this if your system does not have systemd.
+
+  ```bash
+  mkdir -p ~/.config/autostart
+  cp /usr/share/applications/io.github.seiyafunaokajp.bluecaster.desktop ~/.config/autostart/BlueCaster.desktop
+  ```
+
+  To turn this off, delete `BlueCaster.desktop` from that folder.
+
+While BlueCaster runs in the background, other programs can control BlueCaster through its [socket](integration#socket). To quit BlueCaster, run `bluecaster-core --quit`.
+
 ### Using the system's driver {#linux-system-driver}
 
 1. Build BlueCaster and its helper:
@@ -377,6 +431,8 @@ BlueCaster needs [PipeWire](https://pipewire.org) with the WirePlumber session m
 - **To hear the sound only in your headphones**, use `-m virtual`. BlueCaster adds an output device named **BlueCaster** and makes it the default while streaming. When streaming ends, BlueCaster restores your previous default output device.
 - **Without an option**, your speakers keep playing too. If you mute the speakers, the headphones keep playing.
 - If you change the default output device while streaming, BlueCaster switches to the new device.
+- **Volume:** When BlueCaster [runs in the background](integration#socket), your speakers' volume slider also controls the headphones' volume, and the volume buttons on the headphones move the slider. When streaming ends, your speakers return to their previous volume. With `--cli`, the two volumes are separate.
+- **Volume with `-m virtual`:** The volume slider of the **BlueCaster** output device changes the level of the audio sent to the headphones. The headphones' own volume stays the same.
 - BlueCaster cannot capture a single app on Linux yet.
 - **If the sound cuts out while your computer is busy**, look for `normal priority` in BlueCaster's log. If you find this text, install the `rtkit` package and restart BlueCaster.
 

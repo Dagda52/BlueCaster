@@ -109,7 +109,8 @@ fn shown(h: &mut Harness, cx: &mut TestAppContext, w: AnyWindowHandle, ids: &[&'
 const EVERYONE: [&str; 5] = ["volume-sync", "volume-indicator", "media-keys", "auto-reconnect", "connect-at-startup"];
 const AWAY: [&str; 3] = ["away-reconnect", "away-reconnect-minutes", "away-reconnect-count"];
 
-/// Volume Sync where the system's volume can be read: Windows and macOS
+/// Volume Sync where the system's volume can be read: Windows, macOS and
+/// Linux
 #[gpui_kit::test]
 fn volume_sync_shows_where_the_system_has_it(cx: &mut TestAppContext) {
     use crate::offers::Offers;
@@ -124,7 +125,7 @@ fn volume_sync_shows_where_the_system_has_it(cx: &mut TestAppContext) {
         assert_eq!(shown(&mut h, cx, w, &["volume-sync", "auto-reconnect"]), [volume_sync, true]);
     }
     const { assert!(Offers::WINDOWS.volume_sync) };
-    assert_eq!(Offers::PORTABLE.volume_sync, cfg!(target_os = "macos"));
+    assert_eq!(Offers::PORTABLE.volume_sync, cfg!(any(target_os = "macos", target_os = "linux")));
 }
 
 #[gpui_kit::test]

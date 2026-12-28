@@ -12,6 +12,11 @@
 //! by the endpoint's mute), so mute is never read nor written here
 //! (mute_output.rs mutes it for the session).
 //!
+//! On macOS and Linux the "Windows" side is that system's device volume. On
+//! Linux, BlueCaster's own output device has none to sync: its volume is in
+//! the audio it captures (tests/pipewire_volume.rs has what ran there; it has
+//! not run on a Linux desktop).
+//!
 //! The Windows side is [`OutputVolume`](session_host::volume::OutputVolume)
 //! (in this process `!Send`, or watched by the session agent), bound to one
 //! device: a [`VolumeSyncer`] lives on the session thread and reopens the

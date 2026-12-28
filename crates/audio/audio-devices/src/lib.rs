@@ -17,9 +17,9 @@
 //! (PipeWire, which can also change the default device) and `src/portable/`
 //! (every other system). The portable one reaches no device: empty lists, and
 //! [`CaptureError::Unsupported`]. The device volume is part of the Windows
-//! module and has a module `volume` of its own on macOS and, reaching nothing,
-//! in `src/portable/`. The per-app volume exists on Windows only; every other
-//! system uses the portable `mixer`.
+//! module and has a module `volume` of its own on macOS, on Linux and,
+//! reaching nothing, in `src/portable/`. The per-app volume exists on Windows
+//! and on Linux; every other system uses the portable `mixer`.
 
 #![forbid(unsafe_code)]
 #[cfg_attr(windows, path = "windows/devices.rs")]
@@ -30,7 +30,8 @@ mod devices;
 mod error;
 mod info;
 #[cfg_attr(windows, path = "windows/mixer.rs")]
-#[cfg_attr(not(windows), path = "portable/mixer.rs")]
+#[cfg_attr(target_os = "linux", path = "linux/mixer.rs")]
+#[cfg_attr(not(any(windows, target_os = "linux")), path = "portable/mixer.rs")]
 mod mixer;
 mod mixer_app;
 #[cfg(target_os = "linux")]
@@ -38,16 +39,25 @@ mod mixer_app;
 mod notify;
 #[cfg(not(windows))]
 #[cfg_attr(target_os = "macos", path = "macos/volume.rs")]
-#[cfg_attr(not(target_os = "macos"), path = "portable/volume.rs")]
+#[cfg_attr(target_os = "linux", path = "linux/volume.rs")]
+#[cfg_attr(not(any(target_os = "macos", target_os = "linux")), path = "portable/volume.rs")]
 mod volume;
 // Plain logic, so its tests run everywhere
-#[cfg(any(target_os = "macos", test))]
-#[path = "macos/own_change.rs"]
+#[cfg(any(target_os = "macos", target_os = "linux", test))]
 mod own_change;
+#[cfg(target_os = "linux")]
+#[path = "linux/props.rs"]
+mod props;
 // Plain logic, so its tests run everywhere
 #[cfg(any(target_os = "macos", test))]
 #[path = "macos/recorders.rs"]
 mod recorders;
+#[cfg(any(target_os = "linux", test))]
+#[path = "linux/streams.rs"]
+mod streams;
+#[cfg(any(target_os = "linux", test))]
+#[path = "linux/volumes.rs"]
+mod volumes;
 #[cfg(windows)]
 #[path = "windows/wasapi_error.rs"]
 mod wasapi_error;

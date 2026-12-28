@@ -1,6 +1,6 @@
 //! Tells this process's own change of a device's volume or mute from the
-//! user's. Core Audio makes a change after the call that asks for it has
-//! returned: for a moment the device still reads as before, and the new value
+//! user's. Core Audio and PipeWire make a change after the call that asks for
+//! it has returned: for a moment the device still reads as before, and the new value
 //! then looks like a change somebody else made. Volume sync would send it to
 //! the headphones, and the output mute would take the old value for the mute
 //! key.
