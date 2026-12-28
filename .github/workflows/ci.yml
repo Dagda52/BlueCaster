@@ -242,13 +242,17 @@ jobs:
       - name: Unit tests
         timeout-minutes: 20
         run: cargo nextest run --workspace $NOT_ON_LINUX --exclude bt-store --locked --profile ci
-      - name: Audio capture (PipeWire)
+      - name: Audio capture and volume (PipeWire)
         # In a session of their own; the tests share its default device
-        timeout-minutes: 10
+        timeout-minutes: 20
         run: |
           cargo build --release --locked -p bluecaster-emu-test
           target/release/bluecaster-emu-pipewire \
             cargo test --locked -p audio-capture --test pipewire -- --test-threads 1
+          target/release/bluecaster-emu-pipewire \
+            cargo test --locked -p audio-devices --test pipewire -- --test-threads 1
+          target/release/bluecaster-emu-pipewire \
+            cargo test --locked -p bluecaster-core --test pipewire_volume -- --test-threads 1
       - name: bluecaster_decode (decoder tool)
         run: |
           cmake -S tools/a2dp_decode -B build/a2dp_decode -DCMAKE_BUILD_TYPE=Release
