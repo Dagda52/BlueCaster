@@ -380,6 +380,25 @@ BlueCaster needs [PipeWire](https://pipewire.org) with the WirePlumber session m
 - BlueCaster cannot capture a single app on Linux yet.
 - **If the sound cuts out while your computer is busy**, look for `normal priority` in BlueCaster's log. If you find this text, install the `rtkit` package and restart BlueCaster.
 
+### Using the headphones' microphone {#linux-microphone}
+
+To use the headphones' microphone, BlueCaster needs [direct access to the adapter](#linux-direct). Add `--headset-mic`:
+
+```bash
+target/release/bluecaster-core --cli -d XX:XX:XX:XX:XX:XX --headset-mic
+```
+
+While the microphone is on, your system has an input device named **BlueCaster Microphone**. Choose this device as the microphone in your app or in your system's sound settings. You do not need a virtual cable.
+
+| Option | Where the microphone's sound goes |
+|:-------|:------|
+| None | The **BlueCaster Microphone** input device |
+| `--mic-output <name>` | The output device with this name |
+| `--mic-output <file>.wav` | A WAV file |
+
+- `--headset-mic auto` does not work on Linux yet. This option turns on the microphone only while an app is recording.
+- BlueCaster's microphone support on Linux has not been tested with real headphones yet.
+
 ## macOS (Experimental) {#macos}
 
 BlueCaster for macOS is new and has not been tested with real Bluetooth adapters or headphones yet. There is no macOS release yet, but you can [build the app from source](building#macos).
