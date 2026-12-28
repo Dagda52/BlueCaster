@@ -1333,6 +1333,9 @@ fn run_session(inner: &Arc<Inner>, req: StreamRequest, wait_first: bool) -> bool
     // Saved under a private address before its first pairing: under its
     // identity from now on, one device with its classic side (issue #827)
     inner.learn_le_identity(&*host, &req.device, &started.status.devices);
+    inner.start_sony_le(host.clone());
+    let _earbuds = crate::stream::EarbudsMark(inner);
+    inner.earbuds_le_playing(&started.status.devices, true);
 
     // Windows volume <-> headset volume through the VCP module
     let mut sync_volume = source != SourceRequest::TestTone && req.volume_sync != VolumeSync::Off;
@@ -1802,6 +1805,7 @@ fn run_session(inner: &Arc<Inner>, req: StreamRequest, wait_first: bool) -> bool
                         }
                     };
                     report(&started, audio.as_ref(), mic_note.as_ref(), &source);
+                    inner.earbuds_le_playing(&started.status.devices, false);
                     continue;
                 }
                 None => rejoin.restored(Instant::now(), false),
@@ -1994,6 +1998,7 @@ fn run_session(inner: &Arc<Inner>, req: StreamRequest, wait_first: bool) -> bool
             switch_default_again = false;
         }
         report(&started, audio.as_ref(), mic_note.as_ref(), &source);
+        inner.earbuds_le_playing(&started.status.devices, true);
     }
 
     // Still looking for or connecting a member: the stop cancels that

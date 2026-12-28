@@ -158,6 +158,7 @@ LE Audio (experimental, LC3 over LE isochronous channels):
                         the reference dongle sends them until audio plays (a long one:
                         empty SDUs only)
   --le-low-latency      GMAP low latency (7.5 / 10 ms frames) for a gaming headset
+  --le-app              stream as the app does, not with the command line's own flow
   --le-game-mic <name>  with --le-preset and the microphone: the Game context
                         for playback next to this microphone preset (e.g.
                         16_1_1); the usual configuration when that fails
@@ -625,6 +626,8 @@ struct LeArgs {
     mic_game_any_chip: bool,
     sim_volume: Option<String>,
     low_latency: bool,
+    /// --le-app: the app's session ([`bluecaster_core::le_stream`])
+    app: bool,
     /// --le-scan [seconds]
     scan: Option<u32>,
     /// --le-probe [address]: Some("") lists the advertisers
@@ -1067,6 +1070,7 @@ fn parse(args: &[String]) -> Result<Args, String> {
             "--le-mic-game-any-chip" => a.le.mic_game_any_chip = true,
             "--le-sim-volume" => a.le.sim_volume = Some(value(&mut it, "--le-sim-volume")?),
             "--le-low-latency" => a.le.low_latency = true,
+            "--le-app" => (a.le.on, a.le.app) = (true, true),
             "--le-scan" => {
                 a.le.on = true;
                 let secs = match it.peek() {
@@ -1452,7 +1456,13 @@ fn run_command(args: &[String]) -> i32 {
         return code;
     }
 
-    if a.le.on {
+    if a.le.app {
+        service.set_le_audio_cli(bluecaster_core::LeCliOptions {
+            mcp_dry_run: a.le.mcp_dry_run,
+            ccp_sim: a.le.ccp_sim.clone(),
+            ccp_console: a.le.ccp_console,
+        });
+    } else if a.le.on {
         // LE Audio (experimental): its own flow (v1 le_audio_cli.cpp)
         let code = le_run(&a, &service, &running);
         service.shutdown();
@@ -1659,7 +1669,12 @@ fn run_command(args: &[String]) -> i32 {
         volume_sync: VolumeSync::Off,
         mute_output: false,
         max_media_payload: a.max_packet,
-        le: None,
+        le: a.le.app.then(|| bluecaster_core::le_request::LeRequest {
+            extra_devices: a.le.devices.iter().filter_map(|d| parse_device_address(d)).collect(),
+            preset: a.le.preset.clone(),
+            low_latency: a.le.low_latency,
+            ..Default::default()
+        }),
         asha: match a.asha.aids.first().and_then(|aid| parse_device_address(aid)) {
             Some(_) if aids_alone => Some(bluecaster_core::stream::AshaRequest::Device),
             Some(aid) => Some(bluecaster_core::stream::AshaRequest::Beside {
@@ -3651,6 +3666,9 @@ fn buds_line(b: &ipc::BudsStatus) -> String {
     }
     if let Some(on) = b.low_latency {
         line += if on { ", low latency on" } else { ", low latency off" };
+    }
+    if let Some(q) = &b.le_quality {
+        line += &format!(", LE Audio quality {:?} of {:?}", q.mode, q.modes);
     }
     line
 }

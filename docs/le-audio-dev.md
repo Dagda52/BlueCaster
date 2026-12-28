@@ -67,7 +67,7 @@ The emulator's checks parse the log lines, so do not reword them.
 | `crates/platform/session-host/src/host/media/smtc.rs` | MCP's Windows backend (System Media Transport Controls, media keys). `host/media.rs` runs it in the session agent with `--session-agent` |
 | `crates/app/core/src/service.rs` | `HostConfig.le_audio` from the setting or the CLI; the deferred toggle; `scan_devices` (classic + LE entries; also the CLI's `--scan` with `--le-audio`); `le_stream()` |
 | `crates/app/core/src/devices.rs` | `le_audio_devices.txt` (`load_le` / `save_le` / `remove_le`) |
-| `app/src/core/src/cli.rs` | `--le-audio`, `--le-device`, `--le-preset`, `--le-low-latency`, `--le-scan`, `--le-sim-volume`, `--mcp-dry-run`, `--ccp-sim`, `--ccp-console` (v1 `le_audio_cli.cpp`'s flow and lines); `--headset-mic`, `--mic-output` (the microphone) |
+| `app/src/core/src/cli.rs` | `--le-audio`, `--le-device`, `--le-preset`, `--le-low-latency`, `--le-app` (the app's session instead of this flow), `--le-scan`, `--le-sim-volume`, `--mcp-dry-run`, `--ccp-sim`, `--ccp-console` (v1 `le_audio_cli.cpp`'s flow and lines); `--headset-mic`, `--mic-output` (the microphone) |
 | `app/src/core/src/state.rs`, `resident.rs` | The UI's state: LE settings, LE devices, `le_scanning`, `StreamInfo.le`, `LinkSample.iso`, `settings.set`'s `le_audio_deferred`. Diagnostics section `[LE Audio (experimental)]` (`crates/app/core/src/diag.rs`) |
 | `app/src/ui/src/`, `crates/app/ui-model/src/` | The LE parts of the window: see [below](#ui) |
 | `tools/a2dp_decode/le_audio_decode.cpp` | `bluecaster_decode --le-audio` |

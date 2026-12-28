@@ -119,6 +119,7 @@ When you choose one of these codecs, BlueCaster also changes the setting on the 
 - FiiO: FiiO Control turns off every codec that isn't ticked in the app. BlueCaster never turns a codec off. If the codec still doesn't appear, BlueCaster restores the earlier codec list. BlueCaster changes only the models it knows.
 - SoundPEATS, QCY and Moondrop: BlueCaster can't recognize these earbuds by their maker, so **Auto** never changes them. With **Always**, BlueCaster changes only earbuds that respond the way that maker's earbuds do. SoundPEATS earbuds are left alone while multipoint is on. For QCY, turn on LE Audio or hearing aids, because BlueCaster finds QCY earbuds over Bluetooth LE.
 - SoundPEATS, EarFun, UGREEN, 1MORE, Moondrop, Technics, Shokz, Baseus and Haylou: with **Auto**, BlueCaster can recognize these earbuds for noise control by how they respond. If noise control doesn't appear, choose **Always** for the maker, then reconnect the earbuds.
+- Sony earbuds over LE Audio: while they play, **More settings** on **Audio Devices** includes **LE Audio connection quality**, the same setting as in Sony's app. If the sound is choppy or dull while the microphone is on, choose **Low latency**. The earbuds save the setting and reconnect after a change. The setting appears only if the earbuds offer it.
 - If you choose **Always** for several makers, BlueCaster tries each maker in turn for noise control, starting with the maker that the earbuds report.
 - Changes take effect when the next stream starts.
 - These settings are not used while developer mode is off.

@@ -120,6 +120,7 @@ nav_order: 2.3
 - FiiO：FiiO Control 會關閉應用程式中所有未勾選的編解碼器。BlueCaster 絕不會關閉編解碼器。如果編解碼器仍未出現，BlueCaster 會還原先前的編解碼器清單。BlueCaster 只會變更已知型號的設定。
 - SoundPEATS、QCY 和 Moondrop：BlueCaster 無法依製造商辨識這些耳機，因此 **自動** 永遠不會使用此功能。請改為對該廠商選擇 **一律**。這樣 BlueCaster 只會變更回應方式與該廠商耳機相同的耳機，不會動到其他裝置。SoundPEATS 耳機在開啟多點連線時不會變更。QCY 需要開啟 LE Audio 或助聽器功能，因為 BlueCaster 是透過藍牙 LE 找到 QCY 耳機。
 - SoundPEATS、EarFun、UGREEN、1MORE、Moondrop、Technics、Shokz、Baseus 和 Haylou：設為 **自動** 時，BlueCaster 也能依回應方式辨識這些耳機並提供噪音控制。如果沒有出現噪音控制，請對該廠商選擇 **一律**，然後重新連線耳機。
+- 透過 LE Audio 連線的 Sony 耳機：播放時，**音訊裝置** 畫面的 **其他設定** 中會顯示 **LE Audio 連線品質**，與 Sony 應用程式中的設定相同。如果開啟麥克風時聲音斷斷續續或悶悶的，請選擇 **低延遲**。耳機會儲存此設定，並在變更後重新連線。只有在耳機支援時才會顯示此設定。
 - 如果對多個廠商選擇 **一律**，BlueCaster 會依序嘗試這些廠商來進行噪音控制，並優先嘗試耳機本身回報的廠商。
 - 變更會在下次開始串流時生效。
 - 開發人員模式關閉時不會使用這些設定。

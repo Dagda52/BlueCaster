@@ -637,6 +637,7 @@ fn earbuds_show_each_bud_and_their_noise_control() {
         eq: None,
         ear: Vec::new(),
         low_latency: None,
+        le_quality: None,
     });
     let parts = bud_parts(&s);
     assert_eq!(parts.iter().map(|p| p.label.as_str()).collect::<Vec<_>>(), ["Left", "Right"]);

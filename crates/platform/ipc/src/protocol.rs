@@ -1181,6 +1181,29 @@ pub struct BudsStatus {
     #[serde(default)]
     #[ts(optional = nullable)]
     pub low_latency: Option<bool>,
+    /// What the earbuds' LE Audio link favours (Sony earbuds); None: not
+    /// offered. stream.set_le_quality changes it.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub le_quality: Option<LeQualityStatus>,
+}
+
+/// The earbuds' own LE Audio setting (BudsStatus.le_quality)
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+pub struct LeQualityStatus {
+    pub mode: LeQuality,
+    /// Those the earbuds offer, in their order
+    pub modes: Vec<LeQuality>,
+}
+
+/// What the earbuds' LE Audio link favours
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+pub enum LeQuality {
+    HighReliability,
+    LowLatency,
+    /// Low latency, with less of the earbuds' own equalizer
+    LowLatencyLimitedEq,
 }
 
 /// The earbuds' equalizer (BudsStatus.eq)
@@ -4135,6 +4158,12 @@ pub enum Method {
     /// Errors stream.no_multipoint (not offered).
     #[serde(rename = "stream.set_multipoint")]
     StreamSetMultipoint { on: bool },
+    /// Chooses what the earbuds' LE Audio link favours, one of
+    /// StreamStatus.buds.le_quality.modes. The earbuds drop the link for a
+    /// change; the stream reconnects, and le_quality.mode tells what they
+    /// have then. Errors stream.no_le_quality (not offered).
+    #[serde(rename = "stream.set_le_quality")]
+    StreamSetLeQuality { mode: LeQuality },
     /// Restarts the A2DP stream that streams (AVDTP Suspend and Start, about
     /// 50 ms of silence): headphones that grew their playout buffer start it
     /// from scratch, without the delay they added -> null. Error
