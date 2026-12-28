@@ -75,6 +75,9 @@ pub mod agent;
 pub mod control;
 #[cfg(windows)]
 mod hub;
+#[cfg(target_os = "linux")]
+#[path = "portable/mpris.rs"]
+mod mpris;
 #[cfg(windows)]
 pub mod peer;
 #[cfg(windows)]

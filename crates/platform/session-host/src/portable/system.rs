@@ -9,13 +9,18 @@ use std::path::{Path, PathBuf};
 #[cfg(target_os = "macos")]
 use std::sync::mpsc;
 
-use le_audio::mcp_model::{ChangedFn, DoneFn, MediaBackend, MediaInfo, RESULT_MEDIA_PLAYER_INACTIVE};
+use le_audio::mcp_model::MediaBackend;
+#[cfg(not(target_os = "linux"))]
+use le_audio::mcp_model::{ChangedFn, DoneFn, MediaInfo, RESULT_MEDIA_PLAYER_INACTIVE};
 
 use crate::elevation::ElevatedError;
 use crate::endpoints::{Changed, EndpointsWatch};
 #[cfg(target_os = "macos")]
 use crate::endpoints::{Msg, stopper};
+#[cfg(not(target_os = "linux"))]
 use crate::media::Key;
+#[cfg(target_os = "linux")]
+use crate::mpris;
 #[cfg(target_os = "linux")]
 use crate::xdg_autostart;
 
@@ -75,15 +80,24 @@ pub(crate) fn show_volume_indicator(_up: bool) -> bool {
     false
 }
 
+/// The LE Audio media control backend: the media players of the session
+#[cfg(target_os = "linux")]
+pub(crate) fn media_backend() -> Box<dyn MediaBackend> {
+    Box::new(mpris::SessionPlayers::new())
+}
+
 /// The LE Audio media control backend: one without a player. (No backend at
 /// all would make bt-host take its simulated player, and the headset would
 /// be told of tracks that do not exist.)
+#[cfg(not(target_os = "linux"))]
 pub(crate) fn media_backend() -> Box<dyn MediaBackend> {
     Box::new(NoPlayer)
 }
 
+#[cfg(not(target_os = "linux"))]
 struct NoPlayer;
 
+#[cfg(not(target_os = "linux"))]
 impl MediaBackend for NoPlayer {
     fn start(&mut self, _changed: ChangedFn) {}
 
@@ -104,6 +118,10 @@ impl MediaBackend for NoPlayer {
     fn seek(&mut self, _position: i32) {}
 }
 
+#[cfg(target_os = "linux")]
+pub(crate) use mpris::send_media_key;
+
+#[cfg(not(target_os = "linux"))]
 pub(crate) fn send_media_key(_key: Key) -> Result<(), String> {
     Err(unsupported().to_string())
 }
@@ -201,7 +219,9 @@ mod tests {
         assert!(LocalHost.watch_recording("x", std::time::Duration::from_millis(50)).is_err());
     }
 
-    /// Not the simulated player, which only a dry run gets
+    /// Not the simulated player, which only a dry run gets. Linux has the
+    /// session's players (tests/mpris.rs).
+    #[cfg(not(target_os = "linux"))]
     #[test]
     fn the_media_backend_has_no_player() {
         assert!(LocalHost.media_backend(true).is_none());
