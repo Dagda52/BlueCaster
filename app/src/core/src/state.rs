@@ -42,6 +42,7 @@ pub(crate) use crate::stream_requests::{
 };
 
 use crate::idle_listen::{self, IdlePlan};
+use crate::play_record::{self, PlayRecord, Second};
 use crate::system::process::{Boost, PriorityBoost};
 
 /// Work of a request that blocks (scan, driver change), run off the runtime
@@ -231,6 +232,8 @@ pub struct CoreState {
     classic_vol: Mutex<ClassicVolumes>,
     /// Classic surround's rear core: its last link samples (classic.link)
     pub(crate) recent_link: Mutex<std::collections::VecDeque<ipc::LinkSample>>,
+    /// Playing without trouble, for the device report
+    play_record: Mutex<PlayRecord>,
     /// auracast.receivers' devices as read last, and when
     receiver_candidates: Mutex<Option<(Instant, Vec<ipc::AuracastReceiverCandidate>)>>,
     /// The Auracast assistants of the broadcast running (its receivers)
@@ -878,6 +881,7 @@ fn to_ipc_settings(s: &CoreSettings) -> Settings {
         flyout_with_quick_settings: s.flyout_with_quick_settings,
         device_order: s.device_order.clone(),
         notify_connected: s.notify_connected,
+        ask_device_report: s.ask_device_report,
         battery_low_percent: s.battery_low_percent,
         hotkeys: s.hotkeys.clone(),
         setup_done: s.setup_done,
@@ -1191,6 +1195,7 @@ fn merge_settings(base: &CoreSettings, s: &Settings) -> CoreSettings {
     c.flyout_with_quick_settings = s.flyout_with_quick_settings;
     c.device_order = if s.device_order == "added" { "added" } else { "name" }.into();
     c.notify_connected = s.notify_connected;
+    c.ask_device_report = s.ask_device_report;
     c.battery_low_percent = s.battery_low_percent;
     c.hotkeys.clone_from(&s.hotkeys);
     c.setup_done = s.setup_done;
@@ -3481,6 +3486,7 @@ impl CoreState {
             v1_running: false,
             verbose: crate::logging::verbose(),
             crashes: crate::crashes::unseen(&dir, &settings),
+            works_report: None,
             audio_endpoints: 0,
             hid_devices: to_ipc_hid_devices(service.hid_devices()),
             hid_candidates: Vec::new(),
@@ -3520,6 +3526,7 @@ impl CoreState {
             classic_source: Mutex::new(None),
             classic_vol: Mutex::new(ClassicVolumes::default()),
             recent_link: Mutex::new(std::collections::VecDeque::new()),
+            play_record: Mutex::new(PlayRecord::load(&dir)),
             receiver_candidates: Mutex::new(None),
             assistants: Mutex::new(None),
             mic_note_over: Mutex::new(None),
@@ -3646,6 +3653,7 @@ impl CoreState {
                 Event::V1Running(b) => s.v1_running = *b,
                 Event::Verbose(v) => s.verbose = *v,
                 Event::Crashes(c) => s.crashes = c.clone(),
+                Event::WorksReport(w) => s.works_report = w.clone(),
                 Event::AudioEndpoints(n) => s.audio_endpoints = *n,
                 Event::HidDevices(d) => s.hid_devices = d.clone(),
                 Event::HidCandidates(d) => s.hid_candidates = d.clone(),
@@ -6749,6 +6757,27 @@ impl CoreState {
         self.publish(Event::Crashes(Vec::new()));
     }
 
+    // ---- Device report -------------------------------------------------------
+
+    /// A second passed (the sampler): `packets` and `lost`, the stream's
+    /// cumulative counters
+    pub fn record_playing(&self, packets: u64, lost: u64, slept: bool) {
+        let day = play_record::today();
+        let second = self.with_snapshot(|s| Second::of(s, packets, lost, day, slept));
+        let mut record = self.play_record.lock().unwrap_or_else(|e| e.into_inner());
+        let ask = record.second(second);
+        if self.with_snapshot(|s| s.works_report != ask) {
+            self.publish(Event::WorksReport(ask));
+        }
+    }
+
+    /// The question for a device report was answered or dismissed
+    fn works_answered(&self) {
+        let mut record = self.play_record.lock().unwrap_or_else(|e| e.into_inner());
+        record.answered(play_record::today());
+        self.publish(Event::WorksReport(None));
+    }
+
     /// The broadcast's level and follow saved as they are now (when changed)
     fn remember_broadcast_volume(&self) {
         let level = bluecaster_core::broadcast_volume::level();
@@ -8634,6 +8663,10 @@ impl CoreState {
             }
             Method::DiagCrashesSeen => {
                 self.crashes_seen();
+                Ok(Value::Null)
+            }
+            Method::ReportWorksAnswered => {
+                self.works_answered();
                 Ok(Value::Null)
             }
             Method::DiagMark { note } => Ok(json(&crate::logging::mark(&note))),

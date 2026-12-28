@@ -736,6 +736,7 @@ Everything is stored in the settings folder: `%APPDATA%\BlueCaster` on Windows, 
 | `eq_presets.json` | The equalizer's saved presets, shared by every device |
 | `devices\devices.txt` | Known devices |
 | `devices\le_audio_devices.txt` | LE Audio: the LE Audio entries of the device list |
+| `devices\play_record.json` | How long each device played without trouble per codec and adapter model, for the device report question; kept on the PC |
 | `devices\le_audio_sets.txt` | LE Audio: the coordinated sets of the saved devices (member addresses only; both earbuds of a pair are one device) |
 | `devices\device_codecs.json` | What each classic device offered when it last connected (and whether OPPO earbuds were asked for Hi-Res, whether the device was checked for LE Audio, and which codecs a maker's setting did not bring) |
 | `pairing\link_keys.txt` | Link keys: headphones paired with v1 or 2.0.x reconnect without pairing again |

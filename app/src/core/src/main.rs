@@ -30,6 +30,7 @@ mod idle_listen;
 mod logging;
 mod os;
 mod pairing;
+mod play_record;
 mod quit;
 mod resync;
 mod rfcomm;

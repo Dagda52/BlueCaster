@@ -183,6 +183,7 @@ pub fn access(m: &Method) -> Access {
         | Method::DiagRecentLogs { .. }
         | Method::DiagSetVerbose { .. }
         | Method::DiagCrashesSeen
+        | Method::ReportWorksAnswered
         | Method::DiagMark { .. } => Open,
         Method::ReceiverDiscover => Open,
         // Connects the service to any host the client names

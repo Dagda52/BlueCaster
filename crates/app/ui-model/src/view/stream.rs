@@ -11,7 +11,7 @@ use crate::codecdetails::live_bitpool;
 use crate::codecs::{bitrate_note_key, codec_label_key};
 use crate::format::{khz, mask_identifiers};
 use crate::i18n::{t, tm};
-use crate::links::{BugReport, bug_report_url};
+use crate::links::{BugReport, DeviceReport, bug_report_url, device_report_url};
 use crate::profile::{AudioEntry, HeadsetMode, audio_entries, device_key, entry_of, headset_mode};
 
 /// The profile the big button connects: the one streaming, else the active one
@@ -980,6 +980,25 @@ pub fn bug_report_for(snap: &Snapshot, info: &str, extra: BugReport) -> String {
         // core's facts did not
         other_adapter: extra.other_adapter.or_else(|| snap.adapter.other_radio.as_ref().map(|_| true)),
         wifi: extra.wifi,
+    })
+}
+
+/// A device report's URL with what the state tells: the adapter in use, the
+/// codecs that proved themselves, and `windows` (ReportFacts::windows). Not
+/// the headphones' name, as [`bug_report_for`].
+pub fn device_report_for(snap: &Snapshot, windows: Option<String>) -> String {
+    let a = &snap.adapter;
+    let active = a.active_instance.as_deref();
+    let adapter = a
+        .adapters
+        .iter()
+        .find(|x| active.is_some_and(|id| x.instance_id.eq_ignore_ascii_case(id)))
+        .or_else(|| a.adapters.iter().find(|x| x.driver.usable()));
+    device_report_url(&DeviceReport {
+        version: snap.update.current_version.clone(),
+        adapter: adapter.map(crate::links::adapter_field),
+        windows,
+        worked: snap.works_report.as_ref().map(|w| w.codecs.clone()).unwrap_or_default(),
     })
 }
 

@@ -37,6 +37,12 @@ device_order: string,
  */
 notify_connected: boolean, 
 /**
+ * Home asks for a device report once headphones have worked without
+ * trouble for a while (Snapshot.works_report; on by default). Off:
+ * no playing time is recorded either
+ */
+ask_device_report: boolean, 
+/**
  * The low-battery notification: below this level (percent), 0: never
  */
 battery_low_percent: number, 
