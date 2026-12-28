@@ -85,7 +85,7 @@ impl fmt::Display for Granted {
 /// Why one way did not work
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Refusal {
-    /// The system's D-Bus cannot be reached
+    /// The D-Bus cannot be reached
     NoBus,
     /// The service asked is not on the D-Bus and cannot be started
     NotInstalled,
@@ -105,7 +105,7 @@ impl From<Errno> for Refusal {
 impl fmt::Display for Refusal {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match *self {
-            Refusal::NoBus => f.write_str("no system D-Bus"),
+            Refusal::NoBus => f.write_str("no D-Bus"),
             Refusal::NotInstalled => f.write_str("not installed"),
             Refusal::NoAnswer => f.write_str("no answer"),
             Refusal::Refused => f.write_str("refused"),
@@ -467,10 +467,7 @@ mod tests {
     fn a_refusal_names_every_way() {
         let (granted, _) = bare().raise(Level::ProAudio);
         let refused = granted.unwrap_err().to_string();
-        assert_eq!(
-            refused,
-            "RealtimeKit: no system D-Bus; real-time priority: not permitted; nice level: not permitted"
-        );
+        assert_eq!(refused, "RealtimeKit: no D-Bus; real-time priority: not permitted; nice level: not permitted");
         let kit = Err(Refusal::Refused);
         let (granted, _) = Fake { kit: Ok(DESKTOP), kit_answers: [kit, kit], ..bare() }.raise(Level::ProAudio);
         assert_eq!(granted.unwrap_err().kit, Refusal::Refused);

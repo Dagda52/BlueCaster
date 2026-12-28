@@ -138,12 +138,19 @@ pub fn start_ui(page: UiPage) -> bool {
 }
 
 /// In this process: the resident mode's own tray (resident.rs) shows the
-/// tray and balloons; only the UI starts from here
+/// tray and balloons; only the UI starts from here. Linux has no tray, and
+/// its desktop shows the balloons.
 impl ShellHost for LocalHost {
     fn show_tray(&self, _model: &TrayModel) -> bool {
         false
     }
 
+    #[cfg(target_os = "linux")]
+    fn show_balloon(&self, balloon: &BalloonModel) -> bool {
+        crate::notifications::show(balloon)
+    }
+
+    #[cfg(not(target_os = "linux"))]
     fn show_balloon(&self, _balloon: &BalloonModel) -> bool {
         false
     }
@@ -241,6 +248,8 @@ mod tests {
     #[test]
     fn the_local_host_has_no_tray() {
         assert!(!LocalHost.show_tray(&TrayModel::default()));
+        // Linux' desktop would show it (tests/notifications.rs)
+        #[cfg(not(target_os = "linux"))]
         assert!(!LocalHost.show_balloon(&BalloonModel { title: String::new(), text: "x".into(), url: None }));
     }
 }

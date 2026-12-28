@@ -54,7 +54,11 @@ pub(crate) mod autostart {
     }
 }
 
+#[cfg(target_os = "linux")]
+pub(crate) mod bt_paired;
+
 /// The devices paired with the system's own Bluetooth: not read here
+#[cfg(not(target_os = "linux"))]
 pub(crate) mod bt_paired {
     use std::convert::Infallible;
 
