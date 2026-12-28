@@ -602,10 +602,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "audio-cables"
+version = "0.1.0"
+dependencies = [
+ "audio-driver-proto",
+ "windows 0.62.2",
+]
+
+[[package]]
 name = "audio-capture"
 version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "audio-devices",
+ "audio-driver-proto",
  "cpal",
  "linux-sys",
  "mac-sys",
@@ -1006,6 +1015,7 @@ dependencies = [
 name = "bluecaster-driver"
 version = "3.2.0-beta.1.alpha.2"
 dependencies = [
+ "audio-cables",
  "embed-resource",
  "serde",
  "serde_json",
@@ -1084,6 +1094,7 @@ version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "bluecaster-emu-headset",
  "bluecaster-emu-host",
+ "ipc",
  "regex",
  "serde_json",
 ]
@@ -1208,6 +1219,8 @@ version = "3.2.0-beta.1.alpha.2"
 dependencies = [
  "bt-hci",
  "driver-info",
+ "lzma-rust2",
+ "ruzstd",
  "serde_json",
  "tracing",
 ]
@@ -5844,6 +5857,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "lzma-rust2"
+version = "0.27.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "20067898f0c218545f6e00c366a15d9e266ef4214de13dd68923f4d57a62ce9f"
+dependencies = [
+ "sha2 0.11.3",
+]
+
+[[package]]
 name = "mac"
 version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5877,6 +5899,7 @@ dependencies = [
  "objc2-app-kit 0.3.2",
  "objc2-core-audio",
  "objc2-core-foundation",
+ "objc2-core-wlan",
  "objc2-foundation 0.3.2",
 ]
 
@@ -6792,6 +6815,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "objc2-core-wlan"
+version = "0.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c71e34919aba0d701380d911702455038a8a3587467fe0141d6a71501e7ffe48"
+dependencies = [
+ "bitflags 2.13.2",
+ "objc2 0.6.5",
+ "objc2-foundation 0.3.2",
+]
+
+[[package]]
 name = "objc2-encode"
 version = "4.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -7115,6 +7149,7 @@ dependencies = [
  "chacha20poly1305",
  "core-foundation 0.10.1",
  "driver-info",
+ "futures-core",
  "futures-lite",
  "getrandom 0.3.4",
  "ipc",
@@ -8620,6 +8655,15 @@ dependencies = [
  "unicode-ccc",
  "unicode-properties",
  "unicode-script",
+]
+
+[[package]]
+name = "ruzstd"
+version = "0.9.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "69e4ce4a039f42bf25920b95667e4d789e98749ab11bbb8d2c2936f788421bb5"
+dependencies = [
+ "twox-hash",
 ]
 
 [[package]]
@@ -10143,6 +10187,12 @@ checksum = "d2df906b07856748fa3f6e0ad0cbaa047052d4a7dd609e231c4f72cee8c36f31"
 dependencies = [
  "core_maths",
 ]
+
+[[package]]
+name = "twox-hash"
+version = "2.1.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "86a801b3cea342a06d468c8710662aa29e5e05e4f5c0d62f00bbb7f2ad7941c2"
 
 [[package]]
 name = "typenum"

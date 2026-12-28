@@ -232,10 +232,8 @@ fn start_own(config: StackConfig, stats: Arc<LinkStats>) -> Result<Arc<dyn Host>
         mediatek: chips::mediatek_usb_ids().collect(),
     };
     let channels = host.afh.map(|mut source| {
-        // This stack does not read the controller's own channel map
-        let history = ControllerHistory::default();
-        let choose = move |policy: &str| {
-            let c = source.classify(policy, &history)?;
+        let choose = move |policy: &str, controller: &ControllerHistory| {
+            let c = source.classify(policy, controller)?;
             Some(ChannelChoice { map: c.map, usable: c.usable, avoided: c.avoided })
         };
         Box::new(choose) as Box<dyn ChannelChooser>
@@ -320,14 +318,13 @@ pub fn firmware_failure() -> Option<FirmwareFailure> {
     bt_stack_host::firmware_failure()
 }
 
-/// The adapter may go away now (the PC is going to sleep): BTstack then logs
-/// the loss as information. BlueCaster's own stack logs it as an error; the
-/// session waits for the resume either way.
+/// The adapter may go away now (the PC is going to sleep): the stack then
+/// logs the loss as information, not as an error. The session waits for the
+/// resume either way.
 pub fn expect_transport_loss(expected: bool) {
     #[cfg(windows)]
     bt_host::expect_transport_loss(expected);
-    #[cfg(not(windows))]
-    let _ = expected;
+    bt_stack_host::expect_transport_loss(expected);
 }
 
 /// For BlueCaster's own stack, read when it starts

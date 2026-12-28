@@ -113,7 +113,10 @@ Usage: bluecaster-core --cli [-d XX:XX:XX:XX:XX:XX] [options]
   -m <mode>             capture: loopback (default), virtual, app, bluetooth (with
                         --a2dp-sink: what the sink receives; in place of --test-tone),
                         pc_link (what another PC sends over the PC audio link, on
-                        --pc-link-port; in place of --test-tone)
+                        --pc-link-port; in place of --test-tone), cable
+                        (BlueCaster's own virtual audio cable, read from its
+                        driver; needs an elevated prompt; --audio-device is
+                        its number, default the lowest)
   --audio-device <id>   render device for -m virtual (default on Linux:
                         BlueCaster's own output device)
   --app <exe>           executable for -m app
@@ -1631,6 +1634,8 @@ fn run_command(args: &[String]) -> i32 {
     } else if a.mode == "pc_link" {
         pc_link_receive(&a, &service);
         SourceRequest::PcLink
+    } else if a.mode == "cable" {
+        SourceRequest::Cable { number: a.audio_device.parse().ok() }
     } else if a.test_tone {
         SourceRequest::TestTone
     } else {

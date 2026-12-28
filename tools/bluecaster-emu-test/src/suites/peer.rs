@@ -44,11 +44,7 @@ const CASES: &[(&str, PeerCase)] = &[
 pub fn suite() -> Suite {
     let case = |&(name, case): &(&'static str, PeerCase)| {
         let recorded = matches!(case, Input { recorded: true, .. });
-        let windows = needs_windows(recorded.then_some("--hid-helper-record").into_iter());
-        let skip = match case {
-            Input { .. } | DryRun => windows.or(super::hid::needs_btstack()),
-            _ => None,
-        };
+        let skip = needs_windows(recorded.then_some("--hid-helper-record").into_iter());
         Case { name, folder: name.to_string(), skip, steps: Steps::Peer(case) }
     };
     Suite {

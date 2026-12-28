@@ -35,7 +35,7 @@ BlueCaster runs as up to three programs:
 |:--------|:-----|:-----|
 | `bluecaster-core.exe` | While BlueCaster is running (started by the window, the Start menu or **Start with Windows**) | Bluetooth, audio capture and encoding, profiles and settings, the tray icon and its menu, the IPC server. `--cli` runs the same core from a console instead |
 | `bluecaster.exe` | Only while a window is open (exits 3 minutes after the last one was closed) | The main window and the tray flyout (Rust, GPUI). Holds no state of its own |
-| `bluecaster-driver.exe` | Briefly, with administrator rights (UAC), for a driver change or key import | Assigns WinUSB (or BlueCaster's own driver, experimental) to an adapter, restores the adapter's previous driver, or reads the link keys that Windows' Bluetooth stores for an adapter (`windows-keys`), then exits |
+| `bluecaster-driver.exe` | Briefly, with administrator rights (UAC), for a driver change or key import | Assigns WinUSB (or BlueCaster's own driver, experimental) to an adapter, restores the adapter's previous driver, or reads the link keys that Windows' Bluetooth stores for an adapter (`windows-keys`), then exits. Also manages the cables of BlueCaster's own virtual audio driver ([`audio-cable`](virtual-audio-driver-dev#commands-of-bluecasters-helper), experimental) |
 
 ```mermaid
 ---
@@ -221,7 +221,7 @@ Every other crate takes what it needs from the operating system through a hook o
 |:--|:--|:--|
 | `crates/audio` | `audio-capture` | WASAPI capture (`wasapi` crate): system loopback, virtual device, one application (process loopback); on Linux, PipeWire capture (`pipewire` crate): default output device, BlueCaster's own output device; on macOS, Core Audio capture (`cpal` crate): an output or input device; app list, test tone, reopening a source that stopped (`supervise`) |
 | `crates/audio` | `audio-render` | Playback: the headset microphone and the A2DP sink tool's music played on an output device (WASAPI, Core Audio or PipeWire), BlueCaster's own microphone device on Linux, WAV files, test signals on a second output |
-| `crates/audio` | `audio-devices` | The system's audio devices: device lists, the default device, output volume, per-app volume (Volume Mixer, Windows only) |
+| `crates/audio` | `audio-devices` | The system's audio devices: device lists, the default device, output volume, per-app volume (Volume Mixer, Windows and Linux) |
 | `crates/audio` | `audio-driver-proto` | The messages between the app and BlueCaster's own virtual audio driver |
 | `crates/audio` | `pcm-link` | PCM between two processes: a lock-free ring in shared memory and a wake event |
 | `crates/audio` | `resample` | Converts the sample rate of streaming audio on systems whose audio API does not. Band-limited, and safe to run in an audio callback |
@@ -267,7 +267,7 @@ Every other crate takes what it needs from the operating system through a hook o
 | `crates/transport` | `driver-logic` | What BlueCaster's own USB driver decides without calling Windows, so it can be tested without the driver kit. Only the driver uses it |
 | `crates/transport` | `driver-info` | What Windows says about a USB adapter and its driver, as plain data: the device with its IDs and status, driver package INFs, packages that a tool such as Zadig generated, the installed driver. `win-sys` reads it; `bt-chips` and the core use it |
 | `crates/platform` | `win-sys` | Win32 APIs without a Rust library: MMCSS, the default audio device (IPolicyConfig), the WLAN API (AFH), power notifications, the Run key, media keys, the pipe's DACL, elevation, the WinUSB driver assignment (SetupAPI), and Windows' own Bluetooth (its radios, paired devices and link keys) |
-| `crates/platform` | `mac-sys` | macOS APIs without a safe Rust library: the scheduling of the audio threads, how an audio device is connected, its volume, the default device, notifications when the devices change, the shared clock, sleep and wake, the power source, the macOS version, the CPU time and threads of the process, and the item in the menu bar. Empty on other systems |
+| `crates/platform` | `mac-sys` | macOS APIs without a safe Rust library: the scheduling of the audio threads, how an audio device is connected, its volume, the default device, notifications when the devices change, the shared clock, sleep and wake, the power source, the macOS version, the CPU time and threads of the process, its App Nap opt-out, the Wi-Fi channels, and the item in the menu bar. Empty on other systems |
 | `crates/platform` | `linux-sys` | Raises the priority of the audio threads on Linux, either through RealtimeKit over D-Bus or by calling the kernel directly. Empty on other systems |
 | `crates/platform` | `os-api` | What the core needs from the operating system, as one trait per role (encrypted files, USB adapters, Windows' own Bluetooth, Wi-Fi, power, system information, the process, input, names), and their data types |
 | `crates/platform` | `os-host` | Implements the `os-api` traits: with `win-sys` on Windows, with `mac-sys` on macOS, and with `linux-sys`, the kernel and D-Bus on Linux |
@@ -281,7 +281,7 @@ Every other crate takes what it needs from the operating system through a hook o
 | `crates/vendored` | `nusb`, `gpui-pre-windows`, `accesskit-windows` | Third-party crates with BlueCaster's changes, used in place of their crates.io versions |
 | `app/src` | `bluecaster-core-exe` (`app/src/core`) | `bluecaster-core.exe`: core, tray (`tray-icon` on a `tao` event loop), IPC server, `--cli` |
 | `app/src` | `bluecaster-ui` (`app/src/ui`) | `bluecaster.exe`: the screens, controls and theme, built on GPUI (`gpui-kit`), and the tray flyout window. On macOS, the window has a menu bar item (`os/macos`) and no flyout; `os/windows` and `os/portable` hold the code that differs |
-| `app/src` | `bluecaster-driver` (`app/src/driver`) | `bluecaster-driver.exe`: the elevated helper |
+| `app/src` | `bluecaster-driver` (`app/src/driver`) | `bluecaster-driver.exe`: the elevated helper. Its `audio-cable` commands use the crate `audio-cables` from the audio driver's workspace (`drivers/bluecaster-audio/cables`) |
 | `app/src` | `bluecaster-hci-open` (`app/src/hci-open`) | The Linux helper that takes over a controller from the kernel's Bluetooth driver for the core. For a shared adapter, the helper also opens the kernel's device node for virtual controllers |
 
 ## Audio Path and Threads
@@ -519,7 +519,7 @@ On Windows, `audio-capture` uses the Windows Audio Session API:
   - System loopback records the default output device and follows when the default changes.
   - The virtual device is BlueCaster's own virtual audio device (speaker only). The device is the capture stream itself, so it exists only during a capture and needs no driver. The [Windows driver](virtual-audio-driver-dev) for the same purpose is in development.
   - PipeWire converts the sound to the requested rate, and delivers float32 on its real-time thread.
-- **App volume** (`audio-devices`): sets an app's volume and mute on the default output, as Windows' volume mixer does.
+- **App volume** (`audio-devices`): sets an app's volume and mute on the default output, as Windows' volume mixer does. On Linux, sets the volume of the app's PipeWire streams on every output.
   - A session's volume applies to loopback capture.
   - This holds even while the core mutes that output during a System Loopback stream (`bluecaster-core::mute_output`).
 

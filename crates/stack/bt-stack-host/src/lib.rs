@@ -58,6 +58,7 @@ mod tests;
 mod voice;
 mod watcher;
 
+use std::sync::atomic::AtomicBool;
 use std::sync::mpsc::{self, Receiver};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -76,6 +77,7 @@ pub use firmware::{ChipFirmware, Firmware, firmware_failure};
 /// Adapters > Developer: SDUs queued per CIS on a MediaTek controller for the
 /// next streams; 0: the default
 pub use le_audio::set_debug_depth as set_iso_queue;
+pub use watcher::expect_transport_loss;
 
 use bonds::Bonds;
 use keys::{Keys, StackKeys};
@@ -108,6 +110,10 @@ pub struct StackHost {
     /// What [`bt_api::A2dpSource::reconnect`] sets up again
     last: Mutex<Option<LastStream>>,
     afh: Option<afh::Worker>,
+    /// How streams start that are set up from now on
+    busy_start: Mutex<Option<bt_api::BusyStart>>,
+    /// The stream was just set up: its first start is still to come
+    first_start: AtomicBool,
     /// The channels to the device's own services
     rfcomm: Arc<rfcomm::Open>,
     rfcomm_turn: rfcomm::Turn,
@@ -338,7 +344,7 @@ impl StackHost {
         let host = StackHost {
             profiles: profiles.transpose()?,
             canceller: stack.canceller(),
-            afh: channels.map(|c| afh::Worker::start(c, stack.clone(), stats.clone())),
+            afh: channels.map(|c| afh::Worker::start(c, stack.clone(), shared.clone())),
             stack,
             shared,
             keys,
@@ -352,6 +358,8 @@ impl StackHost {
             stats,
             events: Mutex::new(Some(events_out)),
             last: Mutex::new(None),
+            busy_start: Mutex::new(None),
+            first_start: AtomicBool::new(false),
             rfcomm: Arc::default(),
             rfcomm_turn: rfcomm::Turn::default(),
             l2cap: Arc::default(),

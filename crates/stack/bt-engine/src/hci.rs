@@ -140,6 +140,11 @@ impl Commands {
         self.lists(15, 7)
     }
 
+    /// Read AFH Channel Map: the channels a link hops over
+    pub fn read_afh_channel_map(&self) -> bool {
+        self.lists(15, 6)
+    }
+
     pub fn read_encryption_key_size(&self) -> bool {
         self.has(20, 4)
     }

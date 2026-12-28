@@ -7,7 +7,7 @@
 //! list has it: the input devices are what BlueCaster can send, and sending
 //! the headphones their own microphone is no use.
 //!
-//! The device volume and telling who records are not there yet.
+//! Telling who records is not there yet.
 
 use std::sync::{Mutex, PoisonError};
 

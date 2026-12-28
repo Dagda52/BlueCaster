@@ -1981,7 +1981,9 @@ pub struct Profile {
     /// 0 = auto, 16, 24
     pub bit_depth: u32,
     /// loopback, virtual, output, app. "output" (issue #193): the output
-    /// device audio_device_id, whichever is the Windows default
+    /// device audio_device_id, whichever is the Windows default. Developer
+    /// mode: bluetooth, pc_link, and cable (BlueCaster's own cable number
+    /// audio_device_id, empty = the first)
     pub capture_mode: String,
     pub audio_device_id: String,
     pub audio_device_name: String,
@@ -2694,6 +2696,9 @@ pub struct DevFeatures {
     /// through BlueCaster shows in Windows as a USB keyboard (usbip-win2),
     /// so Apple's own keyboard drivers work with it
     pub virtual_keyboard: bool,
+    /// BlueCaster's own virtual audio cable as an audio source, read from
+    /// its driver instead of through a loopback
+    pub own_cable: bool,
 }
 
 impl DevFeatures {
@@ -2719,6 +2724,7 @@ impl DevFeatures {
         gaia: true,
         rate_test: true,
         virtual_keyboard: true,
+        own_cable: true,
     };
 }
 

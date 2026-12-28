@@ -100,4 +100,9 @@ rate_test: boolean,
  * through BlueCaster shows in Windows as a USB keyboard (usbip-win2),
  * so Apple's own keyboard drivers work with it
  */
-virtual_keyboard: boolean, };
+virtual_keyboard: boolean, 
+/**
+ * BlueCaster's own virtual audio cable as an audio source, read from
+ * its driver instead of through a loopback
+ */
+own_cable: boolean, };
