@@ -1565,6 +1565,13 @@ pub struct AuracastMix {
     pub mono_front: bool,
     pub mono_rear: bool,
     pub mono_all: bool,
+    /// Tools > TWS, set by ear and not saved: the front pair's loudness balance
+    /// (mdB, positive: the right earbud louder) and time shift (us, positive:
+    /// the left earbud later), on top of the matrix's own levels and delays,
+    /// and a Mono fold while setting them
+    pub pair_balance_mdb: i32,
+    pub pair_shift_us: i32,
+    pub pair_mono: bool,
 }
 
 /// The subwoofer of a broadcast, as the mixer feeds it

@@ -192,26 +192,13 @@ pub enum TwsMode {
     Le = 2,
 }
 
-/// Even the front pair's two levels and two delays to their shared base (the
-/// mean of the levels, the lesser of the delays) and Mono off: the earbud
-/// balance and shift set by ear back to the centre, a common level or delay
-/// kept. The matrix, EQ and the rest of the mixer are left as they are.
-fn recenter(s: &mut MixSettings) {
-    let level = (s.out_db[0] + s.out_db[1]) / 2.0;
-    (s.out_db[0], s.out_db[1]) = (level, level);
-    let delay = s.delay_ms[0].min(s.delay_ms[1]).max(0.0);
-    (s.delay_ms[0], s.delay_ms[1]) = (delay, delay);
-    s.mono_front = false;
-}
-
-/// The earbud balance and shift (and Mono) back to the centre: the mixer's
-/// front pair ([`recenter`]) and the LE stream's own copy (the atomics) at 0.
-/// Heard from the next block; not saved.
-fn recenter_pair() {
+/// The earbud balance and shift (and Mono) back to the centre: the TWS mixer's
+/// by-ear trim ([`MixSettings::without_pair_trim`]) and the LE stream's own copy
+/// (the atomics) cleared. The matrix (its own levels, delays, invert and EQ) is
+/// left exactly as the user set it. Heard from the next block; not saved.
+fn clear_pair_trim() {
     let h = handle(Target::Tws);
-    let mut s = h.get();
-    recenter(&mut s);
-    h.set(s);
+    h.set(h.get().without_pair_trim());
     pipeline::le::set_channel_shift(0);
     pipeline::le::set_channel_balance(0);
     pipeline::le::set_mono(false);
@@ -222,7 +209,7 @@ fn recenter_pair() {
 /// cleared when it changes (classic <-> LE). Call it as the stream starts.
 pub fn enter_tws_mode(mode: TwsMode) {
     if LAST_TWS_MODE.swap(mode as u8, Ordering::Relaxed) != mode as u8 {
-        recenter_pair();
+        clear_pair_trim();
     }
 }
 
@@ -230,7 +217,7 @@ pub fn enter_tws_mode(mode: TwsMode) {
 /// starts a fresh mode (it clears them again whatever it is).
 pub fn forget_tws_mode() {
     LAST_TWS_MODE.store(0, Ordering::Relaxed);
-    recenter_pair();
+    clear_pair_trim();
 }
 
 /// The mixer of an A2DP stream to a device starting now (its TWS pair's
@@ -343,6 +330,9 @@ pub fn settings(m: &AuracastMix) -> MixSettings {
         mono_front: m.mono_front,
         mono_rear: m.mono_rear,
         mono_all: m.mono_all,
+        pair_balance_mdb: m.pair_balance_mdb,
+        pair_shift_us: m.pair_shift_us,
+        pair_mono: m.pair_mono,
     }
     .held()
 }
@@ -385,6 +375,9 @@ pub fn to_ipc(s: &MixSettings) -> AuracastMix {
         mono_front: s.mono_front,
         mono_rear: s.mono_rear,
         mono_all: s.mono_all,
+        pair_balance_mdb: s.pair_balance_mdb,
+        pair_shift_us: s.pair_shift_us,
+        pair_mono: s.pair_mono,
     }
 }
 
@@ -486,7 +479,7 @@ pub fn set(target: Target, dir: &Path, m: &AuracastMix) -> std::io::Result<()> {
     let s = settings(m);
     handle(target).set(s);
     let mut file = load(target, dir);
-    file.current = Some(to_ipc(&s.unmonitored()));
+    file.current = Some(to_ipc(&s.unmonitored().without_pair_trim()));
     save(target, dir, &file)
 }
 
@@ -512,7 +505,7 @@ pub fn save_preset(target: Target, dir: &Path, name: &str, m: &AuracastMix) -> s
         return Err(std::io::Error::other("the name of a built-in preset"));
     }
     let mut file = load(target, dir);
-    let mix = to_ipc(&settings(m).unmonitored());
+    let mix = to_ipc(&settings(m).unmonitored().without_pair_trim());
     match file.presets.iter_mut().find(|p| p.name == name) {
         Some(p) => p.mix = mix,
         None => file.presets.push(AuracastMixPreset { name: name.into(), mix, builtin: false }),
@@ -538,28 +531,16 @@ mod tests {
     }
 
     #[test]
-    fn recentring_evens_the_pair_but_keeps_a_common_level_and_delay() {
-        // A balance (levels apart) and a shift (delays apart) on a common base
-        let mut s = MixSettings {
-            out_db: [-7.0, -3.0, 2.0, 0.0, 0.0, 0.0],
-            delay_ms: [9.0, 4.0, 1.0, 0.0, 0.0, 0.0],
-            mono_front: true,
-            invert: [false, true, false, false, false, false],
-            ..MixSettings::default()
-        };
-        recenter(&mut s);
-        // The pair evens to its mean level and its lesser delay
-        assert_eq!((s.out_db[0], s.out_db[1]), (-5.0, -5.0));
-        assert_eq!((s.delay_ms[0], s.delay_ms[1]), (4.0, 4.0));
-        assert!(!s.mono_front);
-        // Other outputs and the rest of the mixer are untouched
-        assert_eq!(s.out_db[2], 2.0);
-        assert_eq!(s.delay_ms[2], 1.0);
-        assert!(s.invert[1]);
-        // Already centred: nothing changes
-        let mut c = MixSettings { out_db: [-2.0, -2.0, 0.0, 0.0, 0.0, 0.0], ..MixSettings::default() };
-        recenter(&mut c);
-        assert_eq!((c.out_db[0], c.out_db[1]), (-2.0, -2.0));
+    fn the_by_ear_trim_round_trips_through_the_form_but_is_not_saved() {
+        // Set by ear: carried over IPC (the UI reads it back)
+        let s = MixSettings { pair_balance_mdb: 3800, pair_shift_us: -1200, pair_mono: true, ..Default::default() };
+        let m = to_ipc(&s);
+        assert_eq!((m.pair_balance_mdb, m.pair_shift_us, m.pair_mono), (3800, -1200, true));
+        let back = settings(&m);
+        assert_eq!((back.pair_balance_mdb, back.pair_shift_us, back.pair_mono), (3800, -1200, true));
+        // As saved: the by-ear trim is dropped, the matrix kept
+        let saved = to_ipc(&s.without_pair_trim());
+        assert_eq!((saved.pair_balance_mdb, saved.pair_shift_us, saved.pair_mono), (0, 0, false));
     }
 
     #[test]

@@ -335,6 +335,14 @@ pub struct MixSettings {
     pub mono_front: bool,
     pub mono_rear: bool,
     pub mono_all: bool,
+    /// Tools > TWS, set by ear and applied on top of the matrix (not saved):
+    /// the front pair's loudness balance (mdB, positive: lane 1 louder) and
+    /// time shift (us, positive: lane 0 later), kept apart from the matrix's
+    /// own levels and delays, and a Mono fold while setting them. Folded into
+    /// the pair by [`MixSettings::with_pair_trim`] for a classic TWS stream.
+    pub pair_balance_mdb: i32,
+    pub pair_shift_us: i32,
+    pub pair_mono: bool,
 }
 
 impl Default for MixSettings {
@@ -369,6 +377,9 @@ impl Default for MixSettings {
             mono_front: false,
             mono_rear: false,
             mono_all: false,
+            pair_balance_mdb: 0,
+            pair_shift_us: 0,
+            pair_mono: false,
         };
         s.matrix = auto_matrix(&[true; INPUTS], false, Outputs::Rear, &s);
         s
@@ -447,6 +458,31 @@ impl MixSettings {
             mute_out: [false; LANES],
             ..self
         }
+    }
+
+    /// The matrix with the earbud by-ear trim folded into the front pair and
+    /// the trim cleared: lane 0 and lane 1 take the shift (us) as a delay and
+    /// the balance (mdB) as a level, split about the matrix's own, and Mono
+    /// folds the pair. For a classic TWS stream, so the matrix's own delays and
+    /// levels stay untouched (the trim is set by ear, not part of the matrix).
+    pub fn with_pair_trim(mut self) -> MixSettings {
+        let shift_ms = self.pair_shift_us as f32 / 1000.0;
+        let (l, r) = if shift_ms >= 0.0 { (shift_ms, 0.0) } else { (0.0, -shift_ms) };
+        self.delay_ms[0] = (self.delay_ms[0] + l).clamp(0.0, MAX_DELAY_MS);
+        self.delay_ms[1] = (self.delay_ms[1] + r).clamp(0.0, MAX_DELAY_MS);
+        let half = self.pair_balance_mdb as f32 / 2000.0;
+        self.out_db[0] -= half;
+        self.out_db[1] += half;
+        self.mono_front |= self.pair_mono;
+        self.without_pair_trim()
+    }
+
+    /// Without the earbud by-ear trim (as saved: it is set by ear, not kept)
+    pub fn without_pair_trim(mut self) -> MixSettings {
+        self.pair_balance_mdb = 0;
+        self.pair_shift_us = 0;
+        self.pair_mono = false;
+        self
     }
 
     /// Input column `c` is heard (not muted, soloed if any is)
@@ -846,6 +882,9 @@ pub struct Mixer {
     bypassed: bool,
     /// See [`Mixer::delay_us`]
     delay_us: u32,
+    /// Fold the earbud by-ear trim into the front pair ([`MixSettings::with_pair_trim`]):
+    /// on for a classic TWS stream, off for LE (its own atomics) and broadcasts
+    pair_trim: bool,
 }
 
 /// The samples a lane's equalizer takes at a time
@@ -1011,14 +1050,27 @@ impl Mixer {
             plain: false,
             bypassed: false,
             delay_us: 0,
+            pair_trim: false,
         });
         m.refresh();
         m
     }
 
+    /// Fold the earbud by-ear trim ([`MixSettings::with_pair_trim`]) into the
+    /// front pair from now on: a classic TWS stream sets its earbud shift and
+    /// balance this way, kept apart from the matrix. Off by default.
+    pub fn enable_pair_trim(&mut self) {
+        self.pair_trim = true;
+        self.seen = UNSEEN;
+        self.refresh();
+    }
+
     /// Takes changed settings (unless the control side holds them now)
     pub fn refresh(&mut self) {
         let Some(s) = self.handle.changed(&mut self.seen) else { return };
+        // A classic TWS stream folds the earbud by-ear trim into the pair here,
+        // so the matrix's own delays and levels stay as the user set them
+        let s = if self.pair_trim { s.with_pair_trim() } else { s };
         let m = source_matrix(self.channels, self.mask, self.outputs, &s);
         self.matrix.set(&m);
         self.map = LaneMap::of(&output_map(self.outputs, &s));
@@ -1270,6 +1322,30 @@ mod tests {
         assert_eq!(rear.stereo_part(), StereoPart::PairRear);
         h.set(MixSettings { center_db: -3.0, ..MixSettings::default() });
         assert_eq!(rear.get(), h.get());
+    }
+
+    #[test]
+    fn the_pair_trim_folds_into_the_front_pair_and_clears() {
+        let s = MixSettings {
+            delay_ms: [2.0, 2.0, 5.0, 0.0, 0.0, 0.0],
+            out_db: [1.0, 1.0, -3.0, 0.0, 0.0, 0.0],
+            pair_shift_us: 5_000,    // positive: lane 0 later
+            pair_balance_mdb: 6_000, // positive: lane 1 louder
+            pair_mono: true,
+            ..MixSettings::default()
+        };
+        let t = s.with_pair_trim();
+        // The shift adds to lane 0's delay; the balance splits +-3 dB about the base
+        assert!(close(t.delay_ms[0], 7.0) && close(t.delay_ms[1], 2.0));
+        assert!(close(t.out_db[0], -2.0) && close(t.out_db[1], 4.0));
+        assert!(t.mono_front);
+        // The matrix's own other lanes, and the trim itself, are left out
+        assert!(close(t.delay_ms[2], 5.0) && close(t.out_db[2], -3.0));
+        assert_eq!((t.pair_shift_us, t.pair_balance_mdb, t.pair_mono), (0, 0, false));
+        // without_pair_trim clears the trim without folding anything
+        let w = s.without_pair_trim();
+        assert_eq!((w.delay_ms, w.out_db), (s.delay_ms, s.out_db));
+        assert_eq!((w.pair_shift_us, w.pair_balance_mdb, w.pair_mono), (0, 0, false));
     }
 
     fn close(a: f32, b: f32) -> bool {

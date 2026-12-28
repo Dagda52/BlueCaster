@@ -579,6 +579,12 @@ fn encode_thread(
         tracing::info!("encode thread: matrix mixer: {in_ch} ch (mask 0x{channel_mask:x}), 2 outputs ({part:?})");
         mix::Mixer::new(h, in_ch, channel_mask, part.outputs(), input.sample_rate)
     });
+    // A classic stream folds the earbud by-ear trim (Tools > TWS shift and
+    // balance) into the front pair, kept apart from the matrix; LE uses its own
+    // atomics instead
+    if let Some(m) = mixer.as_deref_mut() {
+        m.enable_pair_trim();
+    }
     let first = part.first_lane();
     let mut slot = mixer.is_some().then(|| spatial::SpatialSlot::new(in_ch, round_frames));
     let mut eq_buf =

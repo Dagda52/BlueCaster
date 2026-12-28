@@ -257,28 +257,28 @@ impl AuracastMixer {
         self.mix().map_or(0, pair_balance_mdb)
     }
 
-    /// Both earbuds play the front pair's mean (mix.mono_front)
+    /// Both earbuds play the front pair's mean, set by ear (mix.pair_mono),
+    /// apart from the matrix's own Mono
     pub fn pair_mono(&self) -> bool {
-        self.mix().is_some_and(|m| m.mono_front)
+        self.mix().is_some_and(|m| m.pair_mono)
     }
 
-    /// Sets the shift as [`Self::pair_shift_us`] reads it: the two delays
-    /// move apart by it from their shared base (the lesser), so a common
-    /// delay is kept
+    /// Sets the shift set by ear ([`Self::pair_shift_us`]), apart from the
+    /// matrix's own delays
     pub fn set_pair_shift(&mut self, us: i32, cx: &mut Context<Self>) {
         self.edit(|mix| set_pair_shift(mix, us), cx);
     }
 
-    /// Sets the balance as [`Self::pair_balance_mdb`] reads it: the two
-    /// levels split it symmetrically about their mean (a common level is
-    /// kept)
+    /// Sets the balance set by ear ([`Self::pair_balance_mdb`]), apart from the
+    /// matrix's own levels
     pub fn set_pair_balance(&mut self, mdb: i32, cx: &mut Context<Self>) {
         self.edit(|mix| set_pair_balance(mix, mdb), cx);
     }
 
-    /// Both earbuds play the front pair's mean, or not (mix.mono_front)
+    /// Both earbuds play the front pair's mean, or not, set by ear
+    /// (mix.pair_mono), apart from the matrix's own Mono
     pub fn set_pair_mono(&mut self, on: bool, cx: &mut Context<Self>) {
-        self.edit(|mix| mix.mono_front = on, cx);
+        self.edit(|mix| mix.pair_mono = on, cx);
     }
 
     fn mix(&self) -> Option<&AuracastMix> {
@@ -1469,44 +1469,26 @@ fn width_splits() -> Vec<Choice<u32>> {
     WIDTH_SPLIT_CHOICES.iter().map(|hz| Choice::new(*hz, format!("{hz} Hz"))).collect()
 }
 
-/// A pair output's delay (ms), 0 when missing
-fn out_delay(mix: &AuracastMix, i: usize) -> f32 {
-    mix.delay_ms.get(i).copied().unwrap_or(0.0)
-}
-
-/// The front pair's shift from its two outputs' delays (us; positive: the
-/// left one later, the sound moves right)
+/// The front pair's shift set by ear (us; positive: the left earbud later, the
+/// sound moves right). Its own value, apart from the matrix's own delays.
 fn pair_shift_us(mix: &AuracastMix) -> i32 {
-    ((out_delay(mix, 0) - out_delay(mix, 1)) * 1000.0).round() as i32
+    mix.pair_shift_us
 }
 
-/// The front pair's balance from its two outputs' levels (mdB; positive: the
-/// right one louder)
+/// The front pair's balance set by ear (mdB; positive: the right earbud louder).
+/// Its own value, apart from the matrix's own levels.
 fn pair_balance_mdb(mix: &AuracastMix) -> i32 {
-    let l = mix.out_db.first().copied().unwrap_or(0.0);
-    let r = mix.out_db.get(1).copied().unwrap_or(0.0);
-    ((r - l) * 1000.0).round() as i32
+    mix.pair_balance_mdb
 }
 
-/// Sets the front pair's two delays to a shift (us), kept apart from their
-/// shared base (the lesser) so a common delay holds
+/// Sets the front pair's shift set by ear, apart from the matrix's own delays
 fn set_pair_shift(mix: &mut AuracastMix, us: i32) {
-    let d = &mut mix.delay_ms;
-    d.resize(2.max(d.len()), 0.0);
-    let base = d[0].min(d[1]).max(0.0);
-    let ms = us.unsigned_abs() as f32 / 1000.0;
-    let (l, r) = if us > 0 { (ms, 0.0) } else { (0.0, ms) };
-    (d[0], d[1]) = (base + l, base + r);
+    mix.pair_shift_us = us;
 }
 
-/// Sets the front pair's two levels to a balance (mdB), split symmetrically
-/// about their mean so a common level holds
+/// Sets the front pair's balance set by ear, apart from the matrix's own levels
 fn set_pair_balance(mix: &mut AuracastMix, mdb: i32) {
-    let o = &mut mix.out_db;
-    o.resize(2.max(o.len()), 0.0);
-    let base = (o[0] + o[1]) / 2.0;
-    let half = mdb as f32 / 2000.0;
-    (o[0], o[1]) = (base - half, base + half);
+    mix.pair_balance_mdb = mdb;
 }
 
 #[cfg(test)]
@@ -1518,39 +1500,31 @@ mod pair_tests {
     }
 
     #[test]
-    fn a_pair_shift_moves_the_two_delays_apart_and_round_trips() {
+    fn a_pair_shift_is_its_own_value_apart_from_the_matrix() {
         let mut m = mix();
-        // Positive: the left (output 0) later; a common base delay holds
+        // The matrix's own delays, which the by-ear shift must not touch
         m.delay_ms = vec![2.0, 2.0];
         set_pair_shift(&mut m, 5_000);
-        assert_eq!(m.delay_ms, vec![7.0, 2.0]);
         assert_eq!(pair_shift_us(&m), 5_000);
-        // Negative: the right later
-        set_pair_shift(&mut m, -3_000);
-        assert_eq!(m.delay_ms, vec![2.0, 5.0]);
-        assert_eq!(pair_shift_us(&m), -3_000);
-        // Back to centre: both at the base
-        set_pair_shift(&mut m, 0);
         assert_eq!(m.delay_ms, vec![2.0, 2.0]);
-        assert_eq!(pair_shift_us(&m), 0);
+        set_pair_shift(&mut m, -3_000);
+        assert_eq!(pair_shift_us(&m), -3_000);
+        assert_eq!(m.delay_ms, vec![2.0, 2.0]);
+        // Back to centre, the matrix still its own
+        set_pair_shift(&mut m, 0);
+        assert_eq!((pair_shift_us(&m), m.delay_ms), (0, vec![2.0, 2.0]));
     }
 
     #[test]
-    fn a_pair_balance_splits_the_two_levels_and_round_trips() {
+    fn a_pair_balance_is_its_own_value_apart_from_the_matrix() {
         let mut m = mix();
-        // +6 dB: +3 on the right, -3 on the left, about a kept mean
+        // The matrix's own levels, which the by-ear balance must not touch
         m.out_db = vec![1.0, 1.0];
         set_pair_balance(&mut m, 6_000);
-        assert_eq!(m.out_db, vec![-2.0, 4.0]);
         assert_eq!(pair_balance_mdb(&m), 6_000);
-        // Mirror
-        set_pair_balance(&mut m, -2_000);
-        assert_eq!(m.out_db, vec![2.0, 0.0]);
-        assert_eq!(pair_balance_mdb(&m), -2_000);
-        // Empty levels: starts from 0
-        let mut e = mix();
-        set_pair_balance(&mut e, 4_000);
-        assert_eq!(e.out_db, vec![-2.0, 2.0]);
+        assert_eq!(m.out_db, vec![1.0, 1.0]);
+        set_pair_balance(&mut m, 0);
+        assert_eq!((pair_balance_mdb(&m), m.out_db), (0, vec![1.0, 1.0]));
     }
 }
 
