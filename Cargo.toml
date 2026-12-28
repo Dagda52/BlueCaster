@@ -166,6 +166,7 @@ driver-proto = { path = "crates/transport/driver-proto" }
 driver-logic = { path = "crates/transport/driver-logic" }
 driver-info = { path = "crates/transport/driver-info" }
 audio-capture = { path = "crates/audio/audio-capture" }
+audio-driver-proto = { path = "crates/audio/audio-driver-proto" }
 audio-render = { path = "crates/audio/audio-render" }
 audio-devices = { path = "crates/audio/audio-devices" }
 ipc = { path = "crates/platform/ipc" }
