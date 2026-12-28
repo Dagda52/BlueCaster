@@ -44,6 +44,10 @@ mod volume;
 #[cfg(any(target_os = "macos", test))]
 #[path = "macos/own_change.rs"]
 mod own_change;
+// Plain logic, so its tests run everywhere
+#[cfg(any(target_os = "macos", test))]
+#[path = "macos/recorders.rs"]
+mod recorders;
 #[cfg(windows)]
 #[path = "windows/wasapi_error.rs"]
 mod wasapi_error;
@@ -51,6 +55,8 @@ mod wasapi_error;
 #[path = "linux/watch.rs"]
 mod watch;
 
+#[cfg(target_os = "macos")]
+pub use devices::RecordingDevice;
 #[cfg(target_os = "linux")]
 pub use devices::{CaptureNode, OWN_DEVICE, OWN_DEVICE_NAME, capture_node, input_node};
 pub use devices::{

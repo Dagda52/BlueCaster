@@ -71,6 +71,8 @@ use std::thread::{self, JoinHandle};
 pub use apps::{APP_CAPTURE_MIN_BUILD, windows_build};
 pub use apps::{app_capture_supported, audio_apps, find_process, process_exited};
 pub use audio_app::AudioApp;
+#[cfg(target_os = "macos")]
+pub use audio_devices::RecordingDevice;
 pub use audio_devices::{
     CaptureError, DeviceInfo, EndpointRole, EndpointVolume, MixFormat, MixerApp, SYSTEM_SOUNDS, capture_devices,
     default_capture_device, default_render_device, mic_capture_active, mic_recorders, mix_format, mix_rate, mixer_apps,

@@ -389,7 +389,6 @@ Bu sayfanın geri kalanı Windows'taki BlueCaster'ı anlatır. Mac'te şunlar fa
 - **Ayarlar:** Ayarları, menü çubuğundaki **BlueCaster > Ayarlar…** seçeneğiyle veya Cmd+, (virgül) tuşlarına basarak da açabilirsiniz.
 - **Çıkış kaynağı:** **Sistem varsayılanı**'nı, bir ses cihazını veya bir sanal cihazı seçin. BlueCaster tek bir uygulamanın sesini gönderemez. USB kulaklık seti gibi mikrofonu da olan bir çıkış cihazının sesini de gönderemez.
 - **Ses düzeyi:** **Windows ses düzeyi eşitleme** seçeneğinin adı **Sistem ses düzeyi eşitleme** olarak görünür.
-- **Kulaklık seti mikrofonu:** **Otomatik**, klasik Bluetooth kulaklıkların mikrofonunu henüz açmaz.
 - **Güncelleştirmeler:** BlueCaster, macOS'ta kendini güncelleştiremez. Uygulamayı yeni sürümle değiştirin.
 - **Ayarlar klasörü:** BlueCaster ayarlarını `~/Library/Application Support/BlueCaster` klasöründe saklar.
 - **Sürücüler:** macOS'ta sürücü gerekmez. Bu nedenle BlueCaster'da sürücü düğmeleri bulunmaz ve Windows'taki eşleştirmeler içe aktarılamaz.
