@@ -13,6 +13,7 @@
 //! - [`status_item`]: an item in the menu bar, with its menu.
 //! - [`system`]: the version of macOS.
 //! - [`thread_priority`]: the scheduling of the threads that carry audio.
+//! - [`wifi`]: the Wi-Fi interfaces and the channels they are on.
 //!
 //! Empty on other systems.
 
@@ -26,6 +27,7 @@ pub mod process;
 pub mod status_item;
 pub mod system;
 pub mod thread_priority;
+pub mod wifi;
 
 use std::fmt;
 
@@ -35,7 +37,8 @@ pub struct Error {
     /// The function's name
     pub call: &'static str,
     /// kern_return_t of a Mach call, errno of a pthread call, OSStatus of a
-    /// Core Audio call; 0 for a call that gives no reason (AppKit's)
+    /// Core Audio call; 0 for a call that gives no reason (AppKit's,
+    /// CoreWLAN's)
     pub code: i32,
 }
 

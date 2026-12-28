@@ -28,6 +28,7 @@ use crate::macos_power;
 use crate::macos_text;
 use crate::macos_usb;
 use crate::macos_usb_events;
+use crate::macos_wifi;
 use crate::secret_store::{Keystore, SecretStore, WithoutKeystore};
 use crate::unix::{self, MACHINE_ARM64, MACHINE_X64, NOT_IMPLEMENTED, ask, not_yet};
 
@@ -308,13 +309,15 @@ impl os_api::System for MacOs {
     }
 }
 
-/// Not there yet: CoreWLAN knows the channels. An error, as an empty
-/// answer would say that the Mac has no Wi-Fi.
 impl os_api::Wifi for MacOs {
     fn wifi_survey(&self) -> Result<WifiSurvey, OsError> {
-        Err(not_yet("reading the Wi-Fi channels"))
+        let found = mac_sys::wifi::interfaces().map_err(|e| OsError { code: FAILED, text: e.to_string() })?;
+        let interface =
+            |i: mac_sys::wifi::Interface| macos_wifi::interface(i.name, i.mode, i.channel.map(|c| (c.number, c.band)));
+        Ok(WifiSurvey { interfaces: found.into_iter().map(interface).collect() })
     }
 
+    /// Not there yet: CoreWLAN scans, too
     fn wifi_scan_24ghz(&self, _wait: Duration) -> Result<Vec<AccessPoint>, ScanError> {
         Err(ScanError::Failed(NOT_IMPLEMENTED))
     }
