@@ -1,0 +1,351 @@
+//! The Linux playback against a running PipeWire, in a session of its own:
+//!
+//! `bluecaster-emu-pipewire cargo test -p audio-render --test pipewire -- --test-threads 1`
+//!
+//! What plays is recorded from the silent output devices by audio-capture.
+//! Outside such a session the tests pass without doing anything: they change
+//! the default device and end PipeWire.
+#![cfg(target_os = "linux")]
+
+use std::f64::consts::TAU;
+use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::thread::JoinHandle;
+use std::time::{Duration, Instant};
+
+use audio_capture::{
+    Capture, CaptureOptions, Format, Running, Sink, Source, default_render_device, render_devices,
+    set_default_render_device,
+};
+use audio_render::{RenderError, Renderer, StereoRenderer};
+
+/// The output device the session starts with
+const SPEAKERS: &str = "test-speakers";
+const WAIT: Duration = Duration::from_secs(15);
+
+/// One test at a time: they share the default device. None outside a session.
+fn session() -> Option<MutexGuard<'static, ()>> {
+    static ONE: Mutex<()> = Mutex::new(());
+    if std::env::var_os("BLUECASTER_PIPEWIRE_SESSION").is_none() {
+        eprintln!("skipped: not in a session of bluecaster-emu-pipewire");
+        return None;
+    }
+    let one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+    default_is(SPEAKERS);
+    Some(one)
+}
+
+struct Recorder(Arc<Mutex<[Vec<f32>; 2]>>);
+
+impl Sink for Recorder {
+    fn audio(&mut self, data: &[u8], frames: usize, format: Format) {
+        let mut heard = self.0.lock().unwrap();
+        for frame in data.chunks_exact(format.bytes_per_frame()).take(frames) {
+            for (side, sample) in heard.iter_mut().zip(frame.as_chunks::<4>().0) {
+                side.push(f32::from_le_bytes(*sample));
+            }
+        }
+    }
+    fn silence(&mut self, frames: usize, _format: Format) {
+        for side in self.0.lock().unwrap().iter_mut() {
+            side.extend(std::iter::repeat_n(0.0, frames));
+        }
+    }
+}
+
+const RATE: u32 = 48_000;
+
+/// What a device plays (or an input device records)
+struct Recording {
+    _running: Running,
+    heard: Arc<Mutex<[Vec<f32>; 2]>>,
+}
+
+fn record(source: &Source) -> Recording {
+    let options = CaptureOptions { preferred_rate: Some(RATE), fill_silence: true, ..CaptureOptions::default() };
+    let heard: Arc<Mutex<[Vec<f32>; 2]>> = Arc::default();
+    let running = Capture::open(source, &options).unwrap().start(Box::new(Recorder(heard.clone()))).unwrap();
+    Recording { _running: running, heard }
+}
+
+fn output(id: &str) -> Source {
+    Source::RenderDevice { id: id.into() }
+}
+
+impl Recording {
+    /// The next half second of audio
+    fn next(&self) -> [Vec<f32>; 2] {
+        let from = self.heard.lock().unwrap()[0].len();
+        let frames = RATE as usize / 2;
+        wait("the audio", || self.heard.lock().unwrap()[0].len() >= from + frames);
+        let heard = self.heard.lock().unwrap();
+        [0, 1].map(|c| heard[c][from..from + frames].to_vec())
+    }
+
+    /// Waits for half a second in which both channels play `hz`, without a
+    /// gap or a click
+    #[track_caller]
+    fn plays(&self, hz: f64) {
+        self.plays_in([hz, hz], RATE as usize / 2, 1e-4);
+    }
+
+    /// The same with a tone per channel, looked at in blocks of 10 ms: the
+    /// stereo playout corrects the clock by changing the speed slightly, so
+    /// the tone does not keep its phase for half a second
+    #[track_caller]
+    fn plays_stereo(&self, tones: [f64; 2]) {
+        self.plays_in(tones, RATE as usize / 100, 1e-2);
+    }
+
+    /// Waits for half a second in which every `block` of frames has its
+    /// tones at half of full scale, and at most `most` of its power in
+    /// anything else. A busy machine may spoil a try.
+    #[track_caller]
+    fn plays_in(&self, tones: [f64; 2], block: usize, most: f64) {
+        let mut last = String::new();
+        let end = Instant::now() + WAIT;
+        while Instant::now() < end {
+            let sides = self.next();
+            let clean = sides.iter().zip(tones).all(|(side, hz)| {
+                side.chunks_exact(block).all(|side| {
+                    let heard = amplitude(side, hz);
+                    let power = side.iter().map(|&s| f64::from(s).powi(2)).sum::<f64>() / side.len() as f64;
+                    let rest = (power - heard.powi(2) / 2.0).abs() / power.max(1e-9);
+                    last = format!("{hz} Hz at {heard:.3}, share of the rest {rest:.2e}");
+                    (heard - 0.5).abs() < 0.01 && rest < most
+                })
+            });
+            if clean {
+                return;
+            }
+        }
+        panic!("no clean {tones:?}: {last}\n{}", pw("pw-link", &["--links"]));
+    }
+
+    #[track_caller]
+    fn is_silent(&self) {
+        // What was on its way when a stream stopped
+        std::thread::sleep(Duration::from_millis(200));
+        assert!(self.next().iter().flatten().all(|&s| s == 0.0));
+    }
+}
+
+/// The amplitude of `hz` in `samples` (a single DFT bin)
+fn amplitude(samples: &[f32], hz: f64) -> f64 {
+    let (mut re, mut im) = (0.0, 0.0);
+    for (n, &s) in samples.iter().enumerate() {
+        let phase = TAU * hz * n as f64 / f64::from(RATE);
+        re += f64::from(s) * phase.cos();
+        im -= f64::from(s) * phase.sin();
+    }
+    2.0 * re.hypot(im) / samples.len() as f64
+}
+
+/// Pushes audio as a headset sends it, in packets of 7.5 ms, until dropped
+struct Talker {
+    stop: Arc<AtomicBool>,
+    thread: Option<JoinHandle<()>>,
+}
+
+impl Talker {
+    /// `push` gets interleaved frames of one tone per channel
+    fn start<const C: usize>(rate: u32, tones: [f64; C], mut push: impl FnMut(&[i16]) + Send + 'static) -> Talker {
+        let stop = Arc::new(AtomicBool::new(false));
+        let stopped = stop.clone();
+        let thread = std::thread::spawn(move || {
+            let packet = u64::from(rate) * 75 / 10_000;
+            let started = Instant::now();
+            let mut sent = 0u64;
+            let mut pcm = Vec::new();
+            while !stopped.load(Ordering::Acquire) {
+                while (sent as f64) < started.elapsed().as_secs_f64() * f64::from(rate) {
+                    pcm.clear();
+                    for n in sent..sent + packet {
+                        let at = |hz: f64| 0.5 * (TAU * hz * n as f64 / f64::from(rate)).sin();
+                        pcm.extend(tones.map(|hz| (at(hz) * 32_768.0).round() as i16));
+                    }
+                    push(&pcm);
+                    sent += packet;
+                }
+                std::thread::sleep(Duration::from_millis(2));
+            }
+        });
+        Talker { stop, thread: Some(thread) }
+    }
+
+    fn mono(renderer: &Renderer, hz: f64) -> Talker {
+        let mut producer = renderer.producer();
+        Talker::start(renderer.rate(), [hz], move |pcm| {
+            producer.push(pcm);
+        })
+    }
+
+    fn stereo(renderer: &StereoRenderer, tones: [f64; 2]) -> Talker {
+        let mut producer = renderer.producer().unwrap();
+        Talker::start(renderer.rate(), tones, move |pcm| {
+            producer.push(pcm);
+        })
+    }
+}
+
+impl Drop for Talker {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::Release);
+        let _ = self.thread.take().map(JoinHandle::join);
+    }
+}
+
+#[track_caller]
+fn wait(what: &str, mut ready: impl FnMut() -> bool) {
+    let end = Instant::now() + WAIT;
+    while !ready() {
+        assert!(Instant::now() < end, "no {what} after {WAIT:?}");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+fn pw(program: &str, args: &[&str]) -> String {
+    let out = Command::new(program).args(args).stdin(Stdio::null()).output().unwrap();
+    String::from_utf8_lossy(&out.stdout).into_owned()
+}
+
+/// Another silent output device
+fn add_sink(name: &str) {
+    let props = format!(
+        "{{ factory.name=support.null-audio-sink media.class=Audio/Sink object.linger=true node.name={name} \
+         node.description={name} audio.rate=48000 audio.position=[ FL FR ] }}"
+    );
+    pw("pw-cli", &["create-node", "adapter", &props]);
+    wait("new device", || render_devices().unwrap().iter().any(|d| d.id == name));
+}
+
+fn remove(node: &str) {
+    pw("pw-cli", &["destroy", node]);
+}
+
+#[track_caller]
+fn default_is(id: &str) {
+    wait(id, || default_render_device().as_deref() == Some(id));
+}
+
+#[test]
+fn the_microphone_plays_on_both_channels_at_every_voice_rate() {
+    let Some(_one) = session() else { return };
+    let speakers = record(&output(SPEAKERS));
+    for rate in [8000, 16_000, 32_000, 48_000] {
+        let renderer = Renderer::open("", rate, 40).unwrap();
+        let talker = Talker::mono(&renderer, 1000.0);
+        speakers.plays(1000.0);
+        let s = renderer.stats();
+        println!("{rate} Hz: {s:?}");
+        assert!(!renderer.ended());
+        assert_eq!(s.overflow, 0, "{s:?}");
+        // The prefill is all that waits
+        assert!(s.queued < u64::from(rate) / 10, "{s:?}");
+        drop(talker);
+        let stopping = Instant::now();
+        drop(renderer);
+        assert!(stopping.elapsed() < Duration::from_millis(500), "stopping took {:?}", stopping.elapsed());
+    }
+    speakers.is_silent();
+}
+
+#[test]
+fn stereo_keeps_left_and_right() {
+    let Some(_one) = session() else { return };
+    let speakers = record(&output(SPEAKERS));
+    for rate in [44_100, 48_000] {
+        let renderer = StereoRenderer::open("", rate, 150).unwrap();
+        let _talker = Talker::stereo(&renderer, [1000.0, 1500.0]);
+        speakers.plays_stereo([1000.0, 1500.0]);
+        println!("{rate} Hz: {:?}", renderer.stats());
+        assert_eq!(renderer.stats().overflow, 0);
+    }
+}
+
+#[test]
+fn a_chosen_device_is_kept_and_its_end_is_told() {
+    let Some(_one) = session() else { return };
+    add_sink("chosen");
+    let (speakers, chosen) = (record(&output(SPEAKERS)), record(&output("chosen")));
+    let renderer = StereoRenderer::open("chosen", 48_000, 100).unwrap();
+    let _talker = Talker::stereo(&renderer, [1000.0, 1500.0]);
+    chosen.plays_stereo([1000.0, 1500.0]);
+    speakers.is_silent();
+    // Another default device changes nothing
+    set_default_render_device("chosen").unwrap();
+    default_is("chosen");
+    set_default_render_device(SPEAKERS).unwrap();
+    default_is(SPEAKERS);
+    std::thread::sleep(Duration::from_millis(500));
+    chosen.plays_stereo([1000.0, 1500.0]);
+    speakers.is_silent();
+    assert!(!renderer.ended());
+    remove("chosen");
+    wait("end", || renderer.ended());
+    assert_eq!(renderer.end_error(), Some("playing to the audio output failed: the device went away"));
+    speakers.is_silent();
+    wait("missing device", || {
+        matches!(StereoRenderer::open("chosen", 48_000, 100), Err(RenderError::DeviceNotFound(_)))
+    });
+}
+
+#[test]
+fn the_playback_follows_the_default_device() {
+    let Some(_one) = session() else { return };
+    add_sink("second");
+    let (speakers, second) = (record(&output(SPEAKERS)), record(&output("second")));
+    let renderer = Renderer::open("", 16_000, 40).unwrap();
+    let _talker = Talker::mono(&renderer, 1000.0);
+    speakers.plays(1000.0);
+    set_default_render_device("second").unwrap();
+    default_is("second");
+    second.plays(1000.0);
+    speakers.is_silent();
+    remove("second");
+    default_is(SPEAKERS);
+    speakers.plays(1000.0);
+    assert!(!renderer.ended());
+    set_default_render_device(SPEAKERS).unwrap();
+}
+
+#[test]
+fn nothing_piles_up_while_there_is_no_device() {
+    let Some(_one) = session() else { return };
+    let renderer = Renderer::open("", 16_000, 40).unwrap();
+    let _talker = Talker::mono(&renderer, 1000.0);
+    record(&output(SPEAKERS)).plays(1000.0);
+    let before = renderer.stats();
+    remove(SPEAKERS);
+    std::thread::sleep(Duration::from_secs(3));
+    let alone = renderer.stats();
+    println!("{before:?}\n{alone:?}");
+    assert!(!renderer.ended());
+    assert_eq!(alone.overflow, 0, "{alone:?}");
+    assert!(alone.queued < 1600, "{alone:?}");
+    let taken = alone.frames_written + alone.silence_frames - before.frames_written - before.silence_frames;
+    assert!((44_000..54_000).contains(&taken), "{taken} frames in 3 s");
+    add_sink(SPEAKERS);
+    default_is(SPEAKERS);
+    record(&output(SPEAKERS)).plays(1000.0);
+    assert_eq!(renderer.stats().overflow, 0);
+}
+
+#[test]
+fn a_restart_of_pipewire_ends_the_playback_and_it_opens_again() {
+    let Some(_one) = session() else { return };
+    let renderer = Renderer::open("", 16_000, 40).unwrap();
+    let pid = std::fs::read_to_string(format!("{}/pipewire.pid", std::env::var("XDG_RUNTIME_DIR").unwrap())).unwrap();
+    pw("kill", &[&pid]);
+    wait("end", || renderer.ended());
+    assert_eq!(renderer.end_error(), Some("playing to the audio output failed: PipeWire stopped"));
+    // The session starts it again; the silent device is new too
+    wait("PipeWire", || render_devices().is_ok());
+    wait("session manager", || pw("pw-cli", &["ls", "Metadata"]).contains("\"default\""));
+    add_sink(SPEAKERS);
+    default_is(SPEAKERS);
+    let renderer = Renderer::open("", 16_000, 40).unwrap();
+    let _talker = Talker::mono(&renderer, 1000.0);
+    record(&output(SPEAKERS)).plays(1000.0);
+}
