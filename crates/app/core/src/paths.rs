@@ -572,7 +572,7 @@ pub fn recorder_tmp_file(config: &Path, stamp: &str) -> PathBuf {
     log_dir(config).join(format!("recorder-{stamp}.tmp"))
 }
 
-/// Crash reports (win_sys::crash)
+/// Crash reports (win_sys::crash, on other systems crate::crash_report)
 pub fn crash_dir(config: &Path) -> PathBuf {
     log_dir(config).join("crash")
 }

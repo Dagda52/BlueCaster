@@ -6,8 +6,15 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
+use os_api::System as _;
+
 use crate::service::Outcome;
 use crate::shell::Accent;
+
+/// The core's crash reports (bluecaster_core::crash_report, compiled here as
+/// well: this process does not link the core's crate)
+#[path = "../../../core/src/crash_report.rs"]
+mod crash_report;
 
 /// The program that opens a page or a folder as a double-click does
 const OPENER: &str = if cfg!(target_os = "macos") { "/usr/bin/open" } else { "xdg-open" };
@@ -22,12 +29,15 @@ pub(crate) fn core_runs() -> bool {
     false
 }
 
-/// No crash reports here
-pub(crate) fn install_crash_reports(_dir: &Path, _prefix: &str, _about: &str) {}
+/// Crash reports of panics go to `dir` from now on
+pub(crate) fn install_crash_reports(dir: &Path, prefix: &str, about: &str) {
+    let os = os_host::HostOs {}.os_version().unwrap_or_else(|| std::env::consts::OS.into());
+    crash_report::install(dir, prefix, about, &os);
+}
 
-/// No crash reports here
-pub(crate) fn write_crash_report(_reason: &str, _details: &str) -> Option<PathBuf> {
-    None
+/// Writes a crash report -> its file
+pub(crate) fn write_crash_report(reason: &str, details: &str) -> Option<PathBuf> {
+    crash_report::write(reason, details)
 }
 
 /// No panic is caught here
