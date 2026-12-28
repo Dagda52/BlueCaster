@@ -50,6 +50,12 @@ codec_delay_us: number,
  */
 channel_shift_us: number, 
 /**
+ * The loudness balance between the channels set for this stream
+ * (stream.set_channel_balance), millidecibels: positive, the right one
+ * louder. 0 again for the next stream
+ */
+channel_balance_mdb: number, 
+/**
  * Both channels play the mix of the two (stream.set_mono)
  */
 mono: boolean, };

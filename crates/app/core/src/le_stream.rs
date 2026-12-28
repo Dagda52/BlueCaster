@@ -1015,9 +1015,11 @@ fn run_session(inner: &Arc<Inner>, req: StreamRequest, wait_first: bool) -> bool
     let mic_live = std::cell::Cell::new(asks.borrow().0.conversational);
     // `skip`: members of the set on their way off, left out (they join later)
     let connect_and_stream = |how: SetUp, skip: &[[u8; 6]]| -> Result<LeStreamStarted, Msg> {
-        // The earbuds start anew: the shift set by ear was the last stream's.
-        // Mono, the help for setting it, stays until the next connection
+        // The earbuds start anew: the shift and balance set by ear were the
+        // last stream's. Mono, the help for setting them, stays until the next
+        // connection
         pipeline::le::set_channel_shift(0);
+        pipeline::le::set_channel_balance(0);
         if how == SetUp::First {
             pipeline::le::set_mono(false);
         }
@@ -1144,6 +1146,7 @@ fn run_session(inner: &Arc<Inner>, req: StreamRequest, wait_first: bool) -> bool
     // for or connected
     let stream_to = |ids: Vec<LeDeviceId>| -> Result<LeStreamStarted, Msg> {
         pipeline::le::set_channel_shift(0);
+        pipeline::le::set_channel_balance(0);
         host.le_set_member_wait(Some(Duration::ZERO));
         let mut asked = ask(mic_live.get() && !mic_refused.get());
         let mut r = host.le_start_stream(ids.clone(), asked.clone(), &le_silence_set);

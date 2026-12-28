@@ -629,6 +629,40 @@ pub fn channel_shift() -> i32 {
     CHANNEL_SHIFT_US.load(Ordering::Relaxed)
 }
 
+/// The running stream's own loudness balance between its channels
+/// (millidecibels; positive: the right one louder). See [`set_channel_balance`]
+static CHANNEL_BALANCE_MDB: AtomicI32 = AtomicI32::new(0);
+
+/// The largest [`set_channel_balance`], either way (±12 dB)
+pub const CHANNEL_BALANCE_MAX_MDB: i32 = 12_000;
+
+/// Trims the loudness of the left vs. the right channel of the stream that
+/// plays (millidecibels; positive: the right one louder, the sound moves
+/// right), split symmetrically so the centre loudness holds. A correction by
+/// ear for this stream only, like [`set_channel_shift`]: not a setting, back at
+/// 0 for the next stream.
+pub fn set_channel_balance(mdb: i32) -> i32 {
+    let mdb = mdb.clamp(-CHANNEL_BALANCE_MAX_MDB, CHANNEL_BALANCE_MAX_MDB);
+    CHANNEL_BALANCE_MDB.store(mdb, Ordering::Relaxed);
+    mdb
+}
+
+/// [`set_channel_balance`]'s value
+pub fn channel_balance() -> i32 {
+    CHANNEL_BALANCE_MDB.load(Ordering::Relaxed)
+}
+
+/// The left and right linear gains for a balance (millidecibels): half the trim
+/// each way, so the louder side rises and the other falls by the same, keeping
+/// the centre loudness. 0 -> (1.0, 1.0).
+fn balance_gains(mdb: i32) -> [f32; 2] {
+    if mdb == 0 {
+        return [1.0, 1.0];
+    }
+    let half_db = f64::from(mdb) / 2000.0;
+    [10f64.powf(-half_db / 20.0) as f32, 10f64.powf(half_db / 20.0) as f32]
+}
+
 /// Both channels of the stream to a device play their mix: with the same
 /// sound on both sides the centre is easy to hear while the shift is set.
 /// As [`set_channel_shift`], not a setting
@@ -767,6 +801,8 @@ struct SideDelay {
     at: usize,
     samples: [usize; 2],
     mono: bool,
+    /// The left and right linear gains of the loudness balance
+    gains: [f32; 2],
 }
 
 impl SideDelay {
@@ -774,12 +810,20 @@ impl SideDelay {
         // Both at their longest
         let us = SIDE_DELAY_MAX_US + CHANNEL_SHIFT_MAX_US.unsigned_abs();
         let n = (u64::from(rate) * u64::from(us) / 1_000_000) as usize + 1;
-        SideDelay { rate, lines: std::array::from_fn(|_| vec![0.0; n]), at: 0, samples: [0; 2], mono: false }
+        SideDelay {
+            rate,
+            lines: std::array::from_fn(|_| vec![0.0; n]),
+            at: 0,
+            samples: [0; 2],
+            mono: false,
+            gains: [1.0, 1.0],
+        }
     }
 
     /// Takes the settings (once a frame)
     fn refresh(&mut self) {
         self.mono = mono();
+        self.gains = balance_gains(channel_balance());
         let shift = shift_delays(channel_shift());
         for ((n, us), shift) in self.samples.iter_mut().zip(&SIDE_DELAY_US).zip(shift) {
             let us = us.load(Ordering::Relaxed) + shift;
@@ -796,7 +840,8 @@ impl SideDelay {
             line[self.at] = if self.mono { mix } else { s[side] };
             // (At most a line's length less one: SideDelay::new)
             let held = self.samples[side];
-            out[side] = line[if self.at >= held { self.at - held } else { self.at + len - held }];
+            // The delayed sample, trimmed by the balance's gain for this side.
+            out[side] = line[if self.at >= held { self.at - held } else { self.at + len - held }] * self.gains[side];
         }
         self.at = if self.at + 1 == len { 0 } else { self.at + 1 };
         out
@@ -2260,6 +2305,28 @@ mod tests {
         assert_eq!(shift_delays(0), [0, 0]);
         assert_eq!(shift_delays(5_000), [5_000, 0]);
         assert_eq!(shift_delays(-300), [0, 300]);
+    }
+
+    #[test]
+    fn a_channel_balance_trims_both_sides_symmetrically() {
+        // 0 is unity on both sides.
+        assert_eq!(balance_gains(0), [1.0, 1.0]);
+        // Positive: the right side louder, the left quieter by the same factor,
+        // so their product stays 1 (centre loudness held). +12 dB total = ±6 dB.
+        let [l, r] = balance_gains(12_000);
+        assert!((r - 1.995_262).abs() < 1e-4, "right {r}");
+        assert!((l - 0.501_187).abs() < 1e-4, "left {l}");
+        assert!((l * r - 1.0).abs() < 1e-5, "product {}", l * r);
+        // A negative balance is the mirror.
+        assert_eq!(balance_gains(-12_000), [r, l]);
+        // The gains land in SideDelay::apply (set directly to avoid touching the
+        // shared balance the encode tests read).
+        let mut d = SideDelay::new(48000);
+        d.gains = balance_gains(12_000);
+        let mut s = [0.0; LANES];
+        (s[0], s[1]) = (1.0, 1.0);
+        let out = d.apply(&s);
+        assert!((out[0] - l).abs() < 1e-5 && (out[1] - r).abs() < 1e-5);
     }
 
     #[test]
