@@ -653,8 +653,11 @@ version = "3.2.0-beta.1.alpha.2"
 name = "audio-render"
 version = "3.2.0-beta.1.alpha.2"
 dependencies = [
+ "audio-capture",
+ "audio-devices",
  "cpal",
  "dsp",
+ "pipewire",
  "resample",
  "rtrb",
  "test-signal",
@@ -10217,6 +10220,8 @@ dependencies = [
  "ipc",
  "mac-sys",
  "minisign-verify",
+ "os-api",
+ "os-host",
  "reqwest",
  "rustls",
  "semver",

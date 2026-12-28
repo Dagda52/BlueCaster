@@ -220,7 +220,7 @@ Every other crate takes what it needs from the operating system through a hook o
 | Folder | Crate | Does |
 |:--|:--|:--|
 | `crates/audio` | `audio-capture` | WASAPI capture (`wasapi` crate): system loopback, virtual device, one application (process loopback); on Linux, PipeWire capture (`pipewire` crate): default output device, BlueCaster's own output device; on macOS, Core Audio capture (`cpal` crate): an output or input device; app list, test tone, reopening a source that stopped (`supervise`) |
-| `crates/audio` | `audio-render` | Playback on Windows and macOS: the headset microphone and the A2DP sink tool's music played on an output device (WASAPI or Core Audio), WAV files, test signals on a second output |
+| `crates/audio` | `audio-render` | Playback: the headset microphone and the A2DP sink tool's music played on an output device (WASAPI, Core Audio or PipeWire), BlueCaster's own microphone device on Linux, WAV files, test signals on a second output |
 | `crates/audio` | `audio-devices` | The system's audio devices: device lists, the default device, output volume, per-app volume (Volume Mixer, Windows and Linux) |
 | `crates/audio` | `audio-driver-proto` | The messages between the app and BlueCaster's own virtual audio driver |
 | `crates/audio` | `pcm-link` | PCM between two processes: a lock-free ring in shared memory and a wake event |
@@ -244,7 +244,7 @@ Every other crate takes what it needs from the operating system through a hook o
 | `crates/processing` | `dsp`, `speaker-layout` | EQ, noise gate and limiter; the speaker of each channel and the stereo downmix |
 | `crates/profiles` | `le-audio` | LE Audio: the logic without BTstack or Windows (assigned numbers, LTV, PACS / ASCS PDUs, presets, the CSIP / VCP / MCP / CCP models) |
 | `crates/profiles` | `auracast` | Auracast broadcasts: a broadcast's configuration and volume, 5.1 sent from two adapters, the assistant that tells receivers to play the broadcast |
-| `crates/profiles` | `voice-link` | The headset microphone's audio: the capture downmixed for the uplink, and the CVSD / mSBC / LC3-SWB voice codecs over SCO payloads. `audio-render` plays the microphone on the chosen output device |
+| `crates/profiles` | `voice-link` | The headset microphone's audio: the capture downmixed for the uplink, and the CVSD / mSBC / LC3-SWB voice codecs over SCO payloads. `audio-render` plays the microphone on the chosen output device, or offers it to apps as an input device on Linux |
 | `crates/profiles` | `lan-audio` | PC audio link: PCM from one PC to another over the local network, paired and encrypted |
 | `crates/profiles` | `hid-types`, `hid-input`, `input-helper` | Keyboards and mice: HID reports decoded into key and mouse events, which a helper process in the user's session passes to Windows. `hid-types` holds the input types that `bt-api` uses |
 | `crates/profiles` | `link-api` | How the code above the stack talks to a connected device: RFCOMM, L2CAP, GATT and SDP as one trait each, and their data types. `bt-api` includes all of it |
@@ -522,6 +522,16 @@ On Windows, `audio-capture` uses the Windows Audio Session API:
 - **App volume** (`audio-devices`): sets an app's volume and mute on the default output, as Windows' volume mixer does. On Linux, sets the volume of the app's PipeWire streams on every output.
   - A session's volume applies to loopback capture.
   - This holds even while the core mutes that output during a System Loopback stream (`bluecaster-core::mute_output`).
+
+### Audio playback (`audio-render`)
+
+- **On Windows**, plays through WASAPI in shared mode. Windows converts the sample rate.
+- **On macOS** (`src/macos/`), plays through Core Audio (`cpal` crate) at the device's current rate. BlueCaster converts the sample rate.
+- **On Linux** (`src/linux/`), plays through PipeWire (`pipewire` crate), which converts the sample rate.
+  - Without a chosen device, playback follows the default output device.
+  - The headset microphone goes to an input device of its own, **BlueCaster Microphone**. The device is the playback stream itself, so it exists only while the microphone is on and needs no driver.
+  - While no app records from that device, BlueCaster keeps reading the microphone's sound and discards it. An app that starts recording therefore gets current sound.
+  - Playback has been tested only in a PipeWire session with silent devices, not yet on a desktop with a sound card.
 
 ### Vendor protocols (`vendor-control`) {#vendor-protocols-bluecaster-corevendor}
 

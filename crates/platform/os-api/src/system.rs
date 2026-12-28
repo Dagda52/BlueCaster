@@ -5,8 +5,9 @@
 pub trait System: Send + Sync {
     fn windows_version(&self) -> WindowsVersion;
     /// Another system's name, version and build in one text, for the log and
-    /// the diagnostics ("macOS 15.1, build 24B83"). None on Windows, which
-    /// has [`System::windows_version`], and where it is not read.
+    /// the diagnostics ("macOS 15.1, build 24B83"; on Linux the distribution
+    /// and the kernel). None on Windows, which has
+    /// [`System::windows_version`], and where it is not read.
     fn os_version(&self) -> Option<String> {
         None
     }

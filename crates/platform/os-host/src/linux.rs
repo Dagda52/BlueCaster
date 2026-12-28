@@ -243,6 +243,15 @@ impl os_api::System for LinuxOs {
         unix::windows_version()
     }
 
+    /// The distribution and the kernel. Tried on Ubuntu under WSL only.
+    fn os_version(&self) -> Option<String> {
+        // os-release(5): the file in /usr/lib where /etc has none
+        let release =
+            ["/etc/os-release", "/usr/lib/os-release"].into_iter().find_map(|path| fs::read_to_string(path).ok());
+        let kernel = fs::read_to_string("/proc/sys/kernel/osrelease").ok();
+        linux_text::version(release.as_deref(), kernel.as_deref())
+    }
+
     /// What this program was built for: Linux runs no other kind by itself
     fn native_machine(&self) -> Option<u16> {
         if cfg!(target_arch = "aarch64") {
