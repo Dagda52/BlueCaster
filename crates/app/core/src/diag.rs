@@ -3145,9 +3145,9 @@ mod tests {
         le_settings.debug_mode = false;
         input.settings = &le_settings;
         let text = diag_text(&input);
-        assert!(text.contains(
-            "[LE Audio]\n  Setting: on, low latency off, hearing aids off; BTstack LE not running\n\n"
-        ));
+        assert!(
+            text.contains("[LE Audio]\n  Setting: on, low latency off, hearing aids off; BTstack LE not running\n\n")
+        );
         let le = LeAudioDiag {
             stream: Some("LC3 48 kHz 10 ms 100 octets (80 kbps/ch), 2 ch over 2 CIS, 48_4_2".into()),
             stats: Some(bt_api::LeStreamStats {
