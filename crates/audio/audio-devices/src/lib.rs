@@ -19,7 +19,7 @@
 //! [`CaptureError::Unsupported`]. The device volume is part of the Windows
 //! module and has a module `volume` of its own on macOS, on Linux and,
 //! reaching nothing, in `src/portable/`. The per-app volume exists on Windows
-//! only; every other system uses the portable `mixer`.
+//! and on Linux; every other system uses the portable `mixer`.
 
 #![forbid(unsafe_code)]
 #[cfg_attr(windows, path = "windows/devices.rs")]
@@ -30,7 +30,8 @@ mod devices;
 mod error;
 mod info;
 #[cfg_attr(windows, path = "windows/mixer.rs")]
-#[cfg_attr(not(windows), path = "portable/mixer.rs")]
+#[cfg_attr(target_os = "linux", path = "linux/mixer.rs")]
+#[cfg_attr(not(any(windows, target_os = "linux")), path = "portable/mixer.rs")]
 mod mixer;
 mod mixer_app;
 #[cfg(target_os = "linux")]
@@ -47,6 +48,9 @@ mod own_change;
 #[cfg(target_os = "linux")]
 #[path = "linux/props.rs"]
 mod props;
+#[cfg(any(target_os = "linux", test))]
+#[path = "linux/streams.rs"]
+mod streams;
 #[cfg(any(target_os = "linux", test))]
 #[path = "linux/volumes.rs"]
 mod volumes;

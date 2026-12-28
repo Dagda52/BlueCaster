@@ -45,13 +45,13 @@ fn factor(slider: f32) -> f32 {
 /// A level, and how loud its channels are compared with the loudest one:
 /// that outlives a volume of 0
 #[derive(Clone, Debug, Default)]
-struct Held {
-    level: Level,
+pub(crate) struct Held {
+    pub level: Level,
     balance: Vec<f32>,
 }
 
 impl Held {
-    fn put(&mut self, level: Level) {
+    pub fn put(&mut self, level: Level) {
         let loudest = loudest(&level.channels);
         if loudest > 0.0 {
             self.balance = level.channels.iter().map(|c| c / loudest).collect();
@@ -59,12 +59,13 @@ impl Held {
         self.level = level;
     }
 
-    fn volume(&self) -> Option<f32> {
+    /// The slider's position (0.0..=1.0)
+    pub fn volume(&self) -> Option<f32> {
         (!self.level.channels.is_empty()).then(|| slider(loudest(&self.level.channels)))
     }
 
     /// The channels at `volume`, with the balance the user gave them
-    fn at(&self, volume: f32) -> Option<Vec<f32>> {
+    pub fn at(&self, volume: f32) -> Option<Vec<f32>> {
         let channels = self.level.channels.len();
         if channels == 0 {
             return None;

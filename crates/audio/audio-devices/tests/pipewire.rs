@@ -1,5 +1,5 @@
-//! The device volume on Linux against a running PipeWire, in a session of
-//! its own:
+//! The device volume and the apps' volumes on Linux against a running
+//! PipeWire, in a session of its own:
 //!
 //! `bluecaster-emu-pipewire cargo test -p audio-devices --test pipewire -- --test-threads 1`
 //!
@@ -9,11 +9,14 @@
 //! wpctl, stands for the desktop: it sets and shows what the sliders do.
 #![cfg(target_os = "linux")]
 
-use std::process::Command;
+use std::process::{Child, Command, Stdio};
 use std::sync::{Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
-use audio_devices::{CaptureError, EndpointVolume, default_render_device, render_devices};
+use audio_devices::{
+    CaptureError, EndpointVolume, MixerApp, SYSTEM_SOUNDS, default_render_device, mixer_apps, render_devices,
+    set_mixer_app,
+};
 
 /// The output device the session starts with, and the default one
 const SPEAKERS: &str = "test-speakers";
@@ -149,6 +152,79 @@ fn a_device_captured_with_its_volume_has_none_to_sync() {
     assert!(matches!(EndpointVolume::open(Some("no such device")), Err(CaptureError::DeviceNotFound(_))));
     run("pw-cli", &["destroy", OTHER]);
     wait("its end", || matches!(EndpointVolume::open(Some(OTHER)), Err(CaptureError::DeviceNotFound(_))));
+}
+
+/// PipeWire's own player, playing silence until it is dropped
+struct Player(Child);
+
+impl Player {
+    fn start(properties: &str) -> Player {
+        let zero = std::fs::File::open("/dev/zero").unwrap();
+        let mut c = Command::new("pw-cat");
+        // Raw audio from the standard input, whatever the version: a WAV
+        // header would have to say how long it is
+        c.args(["--playback", "--format=s16", "--rate=48000", "--channels=2", "-P", properties, "-"]);
+        Player(c.stdin(zero).stderr(Stdio::null()).spawn().unwrap())
+    }
+}
+
+impl Drop for Player {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
+fn app(key: &str) -> Option<MixerApp> {
+    mixer_apps().into_iter().find(|a| a.key == key)
+}
+
+#[test]
+fn the_apps_that_play_have_a_volume_each() {
+    let Some(_one) = session() else { return };
+    assert!(mixer_apps().is_empty());
+    assert!(!set_mixer_app("pw-cat", Some(50), None));
+    let (first, second) = (Player::start("{}"), Player::start("{}"));
+    let sound = Player::start("{ media.role = event }");
+    wait("the app", || app("pw-cat").is_some());
+    wait("the system sound", || app(SYSTEM_SOUNDS).is_some());
+    let apps = mixer_apps();
+    assert_eq!(apps.len(), 2, "two players, one app: {apps:?}");
+    assert_eq!((apps[0].name.as_str(), apps[0].volume, apps[0].muted), ("pw-cat", 100, false));
+    assert_eq!(apps[1].key, SYSTEM_SOUNDS);
+
+    // Its node IDs: those of the two players
+    let ids: Vec<String> = {
+        let status = run("wpctl", &["status"]);
+        let streams = status.split("Streams:").nth(1).unwrap().split("Video").next().unwrap();
+        let players = streams.lines().filter(|l| l.contains("pw-cat") && !l.contains('>'));
+        players.filter_map(|l| Some(l.trim().split_once('.')?.0.to_owned())).collect()
+    };
+    assert_eq!(ids.len(), 3, "{}", run("wpctl", &["status"]));
+    let shown = || ids.iter().map(|id| run("wpctl", &["get-volume", id]).trim().to_owned()).collect::<Vec<_>>();
+    let set = |said: &str| shown().iter().filter(|s| *s == said).count();
+
+    assert!(set_mixer_app("pw-cat", Some(50), None));
+    assert_eq!(app("pw-cat").unwrap().volume, 50);
+    wait("the volume of both players", || set("Volume: 0.50") == 2);
+    assert_eq!(set("Volume: 1.00"), 1, "the system sound keeps its own");
+    assert!(set_mixer_app("pw-cat", None, Some(true)));
+    wait("the mute of both players", || set("Volume: 0.50 [MUTED]") == 2);
+    let now = app("pw-cat").unwrap();
+    assert_eq!((now.volume, now.muted), (50, true));
+
+    // From the desktop
+    for id in &ids {
+        run("wpctl", &["set-volume", id, "0.8"]);
+        run("wpctl", &["set-mute", id, "0"]);
+    }
+    wait("wpctl's volume", || app("pw-cat").is_some_and(|a| a.volume == 80 && !a.muted));
+
+    drop((first, second));
+    wait("the end of the app", || app("pw-cat").is_none());
+    assert!(!set_mixer_app("pw-cat", Some(100), None));
+    drop(sound);
+    wait("the end of the sound", || mixer_apps().is_empty());
 }
 
 /// The last one: the session has no output device afterwards

@@ -13,7 +13,8 @@
 //! tells them in the metadata object "default".
 //!
 //! The volumes come the same way ([`Volumes`]): PipeWire sends every change
-//! of a node's or a sound card's, whoever makes it.
+//! of a node's or a sound card's, whoever makes it. So do the apps' streams
+//! ([`Streams`]).
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -23,6 +24,7 @@ use std::sync::{Arc, Mutex, MutexGuard, mpsc};
 use std::thread;
 use std::time::{Duration, Instant};
 
+use pipewire::client::{Client, ClientListener};
 use pipewire::context::ContextRc;
 use pipewire::core::CoreWeak;
 use pipewire::device::{Device, DeviceListener};
@@ -36,6 +38,7 @@ use pipewire::spa::utils::result::AsyncSeq;
 use pipewire::types::ObjectType;
 
 use crate::notify::Told;
+use crate::streams::{App, Stream, Streams};
 use crate::volumes::{Output, Place, Volumes};
 use crate::{CaptureError, props};
 
@@ -136,6 +139,8 @@ enum What {
     Default(Side, Option<String>),
     /// The volume (the slider's position) and / or the mute of an output
     Output { name: String, volume: Option<f32>, mute: Option<bool> },
+    /// The same of an app's streams, by its key
+    App { key: String, volume: Option<f32>, mute: Option<bool> },
 }
 
 struct Change {
@@ -148,6 +153,7 @@ struct Change {
 struct Kept {
     devices: Arc<Mutex<Devices>>,
     volumes: Arc<Mutex<Volumes>>,
+    streams: Arc<Mutex<Streams>>,
 }
 
 struct Watch {
@@ -215,6 +221,13 @@ pub(crate) fn volumes<T>(read: impl FnOnce(&Volumes) -> Result<T, CaptureError>)
     read(&volumes)
 }
 
+/// Reads the apps' streams as they are now
+pub(crate) fn streams<T>(read: impl FnOnce(&Streams) -> T) -> Result<T, CaptureError> {
+    let streams = watch(&mut lock(&SLOT))?.kept.streams.clone();
+    let streams = lock(&streams);
+    Ok(read(&streams))
+}
+
 /// Makes `name` the user's choice of default device (None: no choice)
 pub(crate) fn set_configured(side: Side, name: Option<&str>) -> Result<(), CaptureError> {
     change(What::Default(side, name.map(str::to_owned)), "changing the default device")
@@ -224,6 +237,12 @@ pub(crate) fn set_configured(side: Side, name: Option<&str>) -> Result<(), Captu
 /// output device. It takes effect later.
 pub(crate) fn set_volume(name: &str, volume: Option<f32>, mute: Option<bool>) -> Result<(), CaptureError> {
     change(What::Output { name: name.to_owned(), volume, mute }, "changing the device volume")
+}
+
+/// As [`set_volume`], for the streams of the app `key`; an error if it has
+/// none
+pub(crate) fn set_app(key: &str, volume: Option<f32>, mute: Option<bool>) -> Result<(), CaptureError> {
+    change(What::App { key: key.to_owned(), volume, mute }, "changing an app's volume")
 }
 
 fn change(what: What, context: &'static str) -> Result<(), CaptureError> {
@@ -278,6 +297,8 @@ fn start() -> Result<Watch, CaptureError> {
 enum Bound {
     Node { _listener: NodeListener, node: Node },
     Card { _listener: DeviceListener, card: Rc<Device> },
+    Stream { _listener: NodeListener, node: Node },
+    Client { _listener: ClientListener, _client: Client },
     Settings { _listener: MetadataListener, _metadata: Metadata },
     Defaults { _listener: MetadataListener, metadata: Metadata },
 }
@@ -352,7 +373,10 @@ fn run(
         .global(move |object| {
             let Some(registry) = weak_registry.upgrade() else { return };
             let made = match object.type_ {
-                ObjectType::Node => bind_node(&registry, object, &add),
+                ObjectType::Node => {
+                    bind_node(&registry, object, &add).or_else(|| bind_stream(&registry, object, &add.streams))
+                }
+                ObjectType::Client => bind_client(&registry, object, &add.streams),
                 ObjectType::Device => bind_card(&registry, object, &add.volumes, settle.clone()),
                 ObjectType::Metadata => bind_metadata(&registry, object, &add.devices),
                 _ => None,
@@ -364,24 +388,26 @@ fn run(
         .global_remove(move |id| {
             let gone = remove_from.borrow_mut().remove(&id);
             lock(&remove.volumes).remove(id);
+            lock(&remove.streams).remove(id);
             let mut devices = lock(&remove.devices);
             match gone {
                 Some(Bound::Node { .. }) => devices.list.retain(|e| e.global != id),
                 Some(Bound::Defaults { .. }) => devices.defaults.clear(),
                 Some(Bound::Settings { .. }) => devices.settings.clear(),
-                Some(Bound::Card { .. }) | None => return,
+                Some(Bound::Card { .. } | Bound::Stream { .. } | Bound::Client { .. }) | None => return,
             }
             drop(devices);
             may_have_changed();
         })
         .register();
 
-    let volumes = kept.volumes.clone();
+    let (volumes, streams) = (kept.volumes.clone(), kept.streams.clone());
     let _changes = changes.attach(main_loop.loop_(), move |change: Change| {
         let bound = bound.borrow();
         let result = match change.what {
             What::Default(side, name) => choose_default(&bound, side, name),
             What::Output { name, volume, mute } => write_output(&bound, &lock(&volumes), &name, volume, mute),
+            What::App { key, volume, mute } => write_app(&bound, &mut lock(&streams), &key, volume, mute),
         };
         let _ = change.done.try_send(result);
     });
@@ -448,6 +474,91 @@ fn write_output(
         _ => false,
     };
     if written { Ok(()) } else { Err(CaptureError::Unsupported("the device volume")) }
+}
+
+fn write_app(
+    bound: &HashMap<u32, Bound>,
+    streams: &mut Streams,
+    key: &str,
+    volume: Option<f32>,
+    mute: Option<bool>,
+) -> Result<(), CaptureError> {
+    let mut found = false;
+    for (id, write) in streams.change(key, volume, mute) {
+        let Some(Bound::Stream { node, .. }) = bound.get(&id) else { continue };
+        if props::with_props(write.clone(), |p| node.set_param(ParamType::Props, 0, p)) {
+            streams.changed(id, &write);
+            found = true;
+        }
+    }
+    // Its last stream ended
+    if found { Ok(()) } else { Err(CaptureError::NoDevice) }
+}
+
+/// Follows the volume of an app's stream
+fn bind_stream(
+    registry: &pipewire::registry::Registry,
+    object: &GlobalObject<&DictRef>,
+    streams: &Arc<Mutex<Streams>>,
+) -> Option<Bound> {
+    let new = stream(object.props?)?;
+    let node: Node = registry.bind(object).ok()?;
+    lock(streams).put_stream(object.id, new);
+    let (id, info_streams, param_streams) = (object.id, streams.clone(), streams.clone());
+    let listener = node
+        .add_listener_local()
+        .info(move |info| {
+            if let Some(new) = info.props().and_then(stream) {
+                lock(&info_streams).put_stream(id, new);
+            }
+        })
+        .param(move |_, kind, _, _, param| {
+            if kind == ParamType::Props
+                && let Some(level) = param.and_then(props::level)
+            {
+                lock(&param_streams).put_level(id, level);
+            }
+        })
+        .register();
+    node.subscribe_params(&[ParamType::Props]);
+    Some(Bound::Stream { _listener: listener, node })
+}
+
+/// Learns which program a client is
+fn bind_client(
+    registry: &pipewire::registry::Registry,
+    object: &GlobalObject<&DictRef>,
+    streams: &Arc<Mutex<Streams>>,
+) -> Option<Bound> {
+    let client: Client = registry.bind(object).ok()?;
+    lock(streams).put_client(object.id, None);
+    let (id, streams) = (object.id, streams.clone());
+    let listener = client
+        .add_listener_local()
+        .info(move |info| {
+            if let Some(props) = info.props() {
+                lock(&streams).put_client(id, Some(app(props)));
+            }
+        })
+        .register();
+    Some(Bound::Client { _listener: listener, _client: client })
+}
+
+fn app(props: &DictRef) -> App {
+    let get = |key| props.get(key).map(str::to_owned);
+    App { binary: get("application.process.binary"), name: get("application.name") }
+}
+
+/// The app's stream a node with these properties is; None if it is none
+fn stream(props: &DictRef) -> Option<Stream> {
+    // One in a link group is the output of a filter or a loopback, not an
+    // app's
+    (props.get("media.class")? == "Stream/Output/Audio" && props.get("node.link-group").is_none()).then(|| Stream {
+        app: app(props),
+        client: props.get("client.id").and_then(|c| c.parse().ok()),
+        node: props.get("node.name").unwrap_or_default().to_owned(),
+        role: props.get("media.role").map(str::to_owned),
+    })
 }
 
 /// Follows the volumes of a sound card's routes
