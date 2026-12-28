@@ -592,6 +592,36 @@ fn newer_driver_of_the_same_protocol_works() {
     assert_eq!(result, Ok(()));
 }
 
+/// The driver has at most 4 configurations, and fewer when one could not be
+/// read, but may report as many as the device descriptor says
+#[test]
+fn a_configuration_the_driver_does_not_have_does_not_stop_the_open() {
+    let _one = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
+    for (reported, readable, listed) in [(1, 1, 1), (0, 1, 1), (2, 1, 1), (6, 4, 4), (3, 3, 3)] {
+        let mut port = FakeDriverPort::new(vec![adapter::<Driver>(0x0A12, 0x0001, false)]);
+        (port.configs_reported, port.configs_readable) = (reported, readable);
+        let link = DriverLink::with_port(port.clone());
+        let device = link.open(&link.list().unwrap()[0]).expect("open");
+        assert_eq!(device.configurations().len(), listed, "{reported} reported, {readable} readable");
+        assert!(device.active_configuration().is_ok());
+        drop(device);
+        // The whole transport too
+        let (result, _) = open_driver(port);
+        assert_eq!(result, Ok(()), "{reported} reported, {readable} readable");
+    }
+}
+
+#[test]
+fn an_adapter_without_its_first_configuration_is_refused() {
+    let _one = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
+    let mut port = FakeDriverPort::new(vec![adapter::<Driver>(0x0A12, 0x0001, false)]);
+    port.configs_readable = 0;
+    let (result, state) = open_driver(port);
+    let e = result.unwrap_err();
+    assert!(e.contains("cannot read the configuration descriptor"), "{e}");
+    assert_eq!(state.log(), strings(&["open 0A12:0001"]));
+}
+
 #[test]
 fn driver_not_installed_is_said_so() {
     let _one = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
