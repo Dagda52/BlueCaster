@@ -510,6 +510,9 @@ pub struct DeviceInfo {
     pub speed: u8,
     /// Index of the active configuration (0 for nearly every device)
     pub active_configuration: u8,
+    /// The configurations [`ioctl::GET_CONFIG_DESCRIPTOR`] has, by index
+    /// from 0. Early drivers report the device descriptor's
+    /// bNumConfigurations here, which can be more.
     pub num_configurations: u8,
     pub reserved: u8,
     /// The 18-byte device descriptor

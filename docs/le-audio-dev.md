@@ -780,6 +780,8 @@ Details:
     ISO interval, transport latency, PHY";
   - every 10 s, "LE stream health": per CIS, SDUs/s, late, completion delay
     p50 / p90, queue peak;
+  - every 10 s and at the end, "LE driver health": read timing and counters
+    of BlueCaster's own USB driver (nothing on WinUSB);
   - at the end, each CIS's counters before "LE Audio: stopped sending: ...".
   - The counters are published about once a second, so the live bit rate is
     what was really sent.

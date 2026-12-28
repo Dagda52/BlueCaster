@@ -17,12 +17,12 @@ nav_order: 5
 
 ## Overview
 
-BlueCaster brings high-quality Bluetooth codecs to Windows without a kernel driver.
+BlueCaster brings high-quality Bluetooth codecs to Windows. By default, BlueCaster uses the WinUSB driver that comes with Windows, so you don't need to install a separate kernel driver.
 
 - **Codecs**: LHDC V5, LDAC, aptX Adaptive, aptX HD, aptX Low Latency, aptX, Opus, AAC, SBC XQ and SBC, plus LC3 over LE Audio.
 - **Windows' own Bluetooth stack**: supports only SBC, classic aptX and AAC (Windows 11 only) for A2DP. BlueCaster adds the others.
-- **Transport**: **BTstack + WinUSB**. Everything runs in user mode, so no driver signing is needed.
-  - BlueCaster's own adapter driver is in development as an experimental developer-mode option. See the [developer note](driver-method-dev).
+- **Transport**: **BTstack + WinUSB** by default. All of BlueCaster's code then runs in user mode, so no driver signing is needed.
+  - BlueCaster's own kernel driver for the adapter is in development as an experimental developer-mode option. This driver replaces WinUSB. See the [developer note](driver-method-dev).
 - **Language**: BlueCaster has been written in Rust since version 2.0.
   - The C libraries that cannot be replaced (BTstack and the codec encoders) are compiled from source and called through small FFI crates.
   - Everything else is Rust, the SBC encoder included.
@@ -35,7 +35,7 @@ BlueCaster runs as up to three programs:
 |:--------|:-----|:-----|
 | `bluecaster-core.exe` | While BlueCaster is running (started by the window, the Start menu or **Start with Windows**) | Bluetooth, audio capture and encoding, profiles and settings, the tray icon and its menu, the IPC server. `--cli` runs the same core from a console instead |
 | `bluecaster.exe` | Only while a window is open (exits 3 minutes after the last one was closed) | The main window and the tray flyout (Rust, GPUI). Holds no state of its own |
-| `bluecaster-driver.exe` | Briefly, with administrator rights (UAC), for a driver change or key import | Assigns WinUSB to an adapter, restores the adapter's previous driver, or reads the link keys that Windows' Bluetooth stores for an adapter (`windows-keys`), then exits |
+| `bluecaster-driver.exe` | Briefly, with administrator rights (UAC), for a driver change or key import | Assigns WinUSB (or BlueCaster's own driver, experimental) to an adapter, restores the adapter's previous driver, or reads the link keys that Windows' Bluetooth stores for an adapter (`windows-keys`), then exits |
 
 ```mermaid
 ---
@@ -60,7 +60,7 @@ flowchart TB
     src --> cap
     bt -->|"WinUSB (nusb)"| usb["USB Bluetooth adapter<br>(WinUSB driver)"]
     usb -. Bluetooth .-> hp["Headphones / speakers"]
-    svc -->|UAC| drv["bluecaster-driver.exe (elevated):<br>assign / restore WinUSB,<br>read Windows' link keys"]
+    svc -->|UAC| drv["bluecaster-driver.exe (elevated):<br>assign / restore the adapter's driver,<br>read Windows' link keys"]
     drv -->|SetupAPI| usb
 ```
 
@@ -400,6 +400,12 @@ Windows 8 and later include the Microsoft-signed WinUSB driver (`winusb.inf`). `
 - For an assignment or a restore, the core starts the helper with a UAC prompt (`ShellExecuteEx` "runas") and reads the helper's JSON result.
 - Listing adapters and their drivers needs no elevation.
 
+**BlueCaster's own driver** (experimental, developer mode):
+- `assign --method driver` installs BlueCaster's own driver on the adapter instead of WinUSB. Without `--method`, the helper assigns WinUSB.
+- The driver package must be in the `driver` folder next to `bluecaster-driver.exe`. No release includes the package yet, so the assignment fails with `driver_package_missing`.
+- **Restore** works the same way for both drivers.
+- The [developer note](driver-method-dev) describes the driver and its current state.
+
 ```mermaid
 sequenceDiagram
     participant Core as bluecaster-core
@@ -736,7 +742,7 @@ Everything is stored in the settings folder: `%APPDATA%\BlueCaster` on Windows, 
 | `pairing\le_audio_bonds.tlv`, `pairing\le_audio_csip.txt` | LE Audio: LE bonds (with the GATT server's persistent CCC values) and coordinated sets |
 | `pairing\windows_le_keys.txt`, `pairing\replaced_windows_keys.json` | LE keys taken from Windows until a stack adds them; Windows' keys that **Restore original driver** replaced |
 | `adapters\adapter_caps.json` | What the stack learned about each adapter (LE Audio support, address, HCI version, Windows' name for it) |
-| `adapters\driver\<instance id>.json` | The previous driver of each adapter WinUSB was assigned to |
+| `adapters\driver\<instance id>.json` | The previous driver of each adapter whose driver BlueCaster changed |
 | `firmware\` | Firmware files (`*.bin`, `*.hcd`, `ibt-*`; Intel's also in `firmware\intel\`, as linux-firmware lays them out); files earlier versions kept loose in the settings folder are moved there |
 | `logs\<YYYY-MM-DD>\core.log`, `ui.log`, `driver.log` | The logs of the core, the window and the driver helper, one folder per day (UTC); not masked |
 | `hci_<date>_<time>.pklg` | HCI captures you start yourself (Diagnostics). They keep the pairing keys, so diagnostic bundles leave them out |

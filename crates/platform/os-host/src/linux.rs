@@ -13,10 +13,11 @@ use std::sync::LazyLock;
 use std::time::{Duration, Instant};
 
 use driver_info::usb::{UsbDevice, UsbNode};
+use linux_sys::sleep::Sleep;
 use linux_sys::thread_priority::{Level, PriorityGuard};
 use os_api::OsError;
 use os_api::adapters::{AdapterCallback, AdapterWatch, SystemController};
-use os_api::power::{PlanUsb, PowerSource, SleepCallback, SleepSetup, SleepWatch};
+use os_api::power::{PlanUsb, PowerEvent, PowerSource, SleepCallback, SleepSetup, SleepWatch};
 use os_api::process::ProAudio;
 use os_api::radios::WindowsRadio;
 use os_api::secrets::Scope;
@@ -25,6 +26,7 @@ use os_api::wifi::{AccessPoint, ScanError, WifiSurvey};
 
 use crate::linux_hci;
 use crate::linux_keystore::SecretService;
+use crate::linux_power;
 use crate::linux_text;
 use crate::linux_usb;
 use crate::linux_usb_events;
@@ -108,15 +110,27 @@ impl os_api::Names for LinuxOs {
     }
 }
 
+/// Ends when it is dropped
+struct Watch(#[expect(dead_code, reason = "held for its Drop")] linux_sys::sleep::SleepWatch);
+
+impl SleepWatch for Watch {}
+
 impl os_api::Power for LinuxOs {
-    /// Not there yet: systemd-logind tells of sleep, over D-Bus
-    fn watch_sleep(&self, _callback: SleepCallback) -> Result<Box<dyn SleepWatch>, OsError> {
-        Err(not_yet("sleep and resume notifications"))
+    /// From systemd-logind. The system goes to sleep once the callback has
+    /// returned from a Suspend.
+    fn watch_sleep(&self, callback: SleepCallback) -> Result<Box<dyn SleepWatch>, OsError> {
+        let watch = linux_sys::sleep::SleepWatch::new(move |sleep| {
+            callback(match sleep {
+                Sleep::Starts => PowerEvent::Suspend,
+                Sleep::Ended => PowerEvent::Resume,
+            });
+        });
+        let watch = watch.map_err(|e| OsError { code: 0, text: format!("systemd-logind: {e}") })?;
+        Ok(Box::new(Watch(watch)))
     }
 
-    /// Not known yet
     fn power_source(&self) -> PowerSource {
-        PowerSource::default()
+        linux_power::source(Path::new(linux_power::SUPPLIES))
     }
 
     fn plan_usb(&self) -> PlanUsb {
@@ -132,7 +146,8 @@ impl os_api::Power for LinuxOs {
         fs::read_to_string("/proc/uptime").ok().and_then(|t| linux_text::uptime(&t)).unwrap_or_default()
     }
 
-    /// Not known yet
+    /// Not known: the kernel tells how long the computer has slept in all,
+    /// not when it last woke
     fn since_last_wake(&self) -> Option<Duration> {
         None
     }

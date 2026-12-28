@@ -329,10 +329,13 @@ impl Devices for WindowsDevices {
         let set = unsafe { SetupDiGetClassDevsW(None, PCWSTR(enumerator.as_ptr()), None, DIGCF_ALLCLASSES) };
         // An error means that Windows knows no such devices
         let Ok(set) = set.map(Set) else { return Ok(()) };
+        let mut result = Ok(());
         for id in set.devices().iter().filter_map(|data| set.id(data)) {
-            let _ = Entry::open(&id)?.remove()?;
+            let removed = Entry::open(&id).and_then(|entry| entry.remove());
+            // One that cannot be removed does not keep the others
+            result = result.and(removed.map(drop));
         }
-        Ok(())
+        result
     }
 
     fn set_name(&self, id: &str, name: &str) -> Result<(), Error> {

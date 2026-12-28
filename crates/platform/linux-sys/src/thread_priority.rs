@@ -87,10 +87,10 @@ impl fmt::Display for Granted {
 pub enum Refusal {
     /// The system's D-Bus cannot be reached
     NoBus,
-    /// RealtimeKit is not on the D-Bus and cannot be started
+    /// The service asked is not on the D-Bus and cannot be started
     NotInstalled,
     NoAnswer,
-    /// RealtimeKit said no: not this user, or too many threads
+    /// The service said no (RealtimeKit: not this user, or too many threads)
     Refused,
     /// The kernel said no
     Errno(i32),

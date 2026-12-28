@@ -33,8 +33,10 @@ pub(crate) async fn open_core(address: &Path) -> io::Result<UnixStream> {
     ipc::socket::connect(address).await
 }
 
-/// The start with the system: Windows' entry for it. session-host refuses to
-/// write one here.
+/// The start with the system, which session-host has an entry for on Linux and
+/// refuses elsewhere. It is written when the setting changes only, not when the
+/// core starts: a user who deletes the entry in the desktop's settings has
+/// turned it off.
 pub(crate) mod autostart {
     use std::path::{Path, PathBuf};
 

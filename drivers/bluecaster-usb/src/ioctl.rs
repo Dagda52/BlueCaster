@@ -210,7 +210,10 @@ fn get_device_info(
     let answer = DeviceInfo {
         speed: info.speed,
         active_configuration: 0,
-        num_configurations: info.device_descriptor[17],
+        // The configurations GET_CONFIG_DESCRIPTOR has (at most
+        // MAX_CONFIGS), which can be fewer than the device descriptor's
+        // bNumConfigurations
+        num_configurations: info.config_count as u8,
         reserved: 0,
         device_descriptor: info.device_descriptor,
         reserved2: [0; 2],

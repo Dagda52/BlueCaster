@@ -1348,6 +1348,7 @@ fn run_session(inner: &Arc<Inner>, req: StreamRequest, wait_first: bool) -> bool
     let mut lost_for_good = false;
     let mut restart_while_waiting = false;
     let mut discontinuities = DiscontinuityLog::default();
+    let mut driver_health = crate::health::LeDriverHealth::start();
     // The headset volume (VCP) for the volume slider (issue #86: disabled
     // while LE Audio streamed), as AVRCP's reports are for classic devices
     let mut shown_volume = None;
@@ -1504,6 +1505,7 @@ fn run_session(inner: &Arc<Inner>, req: StreamRequest, wait_first: bool) -> bool
         }
         output_mute.tick(mutes_output);
         discontinuities.tick(audio.as_ref().map_or(0, LeAudioPath::discontinuities));
+        driver_health.tick();
         if let Some(why) = mic.as_ref().and_then(LeMicPath::ended) {
             // The stream goes on without it until it is set up again
             tracing::warn!("LE Audio: the microphone output ended ({why}), streaming without it");
@@ -2012,6 +2014,7 @@ fn run_session(inner: &Arc<Inner>, req: StreamRequest, wait_first: bool) -> bool
         stopped(),
         le_stats_line(&host.le_stream_stats())
     );
+    driver_health.finish();
     if let Some(a) = audio.take() {
         a.stop();
     }
@@ -2344,6 +2347,7 @@ fn broadcast_once(
     let mut output_mute = OutputMute::new();
     output_mute.tick(mutes_output);
     let mut discontinuities = DiscontinuityLog::default();
+    let mut driver_health = crate::health::LeDriverHealth::start();
     // The transport lost the adapter (a reset or unplugged one), or the PC
     // slept: the stack reports no end of the broadcast, it just stops
     let adapter_gone = || host.stalled() || inner.power.stale();
@@ -2467,6 +2471,7 @@ fn broadcast_once(
             inner.send_event(crate::service::ServiceEvent::Volume(level));
         }
         discontinuities.tick(audio.discontinuities());
+        driver_health.tick();
         if adapter_gone() {
             adapter_lost = true;
             break;
@@ -2487,6 +2492,7 @@ fn broadcast_once(
         stopped(),
         le_stats_line(&host.le_stream_stats())
     );
+    driver_health.finish();
     if !capture_failed {
         audio.stop();
     }
