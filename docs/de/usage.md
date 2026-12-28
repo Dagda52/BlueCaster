@@ -390,7 +390,6 @@ Der Rest dieser Seite beschreibt BlueCaster unter Windows. Auf dem Mac ist Folge
 - **Ausgabequelle:** Wählen Sie **Systemstandard**, ein Soundgerät oder ein virtuelles Gerät. Den Ton einer einzelnen App kann BlueCaster nicht senden, ebenso wenig den Ton eines Ausgabegeräts, das auch ein Mikrofon hat, zum Beispiel eines USB-Headsets.
 - **Lautstärke:** **Windows-Lautstärke-Sync** heißt hier **Systemlautstärke-Sync**.
 - **Headset-Mikrofon:** **Auto** schaltet das Mikrofon klassischer Bluetooth-Kopfhörer noch nicht ein.
-- **WLAN-Kanäle:** **Automatisch** kann den WLAN-Kanal Ihres Mac noch nicht erkennen. Um einen Kanal zu meiden, wählen Sie **Manuell** und geben Sie den Kanal ein.
 - **Updates:** BlueCaster kann sich unter macOS nicht selbst aktualisieren. Ersetzen Sie die App durch die neue Version.
 - **Einstellungsordner:** BlueCaster speichert seine Einstellungen in `~/Library/Application Support/BlueCaster`.
 - **Treiber:** macOS braucht keinen Treiber. Deshalb gibt es keine Treiberschaltflächen, und Kopplungen aus Windows lassen sich nicht übernehmen.

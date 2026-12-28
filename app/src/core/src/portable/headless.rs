@@ -14,6 +14,7 @@ use std::time::{Duration, Instant};
 
 use hci_transport::UsbSelector;
 use ipc::socket::SocketFile;
+use os_api::Process as _;
 use tokio::net::UnixListener;
 
 use crate::running::{self, RESTART_WAIT};
@@ -58,6 +59,13 @@ pub fn run(args: &[String], usb: UsbSelector) -> i32 {
             return 1;
         }
     };
+    // As Windows' core does. Linux slows no program down for having no window.
+    if cfg!(target_os = "macos") {
+        match crate::os::host().run_at_full_speed() {
+            Ok(()) => tracing::info!("App Nap: off for this process"),
+            Err(e) => tracing::warn!("App Nap: could not be turned off: {e}"),
+        }
+    }
     let (end, ended) = mpsc::channel();
     {
         let end = end.clone();
