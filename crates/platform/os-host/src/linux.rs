@@ -26,6 +26,7 @@ use os_api::wifi::{AccessPoint, ScanError, WifiSurvey};
 
 use crate::linux_hci;
 use crate::linux_keystore::SecretService;
+use crate::linux_power;
 use crate::linux_text;
 use crate::linux_usb;
 use crate::linux_usb_events;
@@ -128,9 +129,8 @@ impl os_api::Power for LinuxOs {
         Ok(Box::new(Watch(watch)))
     }
 
-    /// Not known yet
     fn power_source(&self) -> PowerSource {
-        PowerSource::default()
+        linux_power::source(Path::new(linux_power::SUPPLIES))
     }
 
     fn plan_usb(&self) -> PlanUsb {
@@ -146,7 +146,8 @@ impl os_api::Power for LinuxOs {
         fs::read_to_string("/proc/uptime").ok().and_then(|t| linux_text::uptime(&t)).unwrap_or_default()
     }
 
-    /// Not known yet
+    /// Not known: the kernel tells how long the computer has slept in all,
+    /// not when it last woke
     fn since_last_wake(&self) -> Option<Duration> {
         None
     }
