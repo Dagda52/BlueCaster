@@ -26,6 +26,8 @@
 | SBC | up to ~345 kbps | 44.1/48 kHz | 16 bit |
 | FastStream | 198/216 kbps | 44.1/48 kHz | 16 bit |
 | SSC (Samsung) | 192 kbps (96 kHz: 584) | 44.1/48/96 kHz | 16/24 bit |
+| LC3 (LE Audio) | 32–124 kbps per channel | 16/24/32/48 kHz | 16 bit |
+| LC3 LL (LE Audio) | 64–124 kbps per channel | 32/48 kHz | 16 bit |
 
 ## Requirements
 

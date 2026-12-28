@@ -276,6 +276,14 @@ Als A2DP-Senke dekodiert PipeWire Opus 05 seit 0.3.57 und das Opus von Android (
 - Galaxy Buds 2 führen 44,1 und 48 kHz mit 16 Bit und 48 kHz mit 24 Bit auf, aber keinen 96-kHz-Modus. SSC läuft mit diesen Ohrhörern deshalb mit 48 kHz, 24 Bit und 192 kbps.
 - BlueCaster steht in keiner Verbindung zu Samsung, und Samsung hat die SSC-Unterstützung von BlueCaster nicht zertifiziert.
 
+### Spielmodus (LE Audio) {#game-mode}
+
+- Der **Spielmodus** ist ein Spielcodec mit geringer Latenz, den manche LE-Audio-Headsets und -Ohrhörer zusätzlich zu LC3 unterstützen.
+- Damit die Karte **Spielmodus** erscheint, schalten Sie den Entwicklermodus ein und öffnen Sie unter **Codecs** die **Einstellungen für LC3** (Zahnrad auf der Karte **LC3**). Schalten Sie dann auf der Registerkarte **Entwickler** den Spielmodus ein.
+- BlueCaster verwendet den Spielmodus nur, wenn Sie ihn wählen. Unterstützen die Kopfhörer den Codec nicht, verwendet BlueCaster stattdessen LC3.
+- Der Spielmodus läuft mit 48 kHz. Die Bitrate beträgt 328 kbps bei einem Stereo-Headset oder 138 kbps für jeden Ohrhörer eines Paars.
+- Der Klang kann Artefakte haben. Der Spielmodus funktioniert mit den Creative Aurvana Ace 2 (siehe [Geprüfte Hardware](hardware#headphones)).
+
 ### OPPO Hi-Res {#oppo-hi-res-again}
 
 **Erneut nach Hi-Res fragen** in den Einstellungen von LHDC V5 vergisst, was das Gerät aufgeführt hat und dass BlueCaster schon gefragt hat. Die nächste Verbindung fragt dann erneut (siehe [OPPO Hi-Res](usage#oppo-hi-res)).

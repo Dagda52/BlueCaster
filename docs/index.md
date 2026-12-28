@@ -80,6 +80,8 @@ Latency values are typical figures, not measured with BlueCaster.
 | SBC XQ | Confirmed with a Sony WH-1000XM4 (552 kbps). Falls back to SBC if the headphones refuse it |
 | FastStream | Music only. Auto never picks it |
 | SSC | For Galaxy Buds. Confirmed with Galaxy Buds 2 (48 kHz, 24-bit, 192 kbps). Auto never picks it |
+| LC3 | For LE Audio headphones and earbuds. Confirmed with Sony WH-1000XM6 and WF-1000XM5 (48 kHz, 248 kbps stereo) |
+| LC3 LL | LC3 with lower latency, for gaming. Confirmed with EarFun Air Pro 4 (48 kHz) |
 
 {: .warning }
 **Opus, Opus 05 and FastStream** have not yet been tested with real headphones.

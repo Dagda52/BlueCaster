@@ -663,6 +663,8 @@ Faire apparaître le casque Bluetooth comme périphérique de sortie de Windows 
 | aptX LL | Jeux, vidéo (faible latence) | Qualité audio moindre (16 bits) |
 | AAC | Appareils Apple, bonne efficacité | Qualité moyenne |
 | SSC | Samsung Galaxy Buds | La sélection automatique ne le choisit jamais |
+| LC3 | Casques et écouteurs LE Audio | Nécessite un adaptateur compatible LE Audio |
+| LC3 LL | Jeux avec un casque LE Audio (faible latence) | Coupures plus probables si la connexion est faible |
 | SBC XQ | Bien meilleur que SBC sur tout appareil dont le SBC le permet | Nécessite le double canal et un bitpool ≥ 29 ; ~385-552 kbps |
 | SBC | Compatibilité maximale | Qualité audio la plus faible |
 

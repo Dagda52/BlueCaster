@@ -607,6 +607,9 @@ Windows에서는 `audio-capture`가 Windows Audio Session API를 사용합니다
 | SBC XQ | 같은 SBC 인코더 | 약 385/505/552 kbps | 듀얼 채널, 44.1 / 48 kHz에서 비트풀 47 / 43 (높음). 싱크의 SBC가 듀얼 채널과 비트풀 29 이상을 허용할 때만 사용(이때 비트풀은 PipeWire처럼 싱크의 최대값으로 제한). SBC의 스트림 엔드포인트, 미디어 페이로드 헤더, RTP 헤더를 공유 |
 | SBC | Bluedroid 인코더의 Rust 포팅 | 최대 약 345 kbps | A2DP 필수 기본 코덱. C 인코더와 비트 단위로 일치 (모든 구성에서 테스트) |
 | FastStream | 같은 SBC 인코더 | 198/216 kbps (44.1/48 kHz) | CSR 벤더 코덱, 음악 방향만 (음성 백채널 없음): SBC joint stereo bitpool 29, 프레임을 72바이트로 패딩, 패킷당 3개, 미디어 페이로드 헤더와 RTP 헤더 없음 (PipeWire와 동일). 자동에서는 선택되지 않음 |
+| LC3 | liblc3 | 채널당 32–124 kbps | LE Audio: 16/24/32/48 kHz, 16비트, 7.5 또는 10 ms 프레임, 채널당 프레임 하나, RTP 헤더 없이 등시성 채널로 전송 |
+| LC3 LL | 같은 LC3 인코더 | 채널당 64–124 kbps | 32/48 kHz 저지연 프리셋: 헤드셋이 GMAP을 지원하면 GMAP 프리셋, 아니면 BAP 프리셋 |
+| 게임 모드 | le-game-codec | 스테레오 328 kbps 또는 이어폰 한쪽당 138 kbps | LE Audio, 48 kHz: 5 ms 스테레오 프레임 또는 이어폰 한쪽당 6.25 ms 프레임. 개발자 모드 전용이며 자동에서는 선택되지 않음 |
 
 #### LHDC V5 대기열 보호 {#lhdc-v5-queue-guard}
 

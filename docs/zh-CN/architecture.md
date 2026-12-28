@@ -607,6 +607,9 @@ flowchart TD
 | SBC XQ | 同一 SBC 编码器 | 约 385/505/552 kbps | 双声道（Dual Channel），44.1 / 48 kHz 下 bitpool 为 47 / 43（高）；仅当接收端的 SBC 允许双声道且 bitpool 至少为 29 时使用（bitpool 随后与 PipeWire 一样限制在接收端的最大值）；与 SBC 共用流端点、媒体负载标头和 RTP 标头 |
 | SBC | Bluedroid 编码器的 Rust 移植版 | 最高约 345 kbps | A2DP 必备的基础编解码器；与 C 编码器逐位一致（已在所有配置下测试） |
 | FastStream | 同一 SBC 编码器 | 198/216 kbps（44.1/48 kHz） | CSR 厂商编解码器，仅音乐方向（无语音回传）：SBC 联合立体声、bitpool 29，帧填充到 72 字节，每个数据包 3 帧，无媒体负载标头也无 RTP 标头（与 PipeWire 相同）；“自动”从不选择 |
+| LC3 | liblc3 | 每声道 32–124 kbps | LE Audio：16/24/32/48 kHz，16-bit，7.5 或 10 ms 帧，每声道一帧，通过等时通道发送，无 RTP 标头 |
+| LC3 LL | 同一 LC3 编码器 | 每声道 64–124 kbps | 32/48 kHz 的低延迟预设：耳机支持 GMAP 时使用 GMAP 的预设，否则使用 BAP 的预设 |
+| 游戏模式 | le-game-codec | 立体声 328 kbps，或每只耳塞 138 kbps | LE Audio，48 kHz：5 ms 立体声帧，或每只耳塞 6.25 ms 帧；仅限开发者模式，“自动”从不选择 |
 
 #### LHDC V5 队列保护 {#lhdc-v5-queue-guard}
 

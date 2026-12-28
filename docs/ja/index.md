@@ -82,6 +82,8 @@ Linux や Mac で使う場合は、[Linux](setup#linux) または [macOS](setup#
 | SBC XQ | Sony WH-1000XM4 で確認済み（552 kbps）。ヘッドホンが拒否した場合は SBC で接続 |
 | FastStream | 音楽のみ。自動選択では選ばれない |
 | SSC | Galaxy Buds 向け。Galaxy Buds 2 で確認済み（48 kHz、24 bit、192 kbps）。自動選択では選ばれない |
+| LC3 | LE Audio 対応のヘッドホンとイヤホン向け。Sony WH-1000XM6 と WF-1000XM5 で確認済み（48 kHz、ステレオ 248 kbps） |
+| LC3 LL | LC3 の低遅延版。ゲーム向け。EarFun Air Pro 4 で確認済み（48 kHz） |
 
 {: .warning }
 **Opus・Opus 05・FastStream** は、実際のヘッドホンではまだ検証していません。

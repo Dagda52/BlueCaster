@@ -82,6 +82,8 @@ Los valores de latencia son cifras típicas, no medidas con BlueCaster.
 | SBC XQ | Confirmado con unos Sony WH-1000XM4 (552 kbps). Si los auriculares lo rechazan, BlueCaster usa SBC |
 | FastStream | Solo música. Automático nunca lo elige |
 | SSC | Para los Galaxy Buds. Confirmado con unos Galaxy Buds 2 (48 kHz, 24 bits, 192 kbps). Automático nunca lo elige |
+| LC3 | Para auriculares LE Audio. Confirmado con los Sony WH-1000XM6 y WF-1000XM5 (48 kHz, 248 kbps en estéreo) |
+| LC3 LL | LC3 con menor latencia, para juegos. Confirmado con los EarFun Air Pro 4 (48 kHz) |
 
 {: .warning }
 **Opus, Opus 05 y FastStream** aún no se han probado con auriculares reales.

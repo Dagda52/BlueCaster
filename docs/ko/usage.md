@@ -663,6 +663,8 @@ Bluetooth 헤드폰을 Windows 출력 장치로 표시하려면 커널 모드 �
 | aptX LL | 게임, 동영상 (저지연) | 음질이 낮음 (16비트) |
 | AAC | Apple 장치, 높은 효율 | 보통 음질 |
 | SSC | Samsung Galaxy Buds | 자동 선택에서는 선택되지 않음 |
+| LC3 | LE Audio 헤드폰과 이어폰 | LE Audio를 지원하는 어댑터 필요 |
+| LC3 LL | LE Audio 헤드셋으로 하는 게임 (저지연) | 연결이 약하면 소리가 끊기기 쉬움 |
 | SBC XQ | SBC가 허용하는 모든 장치에서 SBC보다 훨씬 좋은 음질 | 듀얼 채널과 비트풀 ≥ 29 필요, 약 385-552 kbps |
 | SBC | 최대 호환성 | 가장 낮은 음질 |
 

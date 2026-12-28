@@ -662,6 +662,8 @@ Listing Bluetooth headphones as a Windows output device would need a kernel-mode
 | aptX LL | Gaming, video (low latency) | Lower audio quality (16-bit) |
 | AAC | Apple devices, good efficiency | Moderate quality |
 | SSC | Samsung Galaxy Buds | Auto never picks it |
+| LC3 | LE Audio headphones and earbuds | Needs an adapter that supports LE Audio |
+| LC3 LL | Gaming with LE Audio headsets (low latency) | Dropouts are more likely on a weak connection |
 | SBC XQ | Much better than SBC on any device whose SBC allows it | Needs dual channel and bitpool ≥ 29; ~385-552 kbps |
 | SBC | Maximum compatibility | Lowest audio quality |
 

@@ -663,6 +663,8 @@ flowchart TD
 | aptX LL | 游戏、视频（低延迟） | 音质较低（16-bit） |
 | AAC | Apple 设备，效率高 | 音质中等 |
 | SSC | Samsung Galaxy Buds | 自动选择从不选用 |
+| LC3 | LE Audio 耳机 | 需要支持 LE Audio 的适配器 |
+| LC3 LL | 使用 LE Audio 耳机玩游戏（低延迟） | 连接较弱时更容易断音 |
 | SBC XQ | 在 SBC 允许的任何设备上都远好于 SBC | 需要双声道和 bitpool ≥ 29；约 385-552 kbps |
 | SBC | 兼容性最佳 | 音质最低 |
 

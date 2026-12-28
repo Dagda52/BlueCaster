@@ -663,6 +663,8 @@ Para que los auriculares Bluetooth aparezcan como dispositivo de salida de Windo
 | aptX LL | Juegos, vídeo (baja latencia) | Menor calidad de audio (16 bits) |
 | AAC | Dispositivos Apple, buena eficiencia | Calidad moderada |
 | SSC | Samsung Galaxy Buds | La selección automática nunca lo elige |
+| LC3 | Auriculares LE Audio | Necesita un adaptador compatible con LE Audio |
+| LC3 LL | Juegos con auriculares LE Audio (baja latencia) | Los cortes son más probables con una conexión débil |
 | SBC XQ | Mucho mejor que SBC en cualquier dispositivo cuyo SBC lo permita | Necesita canal dual y bitpool ≥ 29; ~385-552 kbps |
 | SBC | Máxima compatibilidad | La menor calidad de audio |
 

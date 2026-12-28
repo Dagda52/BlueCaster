@@ -663,6 +663,8 @@ Damit Bluetooth-Kopfhörer als Ausgabegerät in Windows erscheinen, wäre ein Au
 | aptX LL | Spiele, Video (geringe Latenz) | Geringere Audioqualität (16 Bit) |
 | AAC | Apple-Geräte, gute Effizienz | Mittlere Qualität |
 | SSC | Samsung Galaxy Buds | Wird von der automatischen Auswahl nie gewählt |
+| LC3 | LE-Audio-Kopfhörer und -Ohrhörer | Benötigt einen Adapter mit LE-Audio-Unterstützung |
+| LC3 LL | Spiele mit LE-Audio-Headsets (geringe Latenz) | Bei schwacher Verbindung sind Aussetzer wahrscheinlicher |
 | SBC XQ | Deutlich besser als SBC bei jedem Gerät, dessen SBC es zulässt | Benötigt Dual Channel und Bitpool ≥ 29; ~385-552 kbps |
 | SBC | Maximale Kompatibilität | Niedrigste Audioqualität |
 

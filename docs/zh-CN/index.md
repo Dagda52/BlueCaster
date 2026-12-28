@@ -82,6 +82,8 @@ BlueCaster 能以 **LDAC@96 kHz**、**LHDC V5@192 kHz** 和 **aptX Adaptive** �
 | SBC XQ | 已用 Sony WH-1000XM4 确认（552 kbps）。耳机拒绝时会改用 SBC |
 | FastStream | 仅音乐。“自动”从不选择它 |
 | SSC | 用于 Galaxy Buds。已用 Galaxy Buds 2 确认（48 kHz、24-bit、192 kbps）。“自动”从不选择它 |
+| LC3 | 用于 LE Audio 耳机。已用 Sony WH-1000XM6 和 WF-1000XM5 确认（48 kHz，立体声 248 kbps） |
+| LC3 LL | 延迟更低的 LC3，适合游戏。已用 EarFun Air Pro 4 确认（48 kHz） |
 
 {: .warning }
 **Opus、Opus 05 和 FastStream** 尚未在真实耳机上测试。

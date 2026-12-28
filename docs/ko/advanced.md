@@ -276,6 +276,14 @@ PipeWire는 A2DP 싱크로서 0.3.57부터 Opus 05를, 1.2.0부터 Android의 Op
 - Galaxy Buds 2는 16비트 44.1 kHz와 48 kHz, 24비트 48 kHz를 알리지만 96 kHz 모드는 알리지 않습니다. 그래서 Galaxy Buds 2에서는 SSC가 48 kHz, 24비트, 192 kbps로 동작합니다.
 - BlueCaster는 Samsung과 제휴 관계가 없으며, BlueCaster의 SSC 지원은 Samsung의 인증을 받지 않았습니다.
 
+### 게임 모드 (LE Audio) {#game-mode}
+
+- **게임 모드**는 일부 LE Audio 헤드셋과 이어폰이 LC3 외에 추가로 지원하는 저지연 게임용 코덱입니다.
+- **게임 모드** 카드를 표시하려면 개발자 모드를 켜고 **코덱** 화면에서 **LC3 설정**(**LC3** 카드의 톱니바퀴)을 여세요. 그런 다음 **개발자** 탭에서 게임 모드 스위치를 켜세요.
+- 게임 모드는 직접 골랐을 때만 사용됩니다. 헤드폰이 이 코덱을 지원하지 않으면 대신 LC3로 재생합니다.
+- 게임 모드는 48 kHz로 동작합니다. 비트레이트는 스테레오 헤드셋에서 328 kbps, 좌우 분리형 이어폰에서 한쪽당 138 kbps입니다.
+- 소리에 잡음이 있을 수 있습니다. 게임 모드는 Creative Aurvana Ace 2에서 재생됩니다([검증된 하드웨어](hardware#headphones) 참고).
+
 ### OPPO Hi-Res {#oppo-hi-res-again}
 
 LHDC V5 설정의 **Hi-Res 다시 요청**을 누르면 장치가 알린 내용과 이미 요청한 기록을 잊습니다. 그러면 다음 연결 때 다시 요청합니다([OPPO Hi-Res](usage#oppo-hi-res) 참조).

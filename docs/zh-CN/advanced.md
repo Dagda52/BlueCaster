@@ -276,6 +276,14 @@ Opus 05 是 PipeWire 自己的 A2DP Opus 厂商编解码器（Vendor ID 0x000005
 - Galaxy Buds 2 列出了 16 位的 44.1 kHz 和 48 kHz，以及 24 位的 48 kHz，但没有列出 96 kHz 模式。因此，SSC 在 Galaxy Buds 2 上以 48 kHz、24 位、192 kbps 运行。
 - BlueCaster 与三星没有关联，BlueCaster 的 SSC 支持也未经三星认证。
 
+### 游戏模式（LE Audio） {#game-mode}
+
+- **游戏模式**是一种低延迟的游戏编解码器，部分 LE Audio 耳机除 LC3 外还支持它。
+- 要显示**游戏模式**卡片，请开启开发者模式，并在**编解码器**页面打开 **LC3 设置**（**LC3** 卡片上的齿轮）。然后在**开发者**选项卡中打开游戏模式开关。
+- 游戏模式只在被选择时使用。如果耳机不支持该编解码器，则改用 LC3 播放。
+- 游戏模式以 48 kHz 运行。立体声头戴耳机的比特率为 328 kbps，分体式耳塞为每只 138 kbps。
+- 声音可能有瑕疵。游戏模式可以在 Creative Aurvana Ace 2 上播放（参见[已验证的硬件](hardware#headphones)）。
+
 ### OPPO Hi-Res {#oppo-hi-res-again}
 
 LHDC V5 设置中的**重新请求 Hi-Res**会清除设备列出的内容和已请求的记录，下次连接时会再次请求（请参阅 [OPPO Hi-Res](usage#oppo-hi-res)）。

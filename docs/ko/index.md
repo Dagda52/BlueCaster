@@ -82,6 +82,8 @@ Linux나 Mac을 사용하시나요? 두 시스템 모두 실험적으로 지원�
 | SBC XQ | Sony WH-1000XM4(552 kbps)로 확인했습니다. 헤드폰이 거부하면 일반 SBC로 전환합니다 |
 | FastStream | 음악 전용입니다. 자동 선택으로는 쓰이지 않습니다 |
 | SSC | Galaxy Buds용입니다. Galaxy Buds 2(48 kHz, 24비트, 192 kbps)로 확인했습니다. 자동 선택으로는 쓰이지 않습니다 |
+| LC3 | LE Audio 헤드폰과 이어폰용입니다. Sony WH-1000XM6과 WF-1000XM5(48 kHz, 스테레오 248 kbps)로 확인했습니다 |
+| LC3 LL | 지연을 줄인 게임용 LC3입니다. EarFun Air Pro 4(48 kHz)로 확인했습니다 |
 
 {: .warning }
 **Opus, Opus 05, FastStream**은 아직 실제 헤드폰으로 시험하지 않았습니다.

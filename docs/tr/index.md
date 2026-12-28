@@ -82,6 +82,8 @@ Gecikme değerleri tipik değerlerdir, BlueCaster ile ölçülmemiştir.
 | SBC XQ | Sony WH-1000XM4 ile doğrulandı (552 kbps). Kulaklık reddederse SBC'ye geri döner |
 | FastStream | Yalnızca müzik. Otomatik bu codec'i hiçbir zaman seçmez |
 | SSC | Galaxy Buds için. Galaxy Buds 2 ile doğrulandı (48 kHz, 24 bit, 192 kbps). Otomatik bu codec'i hiçbir zaman seçmez |
+| LC3 | LE Audio kulaklıklar için. Sony WH-1000XM6 ve WF-1000XM5 ile doğrulandı (48 kHz, stereo 248 kbps) |
+| LC3 LL | Oyunlar için daha düşük gecikmeli LC3. EarFun Air Pro 4 ile doğrulandı (48 kHz) |
 
 {: .warning }
 **Opus, Opus 05 ve FastStream** henüz gerçek kulaklıklarla test edilmedi.

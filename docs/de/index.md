@@ -82,6 +82,8 @@ Die Latenzwerte sind typische Werte und wurden nicht mit BlueCaster gemessen.
 | SBC XQ | Mit einem Sony WH-1000XM4 bestätigt (552 kbps). Lehnen die Kopfhörer es ab, verwendet BlueCaster normales SBC |
 | FastStream | Nur Musik. Die automatische Auswahl wählt es nie |
 | SSC | Für Galaxy Buds. Mit Galaxy Buds 2 bestätigt (48 kHz, 24 Bit, 192 kbps). Die automatische Auswahl wählt es nie |
+| LC3 | Für LE-Audio-Kopfhörer und -Ohrhörer. Mit Sony WH-1000XM6 und WF-1000XM5 bestätigt (48 kHz, 248 kbps Stereo) |
+| LC3 LL | LC3 mit geringerer Latenz, für Spiele. Mit EarFun Air Pro 4 bestätigt (48 kHz) |
 
 {: .warning }
 **Opus, Opus 05 und FastStream** sind noch nicht mit echten Kopfhörern geprüft.

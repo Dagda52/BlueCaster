@@ -663,6 +663,8 @@ Bluetooth kulaklığı Windows'ta bir çıkış cihazı olarak listelemek için 
 | aptX LL | Oyun, video (düşük gecikme) | Daha düşük ses kalitesi (16 bit) |
 | AAC | Apple cihazları, iyi verimlilik | Orta düzey kalite |
 | SSC | Samsung Galaxy Buds | Otomatik seçim bu codec'i hiçbir zaman seçmez |
+| LC3 | LE Audio kulaklıklar | LE Audio destekleyen bir bağdaştırıcı gerekir |
+| LC3 LL | LE Audio kulaklık setleriyle oyun (düşük gecikme) | Zayıf bağlantıda ses kesintisi olasılığı daha yüksek |
 | SBC XQ | SBC'si izin veren her cihazda SBC'den çok daha iyi | Dual channel ve bitpool ≥ 29 gerekir; ~385-552 kbps |
 | SBC | En yüksek uyumluluk | En düşük ses kalitesi |
 

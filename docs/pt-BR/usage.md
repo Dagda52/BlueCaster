@@ -663,6 +663,8 @@ Para listar fones Bluetooth como dispositivo de saída do Windows, seria necess�
 | aptX LL | Jogos, vídeo (baixa latência) | Qualidade de áudio menor (16 bits) |
 | AAC | Dispositivos Apple, boa eficiência | Qualidade moderada |
 | SSC | Samsung Galaxy Buds | A seleção automática nunca o escolhe |
+| LC3 | Fones LE Audio | Requer um adaptador compatível com LE Audio |
+| LC3 LL | Jogos com headsets LE Audio (baixa latência) | Falhas no som são mais prováveis com conexão fraca |
 | SBC XQ | Muito melhor que o SBC em qualquer dispositivo cujo SBC permita | Requer canal duplo e bitpool ≥ 29; ~385-552 kbps |
 | SBC | Máxima compatibilidade | Menor qualidade de áudio |
 

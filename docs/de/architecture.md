@@ -607,6 +607,9 @@ Manchmal weicht BlueCaster vom gewählten Codec aus, und die Device ID oder der 
 | SBC XQ | derselbe SBC-Encoder | ca. 385/505/552 kbps | Dual Channel, Bitpool 47 / 43 bei 44,1 / 48 kHz (Hoch); nur wenn das SBC der Senke Dual Channel und einen Bitpool von mindestens 29 erlaubt (der Bitpool wird dann wie bei PipeWire auf das Maximum der Senke begrenzt); teilt sich mit SBC den Stream-Endpunkt, den Header der Mediennutzdaten und den RTP-Header |
 | SBC | Rust-Portierung des Bluedroid-Encoders | bis ca. 345 kbps | Verpflichtende A2DP-Grundlage; bitgenau zum C-Encoder (über alle Konfigurationen getestet) |
 | FastStream | derselbe SBC-Encoder | 198/216 kbps (44,1/48 kHz) | CSR-Hersteller-Codec, nur Musikrichtung (kein Sprachrückkanal): SBC Joint Stereo Bitpool 29, Frames auf 72 Byte aufgefüllt, 3 pro Paket, kein Header der Mediennutzdaten und kein RTP-Header (wie bei PipeWire); wird von Automatisch nie gewählt |
+| LC3 | liblc3 | 32–124 kbps pro Kanal | LE Audio: 16/24/32/48 kHz, 16 Bit, Frames von 7,5 oder 10 ms, ein Frame pro Kanal, über isochrone Kanäle ohne RTP-Header gesendet |
+| LC3 LL | derselbe LC3-Encoder | 64–124 kbps pro Kanal | Die Voreinstellungen mit geringer Latenz bei 32/48 kHz: die von GMAP, wenn das Headset GMAP unterstützt, sonst die von BAP |
+| Spielmodus | le-game-codec | 328 kbps Stereo oder 138 kbps pro Ohrhörer | LE Audio, 48 kHz: Stereo-Frames von 5 ms oder Frames von 6,25 ms für jeden Ohrhörer; nur im Entwicklermodus, wird von Automatisch nie gewählt |
 
 #### LHDC-V5-Warteschlangenschutz {#lhdc-v5-queue-guard}
 

@@ -607,6 +607,9 @@ flowchart TD
 | SBC XQ | 同一個 SBC 編碼器 | 約 385/505/552 kbps | 雙聲道（dual channel），44.1 / 48 kHz 時 bitpool 47 / 43（高）；只在接收端的 SBC 允許雙聲道且 bitpool 至少為 29 時使用（之後與 PipeWire 一樣，將 bitpool 限制在接收端的最大值）；與 SBC 共用串流端點、媒體酬載標頭與 RTP 標頭 |
 | SBC | Bluedroid 編碼器的 Rust 移植版 | 最高約 345 kbps | A2DP 必備的基本編解碼器；輸出與 C 編碼器位元完全一致（已測試所有設定組合） |
 | FastStream | 同一個 SBC 編碼器 | 198/216 kbps (44.1/48 kHz) | CSR 廠商編解碼器，只傳送音樂（無語音回傳通道）：SBC joint stereo、bitpool 29，訊框補齊至 72 位元組，每個封包 3 個訊框，沒有媒體酬載標頭也沒有 RTP 標頭（與 PipeWire 相同）；「自動」永遠不會選用 |
+| LC3 | liblc3 | 每聲道 32–124 kbps | LE Audio：16/24/32/48 kHz、16 位元、7.5 或 10 ms 訊框、每聲道一個訊框，透過等時通道傳送，沒有 RTP 標頭 |
+| LC3 LL | 同一個 LC3 編碼器 | 每聲道 64–124 kbps | 32/48 kHz 的低延遲預設集：耳機支援 GMAP 時使用 GMAP 的預設集，否則使用 BAP 的預設集 |
+| 遊戲模式 | le-game-codec | 立體聲 328 kbps，或每隻耳機 138 kbps | LE Audio、48 kHz：5 ms 立體聲訊框，或每隻耳機 6.25 ms 訊框；僅限開發人員模式，「自動」永遠不會選用 |
 
 #### LHDC V5 佇列保護 {#lhdc-v5-queue-guard}
 
