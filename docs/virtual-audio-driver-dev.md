@@ -30,8 +30,11 @@ Status:
 - **Windows 10, ARM64 and real PCs are untested.** Statements below about
   run-time behaviour come from Microsoft's documentation and samples, unless
   they say that we measured them.
-- **Nothing changes in the app.** Loopback and the bundled cables stay as
+- **Nothing changes in the app's window.** Loopback and the bundled cables stay as
   they are. The new device will first appear in developer mode, beside them.
+- **BlueCaster's helper can manage the cables** from the command line, with
+  [`bluecaster-driver.exe audio-cable`](#commands-of-bluecasters-helper). We have
+  tested this only with simulated devices, not with the driver.
 - **No release ships the driver.** Windows needs a
   [Microsoft-signed package](#signing-and-what-free-means).
 
@@ -289,8 +292,8 @@ rename changes existing endpoints too.
 ## Managing cables
 
 The crate `drivers/bluecaster-audio/cables` holds the rules. The command-line
-tool `audio-cable` uses it today. A standalone settings app and BlueCaster
-would call the same functions.
+tool `audio-cable` and BlueCaster's helper `bluecaster-driver.exe` use it today.
+A standalone settings app would call the same functions.
 
 | Operation | Administrator | Effect on audio |
 |---|---|---|
@@ -310,13 +313,62 @@ copy-protected.
 - **The command-line tool** runs in an elevated prompt.
 - **A standalone settings app** would show the list without elevation, and
   start itself elevated for a change.
-- **BlueCaster** would send changes through its elevated helper
-  `bluecaster-driver.exe`. Where its SYSTEM service runs, that could also
+- **BlueCaster** would send changes through its elevated helper,
+  [`bluecaster-driver.exe`](#commands-of-bluecasters-helper). Where its SYSTEM service runs, that could also
   answer `status` without a prompt.
 
 **Status without elevation** matters for a settings page that updates all the
 time. The driver could offer a second private interface that only answers
 `GET_STATUS`. We have not built it.
+
+### Commands of BlueCaster's helper
+
+`bluecaster-driver.exe` has these commands for BlueCaster's own cables:
+
+| Command | What it does |
+|---|---|
+| `audio-cable list` | Lists the cables. The only command that needs no administrator rights |
+| `audio-cable add [<name>]` | Adds a cable |
+| `audio-cable remove <number>` | Removes a cable |
+| `audio-cable rename <number> <name>` | Renames a cable and restarts it |
+| `audio-cable remove-all` | Removes all cables and their records in Windows |
+
+Put a name with spaces in quotes. The older command `remove-cable` is unrelated: it
+removes VB-Audio's cables.
+
+Like every command of the helper, these print one JSON object. With `--out <file>`,
+the helper also writes the object to a file:
+
+```json
+{
+  "ok": true,
+  "command": "audio-cable list",
+  "cables": [
+    { "number": 1, "name": "Music", "state": "working", "problem_code": null, "sample_rate": null }
+  ],
+  "exit_code": 0
+}
+```
+
+- **`state`** is `working`, `not_started` or `problem`. With `problem`,
+  `problem_code` is the code shown in Device Manager.
+- **`sample_rate`** is `null` if the cable offers all rates.
+- **`add`, `remove` and `rename`** return the cable as `cable`, with its number. `add`
+  and `rename` also return the name.
+- **`reboot_required`** is `true` if a program still uses the cable. The change then
+  takes effect after Windows restarts.
+
+| Exit code | Meaning | `error.kind` |
+|---|---|---|
+| 0 | Done | |
+| 1 | The driver package is not in the driver store | `driver_not_installed` |
+| 1 | Windows or the driver reported an error | `windows`, `driver` |
+| 2 | Wrong command line, or a name that is empty, too long or has control characters | `usage`, `bad_name` |
+| 3 | The command needs administrator rights | `not_elevated` |
+| 4 | There is no cable with this number | `no_such_cable` |
+| 5 | Takes effect after Windows restarts (`reboot_required`) | |
+
+The log contains the number of cables, but never their names.
 
 ### The page in BlueCaster (sketch)
 
@@ -359,6 +411,24 @@ its own.
   Windows may ask for a restart. Updates should therefore be rare, and the
   installer should say that apps may need the cable chosen again.
 
+**In code**, these rules are in the module `package` of `audio-cables`, with unit tests.
+`package_step` compares the versions, and `InstalledBy` keeps the list of
+products. No installer uses them yet, and nothing reads or writes the registry key.
+
+**Not decided yet:**
+
+- **A driver that no product lists,** for example one added with `pnputil`. Does
+  uninstalling BlueCaster remove it? `InstalledBy` returns the error `NotListed`
+  in this case.
+- **A cable still in use when the last product is uninstalled.** Windows removes the cable
+  only at the next restart. Who removes the package after that?
+- **The first cable.** The standalone installer adds one. Does BlueCaster's
+  installer add one too if there is none?
+- **The final name of the registry key,** and the name each product writes there.
+
+`DriverVer` has a date and a version. We compare the date first, as Windows does when
+it chooses between two packages, and as BlueCaster does for its USB driver.
+
 **The private device without BlueCaster** is still there, but only SYSTEM and
 administrators can open it, and nobody needs it for the cable to work. If we
 widen the rule for BlueCaster, it also changes for everyone who installs the
@@ -399,7 +469,8 @@ Everything stays in this repository for now.
 
 Moving makes sense once the cable has releases and issues of its own. The
 driver is already a separate workspace that takes one crate from the app,
-`audio-driver-proto`.
+`audio-driver-proto`. In the other direction, `bluecaster-driver.exe` takes the crate
+`audio-cables`.
 
 ## Signing, and what "free" means
 
@@ -692,10 +763,12 @@ stays in developer mode until the release.
    [VM checklist](#vm-checklist) lists what is open.
 5. **BlueCaster as a reader.** Adds a developer-mode audio source beside loopback
    and the bundled cables, and measures the delay of all three.
-6. **Two installers.** The standalone one, and the optional part of BlueCaster,
-   with the [rules above](#two-ways-to-install-one-package).
-7. **The page in BlueCaster**, and the same functions in a standalone app. Needs
-   the status without elevation.
+6. **Two installers** (rules done, installers open). The standalone one, and the
+   optional part of BlueCaster, with the
+   [rules above](#two-ways-to-install-one-package).
+7. **The page in BlueCaster**, and the same functions in a standalone app. The
+   [helper's commands](#commands-of-bluecasters-helper) are done, but untested with
+   the driver. The page is not built yet. It needs the status without elevation.
 8. **More formats** (done) **and a volume element** (open). Proves bit-perfect
    playback up to 96 kHz.
 9. **Short periods and rate correction**, together with shorter encoding

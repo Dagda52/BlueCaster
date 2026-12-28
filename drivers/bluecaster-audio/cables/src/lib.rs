@@ -7,8 +7,11 @@
 //! else needs an elevated process ([`Error::NeedsAdmin`]).
 //!
 //! The driver package has to be in Windows' driver store already; installing
-//! it is the installer's work.
+//! it is the installer's work, by the rules in [`package`].
 
+#[cfg(any(test, feature = "fake"))]
+pub mod fake;
+pub mod package;
 pub mod private_device;
 mod windows_devices;
 
@@ -16,7 +19,7 @@ use std::fmt;
 
 use audio_driver_proto::cable::{self, InstanceId};
 pub use audio_driver_proto::cable::{MAX_NAME, RATES};
-pub use audio_driver_proto::{Format, Status};
+pub use audio_driver_proto::{Format, HARDWARE_ID, Status};
 
 use windows_devices::WindowsDevices;
 
@@ -70,7 +73,7 @@ impl fmt::Display for Error {
             Error::BadName => write!(f, "a name needs 1 to {MAX_NAME} characters, without control characters"),
             Error::BadRate(rate) => write!(f, "{rate} Hz is not possible; choose {}", rates()),
             Error::NeedsAdmin => f.write_str("this needs administrator rights"),
-            Error::NoDriver => f.write_str("the audio driver is not installed"),
+            Error::NoDriver => f.write_str("the driver for BlueCaster's virtual audio cables is not installed"),
             Error::Driver(why) => f.write_str(why),
             Error::Windows(what, why) => write!(f, "{what}: {why}"),
         }
@@ -85,7 +88,7 @@ fn rates() -> String {
 
 /// The devices of the driver, as far as this crate needs them. Windows, or a
 /// list in the tests.
-trait Devices {
+pub trait Devices {
     fn list(&self) -> Result<Vec<Device>, Error>;
     /// Creates a device with this instance ID and installs the driver on it.
     /// None if the ID is taken.
@@ -108,11 +111,11 @@ trait Devices {
 
 /// A device of the driver
 #[derive(Debug, Clone)]
-struct Device {
-    id: String,
-    name: Option<String>,
-    state: State,
-    rate: Option<u32>,
+pub struct Device {
+    pub id: String,
+    pub name: Option<String>,
+    pub state: State,
+    pub rate: Option<u32>,
 }
 
 /// The cables of this PC
@@ -124,7 +127,12 @@ impl Default for Cables<'_> {
     }
 }
 
-impl Cables<'_> {
+impl<'a> Cables<'a> {
+    /// The cables among other devices than this PC's: for tests
+    pub fn new(devices: &'a dyn Devices) -> Self {
+        Self(devices)
+    }
+
     /// All cables, by number
     pub fn list(&self) -> Result<Vec<Cable>, Error> {
         let mut cables: Vec<Cable> = self
@@ -228,76 +236,7 @@ fn checked_name(name: &str) -> Result<&str, Error> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::windows_devices::applied;
-    use std::cell::RefCell;
-
-    /// Devices in a list, with a record of which ones were interrupted
-    #[derive(Default)]
-    struct Fake {
-        devices: RefCell<Vec<Device>>,
-        restarted: RefCell<Vec<String>>,
-        reinstalled: RefCell<Vec<String>>,
-        /// IDs another program takes just before we do
-        taken: RefCell<Vec<String>>,
-        /// Devices that only go with a restart of Windows
-        in_use: Vec<String>,
-        /// Devices that cannot be removed, and Windows' answer
-        stuck: Vec<(String, &'static str)>,
-        cleaned: RefCell<bool>,
-    }
-
-    impl Fake {
-        fn change(&self, id: &str, f: impl FnOnce(&mut Device)) -> Result<(), Error> {
-            f(self.devices.borrow_mut().iter_mut().find(|d| d.id == id).unwrap());
-            Ok(())
-        }
-    }
-
-    impl Devices for Fake {
-        fn list(&self) -> Result<Vec<Device>, Error> {
-            Ok(self.devices.borrow().clone())
-        }
-
-        fn create(&self, id: &str, name: &str) -> Result<Option<Applied>, Error> {
-            let mut devices = self.devices.borrow_mut();
-            if self.taken.borrow().iter().any(|t| t == id) || devices.iter().any(|d| d.id == id) {
-                return Ok(None);
-            }
-            devices.push(Device { id: id.into(), name: Some(name.into()), state: State::Working, rate: None });
-            Ok(Some(Applied::Now))
-        }
-
-        fn remove(&self, id: &str) -> Result<Applied, Error> {
-            if let Some((_, why)) = self.stuck.iter().find(|(s, _)| s == id) {
-                return Err(Error::Windows("removing the cable", (*why).into()));
-            }
-            self.devices.borrow_mut().retain(|d| d.id != id);
-            Ok(applied(self.in_use.iter().any(|u| u == id)))
-        }
-
-        fn remove_leftovers(&self) -> Result<(), Error> {
-            *self.cleaned.borrow_mut() = true;
-            Ok(())
-        }
-
-        fn set_name(&self, id: &str, name: &str) -> Result<(), Error> {
-            self.change(id, |d| d.name = Some(name.into()))
-        }
-
-        fn set_rate(&self, id: &str, rate: Option<u32>) -> Result<(), Error> {
-            self.change(id, |d| d.rate = rate)
-        }
-
-        fn restart(&self, id: &str) -> Result<Applied, Error> {
-            self.restarted.borrow_mut().push(id.into());
-            Ok(Applied::Now)
-        }
-
-        fn reinstall(&self, id: &str) -> Result<Applied, Error> {
-            self.reinstalled.borrow_mut().push(id.into());
-            Ok(Applied::Now)
-        }
-    }
+    use crate::fake::Fake;
 
     fn names(cables: &Cables) -> Vec<(u32, String)> {
         cables.list().unwrap().into_iter().map(|c| (c.number, c.name)).collect()
@@ -306,7 +245,7 @@ mod tests {
     #[test]
     fn as_many_cables_as_anyone_wants() {
         let fake = Fake::default();
-        let cables = Cables(&fake);
+        let cables = Cables::new(&fake);
         for n in 1..=300 {
             assert_eq!(cables.add(None).unwrap().0.number, n);
         }
@@ -316,7 +255,7 @@ mod tests {
     #[test]
     fn a_change_touches_one_cable_only() {
         let fake = Fake::default();
-        let cables = Cables(&fake);
+        let cables = Cables::new(&fake);
         for name in [None, Some("Stream"), Some(" Music ")] {
             let _ = cables.add(name).unwrap();
         }
@@ -337,13 +276,13 @@ mod tests {
     fn a_number_somebody_else_takes_is_skipped() {
         let fake = Fake::default();
         fake.taken.borrow_mut().extend([InstanceId(1).to_string(), InstanceId(2).to_string()]);
-        assert_eq!(Cables(&fake).add(None).unwrap().0.number, 3);
+        assert_eq!(Cables::new(&fake).add(None).unwrap().0.number, 3);
     }
 
     #[test]
     fn wrong_values_change_nothing() {
         let fake = Fake::default();
-        let cables = Cables(&fake);
+        let cables = Cables::new(&fake);
         let _ = cables.add(None).unwrap();
         let long = "x".repeat(MAX_NAME + 1);
         for name in ["", "  ", "a\nb", &long] {
@@ -364,7 +303,7 @@ mod tests {
         let fake = Fake::default();
         let id = r"ROOT\MEDIA\0000".to_owned();
         fake.devices.borrow_mut().push(Device { id, name: None, state: State::Working, rate: None });
-        let cables = Cables(&fake);
+        let cables = Cables::new(&fake);
         let _ = cables.add(None).unwrap();
         assert_eq!(cables.list().unwrap().len(), 1);
         assert_eq!(cables.remove_all(), Ok(Applied::Now));
@@ -375,7 +314,7 @@ mod tests {
     #[test]
     fn a_cable_in_use_waits_for_the_restart() {
         let fake = Fake { in_use: vec![InstanceId(1).to_string()], ..Default::default() };
-        let cables = Cables(&fake);
+        let cables = Cables::new(&fake);
         for _ in 0..2 {
             let _ = cables.add(None).unwrap();
         }
@@ -391,7 +330,7 @@ mod tests {
             stuck: vec![(InstanceId(2).to_string(), "first"), (InstanceId(4).to_string(), "second")],
             ..Default::default()
         };
-        let cables = Cables(&fake);
+        let cables = Cables::new(&fake);
         for _ in 0..5 {
             let _ = cables.add(None).unwrap();
         }
