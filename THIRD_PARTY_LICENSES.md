@@ -90,6 +90,13 @@ Bluetooth stack. The headset microphone's voice codecs still include three BTsta
 (`btstack_sbc_bluedroid.c`, `btstack_sbc_plc.c` and `btstack_cvsd_plc.c`), so BTstack's
 non-commercial condition still applies and `BTstack-LICENSE.txt` is included.
 
+The Debian package (made by `packaging/linux/build-deb.sh`) contains `bluecaster-core`
+and the helper `bluecaster-hci-open`. Its `licenses` folder is in
+`/usr/share/doc/bluecaster`, and its `rust-crates.txt` lists the crates of the Linux
+build. There is no window, so the icons' licenses are not included. For BTstack, the
+same applies as on macOS. PipeWire is a library of the system. The programs contain only
+small inline functions of its headers, whose license is in `pipewire-copyright.txt`.
+
 The tinydir (§7) and KISS FFT (§8) notices have no file of their own; their
 license texts are reproduced in this document.
 

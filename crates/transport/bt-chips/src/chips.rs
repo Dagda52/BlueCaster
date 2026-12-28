@@ -883,6 +883,24 @@ pub fn mediatek_usb_ids() -> impl Iterator<Item = (u16, u16)> {
         .map(|&(_, vid, pid)| (vid, pid))
 }
 
+/// Every USB ID (VID, PID) that makes a device an adapter for BlueCaster on
+/// Linux and macOS whatever its class says, in order and once each: the
+/// Realtek chips of its own stack, the adapters of Broadcom's Windows driver
+/// and the chips with a loader. packaging/linux/60-bluecaster.rules is
+/// written from it (tests/udev_rule.rs).
+///
+/// Keep it to what the core takes by the ID alone (`known_adapter_id` and
+/// the Realtek look-up of its adapter list): the rule lets the user open
+/// each of these devices. The core's few IDs of its own have the vendor class
+/// FF/01/01, which the rule matches anyway.
+pub fn known_usb_ids() -> std::collections::BTreeSet<(u16, u16)> {
+    let realtek = OEM_TABLE.iter().map(|m| (m.vid, m.pid));
+    let realtek = realtek.chain(crate::realtek_common::table::USB_FIRMWARE.iter().map(|c| (c.0, c.1)));
+    let broadcom = crate::broadcom::ADAPTERS.iter().map(|a| (a.0, a.1));
+    let loaders = LOADER_CHIPS.iter().map(|c| (c.1, c.2)).chain(QUALCOMM_AR30XX.iter().copied());
+    realtek.chain(broadcom).chain(loaders).collect()
+}
+
 /// The vendor of a USB VID:PID (`realtek_pid` from resolve_realtek_pid:
 /// Some means Realtek whatever the VID)
 pub fn vendor_for_usb(vid: u16, pid: u16, realtek_pid: Option<u16>) -> ChipVendor {
