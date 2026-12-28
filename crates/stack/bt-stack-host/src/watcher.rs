@@ -4,7 +4,7 @@
 //! wording is bt-host's and must stay.
 
 use std::sync::Arc;
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
 
 use bt_api::{CapsObserver, ConnectFailure, HostEvent, addr_str};
@@ -21,6 +21,15 @@ use crate::keys::Keys;
 use crate::le::Devices;
 use crate::le_audio::LePoster;
 use crate::state::{Addr, Link, Shared, remote_seps};
+
+static LOSS_EXPECTED: AtomicBool = AtomicBool::new(false);
+
+/// The adapter may go away now (the PC is going to sleep): the end of the
+/// stack is then logged as information, not as an error. Stays set, also for
+/// the stacks started after, until cleared.
+pub fn expect_transport_loss(expected: bool) {
+    LOSS_EXPECTED.store(expected, Ordering::Release);
+}
 
 pub struct Watcher {
     shared: Arc<Shared>,
@@ -474,7 +483,11 @@ impl bt_stack::Observer for Watcher {
         self.devices.end();
         self.shared.changed.notify_all();
         if failed {
-            tracing::error!("Bluetooth stack stalled: {why}");
+            if LOSS_EXPECTED.load(Ordering::Acquire) {
+                tracing::info!("Bluetooth stack stopped as expected: {why}");
+            } else {
+                tracing::error!("Bluetooth stack stalled: {why}");
+            }
             self.shared.send(HostEvent::TransportFailed);
         }
     }

@@ -77,6 +77,7 @@ pub use firmware::{ChipFirmware, Firmware, firmware_failure};
 /// Adapters > Developer: SDUs queued per CIS on a MediaTek controller for the
 /// next streams; 0: the default
 pub use le_audio::set_debug_depth as set_iso_queue;
+pub use watcher::expect_transport_loss;
 
 use bonds::Bonds;
 use keys::{Keys, StackKeys};

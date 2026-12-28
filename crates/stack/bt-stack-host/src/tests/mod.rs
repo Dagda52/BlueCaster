@@ -508,6 +508,50 @@ fn an_adapter_pulled_out_stalls_the_stack() {
     host.shutdown_lost();
 }
 
+/// The levels of the lines this crate logs about the end of the stack
+#[derive(Clone, Default)]
+struct EndLines(Arc<Mutex<Vec<(tracing::Level, String)>>>);
+
+impl<S: tracing::Subscriber> tracing_subscriber::Layer<S> for EndLines {
+    fn on_event(&self, event: &tracing::Event<'_>, _: tracing_subscriber::layer::Context<'_, S>) {
+        struct Text(String);
+        impl tracing::field::Visit for Text {
+            fn record_debug(&mut self, _: &tracing::field::Field, value: &dyn std::fmt::Debug) {
+                self.0 += &format!("{value:?}");
+            }
+        }
+        let mut text = Text(String::new());
+        event.record(&mut text);
+        if text.0.starts_with("Bluetooth stack st") {
+            lock(&self.0).push((*event.metadata().level(), text.0));
+        }
+    }
+}
+
+#[test]
+fn an_adapter_that_goes_as_the_pc_sleeps_is_no_error() {
+    use tracing_subscriber::layer::SubscriberExt;
+    // nextest runs each test in a process of its own; under cargo test the
+    // other tests' lines come here as well
+    let lines = EndLines::default();
+    let _ = tracing::subscriber::set_global_default(tracing_subscriber::registry().with(lines.clone()));
+    let end = |expected, why: &str| {
+        let (fake, host) = start(paired());
+        let events = host.take_events().unwrap();
+        expect_transport_loss(expected);
+        fake.world().pc().fail(why);
+        assert_eq!(events.recv_timeout(Duration::from_secs(5)), Ok(HostEvent::TransportFailed));
+        expect_transport_loss(false);
+        assert!(host.stalled());
+        let lines = lock(&lines.0);
+        lines.iter().find(|l| l.1.ends_with(why)).map(|l| (l.0, l.1.clone())).unwrap()
+    };
+    let slept = "Bluetooth stack stopped as expected: gone to sleep".to_owned();
+    assert_eq!(end(true, "gone to sleep"), (tracing::Level::INFO, slept));
+    let broke = "Bluetooth stack stalled: broken".to_owned();
+    assert_eq!(end(false, "broken"), (tracing::Level::ERROR, broke));
+}
+
 #[test]
 fn volume_and_buttons() {
     let (fake, host) = start(Behaviour { tells_volume: true, ..paired() });
