@@ -107,7 +107,8 @@ fn within<T: Send + 'static>(
     rx.recv_timeout(limit).unwrap_or(Err(Refusal::NoAnswer))
 }
 
-fn refusal(e: &zbus::Error) -> Refusal {
+/// Of any service on the bus, not only RealtimeKit
+pub(crate) fn refusal(e: &zbus::Error) -> Refusal {
     match e {
         // The errors that D-Bus itself defines, and those of the service
         zbus::Error::FDO(e) => named(e.name().as_str()),

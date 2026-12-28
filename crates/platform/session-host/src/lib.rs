@@ -84,6 +84,9 @@ pub mod sessions;
 #[cfg_attr(not(windows), path = "portable/system.rs")]
 mod system;
 pub mod wire;
+#[cfg(target_os = "linux")]
+#[path = "portable/xdg_autostart.rs"]
+mod xdg_autostart;
 
 #[cfg(windows)]
 use std::sync::Arc;
