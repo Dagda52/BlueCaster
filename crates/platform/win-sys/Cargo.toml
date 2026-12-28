@@ -103,5 +103,9 @@ driver-proto.workspace = true
 # pipe_peer.rs tests: a pipe served and opened in the test itself
 tokio = { version = "1", features = ["net", "rt", "io-util"] }
 
+# tests/session_end.rs: the event loop of the resident core
+[target.'cfg(windows)'.dev-dependencies]
+tao = "0.37"
+
 [lints]
 workspace = true

@@ -1,7 +1,9 @@
 //! What the resident core relies on when Windows ends the session (shutdown,
 //! signing out): tao tells the event loop's handler (LoopDestroyed), waits
 //! for it, and only then ends the process. The adapter is released there
-//! (resident.rs).
+//! (resident.rs of bluecaster-core-exe).
+//!
+//! Here because the messages need unsafe calls, which that crate has none of.
 //!
 //! The real core is not started here: it would refresh the user's own "start
 //! with Windows" entry. A copy of this test program runs a bare event loop.

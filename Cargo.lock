@@ -996,7 +996,6 @@ dependencies = [
  "tray-icon",
  "ureq",
  "win-sys",
- "windows 0.62.2",
  "zeroize",
 ]
 
@@ -10983,6 +10982,7 @@ dependencies = [
  "hid-types",
  "nusb",
  "os-api",
+ "tao",
  "thiserror 2.0.21",
  "tokio",
  "tracing",
