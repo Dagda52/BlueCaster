@@ -15,6 +15,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use driver_info::usb::{UsbDevice, UsbNode};
 use mac_sys::thread_priority::RealTimeGuard;
 use os_api::OsError;
+use os_api::adapters::{AdapterCallback, AdapterWatch};
 use os_api::power::{PlanUsb, PowerSource, SleepCallback, SleepSetup, SleepWatch};
 use os_api::process::ProAudio;
 use os_api::radios::WindowsRadio;
@@ -26,6 +27,7 @@ use crate::macos_keystore::Keychain;
 use crate::macos_power;
 use crate::macos_text;
 use crate::macos_usb;
+use crate::macos_usb_events;
 use crate::secret_store::{Keystore, SecretStore, WithoutKeystore};
 use crate::unix::{self, MACHINE_ARM64, MACHINE_X64, NOT_IMPLEMENTED, ask, not_yet};
 
@@ -73,6 +75,12 @@ impl os_api::Adapters for MacOs {
     /// macOS keeps no such values for a device
     fn device_power(&self, _instance_id: &str) -> Vec<(&'static str, u32)> {
         Vec::new()
+    }
+
+    fn watch_adapters(&self, callback: AdapterCallback) -> Result<Option<Box<dyn AdapterWatch>>, OsError> {
+        macos_usb_events::watch(callback)
+            .map(|w| Some(Box::new(w) as Box<dyn AdapterWatch>))
+            .map_err(|e| OsError { code: FAILED, text: format!("IOKit's notifications of USB devices: {e}") })
     }
 }
 
@@ -350,6 +358,18 @@ mod tests {
         use os_api::Adapters as _;
         let devices = MacOs.usb_devices(true).unwrap().len();
         println!("{devices} USB devices, {} nodes", MacOs.usb_nodes().len());
+    }
+
+    /// Without a plug: the watch starts, and ends when it is dropped, also
+    /// one of two
+    #[test]
+    fn usb_devices_can_be_watched() {
+        use os_api::Adapters as _;
+        let watch = || MacOs.watch_adapters(Box::new(|_| {})).unwrap().unwrap();
+        let (first, second) = (watch(), watch());
+        drop(first);
+        drop(second);
+        drop(watch());
     }
 
     /// Without a sleep: the watch starts, and ends when it is dropped

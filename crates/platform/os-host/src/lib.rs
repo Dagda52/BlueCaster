@@ -14,6 +14,7 @@
 //!   system.
 //! - `macos_usb`: the USB devices, from nusb's list. Its tests run on every
 //!   system.
+//! - `macos_usb_events`: USB devices that come and go, as nusb tells of them.
 //! - `macos_keystore`: the key of the secret files in the Keychain.
 //! - `linux`: `LinuxOs`, on std, the files in /proc and linux-sys. What is
 //!   not there yet says so, too.
@@ -60,6 +61,8 @@ mod macos_power;
 mod macos_text;
 #[cfg(any(target_os = "macos", test))]
 mod macos_usb;
+#[cfg(target_os = "macos")]
+mod macos_usb_events;
 #[cfg(not(windows))]
 #[cfg_attr(not(any(target_os = "macos", target_os = "linux")), allow(dead_code, reason = "not called on this system"))]
 mod secret_store;
