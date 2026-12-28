@@ -23,7 +23,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
-use audio_devices::{CaptureError, OWN_DEVICE_NAME, capture_node};
+use audio_devices::{CaptureError, OWN_DEVICE_NAME, capture_node, mix_rate};
 use pipewire::context::ContextRc;
 use pipewire::main_loop::MainLoopRc;
 use pipewire::properties::PropertiesBox;
@@ -97,6 +97,15 @@ impl Output {
         let node = capture_node(id).map_err(RenderError::from_devices)?;
         let kind = id.map_or(Kind::Default, |id| Kind::Chosen(id.to_owned()));
         Ok(Output { kind, packet_frames: PACKET_FRAMES.max(node.least_quantum) })
+    }
+
+    /// The rate PipeWire mixes at: a stream at this rate is not converted
+    pub fn mix_rate(&self) -> u32 {
+        let id = match &self.kind {
+            Kind::Default => None,
+            Kind::Chosen(id) => Some(id.as_str()),
+        };
+        mix_rate(id).unwrap_or(LATENCY_RATE)
     }
 
     /// The channels `fill` writes: front left and right, which PipeWire puts

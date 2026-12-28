@@ -18,11 +18,14 @@ use audio_capture::{
     Capture, CaptureOptions, Format, Running, Sink, Source, default_render_device, render_devices,
     set_default_render_device,
 };
-use audio_render::{RenderError, Renderer, StereoRenderer};
+use audio_render::{RenderError, Renderer, SignalPlayer, StereoRenderer};
+use test_signal::Signal;
 
 /// The output device the session starts with
 const SPEAKERS: &str = "test-speakers";
-const WAIT: Duration = Duration::from_secs(15);
+/// Long, for a busy machine: after a stall of 100 ms the microphone's drift
+/// control takes 40 s to bring the queue back, dropping a few samples at a time
+const WAIT: Duration = Duration::from_secs(60);
 
 /// One test at a time: they share the default device. None outside a session.
 fn session() -> Option<MutexGuard<'static, ()>> {
@@ -265,6 +268,28 @@ fn stereo_keeps_left_and_right() {
 }
 
 #[test]
+fn a_signal_plays_until_it_is_dropped_or_its_device_goes() {
+    let Some(_one) = session() else { return };
+    add_sink("measured");
+    let (speakers, measured) = (record(&output(SPEAKERS)), record(&output("measured")));
+    // 1 kHz left and 1.5 kHz right at half of full scale, never corrected
+    let signal = Signal::default();
+    let plays = |r: &Recording| r.plays_in([1000.0, 1500.0], RATE as usize / 2, 1e-4);
+    let player = SignalPlayer::open("measured", signal).unwrap();
+    assert_eq!(player.rate(), 48_000);
+    plays(&measured);
+    speakers.is_silent();
+    let default = SignalPlayer::open("", signal).unwrap();
+    plays(&speakers);
+    drop(default);
+    speakers.is_silent();
+    assert!(!player.ended());
+    remove("measured");
+    wait("end", || player.ended());
+    assert_eq!(player.end_error(), Some("playing to the audio output failed: the device went away"));
+}
+
+#[test]
 fn a_chosen_device_is_kept_and_its_end_is_told() {
     let Some(_one) = session() else { return };
     add_sink("chosen");
@@ -316,18 +341,20 @@ fn nothing_piles_up_while_there_is_no_device() {
     let renderer = Renderer::open("", 16_000, 40).unwrap();
     let _talker = Talker::mono(&renderer, 1000.0);
     record(&output(SPEAKERS)).plays(1000.0);
-    let before = renderer.stats();
+    let (before, since) = (renderer.stats(), Instant::now());
     remove(SPEAKERS);
     std::thread::sleep(Duration::from_secs(3));
-    let alone = renderer.stats();
+    let (alone, seconds) = (renderer.stats(), since.elapsed().as_secs_f64());
+    // Back before anything can fail: the other tests need it
+    add_sink(SPEAKERS);
+    default_is(SPEAKERS);
     println!("{before:?}\n{alone:?}");
     assert!(!renderer.ended());
     assert_eq!(alone.overflow, 0, "{alone:?}");
     assert!(alone.queued < 1600, "{alone:?}");
     let taken = alone.frames_written + alone.silence_frames - before.frames_written - before.silence_frames;
-    assert!((44_000..54_000).contains(&taken), "{taken} frames in 3 s");
-    add_sink(SPEAKERS);
-    default_is(SPEAKERS);
+    let due = seconds * 16_000.0;
+    assert!((taken as f64 - due).abs() < 3200.0, "{taken} frames, {due} due");
     record(&output(SPEAKERS)).plays(1000.0);
     assert_eq!(renderer.stats().overflow, 0);
 }
