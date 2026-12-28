@@ -193,14 +193,16 @@ impl os_api::Process for LinuxOs {
 }
 
 impl os_api::Radios for LinuxOs {
-    /// Not there yet: BlueZ knows them
+    /// The controllers of the kernel's driver, switched on or off. Without a
+    /// name, an address or a version, which sysfs does not tell.
     fn radios(&self) -> Vec<WindowsRadio> {
-        Vec::new()
+        linux_hci::radios(Path::new(linux_hci::CONTROLLERS), Path::new(linux_hci::SWITCHES))
     }
 
-    /// Not known yet, as [`Self::radios`]
+    /// From the wireless switches (rfkill): airplane mode, a key, or the
+    /// Bluetooth switch of the desktop's settings
     fn radios_switched_on(&self) -> Option<bool> {
-        None
+        linux_hci::switched_on(Path::new(linux_hci::CONTROLLERS), Path::new(linux_hci::SWITCHES))
     }
 }
 
