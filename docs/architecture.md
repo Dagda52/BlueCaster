@@ -221,7 +221,7 @@ Every other crate takes what it needs from the operating system through a hook o
 |:--|:--|:--|
 | `crates/audio` | `audio-capture` | WASAPI capture (`wasapi` crate): system loopback, virtual device, one application (process loopback); on Linux, PipeWire capture (`pipewire` crate): default output device, BlueCaster's own output device; on macOS, Core Audio capture (`cpal` crate): an output or input device; app list, test tone, reopening a source that stopped (`supervise`) |
 | `crates/audio` | `audio-render` | Playback on Windows and macOS: the headset microphone and the A2DP sink tool's music played on an output device (WASAPI or Core Audio), WAV files, test signals on a second output |
-| `crates/audio` | `audio-devices` | The system's audio devices: device lists, the default device, output volume, per-app volume (Volume Mixer, Windows only) |
+| `crates/audio` | `audio-devices` | The system's audio devices: device lists, the default device, output volume, per-app volume (Volume Mixer, Windows and Linux) |
 | `crates/audio` | `audio-driver-proto` | The messages between the app and BlueCaster's own virtual audio driver |
 | `crates/audio` | `pcm-link` | PCM between two processes: a lock-free ring in shared memory and a wake event |
 | `crates/audio` | `resample` | Converts the sample rate of streaming audio on systems whose audio API does not. Band-limited, and safe to run in an audio callback |
@@ -519,7 +519,7 @@ On Windows, `audio-capture` uses the Windows Audio Session API:
   - System loopback records the default output device and follows when the default changes.
   - The virtual device is BlueCaster's own virtual audio device (speaker only). The device is the capture stream itself, so it exists only during a capture and needs no driver. The [Windows driver](virtual-audio-driver-dev) for the same purpose is in development.
   - PipeWire converts the sound to the requested rate, and delivers float32 on its real-time thread.
-- **App volume** (`audio-devices`): sets an app's volume and mute on the default output, as Windows' volume mixer does.
+- **App volume** (`audio-devices`): sets an app's volume and mute on the default output, as Windows' volume mixer does. On Linux, sets the volume of the app's PipeWire streams on every output.
   - A session's volume applies to loopback capture.
   - This holds even while the core mutes that output during a System Loopback stream (`bluecaster-core::mute_output`).
 
