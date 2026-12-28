@@ -1140,10 +1140,13 @@ impl Mixer {
         s
     }
 
-    /// Stereo width, delay, crossover and polarity of one frame of lanes, in
-    /// place
+    /// Stereo width, delay, crossover and (when `polarity`) the outputs'
+    /// polarity of one frame of lanes, in place. A device stream (earbuds)
+    /// applies the polarity last of all, in its service tail after the shift,
+    /// Mono and balance, so it passes `false` here; a broadcast has no such
+    /// tail and keeps the polarity here.
     #[inline]
-    pub fn post(&mut self, s: &mut [f32; LANES]) {
+    pub fn post(&mut self, s: &mut [f32; LANES], polarity: bool) {
         self.width.apply(s);
         self.delays.apply(s);
         for (x, sections) in s.iter_mut().zip(&mut self.crossover) {
@@ -1151,7 +1154,15 @@ impl Mixer {
                 *x = b.process(a.process(f64::from(*x))) as f32;
             }
         }
-        self.map.polarity(s);
+        if polarity {
+            self.map.polarity(s);
+        }
+    }
+
+    /// The two earbuds' polarity (lanes 0 and 1) as a sign per side, for the
+    /// service tail of a device stream to apply last (−1.0: inverted)
+    pub fn pair_sign(&self) -> [f32; 2] {
+        [self.map.sign_of(0), self.map.sign_of(1)]
     }
 
     /// The subwoofer's limiter over a block of outputs, after the
@@ -1275,7 +1286,7 @@ mod tests {
             .iter()
             .map(|&(l, r)| {
                 let mut s = m.apply(&[l, r]);
-                m.post(&mut s);
+                m.post(&mut s, true);
                 s
             })
             .collect()
@@ -1336,7 +1347,7 @@ mod tests {
         assert!(!m.transparent());
         for _ in 0..4800 {
             let mut s = m.apply(&[0.5, 0.5]);
-            m.post(&mut s);
+            m.post(&mut s, true);
         }
         h.set(MixSettings::default());
         m.refresh();
@@ -1345,7 +1356,7 @@ mod tests {
         m.refresh();
         assert!(!m.transparent());
         let mut s = m.apply(&[0.0, 0.0]);
-        m.post(&mut s);
+        m.post(&mut s, true);
         assert_eq!(s[0], 0.0);
     }
 
@@ -1365,7 +1376,7 @@ mod tests {
         for i in 0..4800 {
             let x = (i as f32 * 0.37).sin() * 0.5;
             let mut out = m.apply(&[x, 0.1, x, 0.1]);
-            m.post(&mut out);
+            m.post(&mut out, true);
             assert_eq!((out[0], out[1]), (x, 0.1));
             assert!(close(out[2], (x + 0.1) / 2.0) && close(out[3], out[2]), "{out:?}");
         }
@@ -1429,7 +1440,7 @@ mod tests {
             for i in 0..48_000 {
                 let x = (2.0 * std::f32::consts::PI * hz * i as f32 / 48_000.0).sin() * 0.5;
                 let mut out = m.apply(&[x, x]);
-                m.post(&mut out);
+                m.post(&mut out, true);
                 if i > 24_000 {
                     for (p, o) in peak.iter_mut().zip(out) {
                         *p = p.max(o.abs());
@@ -1619,7 +1630,7 @@ mod tests {
         for n in 0..6 {
             let x = if n == 0 { 1.0 } else { 0.0 };
             let mut lanes = [x; LANES];
-            mx.post(&mut lanes);
+            mx.post(&mut lanes, true);
             out.push(lanes);
         }
         assert_eq!(out[0][..3], [1.0, -1.0, 1.0]);
@@ -1628,8 +1639,16 @@ mod tests {
         assert_eq!(rr, [0.0, 0.0, 0.5, 0.5, 0.0, 0.0]);
         mx.reset();
         let mut lanes = [0.0; LANES];
-        mx.post(&mut lanes);
+        mx.post(&mut lanes, true);
         assert_eq!(lanes, [0.0; LANES]);
+        // The earbuds' polarity as a sign, for a device stream to apply last
+        // in its service tail; with the polarity off, post leaves it alone
+        // (the invert is deferred to the end).
+        assert_eq!(mx.pair_sign(), [1.0, -1.0]);
+        mx.reset();
+        let mut lanes = [1.0; LANES];
+        mx.post(&mut lanes, false);
+        assert_eq!(lanes[1], 1.0);
     }
 
     /// The peak of a tone of `hz` through the mixer's post stage (after a
@@ -1639,7 +1658,7 @@ mod tests {
         for n in 0..rate * 2 {
             let x = (2.0 * std::f32::consts::PI * hz * n as f32 / rate as f32).sin();
             let mut lanes = [x; LANES];
-            mx.post(&mut lanes);
+            mx.post(&mut lanes, true);
             if n >= rate {
                 for (p, v) in peak.iter_mut().zip(lanes) {
                     *p = p.max(v.abs());
@@ -1754,7 +1773,7 @@ mod tests {
                 // 50 Hz at full scale on the LFE and the front left
                 let x = (2.0 * std::f32::consts::PI * 50.0 * i as f32 / rate as f32).sin();
                 let mut out = m.apply(&[x, 0.0, 0.0, x, 0.0, 0.0]);
-                m.post(&mut out);
+                m.post(&mut out, true);
                 m.limit(&mut out);
                 if i > rate as usize / 2 {
                     sub = sub.max(out[SUB_LANE].abs());
@@ -1785,7 +1804,7 @@ mod tests {
             for i in 0..rate as usize {
                 let x = (2.0 * std::f32::consts::PI * 60.0 * i as f32 / rate as f32).sin();
                 let mut out = m.apply(&[0.0, 0.0, 0.0, 0.0, x, x]);
-                m.post(&mut out);
+                m.post(&mut out, true);
                 if i > rate as usize / 2 {
                     peak = peak.max(out[2].abs());
                 }

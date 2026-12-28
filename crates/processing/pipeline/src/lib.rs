@@ -1006,7 +1006,7 @@ fn convert_round(
             let mut all = [0.0; le::LANES];
             all[first] = out[0];
             all[first + 1] = out[out_ch - 1];
-            m.post(&mut all);
+            m.post(&mut all, true);
             if out_ch == 2 {
                 out.copy_from_slice(&all[first..first + 2]);
             } else {

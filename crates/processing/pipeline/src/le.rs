@@ -794,7 +794,9 @@ pub fn set_side_delay(left_us: u32, right_us: u32) {
     SIDE_DELAY_US[1].store(right_us.min(SIDE_DELAY_MAX_US), Ordering::Relaxed);
 }
 
-/// The delay lines of [`set_side_delay`], at the codec's rate
+/// The delay lines of [`set_side_delay`], at the codec's rate. The service
+/// tail of a stream to a device: Mono, the shift, the balance and the invert
+/// last of all.
 struct SideDelay {
     rate: u32,
     lines: [Vec<f32>; 2],
@@ -803,6 +805,11 @@ struct SideDelay {
     mono: bool,
     /// The left and right linear gains of the loudness balance
     gains: [f32; 2],
+    /// The left and right polarity as a sign (−1.0 inverted), applied last of
+    /// all — after Mono, the shift and the balance — so the invert is the
+    /// final step on the output, the same order as the classic mixer. The
+    /// mixer's per-output invert (saved) sets it; 1.0 without a mixer.
+    sign: [f32; 2],
 }
 
 impl SideDelay {
@@ -817,6 +824,7 @@ impl SideDelay {
             samples: [0; 2],
             mono: false,
             gains: [1.0, 1.0],
+            sign: [1.0, 1.0],
         }
     }
 
@@ -840,8 +848,11 @@ impl SideDelay {
             line[self.at] = if self.mono { mix } else { s[side] };
             // (At most a line's length less one: SideDelay::new)
             let held = self.samples[side];
-            // The delayed sample, trimmed by the balance's gain for this side.
-            out[side] = line[if self.at >= held { self.at - held } else { self.at + len - held }] * self.gains[side];
+            // The delayed sample, trimmed by the balance's gain for this side,
+            // then the polarity last of all (the invert is the final step).
+            out[side] = line[if self.at >= held { self.at - held } else { self.at + len - held }]
+                * self.gains[side]
+                * self.sign[side];
         }
         self.at = if self.at + 1 == len { 0 } else { self.at + 1 };
         out
@@ -1327,6 +1338,14 @@ impl LeEncoder {
         // In blocks: the spatial slot makes the lanes, the outputs' levels,
         // the crossfeed and the EQs change them, then a frame at a time what
         // follows, up to the channels' encoders
+        // A device stream (earbuds) applies the invert last of all, in the
+        // service tail (SideDelay), not in the mixer's post: take the two
+        // earbuds' polarity from the mixer (saved with it), 1.0 without a
+        // mixer. A broadcast has no tail and keeps the polarity in post.
+        let has_tail = frame.side_delay.is_some();
+        if let Some(d) = frame.side_delay.as_mut() {
+            d.sign = mixer.as_ref().map_or([1.0, 1.0], |m| m.pair_sign());
+        }
         let mut f0 = 0;
         while f0 < frames {
             let n = (frames - f0).min(BLOCK);
@@ -1361,7 +1380,10 @@ impl LeEncoder {
             }
             for s in made {
                 if let Some(m) = mixer.as_mut() {
-                    m.post(s);
+                    // With a service tail the polarity is deferred to it (the
+                    // invert must be the last step of all); a broadcast keeps
+                    // the polarity here.
+                    m.post(s, !has_tail);
                 }
                 if let Some(p) = stereo.as_mut() {
                     p.post(s);
@@ -2337,6 +2359,26 @@ mod tests {
         (s[0], s[1]) = (0.8, 0.2);
         assert_eq!(d.apply(&s)[..2], [0.0, 0.5]);
         assert_eq!(d.apply(&[0.0; LANES])[..2], [0.5, 0.0]);
+    }
+
+    #[test]
+    fn the_invert_is_the_last_step_after_mono_and_balance() {
+        // The right earbud inverted (sign = −1) with Mono on: both sides take
+        // the mix first, then the right side's polarity flips last. So the
+        // invert comes after Mono — the same order as the classic mixer, not
+        // before it (which would give the (0.8 − 0.2)/2 = 0.3 side signal).
+        let mut d = SideDelay::new(48000);
+        d.mono = true;
+        d.sign = [1.0, -1.0];
+        let mut s = [0.0; LANES];
+        (s[0], s[1]) = (0.8, 0.2); // mix = 0.5
+        assert_eq!(d.apply(&s)[..2], [0.5, -0.5]);
+        // The balance gain and the sign are both per-side scalars at the end.
+        let mut d = SideDelay::new(48000);
+        (d.gains, d.sign) = ([2.0, 0.5], [-1.0, 1.0]);
+        let mut s = [0.0; LANES];
+        (s[0], s[1]) = (1.0, 1.0);
+        assert_eq!(d.apply(&s)[..2], [-2.0, 0.5]);
     }
 
     #[test]
