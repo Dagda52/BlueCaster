@@ -373,6 +373,9 @@ What the driver method adds over WinUSB to keep delay low:
   completion routine took. The stream health line adds the sums of the
   interval as "driver counted: ...". When the adapter is closed, a debug line
   lists every counter since the open. WinUSB and older drivers show neither.
+- **LE Audio** logs the read times and the counters in lines of their own:
+  "LE driver health: ..." every 10 s, and "LE driver health summary: ..." when
+  the stream or broadcast ends.
 
 The same numbers are in the app while the adapter is open:
 
@@ -386,10 +389,10 @@ The same numbers are in the app while the adapter is open:
 
 The core sends the facts with its link samples (`LinkSample::driver`) and
 asks the driver nothing extra: `driver_facts` in hci-transport returns the
-counters the stream health log read last. They therefore move every 10 s
-while an A2DP stream runs, and once more when it ends. Until the first
-reading, the card has no counters, and an LE Audio stream does not read
-them. An older driver shows what it has: a 1.1
+counters that the health log read last. The counters therefore move every
+10 s while an A2DP stream, an LE Audio stream or an Auracast broadcast runs,
+and once more when it ends. Until the first reading, the card has no
+counters. An older driver shows what it has: a 1.1
 driver no counters, a 1.0 driver only its version. An A2DP sink tool or an
 Auracast assistant runs its stack in a child process, and the facts of that
 second adapter are not shown.
