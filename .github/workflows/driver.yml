@@ -129,8 +129,7 @@ jobs:
         # These crates have the app's version, and a version bump does not
         # touch the driver's Cargo.lock. Only their entries may move:
         # everything else is held by --locked below
-        if: matrix.driver == 'usb'
-        run: cargo update driver-proto driver-logic
+        run: cargo update ${{ matrix.driver == 'usb' && 'driver-proto driver-logic' || 'audio-driver-proto' }}
       - name: Build and package
         # Also stampinf, Inf2Cat and InfVerif /u (universal driver)
         run: cargo wdk build --profile release --sign-mode off --locked --target-arch ${{ matrix.wdk-arch }}
