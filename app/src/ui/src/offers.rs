@@ -66,7 +66,7 @@ impl Offers {
         notifications: false,
         shortcut_keys: false,
         media_keys: false,
-        volume_sync: cfg!(target_os = "macos"),
+        volume_sync: cfg!(any(target_os = "macos", target_os = "linux")),
         volume_indicator: false,
         adapter_drivers: false,
         cables: false,
