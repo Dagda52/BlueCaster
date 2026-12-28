@@ -16,7 +16,8 @@
 //! - `logs/<YYYY-MM-DD>/`: the core's, the window's and the driver helper's
 //!   log files of each day, the newest first (the last [`MAX_LOG_BYTES`] of
 //!   each, [`LOG_BUDGET`] in all)
-//! - `logs/crash/`: crash reports (win_sys::crash)
+//! - `logs/crash/`: crash reports (win_sys::crash, on other systems
+//!   bluecaster_core::crash_report)
 //! - `logs/hci/`: the flight recorder now, its saved files and the newest
 //!   captures started by hand (unless left out). Only masked ones
 //!   (bt_hci::capture::HciCapture::is_masked_file): no audio, Bluetooth addresses,

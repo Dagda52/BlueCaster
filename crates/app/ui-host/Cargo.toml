@@ -37,5 +37,11 @@ win-sys.workspace = true
 # (the vendored copy, crates/vendored/accesskit-windows)
 accesskit_windows = "0.34"
 
+# portable/
+[target.'cfg(not(windows))'.dependencies]
+# system.rs: the system's name in a crash report
+os-api.workspace = true
+os-host.workspace = true
+
 [lints]
 workspace = true

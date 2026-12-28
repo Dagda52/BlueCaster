@@ -10216,6 +10216,8 @@ dependencies = [
  "base64 0.22.1",
  "ipc",
  "minisign-verify",
+ "os-api",
+ "os-host",
  "reqwest",
  "rustls",
  "semver",
