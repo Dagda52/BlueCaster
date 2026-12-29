@@ -447,7 +447,7 @@ This shows what BlueCaster sent, and that it is valid for the negotiated codec. 
 
 **Diagnostics > Radio** draws the channel map the adapter reports for the link (Read AFH Channel Map). You can see where the link meets interference, even on a PC without Wi-Fi.
 
-- Red channels are those the adapter's own AFH left out.
+- Red channels are those the adapter's own AFH left out. With LHDC V5 at a fixed 900 or 1000 kbps on an RTL8761BU adapter, BlueCaster also leaves out channels where packets keep failing.
 - When most of a Wi-Fi channel's width is red, the tab names that channel.
 - Channels BlueCaster asked the adapter to avoid (Auto or Manual, see [Avoiding Wi-Fi channels](usage#avoid-wifi)) are outlined.
 

@@ -37,6 +37,9 @@ const fn not_in_sink(pattern: &'static str) -> PatternCheck {
 
 const PLAIN: Row = Row { name: "", sink: &[], core: &[], checks: &[], settings: None, client: None, address: None };
 
+/// Connect automatically off for the emulated headphones
+const NOT_AUTOMATIC: &str = r#"{"device_modes": {"00:A2:D0:00:00:02": {"no_auto_connect": true}}}"#;
+
 const MODES: &str = "Off/NoiseCancellation/Transparency";
 const TOZO_MODES: &str = "Off/NoiseCancellation/Transparency/Adaptive";
 
@@ -122,6 +125,19 @@ pub const ROWS: &[Row] = &[
         checks: &[
             log("the headphones connected again.*reconnected on attempt 1"),
             sink("turned on"),
+        ],
+        ..PLAIN
+    },
+    // Connect automatically off for the device: the session ends with its
+    // link, and the device that connects itself later starts nothing
+    Row {
+        name: "device-off-not-automatic",
+        sink: &["--turn-off-after", "4"],
+        core: &["--duration", "16", "--wait-off"],
+        settings: Some(NOT_AUTOMATIC),
+        checks: &[
+            log("state Streaming.*reconnecting is off, the session ends"),
+            not_in_log("connected again|reconnected on attempt"),
         ],
         ..PLAIN
     },

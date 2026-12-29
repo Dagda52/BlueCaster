@@ -698,7 +698,7 @@ fn the_controllers_own_channel_map_reaches_the_chooser() {
 
 /// Without the first 8 channels
 const FEWER: [u8; 10] = [0, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x7F];
-const BUSY: Option<BusyStart> = Some(BusyStart { afh_wait: Duration::from_secs(20), hold_map: true });
+const BUSY: Option<BusyStart> = Some(BusyStart { afh_wait: Duration::from_secs(20), leave_bad_channels: true });
 
 /// A host that leaves those out, on a controller with adaptive hopping off
 fn start_with_channels(how: Behaviour) -> (Fake, Arc<dyn Host>) {
@@ -714,7 +714,7 @@ fn start_with_channels(how: Behaviour) -> (Fake, Arc<dyn Host>) {
 }
 
 #[test]
-fn a_busy_stream_waits_for_its_channels_and_keeps_them() {
+fn a_busy_stream_waits_for_its_channels() {
     let (fake, host) = start_with_channels(paired());
     let seps = connect(&*host).0.unwrap();
     assert!(host.configure(&rebuild(&seps).unwrap()).is_ok());
@@ -725,16 +725,12 @@ fn a_busy_stream_waits_for_its_channels_and_keeps_them() {
         fake.world().how.channels = Some((1, [0xFF; 10]));
         std::thread::sleep(Duration::from_millis(600));
         assert!(!host.is_streaming() && !fake.world().signals.contains(&signal::START));
-        assert!(fake.world().assessments.is_empty());
         fake.world().how.channels = Some((1, FEWER));
         assert!(started.join().unwrap());
     });
-    until("the channels held", || fake.world().assessments == [false]);
     // Only the first start waits
     fake.world().how.channels = Some((1, [0xFF; 10]));
     assert!(host.restart_stream());
-    host.disconnect();
-    until("the end of that", || fake.world().assessments == [false, true]);
 }
 
 #[test]
@@ -756,7 +752,7 @@ fn a_wait_for_the_channels_ends_with_the_connection() {
         host.cancel_pending_waits();
         assert!(!started.join().unwrap());
     });
-    assert!(!fake.world().signals.contains(&signal::START) && fake.world().assessments.is_empty());
+    assert!(!fake.world().signals.contains(&signal::START));
 }
 
 #[test]
@@ -766,7 +762,6 @@ fn another_makers_controller_is_not_waited_for() {
     play(&*host);
     fake.world().how.channels = Some((1, FEWER));
     until("a reading", || host.stats().radio().afh_map == Some(FEWER));
-    assert!(fake.world().assessments.is_empty());
 }
 
 /// A folder of the test's own
