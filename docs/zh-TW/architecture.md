@@ -280,7 +280,7 @@ flowchart LR
 | `crates/platform` | `extern-version` | 建置時檢查 `extern/` 中的每個程式庫是否位於 `extern/versions.txt` 列出的提交 |
 | `crates/app` | `bluecaster-core`（目錄 `core`） | 狀態機、重新連線、睡眠 / 恢復、設定檔、設定與 v1 移轉、音量同步、輸出靜音、更新檢查、Realtek 韌體下載、接收器測試用戶端、統計資料 |
 | `crates/app` | `ui-model` | 不含視窗本身的視窗邏輯：視窗所見的核心狀態、翻譯、格式化與各畫面的規則；全部都能以一般的 `cargo test` 測試 |
-| `crates/app` | `ui-host` | 視窗處理程序中與 UI 無關的工作：與核心的連線、應用程式內更新（以 `minisign-verify` 驗證簽章）、服務附加元件、單一執行個體處理與記錄。在 Windows 以外的系統上，沒有服務附加元件，有更新時只會通知，不會安裝 |
+| `crates/app` | `ui-host` | 視窗處理程序中與 UI 無關的工作：與核心的連線、應用程式內更新（以 `minisign-verify` 驗證簽章）、服務附加元件、單一執行個體處理與記錄。在 Windows 以外的系統上，沒有服務附加元件，也不會檢查更新 |
 | `crates/vendored` | `nusb`、`gpui-pre-windows`、`accesskit-windows` | 經 BlueCaster 修改的第三方 crate，用來取代其 crates.io 版本 |
 | `app/src` | `bluecaster-core-exe`（`app/src/core`） | `bluecaster-core.exe`：核心、系統匣（在 `tao` 事件迴圈上使用 `tray-icon`，Linux 上使用 D-Bus）、IPC 伺服器、`--cli` |
 | `app/src` | `bluecaster-ui`（`app/src/ui`） | `bluecaster.exe`：以 GPUI（`gpui-kit`）建構的畫面、控制項與佈景主題，以及系統匣視窗。在 macOS 上有選單列圖示（`os/macos`），沒有系統匣視窗；`os/windows` 與 `os/portable` 包含各系統不同的程式碼 |

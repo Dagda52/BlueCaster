@@ -280,7 +280,7 @@ flowchart LR
 | `crates/platform` | `extern-version` | 构建时检查 `extern/` 中的每个库是否位于 `extern/versions.txt` 列出的提交 |
 | `crates/app` | `bluecaster-core`（目录 `core`） | 状态机、重新连接、睡眠 / 恢复、配置文件、设置和 v1 迁移、音量同步、输出静音、更新检查、Realtek 固件下载、接收器测试客户端、统计 |
 | `crates/app` | `ui-model` | 不依赖窗口本身的窗口逻辑：窗口所见的核心状态、翻译、格式化以及各页面的规则；全部可用普通的 `cargo test` 测试 |
-| `crates/app` | `ui-host` | 窗口进程中与界面无关的工作：与核心的连接、应用内更新（用 `minisign-verify` 校验签名）、服务附加组件、单实例处理和日志。在 Windows 以外的系统上，没有服务附加组件，有更新时只会提示，不会安装 |
+| `crates/app` | `ui-host` | 窗口进程中与界面无关的工作：与核心的连接、应用内更新（用 `minisign-verify` 校验签名）、服务附加组件、单实例处理和日志。在 Windows 以外的系统上，没有服务附加组件，也不检查更新 |
 | `crates/vendored` | `nusb`、`gpui-pre-windows`、`accesskit-windows` | 经 BlueCaster 修改的第三方 crate，用来替代其 crates.io 版本 |
 | `app/src` | `bluecaster-core-exe`（`app/src/core`） | `bluecaster-core.exe`：核心、托盘（`tao` 事件循环上的 `tray-icon`，Linux 上使用 D-Bus）、IPC 服务器、`--cli` |
 | `app/src` | `bluecaster-ui`（`app/src/ui`） | `bluecaster.exe`：基于 GPUI（`gpui-kit`）的页面、控件和主题，以及托盘浮出窗口。在 macOS 上有菜单栏图标（`os/macos`），没有浮出窗口；不同系统的代码分别位于 `os/windows` 和 `os/portable` |

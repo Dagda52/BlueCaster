@@ -402,7 +402,7 @@ BlueCaster 的視窗尚未在實際的 Linux 桌面上測試過，也尚未以�
 - **輸出來源**：可選擇 **系統預設**、音效裝置、應用程式或虛擬裝置 **BlueCaster**。選擇虛擬裝置後，只有耳機會發出聲音。不需要虛擬音源線。擷取聲音需要 [PipeWire](setup#linux-sound)。
 - **音量**：**Windows 音量同步** 會顯示為 **系統音量同步**。
 - **耳機按鈕**：可以控制正在播放的媒體播放器，或您上次使用的播放器。播放器必須支援桌面的媒體控制功能。
-- **更新**：在 Linux 上，BlueCaster 無法自動更新。請建置新版本，然後[安裝套件](setup#linux-package)。
+- **更新**：在 Linux 上，BlueCaster 不會檢查更新。若要更新，請建置新版本，然後[安裝套件](setup#linux-package)。
 - **設定資料夾**：BlueCaster 的設定儲存在 `~/.config/bluecaster` 中。
 - **驅動程式**：Linux 不需要驅動程式，因此 BlueCaster 中沒有驅動程式相關按鈕，也無法從 Windows 匯入配對資訊。
 - **尚未支援**：快速鍵，以及在視窗中使用耳機的麥克風。若要使用麥克風，請從[命令列](setup#linux-microphone)執行 BlueCaster。
@@ -421,7 +421,7 @@ macOS 版 BlueCaster 尚未以實際的藍牙介面卡或耳機測試過。如�
 - **通知**：BlueCaster 第一次需要顯示通知時，macOS 會詢問您是否允許。如果不允許，**設定**中不會顯示通知選項。您可以隨時在**系統設定 > 通知**中變更。
 - **輸出來源**：可選擇 **系統預設**、音效裝置或虛擬裝置。BlueCaster 無法傳送單一應用程式的聲音，也無法傳送同時具備麥克風的輸出裝置（例如 USB 耳機麥克風）的聲音。
 - **音量**：**Windows 音量同步** 會顯示為 **系統音量同步**。
-- **更新**：在 macOS 上，BlueCaster 無法自動更新。請以新版本取代應用程式。
+- **更新**：在 macOS 上，BlueCaster 不會檢查更新。若要更新，請以新版本取代應用程式。
 - **設定資料夾**：BlueCaster 的設定儲存在 `~/Library/Application Support/BlueCaster` 中。
 - **驅動程式**：macOS 不需要驅動程式，因此 BlueCaster 中沒有驅動程式相關按鈕，也無法從 Windows 匯入配對資訊。
 - **尚未支援**：傳送單一應用程式的聲音，以及耳機的播放/暫停按鈕與切換曲目按鈕。

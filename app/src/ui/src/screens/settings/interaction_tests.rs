@@ -228,11 +228,33 @@ fn the_update_notice_opens_the_updates_tab_of_a_new_settings(cx: &mut TestAppCon
     assert_eq!(tab(&view, cx), Tab::Updates);
 }
 
+/// Where no release has a file for the system, a check would find nothing:
+/// no Updates tab, not even when something asks for it
+#[gpui_kit::test]
+fn a_system_without_releases_shows_no_updates(cx: &mut TestAppContext) {
+    let (mut h, w, view) = open(cx, json!({}));
+    let rows = ["check-update", "check-updates", "include-prereleases"];
+    for (offers, there) in
+        [(Offers::WINDOWS, true), (Offers::PORTABLE, false), (Offers { updates: true, ..Offers::PORTABLE }, true)]
+    {
+        cx.update(|cx| host::set_offers(offers, cx));
+        select(&mut h, cx, &view, Tab::General);
+        assert_eq!(Tab::Updates.offered(&offers), there);
+        cx.update(app::update_settings);
+        h.settle(cx);
+        assert_eq!(tab(&view, cx), if there { Tab::Updates } else { Tab::General });
+        for id in rows {
+            assert_eq!(shows(&mut h, cx, w, id), there, "{id}");
+        }
+    }
+    const { assert!(Offers::WINDOWS.updates && !Offers::PORTABLE.updates) };
+    assert!(h.calls("app.check_update").is_empty());
+}
+
 /// Without a tray, start with the system, notifications and shortcut keys:
 /// no row for them
 #[gpui_kit::test]
 fn a_system_without_a_tray_shows_no_tray_settings(cx: &mut TestAppContext) {
-    use crate::offers::Offers;
     const NOTHING: Offers = Offers { autostart: false, notifications: false, ..Offers::PORTABLE };
     let (mut h, w, view) = open(cx, json!({}));
     let rows =
@@ -252,7 +274,6 @@ fn a_system_without_a_tray_shows_no_tray_settings(cx: &mut TestAppContext) {
 /// nothing else could show
 #[gpui_kit::test]
 fn a_start_at_sign_in_without_a_tray_has_no_start_in_the_tray(cx: &mut TestAppContext) {
-    use crate::offers::Offers;
     let (mut h, w, view) = open(cx, json!({}));
     cx.update(|cx| host::set_offers(Offers { autostart: true, ..Offers::PORTABLE }, cx));
     select(&mut h, cx, &view, Tab::General);
@@ -265,7 +286,6 @@ fn a_start_at_sign_in_without_a_tray_has_no_start_in_the_tray(cx: &mut TestAppCo
 /// Linux has notifications without a tray: only their rows show
 #[gpui_kit::test]
 fn notifications_need_no_tray(cx: &mut TestAppContext) {
-    use crate::offers::Offers;
     let (mut h, w, view) = open(cx, json!({}));
     cx.update(|cx| host::set_offers(Offers { notifications: true, ..Offers::PORTABLE }, cx));
     select(&mut h, cx, &view, Tab::Advanced);
@@ -281,7 +301,6 @@ fn notifications_need_no_tray(cx: &mut TestAppContext) {
 /// which the core tells of. No flyout, and no text that names Windows.
 #[gpui_kit::test]
 fn the_tray_settings_follow_the_desktops_tray(cx: &mut TestAppContext) {
-    use crate::offers::Offers;
     const LINUX: Offers = Offers { desktop_tray: true, autostart: true, ..Offers::PORTABLE };
     let (mut h, w, view) = open(cx, json!({}));
     cx.update(|cx| host::set_offers(LINUX, cx));

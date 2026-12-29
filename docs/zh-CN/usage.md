@@ -402,7 +402,7 @@ BlueCaster 的窗口尚未在真实的 Linux 桌面上测试过，也未用真�
 - **输出源**：可选择**系统默认**、声音设备、应用或虚拟设备 **BlueCaster**。选择虚拟设备后，只有耳机会发出声音。无需虚拟线缆。捕获声音需要 [PipeWire](setup#linux-sound)。
 - **音量**：**Windows 音量同步**显示为**系统音量同步**。
 - **耳机按键**：可以控制正在播放的媒体播放器，或你上次使用的播放器。播放器需要支持桌面的媒体控制。
-- **更新**：在 Linux 上，BlueCaster 无法自动更新。请构建新版本，然后[安装软件包](setup#linux-package)。
+- **更新**：在 Linux 上，BlueCaster 不会检查更新。要更新，请构建新版本，然后[安装软件包](setup#linux-package)。
 - **设置文件夹**：BlueCaster 的设置保存在 `~/.config/bluecaster` 中。
 - **驱动程序**：Linux 不需要驱动程序，因此 BlueCaster 中没有驱动程序相关按钮，也无法从 Windows 导入配对信息。
 - **尚不支持**：快捷键，以及在窗口中使用耳机麦克风。要使用麦克风，请从[命令行](setup#linux-microphone)运行 BlueCaster。
@@ -421,7 +421,7 @@ macOS 版 BlueCaster 尚未用真实的蓝牙适配器或耳机测试过。如�
 - **通知**：BlueCaster 首次需要显示通知时，macOS 会询问你是否允许。如果不允许，**设置**中不会显示通知选项。你可以随时在**系统设置 > 通知**中更改。
 - **输出源**：可选择**系统默认**、声音设备或虚拟设备。BlueCaster 无法发送单个应用的声音，也无法发送同时带有麦克风的输出设备（例如 USB 头戴式耳机）的声音。
 - **音量**：**Windows 音量同步**显示为**系统音量同步**。
-- **更新**：在 macOS 上，BlueCaster 无法自动更新。请用新版本替换应用。
+- **更新**：在 macOS 上，BlueCaster 不会检查更新。要更新，请用新版本替换应用。
 - **设置文件夹**：BlueCaster 的设置保存在 `~/Library/Application Support/BlueCaster` 中。
 - **驱动程序**：macOS 不需要驱动程序，因此 BlueCaster 中没有驱动程序相关按钮，也无法从 Windows 导入配对信息。
 - **尚不支持**：发送单个应用的声音，以及耳机的播放/暂停键和切歌键。

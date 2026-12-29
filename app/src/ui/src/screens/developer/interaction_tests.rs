@@ -384,6 +384,7 @@ fn a_system_without_windows_parts_offers_none(cx: &mut TestAppContext) {
             "dev-feature-realtek-package-patch",
             "dev-feature-tray-battery",
             "dev-hide-cable-warning",
+            "dev-include-alphas",
             "dev-le-keys-to-windows",
             "dev-own-driver",
             "dev-usb-priority-completions",
