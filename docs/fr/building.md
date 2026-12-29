@@ -163,7 +163,9 @@ BlueCaster/
     ├── sign-update/        Signs the installer for in-app updates
     ├── ui-shot/            Takes screenshots of the window's screens
     ├── check_lang.py       Checks the language files
-    └── check_layers.py     Checks the dependencies between the crate layers
+    ├── check_layers.py     Checks the dependencies between the crate layers
+    ├── check_lproj.py      Checks the texts of the macOS app bundle
+    └── check_macos.sh      Checks the macOS code on Linux
 ```
 
 ## Tests {#tests}
@@ -177,6 +179,8 @@ python tools/check_layers.py
 ```
 
 `cargo test --workspace` teste aussi la fenêtre. `ui-model` contient les règles des écrans, les traductions et la mise en forme, et s'exécute sans fenêtre.
+
+Sous Linux ou dans WSL, `sh tools/check_macos.sh` vérifie le code macOS avec Clippy, sans qu'un Mac soit nécessaire. La CI exécute ce script pour chaque pull request.
 
 ### Écrans sans cœur ni adaptateur {#screens-without-a-core-or-an-adapter}
 

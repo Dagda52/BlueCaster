@@ -163,7 +163,9 @@ BlueCaster/
     ├── sign-update/        Signs the installer for in-app updates
     ├── ui-shot/            Takes screenshots of the window's screens
     ├── check_lang.py       Checks the language files
-    └── check_layers.py     Checks the dependencies between the crate layers
+    ├── check_layers.py     Checks the dependencies between the crate layers
+    ├── check_lproj.py      Checks the texts of the macOS app bundle
+    └── check_macos.sh      Checks the macOS code on Linux
 ```
 
 ## 测试 {#tests}
@@ -177,6 +179,8 @@ python tools/check_layers.py
 ```
 
 `cargo test --workspace` 也会测试窗口。各页面的规则、翻译和格式化都在 `ui-model` 中，无需打开窗口即可运行。
+
+在 Linux 或 WSL 中，可以运行 `sh tools/check_macos.sh`，用 Clippy 检查 macOS 代码，无需 Mac。CI 会对每个 pull request 运行此脚本。
 
 ### 在没有核心和适配器的情况下查看页面 {#screens-without-a-core-or-an-adapter}
 

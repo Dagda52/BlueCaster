@@ -31,7 +31,7 @@ fn run(request: Request) -> Result<bool, String> {
             }
         }
         Request::Run(options, names) => {
-            let chosen = suites::choose(suites::all(&options), &names)?;
+            let chosen = suites::choose(suites::all(&options), &names, &options.except)?;
             check_programs(&options, &chosen)?;
             // Every suite runs, also after a failure
             let failed = chosen.iter().filter(|c| !runner::run_suite(&options, &c.suite, &c.cases)).count();

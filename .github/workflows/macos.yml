@@ -3,8 +3,9 @@
 # GitHub often has no Apple silicon runner free, and the job is then cancelled
 # without having run; the Intel runners are slow enough to make the real-time
 # audio tests waver. Run it for a change to the macOS code, and before a
-# release that includes macOS. What macOS shares with Linux is checked on
-# every pull request by the Linux job of ci.yml.
+# release that includes macOS. On every pull request, ci.yml lints the macOS
+# code on Linux (tools/check_macos.sh), and its Linux job tests what macOS
+# shares with Linux.
 name: macos
 
 on:

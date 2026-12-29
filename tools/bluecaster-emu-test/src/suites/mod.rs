@@ -83,18 +83,20 @@ pub fn all(options: &Options) -> Vec<Suite> {
     suites
 }
 
-/// The cases with these names; all without a name. Every name must fit a case
-pub fn choose(suites: Vec<Suite>, names: &[String]) -> Result<Vec<Chosen>, String> {
+/// The cases with these names, without those of `except`; all without a name.
+/// Every name must fit a case
+pub fn choose(suites: Vec<Suite>, names: &[String], except: &[String]) -> Result<Vec<Chosen>, String> {
     let fits = |suite: &Suite, case: &Case, name: &str| match name.split_once('/') {
         Some((of, name)) => of == suite.name && matches(name, case.name),
         None => matches(name, case.name),
     };
-    let unknown = names.iter().find(|n| !suites.iter().any(|s| s.cases.iter().any(|c| fits(s, c, n))));
+    let unknown = names.iter().chain(except).find(|n| !suites.iter().any(|s| s.cases.iter().any(|c| fits(s, c, n))));
     if let Some(name) = unknown {
         return Err(format!("{name}: no such case (--list prints them)"));
     }
     let chosen = suites.into_iter().map(|suite| {
-        let wanted = |c: &&Case| names.is_empty() || names.iter().any(|n| fits(&suite, c, n));
+        let among = |c: &Case, names: &[String]| names.iter().any(|n| fits(&suite, c, n));
+        let wanted = |c: &&Case| (names.is_empty() || among(c, names)) && !among(c, except);
         let cases = suite.cases.iter().filter(wanted).cloned().collect();
         Chosen { suite, cases }
     });
@@ -134,7 +136,7 @@ mod tests {
     fn names_choose_cases() {
         let chosen = |names: &[&str]| {
             let names: Vec<_> = names.iter().map(|n| n.to_string()).collect();
-            let chosen = choose(all(&Options::default()), &names)?;
+            let chosen = choose(all(&Options::default()), &names, &[])?;
             Ok(chosen.iter().flat_map(|c| c.cases.iter().map(|c| c.name)).collect::<Vec<_>>())
         };
         assert_eq!(chosen(&["b2b-opus", "sbc"]), Ok(vec!["b2b-opus", "sbc"]));
@@ -142,6 +144,22 @@ mod tests {
         assert_eq!(chosen(&["huawei-*-drop"]), Ok(vec!["huawei-ldac-drop", "huawei-no-ldac-drop"]));
         assert_eq!(chosen(&["sbc", "nothing"]), Err("nothing: no such case (--list prints them)".to_string()));
         assert!(chosen(&["codecs/b2b-sbc"]).is_err());
+    }
+
+    #[test]
+    fn cases_are_left_out() {
+        let names = |names: &[&str]| names.iter().map(|n| n.to_string()).collect::<Vec<_>>();
+        let chosen = |run: &[&str], except: &[&str]| {
+            let chosen = choose(all(&Options::default()), &names(run), &names(except))?;
+            Ok::<_, String>(chosen.iter().flat_map(|c| c.cases.iter().map(|c| c.name)).collect::<Vec<_>>())
+        };
+        assert_eq!(chosen(&["b2b-opus", "sbc"], &["b2b/*"]), Ok(vec!["sbc"]));
+        let rest = chosen(&["le-audio/*"], &["le-audio/mcp-*"]).unwrap();
+        assert!(rest.contains(&"stereo") && !rest.iter().any(|name| name.starts_with("mcp-")), "{rest:?}");
+        let rest = chosen(&[], &["sbc"]).unwrap();
+        assert!(rest.contains(&"aac") && !rest.contains(&"sbc"), "{rest:?}");
+        // A name that fits nothing is a mistake here too
+        assert_eq!(chosen(&["sbc"], &["nothing"]), Err("nothing: no such case (--list prints them)".to_string()));
     }
 
     /// A case that goes missing would go unnoticed. New cases need no change
