@@ -232,6 +232,8 @@ pub(crate) struct Controls {
     busy_start: Mutex<Option<BusyStart>>,
     /// The stream on the link needs the radio time page scan takes
     pub quiet_scan: AtomicBool,
+    /// It has to get off channels that lose packets
+    pub leave_bad_channels: AtomicBool,
     /// The stream was just set up: its first Start is still to come
     first_start: AtomicBool,
     /// Upper limit of the media payload, for streams established afterwards
@@ -510,6 +512,7 @@ impl BtHost {
             afh_version: AtomicU32::new(0),
             busy_start: Mutex::new(None),
             quiet_scan: AtomicBool::new(false),
+            leave_bad_channels: AtomicBool::new(false),
             first_start: AtomicBool::new(false),
             media_payload_limit: AtomicU32::new(
                 media::clamp_media_payload_limit(config.media_payload_limit as u32) as u32
@@ -2091,8 +2094,11 @@ impl BtHost {
         }
         if self.controls.first_start.swap(false, Ordering::AcqRel) {
             let busy = self.controls.busy_start();
+            // BLUECASTER_AFH_LEARN=0 leaves the channels to the controller,
             // BLUECASTER_QUIET_SCAN=0 keeps page scan on
             let on = |name| std::env::var(name).map_or(true, |v| v.trim() != "0");
+            let leave = busy.is_some_and(|b| b.leave_bad_channels) && on("BLUECASTER_AFH_LEARN");
+            self.controls.leave_bad_channels.store(leave, Ordering::Release);
             self.controls.quiet_scan.store(busy.is_some() && on("BLUECASTER_QUIET_SCAN"), Ordering::Release);
             if busy.is_some_and(|b| !self.wait_for_afh(b.afh_wait)) {
                 tracing::debug!("start stream: link lost or cancelled while waiting for AFH");
@@ -2343,6 +2349,7 @@ impl BtHost {
 
     pub fn disconnect(&self) {
         self.controls.quiet_scan.store(false, Ordering::Release);
+        self.controls.leave_bad_channels.store(false, Ordering::Release);
         self.stop_stream();
         // The Suspend is answered before its channels close: they used to
         // close 1 ms after it (issue #602)

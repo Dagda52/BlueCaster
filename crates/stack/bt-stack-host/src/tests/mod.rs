@@ -698,7 +698,7 @@ fn the_controllers_own_channel_map_reaches_the_chooser() {
 
 /// Without the first 8 channels
 const FEWER: [u8; 10] = [0, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x7F];
-const BUSY: Option<BusyStart> = Some(BusyStart { afh_wait: Duration::from_secs(20) });
+const BUSY: Option<BusyStart> = Some(BusyStart { afh_wait: Duration::from_secs(20), leave_bad_channels: true });
 
 /// A host that leaves those out, on a controller with adaptive hopping off
 fn start_with_channels(how: Behaviour) -> (Fake, Arc<dyn Host>) {

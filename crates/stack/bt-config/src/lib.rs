@@ -8,6 +8,7 @@
 #![forbid(unsafe_code)]
 
 pub mod afh;
+pub mod air;
 mod loader_failure;
 pub mod media_flush;
 
