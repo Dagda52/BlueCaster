@@ -306,8 +306,6 @@ pub(crate) struct HostApp {
     /// The controller's recent AFH maps ("blend") and the link they are of
     afh_history: crate::afh::ControllerHistory,
     afh_history_handle: Option<u16>,
-    /// Keeps the map whole under a stream at its full rate
-    map_hold: bt_config::map_hold::MapHold,
     /// Page scan is off for a busy stream
     page_scan_off: bool,
     /// The adapter whose own LE bonds file this run uses (set once HCI init
@@ -480,7 +478,6 @@ impl HostApp {
             afh_ticks: 0,
             afh_history: Default::default(),
             afh_history_handle: None,
-            map_hold: Default::default(),
             page_scan_off: false,
             le_bonds_adapter: None,
             link_keys_adapter: None,
@@ -1660,10 +1657,6 @@ impl HostApp {
                     });
                 }
                 self.on_radio_command_complete(opcode, p);
-                // At once: some firmware cuts the map down within seconds
-                if opcode == HCI_OPCODE_READ_AFH_CHANNEL_MAP {
-                    self.hold_map(stack);
-                }
                 self.send_link_reads(stack);
             }
             HCI_EVENT_USER_CONFIRMATION_REQUEST => {
@@ -2109,7 +2102,6 @@ impl HostApp {
         self.link.reset();
         self.afh_history.clear();
         self.afh_history_handle = None;
-        self.map_hold.reset();
         self.set_page_scan(stack, true);
         stack.timer_start(TIMER_AFH, 200);
     }
@@ -3105,13 +3097,6 @@ impl HostApp {
             if changed && !stack.can_send_command_now() {
                 tracing::debug!("AFH: HCI busy, classification sent on a later tick");
             }
-            if changed && self.map_hold.is_off() && stack.can_send_command_now() {
-                // The new exclusions go out on the next tick, with the
-                // controller free to take them in
-                self.set_channel_assessment(stack, true);
-                self.afh_policy_version_seen = None;
-                return;
-            }
             if changed && stack.can_send_command_now() {
                 // All channels "unknown" clears the host classification
                 let map =
@@ -3126,7 +3111,6 @@ impl HostApp {
                 );
                 self.afh_sent_map = c.map(|c| c.map);
                 self.afh_history.host_changed();
-                self.map_hold.read(None);
                 self.afh_policy_version_seen = Some(version);
                 return;
             }
@@ -3135,13 +3119,7 @@ impl HostApp {
             }
         }
 
-        // 2. The controller's own channel assessment, off while a stream at
-        // its full rate has a whole map
-        if self.hold_map(stack) {
-            return;
-        }
-
-        // 3. Readings of the current link: RSSI and AFH map in turn
+        // 2. Readings of the current link: RSSI and AFH map in turn
         let handle = self.shared.lock().a2dp_con_handle;
         let Some(handle) = handle else {
             // An LE Audio stream: the RSSI of its LE link (issue #86: Link
@@ -3182,11 +3160,6 @@ impl HostApp {
         if !stack.can_send_command_now() || self.shared.lock().a2dp_con_handle != Some(handle) {
             return;
         }
-        // Left off by the link before: AFH would not come on
-        if self.map_hold.is_off() {
-            self.set_channel_assessment(stack, true);
-            return;
-        }
         stack.cmd_read_afh_channel_map(handle);
     }
 
@@ -3217,42 +3190,6 @@ impl HostApp {
         tracing::info!("page scan {}", if on { "on again" } else { "off" });
     }
 
-    /// Turns the controller's own channel assessment off or on when
-    /// [`bt_config::map_hold::MapHold`] says so; true when the command slot was
-    /// used
-    fn hold_map(&mut self, stack: &Stack) -> bool {
-        let wanted = self.controller_company == Some(COMPANY_ID_REALTEK)
-            && self.controls.hold_map.load(Ordering::Acquire)
-            && self.shared.lock().a2dp_con_handle.is_some();
-        if stack.can_send_command_now()
-            && let Some(on) = self.map_hold.step(wanted, self.afh_sent_map.as_ref())
-        {
-            self.set_channel_assessment(stack, on);
-            return true;
-        }
-        false
-    }
-
-    /// The controller's own channel assessment on or off
-    fn set_channel_assessment(&mut self, stack: &Stack, on: bool) {
-        let [lo, hi] = HCI_OPCODE_WRITE_AFH_CHANNEL_ASSESSMENT_MODE.to_le_bytes();
-        let status = stack.cmd_raw(&[lo, hi, 1, u8::from(on)]);
-        if status != ERROR_CODE_SUCCESS {
-            tracing::debug!("AFH: channel assessment not sent (0x{status:02X})");
-            return;
-        }
-        let channels = self.map_hold.channels();
-        self.map_hold.sent(on);
-        if on {
-            tracing::info!("AFH: the adapter assesses the channels itself again (last map: {channels:?} channels)");
-        } else {
-            tracing::info!(
-                "AFH: channel assessment of the adapter off, keeping {} channels",
-                channels.unwrap_or_default()
-            );
-        }
-    }
-
     fn on_radio_command_complete(&mut self, opcode: u16, p: &[u8]) {
         let rp = p.get(5..).unwrap_or(&[]);
         // A reading of the A2DP sink tool's source: not the stream's link
@@ -3263,12 +3200,6 @@ impl HostApp {
             HCI_OPCODE_SET_AFH_HOST_CHANNEL_CLASSIFICATION => {
                 if rp.first().is_some_and(|&s| s != ERROR_CODE_SUCCESS) {
                     tracing::warn!("AFH host classification refused (0x{:02x})", rp[0]);
-                }
-            }
-            HCI_OPCODE_WRITE_AFH_CHANNEL_ASSESSMENT_MODE => {
-                if let Some(&s) = rp.first().filter(|&&s| s != ERROR_CODE_SUCCESS) {
-                    tracing::warn!("AFH: channel assessment mode refused (0x{s:02x})");
-                    self.map_hold.refused();
                 }
             }
             HCI_OPCODE_READ_RSSI if rp.len() >= 4 => {
@@ -3295,9 +3226,6 @@ impl HostApp {
                 if self.afh_history_handle != Some(handle) {
                     self.afh_history.clear();
                     self.afh_history_handle = Some(handle);
-                }
-                if rp[0] == ERROR_CODE_SUCCESS {
-                    self.map_hold.read(map.filter(|_| rp[3] == 1));
                 }
                 if let (Some(m), 1) = (&map, rp[3]) {
                     self.afh_history.record(m, self.afh_sent_map.as_ref());

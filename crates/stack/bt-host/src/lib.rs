@@ -230,8 +230,6 @@ pub(crate) struct Controls {
     pub afh_version: AtomicU32,
     /// [`BtHost::set_busy_start`]
     busy_start: Mutex<Option<BusyStart>>,
-    /// The stream on the link keeps its channel map ([`bt_config::map_hold::MapHold`])
-    pub hold_map: AtomicBool,
     /// The stream on the link needs the radio time page scan takes
     pub quiet_scan: AtomicBool,
     /// The stream was just set up: its first Start is still to come
@@ -511,7 +509,6 @@ impl BtHost {
             afh_policy: Mutex::new("auto".into()),
             afh_version: AtomicU32::new(0),
             busy_start: Mutex::new(None),
-            hold_map: AtomicBool::new(false),
             quiet_scan: AtomicBool::new(false),
             first_start: AtomicBool::new(false),
             media_payload_limit: AtomicU32::new(
@@ -2094,11 +2091,8 @@ impl BtHost {
         }
         if self.controls.first_start.swap(false, Ordering::AcqRel) {
             let busy = self.controls.busy_start();
-            // BLUECASTER_AFH_HOLD=0 leaves the map to the controller,
             // BLUECASTER_QUIET_SCAN=0 keeps page scan on
             let on = |name| std::env::var(name).map_or(true, |v| v.trim() != "0");
-            let hold = busy.is_some_and(|b| b.hold_map) && on("BLUECASTER_AFH_HOLD");
-            self.controls.hold_map.store(hold, Ordering::Release);
             self.controls.quiet_scan.store(busy.is_some() && on("BLUECASTER_QUIET_SCAN"), Ordering::Release);
             if busy.is_some_and(|b| !self.wait_for_afh(b.afh_wait)) {
                 tracing::debug!("start stream: link lost or cancelled while waiting for AFH");
@@ -2348,7 +2342,6 @@ impl BtHost {
     }
 
     pub fn disconnect(&self) {
-        self.controls.hold_map.store(false, Ordering::Release);
         self.controls.quiet_scan.store(false, Ordering::Release);
         self.stop_stream();
         // The Suspend is answered before its channels close: they used to

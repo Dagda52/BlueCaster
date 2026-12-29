@@ -1776,14 +1776,12 @@ fn connect_error(f: Option<ConnectFailure>) -> Msg {
 /// channels for good, and on the worst day lost 14 to 16 % of the audio
 /// there, about 0.5 % with AFH on. The wait took about 2.5 s. Low latency
 /// starts at 500 kbps, where AFH often came on after 14 to 33 s or not at
-/// all, so it waits too, but not as long. It leaves the channel map to the
-/// adapter: keeping 56 channels lost no less there than the 20 the adapter
-/// picked.
+/// all, so it waits too, but not as long.
 fn busy_start(kind: CodecKind, config: &EncoderConfig, kbps: u32) -> Option<BusyStart> {
     match codec::descriptor(kind)?.radio_load(config, kbps) {
         codec::RadioLoad::Light => None,
-        codec::RadioLoad::LowLatency => Some(BusyStart { afh_wait: Duration::from_secs(4), hold_map: false }),
-        codec::RadioLoad::Full => Some(BusyStart { afh_wait: Duration::from_secs(12), hold_map: true }),
+        codec::RadioLoad::LowLatency => Some(BusyStart { afh_wait: Duration::from_secs(4) }),
+        codec::RadioLoad::Full => Some(BusyStart { afh_wait: Duration::from_secs(12) }),
     }
 }
 
