@@ -195,6 +195,7 @@ Se uma correção centralizar o som, relate no GitHub e informe os fones, o adap
 - A ferramenta é para quem está adicionando suporte a um chip (consulte [Adicionar suporte a chips](chip-support#chip-scripts)).
 - As linhas que podem alterar o chip só são executadas depois que você clica em **Executá-las**.
 - Para isso, o Bluetooth para e reinicia na próxima vez que for necessário.
+- As ferramentas do chip também funcionam no Linux e no macOS, sem o WinUSB. Consulte [Linux e macOS](chip-support#linux-macos).
 
 Com a mesma opção ativada, **Adaptadores** também oferece:
 
@@ -791,7 +792,7 @@ Qualquer pessoa com essas chaves pode se passar pelo dispositivo. Não compartil
 
 | Componente | Windows 10 (x64 / ARM64) | Windows 11 (x64 / ARM64) | Linux (Ubuntu) |
 |:----------|:----------------:|:----------------:|:--------------:|
-| **BlueCaster** (janela, área de notificação) | ✅ (ainda não testado em hardware real) | ✅ | Experimental, somente a janela |
+| **BlueCaster** (janela, área de notificação) | ✅ (ainda não testado em hardware real) | ✅ | Experimental, ainda sem versão lançada (consulte [Linux](usage#linux)) |
 | `bluecaster-core --cli` (linha de comando) | ✅ (ainda não testado em hardware real) | ✅ | Experimental, ainda sem versão lançada (consulte [Linux](setup#linux)) |
 | [Compilação a partir do código-fonte](building) | ✅ (Rust, Visual Studio 2022+) | ✅ (Rust, Visual Studio 2022+) | ✅ (consulte [Compilar no Linux](building#linux)) |
 | `bluecaster_decode` (verificador da transmissão) | ✅ | ✅ | ✅ |

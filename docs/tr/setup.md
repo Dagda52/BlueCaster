@@ -462,6 +462,14 @@ Mikrofon açıkken sisteminizde **BlueCaster Microphone** adlı bir giriş cihaz
 - `--headset-mic auto` Linux'ta henüz çalışmıyor. Bu seçenek mikrofonu yalnızca bir uygulama kayıt yaparken açar.
 - BlueCaster'ın Linux'taki mikrofon desteği henüz gerçek kulaklıklarla test edilmedi.
 
+### Anahtarlığın kilidini açma {#linux-keyring}
+
+BlueCaster, kayıtlı eşleştirmelerinizi şifreler. Şifreleme anahtarı, masaüstünüzün GNOME Keyring veya KWallet gibi anahtarlığında saklanır.
+
+- **Masaüstünüz anahtarlığın kilidini açmanızı isterse** anahtarlığın parolasını girin. Bu, çoğu zaman oturum açarken kullandığınız paroladır.
+- **Bir dakika içinde kilidi açmazsanız** BlueCaster kayıtlı eşleştirmeleri okuyamaz ve yenilerini kaydedemez. İsteğin yeniden görünmesi için BlueCaster'ı yeniden başlatın.
+- **Sisteminizde anahtarlık yoksa** BlueCaster, eşleştirmeleri şifrelemeden `~/.config/bluecaster/pairing` klasörüne kaydeder. Bu dosyaları yalnızca sizin kullanıcı hesabınız okuyabilir.
+
 ### Medya düğmeleri, bildirimler ve uyku {#linux-desktop}
 
 - **Medya düğmeleri:** Kulaklığınızdaki oynatma, duraklatma, durdurma ve parça düğmeleri, o anda çalan medya oynatıcıyı veya en son kullandığınız oynatıcıyı denetler. Oynatıcının, masaüstünüzün medya denetimlerini desteklemesi gerekir.

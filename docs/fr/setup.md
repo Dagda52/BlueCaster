@@ -462,6 +462,14 @@ Tant que le micro est activé, votre système dispose d'un périphérique d'entr
 - `--headset-mic auto` ne fonctionne pas encore sous Linux. Cette option n'active le micro que lorsqu'une application enregistre.
 - L'utilisation du micro avec BlueCaster sous Linux n'a pas encore été testée avec un vrai casque.
 
+### Déverrouiller le trousseau de clés {#linux-keyring}
+
+BlueCaster utilise une clé pour chiffrer vos associations enregistrées. Cette clé est conservée dans le trousseau de votre bureau, comme GNOME Keyring ou KWallet.
+
+- **Si votre bureau vous demande de déverrouiller le trousseau**, saisissez son mot de passe. C'est souvent celui de votre session.
+- **Si vous ne déverrouillez pas le trousseau dans la minute**, BlueCaster ne peut ni lire vos associations enregistrées ni en enregistrer de nouvelles. Pour que la demande s'affiche à nouveau, redémarrez BlueCaster.
+- **Si votre système n'a pas de trousseau**, BlueCaster enregistre les associations sans chiffrement dans `~/.config/bluecaster/pairing`. Seul votre compte utilisateur peut lire ces fichiers.
+
 ### Boutons multimédias, notifications et mise en veille {#linux-desktop}
 
 - **Boutons multimédias :** Les boutons de lecture, de pause, d'arrêt et de changement de piste du casque contrôlent le lecteur multimédia en cours de lecture, ou le dernier utilisé. Le lecteur doit prendre en charge les commandes multimédias de votre bureau.

@@ -195,6 +195,7 @@ Bir kayma ayarı sesi ortalıyorsa lütfen kulaklığı, bağdaştırıcıyı, c
 - Bu araç, bir yonga için destek ekleyenlere yöneliktir (bkz. [Yonga desteği ekleme](chip-support#chip-scripts)).
 - Yongayı değiştirebilecek satırlar yalnızca **Bunları çalıştır** düğmesine tıkladıktan sonra çalışır.
 - Bluetooth bu işlem için durur ve yeniden gerektiğinde tekrar başlar.
+- Yonga araçları Linux ve macOS'ta da çalışır, WinUSB gerekmez. Bkz. [Linux ve macOS](chip-support#linux-macos).
 
 Aynı ayar açıkken **Bağdaştırıcılar** ekranında ayrıca şunlar bulunur:
 
@@ -791,7 +792,7 @@ Bu anahtarlara sahip olan herkes cihazın kimliğine bürünebilir. Anahtarları
 
 | Bileşen | Windows 10 (x64 / ARM64) | Windows 11 (x64 / ARM64) | Linux (Ubuntu) |
 |:----------|:----------------:|:----------------:|:--------------:|
-| **BlueCaster** (pencere, bildirim alanı) | ✅ (gerçek donanımda henüz denenmedi) | ✅ | Deneysel, yalnızca pencere |
+| **BlueCaster** (pencere, bildirim alanı) | ✅ (gerçek donanımda henüz denenmedi) | ✅ | Deneysel, henüz sürüm yok (bkz. [Linux](usage#linux)) |
 | `bluecaster-core --cli` (komut satırı) | ✅ (gerçek donanımda henüz denenmedi) | ✅ | Deneysel, henüz sürüm yok (bkz. [Linux](setup#linux)) |
 | [Kaynaktan derleme](building) | ✅ (Rust, Visual Studio 2022+) | ✅ (Rust, Visual Studio 2022+) | ✅ (bkz. [Linux'ta derleme](building#linux)) |
 | `bluecaster_decode` (akış denetleyicisi) | ✅ | ✅ | ✅ |

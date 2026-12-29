@@ -462,6 +462,14 @@ target/release/bluecaster-core --cli -d XX:XX:XX:XX:XX:XX --headset-mic
 - `--headset-mic auto` 目前在 Linux 上還無法使用。這個選項只會在有應用程式錄音時開啟麥克風。
 - BlueCaster 在 Linux 上的麥克風功能尚未以實際的耳機測試過。
 
+### 解鎖金鑰圈 {#linux-keyring}
+
+BlueCaster 會加密已儲存的配對資訊。加密所用的金鑰儲存在桌面的金鑰圈中，例如 GNOME Keyring 或 KWallet。
+
+- **如果桌面要求解鎖金鑰圈**，請輸入金鑰圈的密碼。這通常與您的登入密碼相同。
+- **如果一分鐘內沒有解鎖金鑰圈**，BlueCaster 將無法讀取已儲存的配對資訊，也無法儲存新的配對資訊。若要再次顯示解鎖提示，請重新啟動 BlueCaster。
+- **如果系統沒有金鑰圈**，BlueCaster 會將配對資訊以未加密的形式儲存在 `~/.config/bluecaster/pairing` 中。只有您的使用者帳戶可以讀取這些檔案。
+
 ### 媒體按鈕、通知與睡眠 {#linux-desktop}
 
 - **媒體按鈕**：耳機上的播放、暫停、停止與切換曲目按鈕可以控制正在播放的媒體播放器，或您上次使用的播放器。播放器必須支援桌面的媒體控制功能。

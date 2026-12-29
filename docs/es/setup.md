@@ -462,6 +462,14 @@ Mientras el micrófono está activado, el sistema tiene un dispositivo de entrad
 - `--headset-mic auto` todavía no funciona en Linux. Esta opción activa el micrófono solo mientras una aplicación está grabando.
 - El uso del micrófono con BlueCaster en Linux todavía no se ha probado con auriculares reales.
 
+### Desbloquear el depósito de claves {#linux-keyring}
+
+BlueCaster usa una clave para cifrar los emparejamientos guardados. Esa clave se guarda en el depósito de claves de su escritorio, como GNOME Keyring o KWallet.
+
+- **Si el escritorio le pide que desbloquee el depósito de claves**, escriba la contraseña del depósito. A menudo es la misma con la que inicia sesión.
+- **Si no lo desbloquea en un minuto**, BlueCaster no puede leer los emparejamientos guardados ni guardar otros nuevos. Para que se lo vuelva a pedir, reinicie BlueCaster.
+- **Si su sistema no tiene depósito de claves**, BlueCaster guarda los emparejamientos sin cifrar en `~/.config/bluecaster/pairing`. Solo su cuenta de usuario puede leer esos archivos.
+
 ### Botones multimedia, notificaciones y suspensión {#linux-desktop}
 
 - **Botones multimedia:** Los botones de reproducción, pausa, detención y cambio de pista de los auriculares controlan el reproductor que está sonando o el último que usó. El reproductor debe ser compatible con los controles multimedia de su escritorio.

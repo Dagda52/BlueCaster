@@ -195,6 +195,7 @@ Wenn eine Korrektur den Klang in die Mitte rückt, melden Sie das bitte auf GitH
 - Das Tool ist für alle gedacht, die Unterstützung für einen Chip hinzufügen (siehe [Unterstützung für Chips hinzufügen](chip-support#chip-scripts)).
 - Zeilen, die den Chip verändern können, laufen erst, wenn Sie auf **Ausführen erlauben** klicken.
 - Bluetooth hält dafür an und startet bei der nächsten Nutzung neu.
+- Die Chip-Tools funktionieren auch unter Linux und macOS, dort ohne WinUSB. Siehe [Linux und macOS](chip-support#linux-macos).
 
 Ist derselbe Schalter eingeschaltet, gibt es unter **Adapter** außerdem:
 
@@ -791,7 +792,7 @@ Wer diese Schlüssel hat, kann sich als das Gerät ausgeben. Geben Sie sie nicht
 
 | Komponente | Windows 10 (x64 / ARM64) | Windows 11 (x64 / ARM64) | Linux (Ubuntu) |
 |:-----------|:----------------:|:----------------:|:--------------:|
-| **BlueCaster** (Fenster, Infobereich) | ✅ (noch nicht auf echter Hardware ausprobiert) | ✅ | Experimentell, nur das Fenster |
+| **BlueCaster** (Fenster, Infobereich) | ✅ (noch nicht auf echter Hardware ausprobiert) | ✅ | Experimentell, noch keine Veröffentlichung (siehe [Linux](usage#linux)) |
 | `bluecaster-core --cli` (Befehlszeile) | ✅ (noch nicht auf echter Hardware ausprobiert) | ✅ | Experimentell, noch keine Veröffentlichung (siehe [Linux](setup#linux)) |
 | [Aus dem Quellcode bauen](building) | ✅ (Rust, Visual Studio 2022+) | ✅ (Rust, Visual Studio 2022+) | ✅ (siehe [Unter Linux bauen](building#linux)) |
 | `bluecaster_decode` (Stream-Prüfer) | ✅ | ✅ | ✅ |

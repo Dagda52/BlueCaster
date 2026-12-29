@@ -195,6 +195,7 @@ nav_order: 2.3
 - 此工具供想為晶片加入支援的人使用（請參閱 [加入晶片支援](chip-support#chip-scripts)）。
 - 可能變更晶片的指令行，要在您按下 **允許執行** 後才會執行。
 - 執行期間藍牙會停止，下次需要時再重新啟動。
+- 晶片工具也可以在 Linux 與 macOS 上使用，而且不需要 WinUSB。請參閱 [Linux 與 macOS](chip-support#linux-macos)。
 
 開啟同一個開關後，**介面卡** 畫面上還會有：
 
@@ -791,7 +792,7 @@ LE 金鑰的來源：
 
 | 元件 | Windows 10 (x64 / ARM64) | Windows 11 (x64 / ARM64) | Linux (Ubuntu) |
 |:----------|:----------------:|:----------------:|:--------------:|
-| **BlueCaster**（視窗、系統匣） | ✅（尚未在實機上試過） | ✅ | 實驗性，僅視窗 |
+| **BlueCaster**（視窗、系統匣） | ✅（尚未在實機上試過） | ✅ | 實驗性，尚未發行（請參閱 [Linux](usage#linux)） |
 | `bluecaster-core --cli`（命令列） | ✅（尚未在實機上試過） | ✅ | 實驗性，尚未發行（請參閱 [Linux](setup#linux)） |
 | [從原始碼建置](building) | ✅（Rust、Visual Studio 2022 以上） | ✅（Rust、Visual Studio 2022 以上） | ✅（請參閱 [在 Linux 上建置](building#linux)） |
 | `bluecaster_decode`（串流檢查工具） | ✅ | ✅ | ✅ |

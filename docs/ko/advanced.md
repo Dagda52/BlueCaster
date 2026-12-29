@@ -195,6 +195,7 @@ LE Audio를 지원하는 휴대폰이나 PC의 소리를 이 PC에서 재생합�
 - 이 도구는 칩 지원을 추가하려는 사람을 위한 기능입니다([칩 지원 추가](chip-support#chip-scripts) 참조).
 - 칩을 변경할 수 있는 줄은 **실행 허용**을 클릭한 뒤에만 실행됩니다.
 - 그동안 Bluetooth가 멈추고, 다음에 필요할 때 다시 시작됩니다.
+- 칩 도구는 Linux와 macOS에서도 작동하며, WinUSB는 필요 없습니다. [Linux와 macOS](chip-support#linux-macos)를 참고하세요.
 
 같은 스위치를 켜면 **어댑터**에 다음도 추가됩니다.
 
@@ -791,7 +792,7 @@ LE 키를 얻는 방법:
 
 | 구성 요소 | Windows 10 (x64 / ARM64) | Windows 11 (x64 / ARM64) | Linux (Ubuntu) |
 |:----------|:----------------:|:----------------:|:--------------:|
-| **BlueCaster** (창, 트레이) | ✅ (실제 하드웨어에서는 아직 미확인) | ✅ | 실험적, 창만 지원 |
+| **BlueCaster** (창, 트레이) | ✅ (실제 하드웨어에서는 아직 미확인) | ✅ | 실험적, 아직 릴리스 없음([Linux](usage#linux) 참조) |
 | `bluecaster-core --cli` (명령줄) | ✅ (실제 하드웨어에서는 아직 미확인) | ✅ | 실험적, 아직 릴리스 없음([Linux](setup#linux) 참조) |
 | [소스에서 빌드](building) | ✅ (Rust, Visual Studio 2022 이상) | ✅ (Rust, Visual Studio 2022 이상) | ✅ ([Linux에서 빌드하기](building#linux) 참조) |
 | `bluecaster_decode` (스트림 검사 도구) | ✅ | ✅ | ✅ |
