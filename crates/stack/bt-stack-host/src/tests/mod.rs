@@ -920,3 +920,31 @@ fn a_role_that_is_off_answers_at_once() {
     assert!(host.remote_volume().is_none() && !host.volume_watch().is_zero());
     assert_eq!(host.le_iso_buffers(), (0, 0));
 }
+
+/// Over the USB transport itself
+#[test]
+fn a_chip_tool_leaves_a_usb_adapter_as_it_was() {
+    use bt_chips::tool::Tool;
+    use bt_hci::UsbNeeds;
+    use bt_hci::capture::HciCapture;
+    let run = |usb: &UsbFake, tool| {
+        run_tool(ToolSetup {
+            tool,
+            transport: Box::new(usb.clone()),
+            usb: UsbNeeds::default(),
+            capture: HciCapture::new(),
+            firmware_dir: PathBuf::new(),
+        })
+    };
+    let usb = UsbFake::new(Behaviour::default());
+    let report = run(&usb, Tool::probe());
+    assert_eq!((report.error.as_deref(), report.steps.len()), (None, 9));
+    assert!(report.steps[..8].iter().all(|s| s.answer.is_some()), "{report:?}");
+    assert!(report.usb.is_some_and(|u| !u.device.is_empty()));
+    // No reset, neither before nor after
+    assert_eq!(usb.fake.world().commands, [0x1001, 0x1009, 0x1002, 0x1003, 0x1005, 0x0C14, 0x2003, 0x2002]);
+    // One that answers nothing: that is told, too
+    let usb = UsbFake::new(Behaviour { dead: true, ..Behaviour::default() });
+    let report = run(&usb, Tool::script(bt_chips::script::parse("wait 1\nhci 1001").unwrap()));
+    assert!(report.error.unwrap().starts_with("line 2: "));
+}

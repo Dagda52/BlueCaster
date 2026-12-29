@@ -21,7 +21,7 @@ mod chip_setup;
 // Controller bring-up (crate bt-chips, no stack in it) at its old paths
 pub use bt_chips::{
     atheros, bringup, broadcom, chips, driver_facts, driver_package, firmware_pick, intel, mediatek, probe, qualcomm,
-    realtek_btnic, script,
+    realtek_btnic, script, tool,
 };
 use bt_chips::{driver_files, mtk_debug_steps};
 // The HCI capture (crate bt-hci) at its old path
@@ -79,6 +79,7 @@ use btstack_sys::{AclState, Remote, Stack};
 
 use app::{HostApp, Job, Setup};
 pub use btstack_sys::{CtkdOutcome, ImportedLeBond, LeBondAdded, LeKeys, expect_transport_loss, set_ctkd};
+use tool::Tool;
 
 pub use bt_store::le_sets::{forget as le_forget_stored_sirk, stored_sets as le_stored_sets};
 pub use capture::{HciCapture, Keep as CaptureKeep, MASKED_NOTE};
@@ -151,34 +152,13 @@ const DEVICE_A2DP_TIMEOUT: Duration = Duration::from_secs(2);
 const DEVICE_ENCRYPTION_WAIT: Duration = Duration::from_secs(6);
 /// A job the run loop should take at once
 const JOB_TIMEOUT: Duration = Duration::from_secs(5);
-/// The whole chip probe: every step timing out takes 8 s
-const PROBE_TIMEOUT: Duration = Duration::from_secs(20);
 
-/// Makes a tool's loader on the BtHost thread, from the firmware folder
-/// (BtHost::probe, BtHost::run_script)
-pub(crate) type ToolLoader = Box<dyn FnOnce(&std::path::Path) -> Box<dyn bringup::ChipLoader> + Send>;
-
-/// How long a chip script may take: its waits and every step timing out,
-/// and 5 minutes per upload (thousands of acknowledged commands)
 /// What wakes the BTstack thread after the encode thread queued a media
 /// packet ([`media::queue`])
 pub(crate) fn media_wake(remote: Remote) -> media::WakeFn {
     Arc::new(move || remote.wake())
 }
 
-fn script_timeout(script: &script::Script) -> Duration {
-    let ms: u64 = script
-        .lines
-        .iter()
-        .map(|l| match &l.step {
-            script::Step::Wait(ms) => *ms as u64,
-            script::Step::Expect { timeout, .. } => *timeout as u64,
-            script::Step::Upload { .. } => 300_000,
-            script::Step::Hci { .. } | script::Step::Usb(_) | script::Step::Bootloader(_) => 3_000,
-        })
-        .sum();
-    Duration::from_millis(10_000 + ms)
-}
 /// An RFCOMM channel open: the BTstack thread answers by its deadline
 /// (rfcomm::OPEN_DEADLINE); this only guards against a run loop that hangs
 const RFCOMM_OPEN_TIMEOUT: Duration = Duration::from_secs(22);
@@ -442,63 +422,33 @@ impl BtHost {
         }
     }
 
-    /// The chip probe (crate::probe) on the adapter `transport` opens, in
-    /// place of HCI init: read commands only. The stack is shut down
+    /// A chip tool (crate::tool: the probe, a script) on the adapter
+    /// `transport` opens, in place of HCI init. The stack is shut down
     /// afterwards, releasing the adapter. Err only when no stack could run
     /// at all.
-    pub fn probe(config: HostConfig, transport: Box<dyn TransportSource>) -> Result<probe::ProbeReport, InitFailure> {
-        BtHost::run_tool(config, transport, Box::new(|_| Box::new(probe::Probe::new())), PROBE_TIMEOUT)
-    }
-
-    /// A chip script (crate::script) on the adapter `transport` opens, in
-    /// place of HCI init; its uploads read the firmware folder. Whether the
-    /// script may run (writes, denied opcodes) is the caller's to decide.
-    /// The stack is shut down afterwards.
-    pub fn run_script(
+    pub fn run_tool(
         config: HostConfig,
         transport: Box<dyn TransportSource>,
-        script: script::Script,
-    ) -> Result<probe::ProbeReport, InitFailure> {
-        let timeout = script_timeout(&script);
-        BtHost::run_tool(
-            config,
-            transport,
-            Box::new(move |dir| {
-                let dir = dir.to_path_buf();
-                let reader = Box::new(move |name: &str| std::fs::read(dir.join(name)).ok());
-                Box::new(script::ScriptLoader::new(script, reader))
-            }),
-            timeout,
-        )
-    }
-
-    fn run_tool(
-        config: HostConfig,
-        transport: Box<dyn TransportSource>,
-        tool: ToolLoader,
-        timeout: Duration,
+        tool: Tool,
     ) -> Result<probe::ProbeReport, InitFailure> {
         let (tx, rx) = mpsc::channel();
+        let limit = tool.limit();
         let host = BtHost::launch(config, transport, Arc::new(LinkStats::default()), Some((tx, tool)))?;
-        let report = rx.recv_timeout(timeout).unwrap_or_else(|_| probe::ProbeReport {
-            error: Some("it did not finish in time".into()),
-            ..probe::ProbeReport::default()
-        });
+        let report = rx.recv_timeout(limit).unwrap_or_else(|_| tool::failed(tool::TOO_LATE));
         drop(host);
         Ok(report)
     }
 
     /// BTstack on its thread with the transport: HCI init (or the Intel
-    /// loader first), or with `tool` that loader instead (the probe, a
-    /// script), its report to the sender
+    /// loader first), or with `tool` that instead, its report to the sender
     fn launch(
         mut config: HostConfig,
         transport: Box<dyn TransportSource>,
         stats: Arc<LinkStats>,
-        tool: Option<(mpsc::Sender<probe::ProbeReport>, ToolLoader)>,
+        tool: Option<(mpsc::Sender<probe::ProbeReport>, Tool)>,
     ) -> Result<BtHost, InitFailure> {
         let (probe, tool) = match tool {
-            Some((tx, make)) => (Some(tx), Some(make)),
+            Some((tx, tool)) => (Some(tx), Some(tool)),
             None => (None, None),
         };
         let shared = Arc::new(Shared::default());
@@ -705,11 +655,11 @@ impl BtHost {
                         driver_files::reset_loaded();
                         set_firmware_failure(None);
                         let backend = transport.backend(usb_needs(voice));
-                        if let Some(make) = tool {
+                        if let Some(tool) = tool {
                             // A tool, no HCI init (also over TCP: the
                             // emulator's controller)
                             stack.install_transport(backend);
-                            app.start_tool(stack, make);
+                            app.start_tool(stack, tool);
                         } else if let Some(loader) = loader {
                             // A shared radio's adapter: the loader has it to
                             // itself, through the adapter's link; the shared

@@ -14,9 +14,10 @@ use tray_icon::menu::MenuEvent;
 use tray_icon::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
 use win_sys::notify::{Balloon, BalloonIcon, ClickAction, TrayNotifier};
 
+use crate::agent_shell::build_menu;
 use crate::running::RESTART_WAIT;
 use crate::state::{BalloonRequest, CoreState, TrayView};
-use crate::tray::{self, TrayCore};
+use crate::tray_menu::{self as tray, TrayCore};
 
 enum UserEvent {
     Tray(TrayView),
@@ -357,7 +358,7 @@ pub fn run(args: &[String]) -> i32 {
                 let icon = crate::tray_image::app_icon(size);
                 tracing::info!("tray icon: {size} px");
                 let mut b = TrayIconBuilder::new()
-                    .with_menu(Box::new(tray::build_menu(&tray::tray_model(&v))))
+                    .with_menu(Box::new(build_menu(&tray::tray_model(&v))))
                     .with_menu_on_left_click(false)
                     .with_tooltip(&v.tooltip);
                 if let Some(i) = icon {
@@ -384,7 +385,7 @@ pub fn run(args: &[String]) -> i32 {
             }
             TaoEvent::UserEvent(UserEvent::Tray(v)) => {
                 if let Some(t) = &tray {
-                    t.set_menu(Some(Box::new(tray::build_menu(&tray::tray_model(&v)))));
+                    t.set_menu(Some(Box::new(build_menu(&tray::tray_model(&v)))));
                     let _ = t.set_tooltip(Some(&v.tooltip));
                     image.show(t, v.battery);
                 }

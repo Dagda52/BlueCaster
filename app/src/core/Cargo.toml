@@ -1,6 +1,6 @@
 [package]
 name = "bluecaster-core-exe"
-description = "bluecaster-core: the resident BlueCaster process (IPC; the tray on Windows) and the command line"
+description = "bluecaster-core: the resident BlueCaster process (IPC; the tray on Windows and Linux) and the command line"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -84,9 +84,11 @@ sha2 = "0.10"
 tray-icon = "0.26"
 tao = "0.37"
 
-# portable/bt_paired.rs: BlueZ' list of paired devices
+# portable/bt_paired.rs: BlueZ' list of paired devices; portable/tray.rs: the
+# tray icon, and its image
 [target.'cfg(target_os = "linux")'.dependencies]
 linux-sys.workspace = true
+png = "0.18"
 
 # os.rs: off Windows the tests run on the stand-in
 [target.'cfg(not(windows))'.dev-dependencies]

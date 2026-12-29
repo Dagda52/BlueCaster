@@ -225,6 +225,7 @@
   "settings.start_with_windows": "Start with Windows",
   "settings.start_with_windows_system": "Start at sign-in",
   "settings.minimize_to_tray": "Minimize to System Tray",
+  "settings.close_to_tray": "Close to System Tray",
   "settings.theme": "Theme",
   "settings.theme_dark": "Dark",
   "settings.theme_light": "Light",

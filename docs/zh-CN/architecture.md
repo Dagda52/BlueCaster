@@ -77,7 +77,7 @@ flowchart TB
   - 关闭窗口或窗口崩溃都不会中断音频。
   - 关闭窗口只是将其隐藏，因此从托盘重新打开会立即显示。
 - **Linux 和 macOS 与 Windows 有所不同。**
-  - Linux 上还没有托盘图标。窗口尚未在真实的 Linux 桌面上测试过。
+  - 在 Linux 上，只有桌面带有系统托盘时，核心才会显示托盘图标。单击图标会打开窗口。图标和窗口都尚未在真实的 Linux 桌面上测试过。
   - 在 macOS 上，菜单栏图标取代了托盘图标。从菜单栏图标退出 BlueCaster 时，核心也会停止。
   - 在 macOS 上，由窗口进程显示核心的通知并注册快捷键，因为 macOS 只允许应用使用这两项功能。登录时启动、通知和快捷键尚未在 Mac 上测试。
   - 不带 `--cli` 启动的 `bluecaster-core` 会持续运行，其他程序通过核心的套接字控制核心。
@@ -270,7 +270,7 @@ flowchart LR
 | `crates/transport` | `driver-info` | 以纯数据表示 Windows 中有关 USB 适配器及其驱动程序的信息：设备的 ID 和状态、驱动程序包的 INF、Zadig 等工具生成的程序包、已安装的驱动程序。由 `win-sys` 读取，供 `bt-chips` 和核心使用 |
 | `crates/platform` | `win-sys` | 没有 Rust 库可用的 Win32 API：MMCSS、默认音频设备（IPolicyConfig）、WLAN API（AFH）、电源通知、Run 注册表项、媒体键、管道的 DACL、权限提升、WinUSB 驱动程序分配（SetupAPI），以及 Windows 自带的蓝牙（其无线电、已配对设备和链接密钥） |
 | `crates/platform` | `mac-sys` | 没有安全的 Rust 库可用的 macOS API：音频线程的调度、音频设备的连接方式及其音量、默认设备、设备变更通知、共享时钟、睡眠和唤醒、电源、macOS 版本、进程的 CPU 时间和线程、为进程停用 App Nap、Wi-Fi 信道、菜单栏中的图标、强调色、正在录音的应用、应用的通知，以及在所有应用中都有效的快捷键。在其他系统上为空 |
-| `crates/platform` | `linux-sys` | 没有安全的 Rust 库可用的 Linux 服务：提高音频线程的优先级（通过 D-Bus 使用 RealtimeKit，或直接调用内核），并通过 D-Bus 处理睡眠和唤醒、与系统配对的设备、媒体播放器、桌面通知和 Wi-Fi 频率（来自 NetworkManager）。在其他系统上为空 |
+| `crates/platform` | `linux-sys` | 没有安全的 Rust 库可用的 Linux 服务：提高音频线程的优先级（通过 D-Bus 使用 RealtimeKit，或直接调用内核），并通过 D-Bus 处理睡眠和唤醒、与系统配对的设备、媒体播放器、桌面通知、托盘图标和 Wi-Fi 频率（来自 NetworkManager）。在其他系统上为空 |
 | `crates/platform` | `os-api` | 核心需要操作系统提供的功能：每种角色一个 trait（加密文件、USB 适配器、Windows 自带的蓝牙、Wi-Fi、电源、系统信息、进程、输入、名称）及其数据类型 |
 | `crates/platform` | `os-host` | 实现 `os-api` 的 trait：在 Windows 上使用 `win-sys`，在 macOS 上使用 `mac-sys`，在 Linux 上使用 `linux-sys`、内核和 D-Bus |
 | `crates/platform` | `ipc` | 核心与窗口共享的协议类型（serde；用 `ts-rs` 生成 TypeScript 类型）、消息分帧，以及用于 Linux 和 macOS 的 Unix 域套接字 |
@@ -281,7 +281,7 @@ flowchart LR
 | `crates/app` | `ui-model` | 不依赖窗口本身的窗口逻辑：窗口所见的核心状态、翻译、格式化以及各页面的规则；全部可用普通的 `cargo test` 测试 |
 | `crates/app` | `ui-host` | 窗口进程中与界面无关的工作：与核心的连接、应用内更新（用 `minisign-verify` 校验签名）、服务附加组件、单实例处理和日志。在 Windows 以外的系统上，没有服务附加组件，有更新时只会提示，不会安装 |
 | `crates/vendored` | `nusb`、`gpui-pre-windows`、`accesskit-windows` | 经 BlueCaster 修改的第三方 crate，用来替代其 crates.io 版本 |
-| `app/src` | `bluecaster-core-exe`（`app/src/core`） | `bluecaster-core.exe`：核心、托盘（`tao` 事件循环上的 `tray-icon`）、IPC 服务器、`--cli` |
+| `app/src` | `bluecaster-core-exe`（`app/src/core`） | `bluecaster-core.exe`：核心、托盘（`tao` 事件循环上的 `tray-icon`，Linux 上使用 D-Bus）、IPC 服务器、`--cli` |
 | `app/src` | `bluecaster-ui`（`app/src/ui`） | `bluecaster.exe`：基于 GPUI（`gpui-kit`）的页面、控件和主题，以及托盘浮出窗口。在 macOS 上有菜单栏图标（`os/macos`），没有浮出窗口；不同系统的代码分别位于 `os/windows` 和 `os/portable` |
 | `app/src` | `bluecaster-driver`（`app/src/driver`） | `bluecaster-driver.exe`：提升权限运行的辅助程序。它的 `audio-cable` 命令使用音频驱动程序工作区中的 `audio-cables` crate（`drivers/bluecaster-audio/cables`） |
 | `app/src` | `bluecaster-hci-open`（`app/src/hci-open`） | Linux 上的辅助程序，替核心从内核的蓝牙驱动程序手中接管控制器。共享适配器时，还会打开内核中用于虚拟控制器的设备节点 |
@@ -606,6 +606,7 @@ flowchart TD
 - `pairing\` 中的密钥文件（链接密钥、LE 绑定信息、协调集、从 Windows 接管的 LE 密钥、被替换的 Windows 密钥）使用 DPAPI 按 Windows 用户加密（`win-sys::dpapi`）。
 - 其他用户无法读取这些文件，复制到其他电脑上也无法读取。
 - 旧版本的明文文件会被读取并以加密形式重写。
+- 在 Linux 和 macOS 上，BlueCaster 使用保存在桌面密钥环或 macOS 钥匙串中的密钥加密这些文件（`os-host::secret_store`）。如果 Linux 系统没有密钥环，这些文件会保持明文，但只有该用户可以读取。
 - 无法解密的文件保留为 `<name>.undecryptable`，其设备需要重新配对。
 - BTstack 的 LE TLV 由 BlueCaster 自己保存（`bt-store` 的 `TlvFile`，内容与 `btstack_tlv_windows` 写入的相同）。
 - 恢复时由管理员权限的辅助程序读取的 `keys_for_windows.json` 仍为明文，因为辅助程序可能以另一位管理员身份运行。辅助程序结束后即删除该文件。

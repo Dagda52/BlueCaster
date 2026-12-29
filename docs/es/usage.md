@@ -278,7 +278,7 @@ En el modo de desarrollador, **Todos los dispositivos de audio** también tiene 
 | **Iniciar captura HCI** | Graba el tráfico Bluetooth (consulte [Verificar el flujo multimedia](advanced#verify-stream)) |
 | **Copiar diagnóstico** | Un resumen para un informe de errores: versión, sistema operativo, adaptador, dispositivo de audio, flujo, advertencias y el registro reciente |
 
-**Ocultar direcciones Bluetooth** (activado de forma predeterminada) sustituye las direcciones y los nombres de dispositivo por `<addr-1>`, `<device-1>`, etc. También se ocultan los números de serie USB, las rutas de archivo y su cuenta de Windows. Los informes de fallos y los textos de error copiados se ocultan de la misma forma.
+**Ocultar direcciones Bluetooth** (activado de forma predeterminada) sustituye las direcciones y los nombres de dispositivo por `<addr-1>`, `<device-1>`, etc. También se ocultan los números de serie USB, las rutas de archivo y su nombre de usuario. Los informes de fallos y los textos de error copiados se ocultan de la misma forma.
 
 #### Informar de un problema {#report-a-problem}
 
@@ -427,7 +427,7 @@ No ejecute BlueCaster en dos instalaciones con la misma carpeta a la vez.
 
 **Configuración > Avanzado > Copia de seguridad** guarda sus ajustes, perfiles, dispositivos guardados y archivos de firmware en un solo archivo .zip.
 
-- **Crear copia**: active **Incluir emparejamientos** para conservar también los emparejamientos de sus auriculares. Las claves de emparejamiento siguen cifradas, así que solo la misma cuenta de Windows puede restaurarlas.
+- **Crear copia**: active **Incluir emparejamientos** para conservar también los emparejamientos de sus auriculares. Las claves de emparejamiento siguen cifradas, así que solo la misma cuenta de usuario puede restaurarlas.
 - **Restaurar** reemplaza sus ajustes y dispositivos guardados actuales, y también los emparejamientos si la copia los incluye. Los emparejamientos que no están en la copia se conservan. No se puede restaurar una copia de una versión más reciente de BlueCaster.
 - **Restablecer todos los ajustes** elimina sus ajustes, perfiles, dispositivos guardados y emparejamientos. Tendrá que volver a emparejar sus auriculares. Los archivos de firmware, los registros y el controlador del adaptador se conservan.
 

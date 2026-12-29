@@ -825,10 +825,10 @@ As principais opções de `bluecaster-core.exe --cli` (uso básico: [Modo CLI](u
 
 | Opção | Descrição |
 |:------|:----------|
-| `-d <addr>` | Endereço Bluetooth dos fones / do receptor (`AA:BB:CC:DD:EE:FF`; padrão: o primeiro dispositivo de áudio pareado com o Windows) |
+| `-d <addr>` | Endereço Bluetooth dos fones / do receptor (`AA:BB:CC:DD:EE:FF`; padrão: o primeiro dispositivo de áudio pareado com o Windows ou o Linux) |
 | `--device-name <name>` | O nome do dispositivo, com `-d`, como em um dispositivo salvo |
 | `--noise-control <mode>` | Fones com controle de ruído: muda para este modo de controle de ruído (`off`, `anc`, `transparency`, `adaptive`) assim que os fones oferecerem suporte |
-| `-l` | Listar os dispositivos Bluetooth pareados com o Windows e sair |
+| `-l` | Listar os dispositivos Bluetooth pareados com o Windows ou o Linux e sair |
 | `-u <adapter>` | O adaptador USB a usar quando vários têm WinUSB: ID da instância, caminho do dispositivo ou `VID:PID` (por exemplo, `0bda:8771`). No Linux, você também pode usar o nome do adaptador no sistema, como `hci0` |
 | `-c <codec>` | `ldac`, `aptxhd`, `aptxll`, `aptx`, `aptxad`, `aac`, `sbcxq`, `sbc`, `lhdcv5`, `opus`, `opus05`, `ssc`, `faststream`, `auto` (padrão: `auto`) |
 | `-q <mode>` | Qualidade: `hq` (Alta, padrão); LDAC e LHDC V5 também `sq` (Média) e `mq` (Baixa); LHDC V5 também `mhq` (Média-alta); aptX Adaptive também `ll` (Baixa latência). Os outros codecs usam `hq` em qualquer nível |
@@ -836,7 +836,7 @@ As principais opções de `bluecaster-core.exe --cli` (uso básico: [Modo CLI](u
 | `--fallback` | Se os fones não oferecerem o codec de `-c`, usar o melhor que eles oferecem, como faz o aplicativo, em vez de parar com um erro |
 | `-m <mode>` | Modo de captura: `loopback` (padrão), `virtual`, `app`, `bluetooth` (com `--a2dp-sink`), `pc_link` (consulte [Conexão de áudio entre PCs](#pc-audio-link)) |
 | `--audio-device <id>` | Dispositivo de reprodução para `-m virtual` |
-| `--app <exe>` | Executável para `-m app` (por exemplo, `spotify.exe`) |
+| `--app <exe>` | Arquivo do programa para `-m app`, como `spotify.exe` no Windows ou `firefox` no Linux. Ainda não disponível no macOS |
 | `--headset-mic` | Microfone dos fones (consulte [Fonte de entrada](usage#input-source)): reproduz o microfone dos fones em `--mic-output`; enquanto isso, um dispositivo clássico toca com qualidade de chamada. Com `--le-audio`, usa a configuração de LE Audio que também transporta o microfone |
 | `--mic-output <name>` | O dispositivo de saída em que o microfone é reproduzido, indicado por parte do nome (por exemplo, `"CABLE Input"`; padrão: a saída padrão do Windows), ou um arquivo `.wav` a ser gravado. No Linux, o padrão é um dispositivo de entrada chamado [BlueCaster Microphone](setup#linux-microphone) |
 | `--voice-codec <cvsd\|msbc\|lc3_swb>` | Com `--headset-mic` e um dispositivo clássico: o melhor codec de chamada a usar (o próximo inferior se os fones não o suportarem; padrão: o melhor que os dois lados suportam) |

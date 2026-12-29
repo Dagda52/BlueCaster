@@ -344,6 +344,8 @@ Vous pouvez maintenant lancer `bluecaster-core` depuis n'importe quel dossier. L
 
 Si vous avez installé le paquet, BlueCaster peut s'exécuter en arrière-plan dès l'ouverture de votre session. Choisissez l'une de ces méthodes :
 
+- **Depuis la fenêtre de BlueCaster :** Si vous avez compilé la fenêtre, activez **Paramètres > Général > Lancer à l'ouverture de session**.
+
 - **Avec systemd :** BlueCaster redémarre aussi automatiquement après un plantage.
 
   ```bash
@@ -466,6 +468,7 @@ Tant que le micro est activé, votre système dispose d'un périphérique d'entr
 - **Informations sur la piste :** Les casques LE Audio peuvent aussi récupérer le titre, la durée et la position de la piste en cours.
 - **Notifications :** Quand BlueCaster [s'exécute en arrière-plan](integration#socket), votre bureau affiche une notification lorsque le casque se connecte ou que sa batterie est faible.
 - **Mise en veille :** BlueCaster se reconnecte au casque quand votre ordinateur sort de veille. Cette fonction nécessite systemd ou elogind.
+- **Zone de notification :** Si votre bureau possède une zone de notification, BlueCaster y affiche une icône. Le menu de l'icône permet de connecter ou de déconnecter un appareil et de quitter BlueCaster. Sous GNOME, ces icônes nécessitent une extension.
 
 Ces fonctions n'ont pas encore été testées avec un vrai casque ni sur un vrai bureau.
 

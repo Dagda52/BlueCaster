@@ -26,7 +26,7 @@ use std::sync::{Arc, Mutex, OnceLock, Weak};
 use session_host::shell::{BalloonModel, ToCore, TrayModel, UiPage};
 
 use crate::state::{BalloonRequest, CoreState, TrayView};
-use crate::tray::{TrayCore, first_view, tray_action, tray_model};
+use crate::tray_menu::{TrayCore, first_view, tray_action, tray_model};
 
 /// The argument that runs the core headless
 pub const HEADLESS_ARG: &str = "--headless";
@@ -485,17 +485,14 @@ pub(crate) fn run_with(args: &[String], running: Option<Running>) -> i32 {
 mod tests {
     use super::*;
 
-    fn view() -> TrayView {
-        TrayView { streaming: true, battery: Some(55), ..first_view() }
-    }
-
     /// After the user's Exit in service mode the agent gets a tray without
     /// items: no icon
     #[test]
     fn a_closed_tray_has_no_items() {
-        assert!(shown_model(&view(), true).items.is_empty());
-        assert_eq!(shown_model(&view(), true).battery, None);
-        assert_eq!(shown_model(&view(), false), tray_model(&view()));
+        let view = TrayView { battery: Some(55), ..first_view() };
+        let closed = shown_model(&view, true);
+        assert!(closed.items.is_empty() && closed.battery.is_none());
+        assert_eq!(shown_model(&view, false), tray_model(&view));
         let t = Tray::new();
         assert!(!t.closed());
         assert!(t.set_closed(true) && t.closed());

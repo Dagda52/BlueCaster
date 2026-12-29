@@ -128,7 +128,12 @@ pub fn init(host: Option<Arc<ui_host::Host>>, cx: &mut App) {
 
 /// What this system has of the things a screen can offer
 pub fn offers(cx: &App) -> Offers {
-    cx.global::<Globals>().offers
+    let offers = cx.global::<Globals>().offers;
+    if offers.desktop_tray {
+        let tray = app::core(cx).read(cx).snap().is_some_and(|s| s.tray);
+        return Offers { tray, ..offers };
+    }
+    offers
 }
 
 /// The screens show only `offers` from now on: the tests as on another

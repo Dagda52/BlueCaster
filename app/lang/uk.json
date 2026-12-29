@@ -225,6 +225,7 @@
   "settings.start_with_windows": "Запускати разом із Windows",
   "settings.start_with_windows_system": "Запускати під час входу в систему",
   "settings.minimize_to_tray": "Згортати в область сповіщень",
+  "settings.close_to_tray": "Під час закриття згортати в область сповіщень",
   "settings.theme": "Тема",
   "settings.theme_dark": "Темна",
   "settings.theme_light": "Світла",

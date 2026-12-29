@@ -278,7 +278,7 @@ Im Entwicklermodus hat **Alle Audiogeräte** zusätzlich die Registerkarte **Ent
 | **HCI-Aufzeichnung starten** | Zeichnet den Bluetooth-Verkehr auf (siehe [Den Medienstream prüfen](advanced#verify-stream)) |
 | **Diagnose kopieren** | Eine Zusammenfassung für einen Fehlerbericht: Version, Betriebssystem, Adapter, Audiogerät, Ablauf, Warnungen und das aktuelle Protokoll |
 
-**Bluetooth-Adressen maskieren** (standardmäßig eingeschaltet) ersetzt Adressen und Gerätenamen durch `<addr-1>`, `<device-1>` usw. Die Maskierung blendet außerdem USB-Seriennummern, Dateipfade und Ihr Windows-Konto aus. Absturzberichte und kopierte Fehlertexte werden genauso maskiert.
+**Bluetooth-Adressen maskieren** (standardmäßig eingeschaltet) ersetzt Adressen und Gerätenamen durch `<addr-1>`, `<device-1>` usw. Die Maskierung blendet außerdem USB-Seriennummern, Dateipfade und Ihren Benutzernamen aus. Absturzberichte und kopierte Fehlertexte werden genauso maskiert.
 
 #### Problem melden {#report-a-problem}
 
@@ -427,7 +427,7 @@ Führen Sie BlueCaster nicht gleichzeitig in zwei Installationen mit demselben O
 
 **Einstellungen > Erweitert > Sicherung** speichert Ihre Einstellungen, Profile, gespeicherten Geräte und Firmwaredateien in einer ZIP-Datei.
 
-- **Sichern**: Schalten Sie **Kopplungen einschließen** ein, um auch die Kopplungen Ihrer Kopfhörer zu sichern. Die Kopplungsschlüssel bleiben verschlüsselt, daher kann nur dasselbe Windows-Konto sie wiederherstellen.
+- **Sichern**: Schalten Sie **Kopplungen einschließen** ein, um auch die Kopplungen Ihrer Kopfhörer zu sichern. Die Kopplungsschlüssel bleiben verschlüsselt, daher kann nur dasselbe Benutzerkonto sie wiederherstellen.
 - **Wiederherstellen** ersetzt Ihre aktuellen Einstellungen und gespeicherten Geräte und, falls die Sicherung sie enthält, die Kopplungen. Kopplungen, die nicht in der Sicherung sind, bleiben erhalten. Eine Sicherung einer neueren BlueCaster-Version lässt sich nicht wiederherstellen.
 - **Alle Einstellungen zurücksetzen** entfernt Ihre Einstellungen, Profile, gespeicherten Geräte und Kopplungen. Kopfhörer müssen danach erneut gekoppelt werden. Firmwaredateien, Protokolle und der Treiber des Adapters bleiben erhalten.
 

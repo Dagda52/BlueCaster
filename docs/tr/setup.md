@@ -344,6 +344,8 @@ Artık `bluecaster-core` programını herhangi bir klasörden çalıştırabilir
 
 Paketi yüklediyseniz BlueCaster, oturum açtığınız andan itibaren arka planda çalışabilir. Şu yöntemlerden birini seçin:
 
+- **BlueCaster penceresinden:** Pencereyi derlediyseniz **Ayarlar > Genel > Oturum açıldığında başlat** seçeneğini açın.
+
 - **systemd ile:** BlueCaster kilitlenirse de otomatik olarak yeniden başlar.
 
   ```bash
@@ -466,6 +468,7 @@ Mikrofon açıkken sisteminizde **BlueCaster Microphone** adlı bir giriş cihaz
 - **Parça bilgileri:** LE Audio kulaklıklar, çalan parçanın adını, süresini ve konumunu da okuyabilir.
 - **Bildirimler:** BlueCaster [arka planda çalışırken](integration#socket) kulaklığınız bağlandığında veya pili azaldığında masaüstünüzde bir bildirim görünür.
 - **Uyku:** Bilgisayarınız uykudan uyandığında BlueCaster kulaklığınıza yeniden bağlanır. Bunun için systemd veya elogind gerekir.
+- **Bildirim alanı:** Masaüstünüzde bildirim alanı varsa BlueCaster orada bir simge gösterir. Simgenin menüsünden bir cihaza bağlanabilir, bağlantıyı kesebilir ve BlueCaster'dan çıkabilirsiniz. GNOME'da bu simgeler için bir uzantı gerekir.
 
 Bu özellikler henüz gerçek kulaklıklarla veya gerçek bir masaüstünde test edilmedi.
 

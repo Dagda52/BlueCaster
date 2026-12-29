@@ -48,7 +48,7 @@ nav_order: 2.7
 
 ### Linux と macOS のソケット {#socket}
 
-Linux と macOS への対応は実験的なもので、Linux にはトレイアイコンがまだありません。コアは `bluecaster-core` で起動し、`bluecaster-core --quit` で終了します。コアは、Unix ドメインのストリームソケットで待ち受けます。
+Linux と macOS への対応は実験的なものです。コアは `bluecaster-core` で起動し、`bluecaster-core --quit` で終了します。コアは、Unix ドメインのストリームソケットで待ち受けます。
 
 | システム | パス |
 |:-------|:-----|
@@ -155,7 +155,7 @@ sequenceDiagram
 | `update` | `update` |
 | `capture` | `capture` |
 | `hid_check` | `hid_checks` と `hid_rolled_back` |
-| `v1_running`、`verbose`、`crashes`、`hotkeys_failed`、`audio_endpoints`、`outputs`、`outputs_channel`、`sink`、`pc_link`、`gaia`、`rate_test`、`hid_devices`、`hid_candidates`、`hid_passkey`、`hid_health` | 同じ名前のフィールド |
+| `v1_running`、`verbose`、`crashes`、`hotkeys_failed`、`tray`、`audio_endpoints`、`outputs`、`outputs_channel`、`sink`、`pc_link`、`gaia`、`rate_test`、`hid_devices`、`hid_candidates`、`hid_passkey`、`hid_health` | 同じ名前のフィールド |
 
 - `stream.state` は `idle`、`connecting`、`streaming`、`reconnecting`、`error` のいずれかです。
 - その理由は、`stream.message` が[メッセージキー](#errors-and-messages)で示します。
@@ -399,7 +399,7 @@ RFCOMM と同じく、LE リンクは音声も運びます。大量のデータ�
 | `le_audio` | LE Audio のヘッドホンから届いたイベントでは `true` |
 
 - ヘッドホンは、再生中かどうかを自分で判断して `play` か `pause` を送ります。この判断は最新でないことがあります。再生と一時停止を切り替えるだけなら、両方を同じように扱ってください。
-- BlueCaster は、再生/一時停止、次へ、前へ、停止をこれまでどおりメディアキーとして Windows に渡します。ツールがボタンを自分で処理する場合は、**オーディオデバイス > オーディオデバイスのボタンで再生を操作** をオフにするようユーザーに案内してください。この設定がオフでもイベントは届きます。
+- BlueCaster は、再生/一時停止、次へ、前へ、停止をこれまでどおりメディアキーとして Windows に渡します。Linux では、これらのボタンでメディアプレーヤーを直接操作します。macOS には、ボタンの操作をまだ渡しません。ツールがボタンを自分で処理する場合は、**オーディオデバイス > オーディオデバイスのボタンで再生を操作** をオフにするようユーザーに案内してください。この設定がオフでもイベントは届きます。
 
 ## 簡易操作 {#quick-controls}
 

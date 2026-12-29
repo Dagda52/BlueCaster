@@ -225,6 +225,7 @@
   "settings.start_with_windows": "隨 Windows 啟動",
   "settings.start_with_windows_system": "登入時啟動",
   "settings.minimize_to_tray": "最小化至系統匣",
+  "settings.close_to_tray": "關閉時最小化至系統匣",
   "settings.theme": "佈景主題",
   "settings.theme_dark": "深色",
   "settings.theme_light": "淺色",

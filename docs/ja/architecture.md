@@ -77,7 +77,7 @@ flowchart TB
   - ウィンドウを閉じても、ウィンドウがクラッシュしても、音は止まりません。
   - 閉じたウィンドウは非表示になるだけなので、トレイからすぐに開き直せます。
 - **Linux と macOS では、Windows と異なる点があります。**
-  - Linux には、まだトレイアイコンがありません。実際の Linux デスクトップでのウィンドウの動作は、まだ確認していません。
+  - Linux では、デスクトップにシステムトレイがある場合だけ、コアがトレイアイコンを表示します。アイコンをクリックするとウィンドウが開きます。実際の Linux デスクトップでのアイコンとウィンドウの動作は、まだ確認していません。
   - macOS では、トレイアイコンの代わりにメニューバーの項目があります。そこから BlueCaster を終了すると、コアも終了します。
   - macOS では、コアの通知の表示とショートカットキーの登録をウィンドウのプロセスが行います。どちらも macOS がアプリにしか認めていないためです。ログイン時の起動、通知、ショートカットキーは、まだ Mac でテストしていません。
   - `bluecaster-core` を `--cli` なしで起動すると、コアは動き続けます。ほかのプログラムは、ソケットを通してコアを操作します。
@@ -270,7 +270,7 @@ OS を呼び出すコードは、その機能を受け持つ層に置きます�
 | `crates/transport` | `driver-info` | USB アダプターとそのドライバーについて Windows が持つ情報を表すデータ: デバイスの ID と状態、ドライバーパッケージの INF、Zadig などのツールが生成したパッケージ、インストール済みのドライバー。`win-sys` が読み取り、`bt-chips` とコアが使う |
 | `crates/platform` | `win-sys` | Rust のライブラリがない Win32 API: MMCSS、既定のオーディオデバイス（IPolicyConfig）、WLAN API（AFH）、電源通知、Run キー、メディアキー、パイプの DACL、昇格、WinUSB ドライバーの割り当て（SetupAPI）、Windows 自身の Bluetooth（その無線、ペアリング済みのデバイス、リンクキー） |
 | `crates/platform` | `mac-sys` | 安全な Rust のライブラリがない macOS の API: オーディオスレッドのスケジューリング、オーディオデバイスの接続方法と音量、既定のデバイス、デバイスの変更通知、共有クロック、スリープと復帰、電源、macOS のバージョン、プロセスの CPU 時間とスレッド、App Nap の無効化、Wi-Fi のチャンネル、メニューバーの項目、アクセントカラー、録音中のアプリ、アプリの通知、すべてのアプリで使えるショートカットキー。ほかのシステムでは空 |
-| `crates/platform` | `linux-sys` | 安全な Rust のライブラリがない Linux のサービス: オーディオスレッドの優先度を上げる（D-Bus 経由の RealtimeKit、またはカーネルの直接呼び出し）。スリープと復帰、システムとペアリング済みのデバイス、メディアプレーヤー、デスクトップ通知、Wi-Fi の周波数（NetworkManager から取得）は D-Bus で扱う。ほかのシステムでは空 |
+| `crates/platform` | `linux-sys` | 安全な Rust のライブラリがない Linux のサービス: オーディオスレッドの優先度を上げる（D-Bus 経由の RealtimeKit、またはカーネルの直接呼び出し）。スリープと復帰、システムとペアリング済みのデバイス、メディアプレーヤー、デスクトップ通知、トレイアイコン、Wi-Fi の周波数（NetworkManager から取得）は D-Bus で扱う。ほかのシステムでは空 |
 | `crates/platform` | `os-api` | コアが OS から必要とする機能。役割ごとのトレイト（暗号化ファイル、USB アダプター、Windows 自身の Bluetooth、Wi-Fi、電源、システム情報、プロセス、入力、名前）とデータ型 |
 | `crates/platform` | `os-host` | `os-api` のトレイトを実装する。Windows では `win-sys`、macOS では `mac-sys`、Linux では `linux-sys` とカーネル、D-Bus を使う |
 | `crates/platform` | `ipc` | コアとウィンドウで共有するプロトコルの型（serde。TypeScript の型は `ts-rs` で生成）、メッセージのフレーム、Linux と macOS 用の Unix ドメインソケット |
@@ -281,7 +281,7 @@ OS を呼び出すコードは、その機能を受け持つ層に置きます�
 | `crates/app` | `ui-model` | ウィンドウ本体から切り離した、ウィンドウのロジック: ウィンドウから見たコアの状態、翻訳、表示の書式、各画面のルール。すべて通常の `cargo test` でテストできる |
 | `crates/app` | `ui-host` | ウィンドウのプロセスの、UI 以外の処理: コアとの接続、アプリ内の更新（署名は `minisign-verify` で確認）、サービスのアドオン、多重起動の防止、ログ。Windows 以外では、サービスのアドオンはなく、更新は通知するだけでインストールしない |
 | `crates/vendored` | `nusb`、`gpui-pre-windows`、`accesskit-windows` | BlueCaster が変更を加えたサードパーティのクレート。crates.io 版の代わりに使う |
-| `app/src` | `bluecaster-core-exe`（`app/src/core`） | `bluecaster-core.exe`: コア、トレイ（`tao` のイベントループ上の `tray-icon`）、IPC サーバー、`--cli` |
+| `app/src` | `bluecaster-core-exe`（`app/src/core`） | `bluecaster-core.exe`: コア、トレイ（`tao` のイベントループ上の `tray-icon`、Linux では D-Bus）、IPC サーバー、`--cli` |
 | `app/src` | `bluecaster-ui`（`app/src/ui`） | `bluecaster.exe`: GPUI（`gpui-kit`）で作った画面、コントロール、テーマと、トレイのフライアウトのウィンドウ。macOS ではメニューバーの項目（`os/macos`）があり、フライアウトはない。システムごとに異なるコードは `os/windows` と `os/portable` にある |
 | `app/src` | `bluecaster-driver`（`app/src/driver`） | `bluecaster-driver.exe`: 昇格ヘルパー。`audio-cable` コマンドは、オーディオドライバーのワークスペースにある `audio-cables` クレート（`drivers/bluecaster-audio/cables`）を使います |
 | `app/src` | `bluecaster-hci-open`（`app/src/hci-open`） | コアのために、カーネルの Bluetooth ドライバーからコントローラーを引き継ぐ Linux 用ヘルパー。アダプターを共有するときは、仮想コントローラー用のカーネルのデバイスノードも開く |
@@ -606,6 +606,7 @@ LE Audio に対応していても、それをアドバタイズしないイヤ�
 - `pairing\` の鍵のファイル（リンクキー、LE のボンディング情報、コーディネートセット、Windows から引き継いだ LE のキー、置き換えた Windows のキー）は、DPAPI で Windows のユーザーごとに暗号化します（`win-sys::dpapi`）。
 - ほかのユーザーは読み取れません。ファイルを別の PC にコピーしても、その PC では読み取れません。
 - 以前のバージョンの平文のファイルは、読み込んだあと暗号化して書き直します。
+- Linux と macOS では、デスクトップのキーリングまたは macOS のキーチェーンに保存した鍵で、これらのファイルを暗号化します（`os-host::secret_store`）。キーリングのない Linux では平文のままですが、読み取れるのはそのユーザーだけです。
 - 復号できないファイルは `<name>.undecryptable` として残し、そのデバイスはペアリングし直します。
 - BTstack の LE の TLV は、BlueCaster 自身が保持します（`bt-store` の `TlvFile`。内容は `btstack_tlv_windows` が書いていたものと同じ）。
 - 復元のときに管理者権限のヘルパーが読む `keys_for_windows.json` は、平文のままです。ヘルパーが別の管理者アカウントで動くことがあるためです。このファイルはヘルパーの終了時に削除します。

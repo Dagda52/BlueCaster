@@ -225,6 +225,7 @@
   "settings.start_with_windows": "Démarrer avec Windows",
   "settings.start_with_windows_system": "Lancer à l'ouverture de session",
   "settings.minimize_to_tray": "Réduire dans la zone de notification",
+  "settings.close_to_tray": "Réduire dans la zone de notification à la fermeture",
   "settings.theme": "Thème",
   "settings.theme_dark": "Sombre",
   "settings.theme_light": "Clair",

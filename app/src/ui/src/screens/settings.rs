@@ -393,7 +393,7 @@ impl Settings {
                 d.child(ui::toggle(
                     "start-minimized",
                     t("ui.settings.start_minimized"),
-                    Some(t("ui.settings.start_minimized_logon").into()),
+                    (!offers.desktop_tray).then(|| t("ui.settings.start_minimized_logon").into()),
                     s.start_minimized,
                     !s.start_with_windows || snap.service_mode,
                     |v, _, cx| {
@@ -406,7 +406,7 @@ impl Settings {
             .when(offers.tray, |d| {
                 d.child(ui::toggle(
                     "minimize-to-tray",
-                    t("settings.minimize_to_tray"),
+                    t(if offers.desktop_tray { "settings.close_to_tray" } else { "settings.minimize_to_tray" }),
                     None,
                     s.minimize_to_tray,
                     false,
@@ -419,7 +419,7 @@ impl Settings {
             })
             // Off the tray icon, the icon's click opens the main window.
             // Quick Settings are Windows 11's, as Mica is
-            .when(offers.tray, |d| {
+            .when(offers.tray && !offers.desktop_tray, |d| {
                 d.child(ui::field(
                     t("ui.settings.flyout_from"),
                     hint,

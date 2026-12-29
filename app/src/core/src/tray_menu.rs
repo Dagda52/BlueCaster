@@ -1,15 +1,13 @@
-//! The tray's menu and what its items do, for both trays: the resident
-//! core's own (resident.rs) and the session agent's (agent_shell.rs), which
-//! shows the model a headless core sends (headless.rs).
+//! The tray's menu and what its items do, for every tray: the resident
+//! core's own (resident.rs), the session agent's on Windows (headless.rs,
+//! shown by agent_shell.rs) and the desktop's on Linux (portable/tray.rs).
 //!
-//! [`tray_model`] makes the menu from the core's view of the state,
-//! [`build_menu`] the native menu from that, and [`tray_action`] does what the
-//! user chose.
+//! [`tray_model`] makes the menu from the core's view of the state, and
+//! [`tray_action`] does what the user chose.
 
 use std::sync::Arc;
 
 use session_host::shell::{ToCore, TrayItem, TrayModel, UiPage};
-use tray_icon::menu::{CheckMenuItem, IsMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 
 use crate::adapter_switch::Owner;
 use crate::state::{CoreState, TrayView};
@@ -118,34 +116,11 @@ pub(crate) fn tray_model(view: &TrayView) -> TrayModel {
         items.push(item(id, label, !view.adapter_busy));
         items.push(TrayItem::Separator);
     }
-    items.push(item("exit", tr(lang, "tray.exit", "Exit"), true));
+    // As the other programs of the system call it
+    let exit =
+        if cfg!(windows) { tr(lang, "tray.exit", "Exit") } else { tr(lang, "ui.settings.quit", "Quit BlueCaster") };
+    items.push(item("exit", exit, true));
     TrayModel { tooltip: view.tooltip.clone(), items, battery: view.battery }
-}
-
-/// The native menu of `model`
-pub(crate) fn build_menu(model: &TrayModel) -> Menu {
-    let menu = Menu::new();
-    for item in &model.items {
-        let _ = menu.append(native(item).as_ref());
-    }
-    menu
-}
-
-fn native(item: &TrayItem) -> Box<dyn IsMenuItem> {
-    match item {
-        TrayItem::Item { id, label, enabled } => Box::new(MenuItem::with_id(id.as_str(), label, *enabled, None)),
-        TrayItem::Check { id, label, enabled, checked } => {
-            Box::new(CheckMenuItem::with_id(id.as_str(), label, *enabled, *checked, None))
-        }
-        TrayItem::Submenu { label, items } => {
-            let submenu = Submenu::new(label, true);
-            for i in items {
-                let _ = submenu.append(native(i).as_ref());
-            }
-            Box::new(submenu)
-        }
-        TrayItem::Separator => Box::new(PredefinedMenuItem::separator()),
-    }
 }
 
 /// What the tray's actions do in the core. Each tray says what differs;

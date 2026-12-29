@@ -245,7 +245,8 @@ fn a_system_without_a_tray_shows_no_tray_settings(cx: &mut TestAppContext) {
     }
 }
 
-/// macOS: the window opens at sign-in, as nothing else could show
+/// macOS, and a Linux desktop without a tray: the window opens at sign-in, as
+/// nothing else could show
 #[gpui_kit::test]
 fn a_start_at_sign_in_without_a_tray_has_no_start_in_the_tray(cx: &mut TestAppContext) {
     use crate::offers::Offers;
@@ -271,4 +272,27 @@ fn notifications_need_no_tray(cx: &mut TestAppContext) {
     }
     const { assert!(Offers::WINDOWS.notifications) };
     assert_eq!(Offers::PORTABLE.notifications, cfg!(target_os = "linux"));
+}
+
+/// Linux: the settings about the tray come and go with the desktop's tray,
+/// which the core tells of. No flyout, and no text that names Windows.
+#[gpui_kit::test]
+fn the_tray_settings_follow_the_desktops_tray(cx: &mut TestAppContext) {
+    use crate::offers::Offers;
+    const LINUX: Offers = Offers { desktop_tray: true, autostart: true, ..Offers::PORTABLE };
+    let (mut h, w, view) = open(cx, json!({}));
+    cx.update(|cx| host::set_offers(LINUX, cx));
+    select(&mut h, cx, &view, Tab::General);
+    for tray in [false, true, false] {
+        h.edit(cx, |s| s["tray"] = tray.into());
+        for id in ["start-minimized", "minimize-to-tray"] {
+            assert_eq!(shows(&mut h, cx, w, id), tray, "{id}");
+        }
+        assert!(shows(&mut h, cx, w, "start-with-windows"));
+        assert!(!shows(&mut h, cx, w, "flyout-from"));
+        assert_eq!(cx.read(host::offers).tray, tray);
+        assert!(!cx.read(host::offers).developer_switch("dev-feature-tray-battery"));
+    }
+    assert_eq!(Offers::PORTABLE.autostart, cfg!(any(target_os = "linux", target_os = "macos")));
+    assert_eq!(Offers::PORTABLE.desktop_tray, cfg!(target_os = "linux"));
 }

@@ -454,7 +454,7 @@ So far, only emulated adapters have been tested.
 
 ### Turning on sharing
 
-The BlueCaster window is not available on Linux yet. Add these lines to `settings.json`, then start BlueCaster:
+On Linux, the BlueCaster window has no settings for sharing yet. Quit BlueCaster, add these lines to `settings.json`, then start BlueCaster again:
 
 ```json
 "debug_mode": true,

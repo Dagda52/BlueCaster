@@ -824,10 +824,10 @@ The main options of `bluecaster-core.exe --cli` (basic use: [CLI Mode](usage#cli
 
 | Option | Description |
 |:-------|:------------|
-| `-d <addr>` | Bluetooth address of the headphones / receiver (`AA:BB:CC:DD:EE:FF`; default: the first audio device paired with Windows) |
+| `-d <addr>` | Bluetooth address of the headphones / receiver (`AA:BB:CC:DD:EE:FF`; default: the first audio device paired with Windows or Linux) |
 | `--device-name <name>` | The device's name, with `-d`, as for a saved device |
 | `--noise-control <mode>` | Earbuds with noise control: switches to this noise control mode (`off`, `anc`, `transparency`, `adaptive`) once the earbuds support it |
-| `-l` | List the Bluetooth devices paired with Windows and exit |
+| `-l` | List the Bluetooth devices paired with Windows or Linux and exit |
 | `-u <adapter>` | The USB adapter to use when several have WinUSB: instance ID, device path or `VID:PID` (e.g. `0bda:8771`). On Linux, you can also use the system's name for the adapter, such as `hci0` |
 | `-c <codec>` | `ldac`, `aptxhd`, `aptxll`, `aptx`, `aptxad`, `aac`, `sbcxq`, `sbc`, `lhdcv5`, `opus`, `opus05`, `ssc`, `faststream`, `auto` (default: `auto`) |
 | `-q <mode>` | Quality: `hq` (High, default); LDAC and LHDC V5 also `sq` (Medium) and `mq` (Low), LHDC V5 also `mhq` (Medium-High); aptX Adaptive also `ll` (Low Latency). Other codecs run any level as `hq` |
@@ -835,7 +835,7 @@ The main options of `bluecaster-core.exe --cli` (basic use: [CLI Mode](usage#cli
 | `--fallback` | If the headphones do not offer the `-c` codec, fall back to the best one they offer, as the app does, instead of stopping with an error |
 | `-m <mode>` | Capture mode: `loopback` (default), `virtual`, `app`, `bluetooth` (with `--a2dp-sink`), `pc_link` (see [PC Audio Link](#pc-audio-link)) |
 | `--audio-device <id>` | Render device for `-m virtual` |
-| `--app <exe>` | Executable for `-m app` (e.g. `spotify.exe`) |
+| `--app <exe>` | The app's program file for `-m app`, such as `spotify.exe` on Windows or `firefox` on Linux. Not available on macOS yet |
 | `--headset-mic` | Headset microphone (see [Input Source](usage#input-source)): plays the headphones' microphone into `--mic-output`; a classic device plays at call quality meanwhile. With `--le-audio`, uses the LE Audio setup that also carries the microphone |
 | `--mic-output <name>` | The output device the microphone plays into, by part of its name (e.g. `"CABLE Input"`; default: the Windows default output), or a `.wav` file to write. On Linux, the default is an input device named [BlueCaster Microphone](setup#linux-microphone) |
 | `--voice-codec <cvsd\|msbc\|lc3_swb>` | With `--headset-mic`, a classic device: the best call codec to use (the next lower one if the headphones do not support it; default: the best both sides support) |

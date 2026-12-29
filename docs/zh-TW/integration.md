@@ -48,7 +48,7 @@ nav_order: 2.7
 
 ### Linux 與 macOS 上的 socket {#socket}
 
-對 Linux 與 macOS 的支援仍為實驗性，Linux 上目前沒有系統匣圖示。請用 `bluecaster-core` 啟動核心，用 `bluecaster-core --quit` 停止核心。核心會在 Unix 網域串流 socket 上接聽：
+對 Linux 與 macOS 的支援仍為實驗性。請用 `bluecaster-core` 啟動核心，用 `bluecaster-core --quit` 停止核心。核心會在 Unix 網域串流 socket 上接聽：
 
 | 系統 | 路徑 |
 |:-------|:-----|
@@ -155,7 +155,7 @@ sequenceDiagram
 | `update` | `update` |
 | `capture` | `capture` |
 | `hid_check` | `hid_checks` 與 `hid_rolled_back` |
-| `v1_running`、`verbose`、`crashes`、`hotkeys_failed`、`audio_endpoints`、`outputs`、`outputs_channel`、`sink`、`pc_link`、`gaia`、`rate_test`、`hid_devices`、`hid_candidates`、`hid_passkey`、`hid_health` | 同名的欄位 |
+| `v1_running`、`verbose`、`crashes`、`hotkeys_failed`、`tray`、`audio_endpoints`、`outputs`、`outputs_channel`、`sink`、`pc_link`、`gaia`、`rate_test`、`hid_devices`、`hid_candidates`、`hid_passkey`、`hid_health` | 同名的欄位 |
 
 - `stream.state` 為 `idle`、`connecting`、`streaming`、`reconnecting`、`error` 之一。
 - `stream.message` 以 [訊息鍵](#errors-and-messages) 說明原因。
@@ -399,7 +399,7 @@ UUID 的寫法與 `rfcomm.open` 相同。核心在回應中一律使用完整的
 | `le_audio` | 事件來自 LE Audio 耳機時為 `true` |
 
 - 耳機會依照自己判斷的播放狀態傳送 `play` 或 `pause`，而這個判斷可能已經過時。如果只需要切換播放和暫停，請以相同方式處理兩者。
-- BlueCaster 仍會把播放/暫停、下一首、上一首和停止當成媒體鍵傳給 Windows。如果您的工具會自行處理按鈕，請引導使用者關閉 **音訊裝置 > 用音訊裝置的按鈕控制播放**。關閉這項設定後，事件仍會送達。
+- BlueCaster 仍會把播放/暫停、下一首、上一首和停止當成媒體鍵傳給 Windows。在 Linux 上，這些按鈕會直接控制媒體播放器。在 macOS 上，BlueCaster 還不會傳送這些按鈕操作。如果您的工具會自行處理按鈕，請引導使用者關閉 **音訊裝置 > 用音訊裝置的按鈕控制播放**。關閉這項設定後，事件仍會送達。
 
 ## 快速控制 {#quick-controls}
 

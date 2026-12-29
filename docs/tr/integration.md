@@ -48,7 +48,7 @@ Kanalın adı şöyledir:
 
 ### Linux ve macOS'taki yuva {#socket}
 
-Linux ve macOS desteği deneyseldir ve Linux'ta henüz bildirim alanı simgesi yoktur. Çekirdeği `bluecaster-core` ile başlatın ve `bluecaster-core --quit` ile durdurun. Çekirdek, akış türünde bir Unix etki alanı yuvasını dinler:
+Linux ve macOS desteği deneyseldir. Çekirdeği `bluecaster-core` ile başlatın ve `bluecaster-core --quit` ile durdurun. Çekirdek, akış türünde bir Unix etki alanı yuvasını dinler:
 
 | Sistem | Yol |
 |:-------|:-----|
@@ -155,7 +155,7 @@ sequenceDiagram
 | `update` | `update` |
 | `capture` | `capture` |
 | `hid_check` | `hid_checks` ve `hid_rolled_back` |
-| `v1_running`, `verbose`, `crashes`, `hotkeys_failed`, `audio_endpoints`, `outputs`, `outputs_channel`, `sink`, `pc_link`, `gaia`, `rate_test`, `hid_devices`, `hid_candidates`, `hid_passkey`, `hid_health` | aynı adlı alan |
+| `v1_running`, `verbose`, `crashes`, `hotkeys_failed`, `tray`, `audio_endpoints`, `outputs`, `outputs_channel`, `sink`, `pc_link`, `gaia`, `rate_test`, `hid_devices`, `hid_candidates`, `hid_passkey`, `hid_health` | aynı adlı alan |
 
 - `stream.state`, şu değerlerden biridir: `idle`, `connecting`, `streaming`, `reconnecting`, `error`.
 - `stream.message`, nedeni bir [ileti anahtarı](#errors-and-messages) olarak bildirir.
@@ -399,7 +399,7 @@ Oturum, adlandırılmış kanal bağlantısı sona erdiğinde veya bir `gatt_clo
 | `le_audio` | Olay LE Audio kulaklıktan geldiğinde `true` |
 
 - Kulaklık, sesin çalındığını düşünüp düşünmediğine göre `play` veya `pause` gönderir. Kulaklığın bu tahmini güncel olmayabilir. Çalmayı açıp kapatmak için iki değeri de aynı şekilde işleyin.
-- BlueCaster, oynat/duraklat, sonraki, önceki ve durdur düğmelerini Windows'a medya tuşları olarak iletmeye devam eder. Aracınız düğmeleri kendisi işliyorsa kullanıcıdan **Ses cihazları > Çalmayı ses cihazının düğmeleriyle denetle** ayarını kapatmasını isteyin. Bu ayar kapalıyken de olaylar gelmeye devam eder.
+- BlueCaster, oynat/duraklat, sonraki, önceki ve durdur düğmelerini Windows'a medya tuşları olarak iletmeye devam eder. Linux'ta bu düğmeler medya oynatıcıyı doğrudan denetler. macOS'ta BlueCaster bu düğmeleri henüz iletmez. Aracınız düğmeleri kendisi işliyorsa kullanıcıdan **Ses cihazları > Çalmayı ses cihazının düğmeleriyle denetle** ayarını kapatmasını isteyin. Bu ayar kapalıyken de olaylar gelmeye devam eder.
 
 ## Hızlı denetimler {#quick-controls}
 
