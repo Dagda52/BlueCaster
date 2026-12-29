@@ -119,6 +119,10 @@ pub trait ShellHost {
     fn launch_ui(&self, page: UiPage) -> bool;
 }
 
+/// Where a program that is started finds the token, by the xdg-activation
+/// protocol
+const TOKEN_VARIABLE: &str = "XDG_ACTIVATION_TOKEN";
+
 /// The UI's program is there to start
 pub fn has_ui() -> bool {
     system::ui_program().is_some_and(|ui| ui.exists())
@@ -126,6 +130,12 @@ pub fn has_ui() -> bool {
 
 /// Starts the UI (`system::ui_program`) with `page`'s argument
 pub fn start_ui(page: UiPage) -> bool {
+    start_ui_with(page, None)
+}
+
+/// [`start_ui`] with the desktop's token for the click that asked for it, by
+/// which the window may come to the front on Wayland
+pub fn start_ui_with(page: UiPage, token: Option<&str>) -> bool {
     let Some(ui) = system::ui_program() else { return false };
     if !ui.exists() {
         tracing::warn!("shell: the UI's program is not there");
@@ -133,6 +143,11 @@ pub fn start_ui(page: UiPage) -> bool {
     }
     let mut cmd = std::process::Command::new(ui);
     cmd.args(page.arg());
+    match token {
+        Some(token) => cmd.env(TOKEN_VARIABLE, token),
+        // Not one this process was started with: that was for another window
+        None => cmd.env_remove(TOKEN_VARIABLE),
+    };
     match cmd.spawn() {
         #[cfg_attr(windows, allow(unused_variables))]
         Ok(ui) => {

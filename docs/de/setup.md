@@ -344,7 +344,7 @@ Sie können `bluecaster-core` jetzt aus jedem Ordner starten. Das Paket enthält
 
 Haben Sie das Paket installiert, kann BlueCaster ab der Anmeldung im Hintergrund laufen. Wählen Sie eine dieser Methoden:
 
-- **Im BlueCaster-Fenster:** Wenn Sie das Fenster kompiliert haben, schalten Sie **Einstellungen > Allgemein > Bei der Anmeldung starten** ein.
+- **Im BlueCaster-Fenster:** Wenn Sie das Fenster kompiliert haben, schalten Sie **Einstellungen > Allgemein > Bei der Anmeldung starten** ein. Ist auch **Im Infobereich starten** eingeschaltet, erscheint nur das Symbol im Infobereich. Auf einem Desktop ohne Infobereich öffnet sich stattdessen das Fenster.
 
 - **Mit systemd:** BlueCaster startet auch nach einem Absturz automatisch neu.
 

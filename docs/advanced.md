@@ -890,6 +890,7 @@ See [Building](building#emu).
 
 - Without `--cli`, `bluecaster-core.exe` runs as the resident program and also starts the window.
 - `--background` starts only the tray icon. **Start with Windows** uses it when **Start in the tray** is on.
+- `--tray` (Linux) starts only the tray icon. If no icon appears within 20 seconds, the window opens. On Linux, **Start in the tray** uses `--tray` instead of `--background`.
 - `bluecaster-core.exe --quit` asks a running BlueCaster to stop streaming and exit. The installer uses this.
 - `bluecaster-core.exe --resync` restarts the stream of a running BlueCaster, as **Reset audio delay** does.
 

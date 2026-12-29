@@ -11,6 +11,8 @@
 //! - [`mpris`]: the media players of the user's session, over D-Bus.
 //! - [`notifications`]: those of the user's desktop, over D-Bus.
 //! - [`tray`]: the icon in the desktop's tray and its menu, over D-Bus.
+//! - `wayland`: takes the user to a window of another toolkit's (feature
+//!   "wayland", for the window's process).
 //! - [`wifi`]: the frequencies the Wi-Fi is on, from NetworkManager.
 //!
 //! `test_bus` is for tests alone, also those of other crates (feature
@@ -30,4 +32,6 @@ pub mod sleep;
 pub mod test_bus;
 pub mod thread_priority;
 pub mod tray;
+#[cfg(feature = "wayland")]
+pub mod wayland;
 pub mod wifi;

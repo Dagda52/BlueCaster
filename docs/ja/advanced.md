@@ -891,6 +891,7 @@ LE のすべてのオプションは `bluecaster-core.exe --cli -h` で表示さ
 
 - `--cli` を付けない `bluecaster-core.exe` は、常駐プログラムとして動き、ウィンドウも起動します。
 - `--background` を付けると、トレイアイコンだけで起動します。**トレイに最小化して起動** がオンのとき、**Windows 起動時に開始** がこれを使います。
+- `--tray`（Linux）を付けると、トレイアイコンだけで起動します。20 秒以内にトレイアイコンが表示されない場合は、ウィンドウが開きます。Linux の **トレイに最小化して起動** は、`--background` ではなく `--tray` を使います。
 - `bluecaster-core.exe --quit` は、動作中の BlueCaster に配信を止めて終了するよう指示します。インストーラーがこれを使います。
 - `bluecaster-core.exe --resync` は、動作中の BlueCaster のストリームを再起動します。**音声の遅延をリセット** と同じ動作です。
 

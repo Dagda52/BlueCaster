@@ -344,7 +344,7 @@ Vous pouvez maintenant lancer `bluecaster-core` depuis n'importe quel dossier. L
 
 Si vous avez installé le paquet, BlueCaster peut s'exécuter en arrière-plan dès l'ouverture de votre session. Choisissez l'une de ces méthodes :
 
-- **Depuis la fenêtre de BlueCaster :** Si vous avez compilé la fenêtre, activez **Paramètres > Général > Lancer à l'ouverture de session**.
+- **Depuis la fenêtre de BlueCaster :** Si vous avez compilé la fenêtre, activez **Paramètres > Général > Lancer à l'ouverture de session**. Si **Démarrer dans la zone de notification** est aussi activé, seule l'icône de la zone de notification apparaît. Sur un bureau sans zone de notification, la fenêtre s'ouvre à la place.
 
 - **Avec systemd :** BlueCaster redémarre aussi automatiquement après un plantage.
 

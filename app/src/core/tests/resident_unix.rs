@@ -319,18 +319,18 @@ async fn the_tray_icon_comes_with_the_desktops_tray_and_quits() {
     let r = client.request(2, Method::SettingsSet { settings: Box::new(settings.clone()) }).await;
     assert!(r["error"].is_null(), "{r}");
     let exec = std::fs::read_to_string(&entry).unwrap();
-    assert!(exec.contains("bluecaster-core\" --background\n"), "{exec}");
+    assert!(exec.contains("bluecaster-core\" --tray\n"), "{exec}");
     settings.start_with_windows = false;
     let r = client.request(3, Method::SettingsSet { settings: Box::new(settings.clone()) }).await;
     assert!(r["error"].is_null() && !entry.exists(), "{r}");
 
     zbus::block_on(panel.close()).unwrap();
     assert!(!told(&mut client).await);
-    // Without a tray nothing would show at sign-in: not in the background
+    // The same without a tray: the core looks for one when it starts
     settings.start_with_windows = true;
     let r = client.request(4, Method::SettingsSet { settings: Box::new(settings) }).await;
     assert!(r["error"].is_null(), "{r}");
-    assert!(!std::fs::read_to_string(&entry).unwrap().contains("--background"));
+    assert_eq!(std::fs::read_to_string(&entry).unwrap(), exec);
 
     let _panel = start();
     assert!(told(&mut client).await);
@@ -348,4 +348,103 @@ async fn the_tray_icon_comes_with_the_desktops_tray_and_quits() {
     menu("Event", click).unwrap();
     assert_eq!(core.ended().code(), Some(0));
     assert!(client.said_bye().await);
+}
+
+/// "Start in the tray": without a tray the window opens, and with one only a
+/// click opens it, with the desktop's token. The window is a script beside a
+/// copy of the core: it writes down the token and its arguments.
+#[cfg(target_os = "linux")]
+#[tokio::test(flavor = "current_thread")]
+async fn the_window_opens_without_a_tray_or_by_a_click() {
+    use linux_sys::test_bus::{Bus, answer, member, service};
+    use std::os::unix::fs::PermissionsExt;
+    use zbus::Variant;
+    const ITEM: &str = "org.kde.StatusNotifierItem";
+
+    struct Program {
+        inst: Instance,
+        opened: PathBuf,
+    }
+
+    impl Program {
+        fn new(test: &str) -> Program {
+            let inst = Instance::new(test);
+            let bin = inst.dir.join("bin");
+            std::fs::create_dir(&bin).unwrap();
+            let core = bin.join("bluecaster-core");
+            if std::fs::hard_link(EXE, &core).is_err() {
+                std::fs::copy(EXE, &core).unwrap();
+            }
+            let opened = inst.dir.join("opened");
+            let window = bin.join("bluecaster");
+            let script = "#!/bin/sh\necho \"[$XDG_ACTIVATION_TOKEN][$*]\" >> \"$BLUECASTER_CONFIG_DIR/opened\"\n";
+            std::fs::write(&window, script).unwrap();
+            std::fs::set_permissions(&window, std::fs::Permissions::from_mode(0o755)).unwrap();
+            Program { inst, opened }
+        }
+
+        fn start(&self, bus: Option<&str>) -> Core {
+            let mut command = Command::new(self.inst.dir.join("bin/bluecaster-core"));
+            let like = self.inst.command(&["--tray"]);
+            command.args(like.get_args());
+            for (name, value) in like.get_envs() {
+                match value {
+                    Some(value) => command.env(name, value),
+                    None => command.env_remove(name),
+                };
+            }
+            if let Some(bus) = bus {
+                command.env("DBUS_SESSION_BUS_ADDRESS", bus);
+            }
+            // Another program's, which the window must not get
+            command.env("XDG_ACTIVATION_TOKEN", "old");
+            Core(command.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn().unwrap())
+        }
+
+        fn wait_opened(&self) -> String {
+            let deadline = Instant::now() + WAIT;
+            loop {
+                match std::fs::read_to_string(&self.opened) {
+                    Ok(text) if text.ends_with('\n') => return text,
+                    _ => assert!(Instant::now() < deadline, "no window opened"),
+                }
+                std::thread::sleep(Duration::from_millis(20));
+            }
+        }
+    }
+
+    // No tray, and none can come: at once
+    let program = Program::new("no-tray");
+    let core = program.start(None);
+    assert_eq!(program.wait_opened(), "[][]\n");
+    drop(core);
+
+    let Some(bus) = Bus::start() else { return };
+    let (tx, items) = std::sync::mpsc::channel();
+    let _panel = service(&bus, "org.kde.StatusNotifierWatcher", move |call| {
+        Some(match member(call).as_str() {
+            "RegisterStatusNotifierItem" => {
+                tx.send(call.body().deserialize::<String>().unwrap()).unwrap();
+                answer(call, &())
+            }
+            _ => answer(call, &Variant::from(true)),
+        })
+    });
+    let program = Program::new("with-tray");
+    let _core = program.start(Some(bus.address()));
+    let item = items.recv_timeout(WAIT).unwrap();
+    let mut client = Client::connect(&program.inst.socket()).await;
+    let deadline = Instant::now() + WAIT;
+    while client.request(1, Method::StateSnapshot).await["result"]["tray"] != true {
+        assert!(Instant::now() < deadline, "no icon");
+    }
+    assert!(!program.opened.exists(), "only the icon shows");
+    let desktop = bus.connect();
+    let call = |method: &str, body: zbus::Structure<'static>| {
+        zbus::block_on(desktop.call_method(Some(item.as_str()), "/StatusNotifierItem", Some(ITEM), method, &body))
+            .unwrap();
+    };
+    call("ProvideXdgActivationToken", zbus::Structure::from(("click-1".to_string(),)));
+    call("Activate", zbus::Structure::from((0i32, 0i32)));
+    assert_eq!(program.wait_opened(), "[click-1][]\n");
 }

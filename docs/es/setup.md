@@ -344,7 +344,7 @@ Ahora puede ejecutar `bluecaster-core` desde cualquier carpeta. El paquete todav
 
 Si instaló el paquete, BlueCaster puede ejecutarse en segundo plano desde que inicia sesión. Elija uno de estos métodos:
 
-- **Desde la ventana de BlueCaster:** Si compiló la ventana, active **Configuración > General > Abrir al iniciar sesión**.
+- **Desde la ventana de BlueCaster:** Si compiló la ventana, active **Configuración > General > Abrir al iniciar sesión**. Si también está activado **Iniciar en la bandeja**, solo aparece el icono de la bandeja. En un escritorio sin bandeja del sistema, se abre la ventana en su lugar.
 
 - **Con systemd:** BlueCaster también se reinicia automáticamente si se bloquea.
 

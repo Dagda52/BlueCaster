@@ -891,6 +891,7 @@ LE 密钥的来源：
 
 - 不带 `--cli` 时，`bluecaster-core.exe` 作为常驻程序运行，并会启动窗口。
 - `--background` 只启动托盘图标。开启**在托盘中启动**时，**随 Windows 启动**会使用此选项。
+- `--tray`（Linux）只启动托盘图标。如果 20 秒内没有显示托盘图标，则会打开窗口。在 Linux 上，**在托盘中启动**会使用 `--tray`，而不是 `--background`。
 - `bluecaster-core.exe --quit` 会请求正在运行的 BlueCaster 停止串流并退出。安装程序会使用此选项。
 - `bluecaster-core.exe --resync` 会重启正在运行的 BlueCaster 的音频流，效果与**重置音频延迟**相同。
 

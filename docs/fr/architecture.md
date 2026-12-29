@@ -78,6 +78,7 @@ flowchart TB
   - Fermer la fenêtre ne fait que la masquer : la rouvrir depuis la zone de notification est donc instantané.
 - **Linux et macOS diffèrent de Windows.**
   - Sous Linux, le cœur n'affiche son icône que si le bureau possède une zone de notification. Un clic sur l'icône ouvre la fenêtre. Ni l'icône ni la fenêtre n'ont encore été testées sur un vrai bureau Linux.
+  - Sous Wayland, c'est le bureau qui décide si une fenêtre peut passer au premier plan. Lors d'un clic sur l'icône, le cœur transmet à la fenêtre l'autorisation du bureau (un jeton d'activation). Si le bureau ne fournit pas de jeton, la fenêtre peut rester derrière les autres.
   - Sous macOS, la fenêtre a une icône dans la barre des menus au lieu de l'icône de zone de notification. Sur ce système, quitter BlueCaster arrête aussi le cœur.
   - Sous macOS, le processus de la fenêtre affiche les notifications du cœur et enregistre les raccourcis clavier, car macOS réserve ces deux fonctions aux applications. Le lancement à l'ouverture de session, les notifications et les raccourcis clavier n'ont pas encore été testés sur un Mac.
   - Sans `--cli`, `bluecaster-core` reste en cours d'exécution, et d'autres programmes le contrôlent par son socket.

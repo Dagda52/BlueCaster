@@ -891,6 +891,7 @@ Voir [Compilation](building#emu).
 
 - Sans `--cli`, `bluecaster-core.exe` s'exécute comme programme résident et lance aussi la fenêtre.
 - `--background` ne lance que l'icône de la zone de notification. **Démarrer avec Windows** l'utilise lorsque **Démarrer dans la zone de notification** est activé.
+- `--tray` (Linux) ne lance que l'icône de la zone de notification. Si aucune icône n'apparaît dans les 20 secondes, la fenêtre s'ouvre. Sous Linux, **Démarrer dans la zone de notification** utilise `--tray` au lieu de `--background`.
 - `bluecaster-core.exe --quit` demande à un BlueCaster en cours d'exécution d'arrêter la diffusion et de quitter. Le programme d'installation l'utilise.
 - `bluecaster-core.exe --resync` redémarre le flux d'un BlueCaster en cours d'exécution, comme **Réinitialiser le retard audio**.
 
