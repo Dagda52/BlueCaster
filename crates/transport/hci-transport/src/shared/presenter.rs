@@ -94,7 +94,9 @@ pub(super) struct Emulator {
 impl Presenter for Emulator {
     fn prepare(&self) -> Result<Start, String> {
         let (StandIn::UsbIp(port) | StandIn::Packets(port)) = self.stand_in;
-        let (listener, _) = usbip::listen(port)?;
+        let (listener, port) = usbip::listen(port)?;
+        // bluecaster-emu-test asks for any port and reads this line
+        tracing::info!(target: "shared_radio", "the stand-in's port: {port}");
         let whole = matches!(self.stand_in, StandIn::Packets(_));
         Ok(Box::new(move |s| {
             vec![std::thread::spawn(move || {
