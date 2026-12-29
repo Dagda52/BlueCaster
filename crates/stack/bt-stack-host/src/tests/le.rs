@@ -89,6 +89,40 @@ fn an_earbud_is_found_connected_and_read() {
     assert_eq!(fake.world().earbud.pairings, 0);
 }
 
+/// Headphones subscribe to the PC's media player while they play. Each
+/// subscription is saved, and audio would stop if its thread waited for that.
+#[test]
+fn subscribing_does_not_wait_for_the_disk() {
+    use_plain_files();
+    let folder = Folder::new("busy-disk");
+    let shared = folder.0.join("le_audio_bonds.tlv");
+    let fake = Fake::new(Behaviour { le: true, ..paired() });
+    let files = BondFiles { bonds: Some(shared.clone()), imported: None };
+    let le = Some(LeSetup { files, audio: Some(LeAudio::default()), asha: false, cross_keys: false });
+    let host = try_start(&fake, HostConfig { le, ..config() }).unwrap();
+    assert_eq!(host.add_le_bond(HEADPHONES, bond(EARBUD_KEY)), Some(LeBondAdded::Added));
+    host.le_connect_with_keys(ADDR, WAIT).unwrap();
+
+    let own = bt_store::le_bond_file::adapter_files(&shared).pop().unwrap();
+    // Value handle and configuration of both
+    let is_saved = || std::fs::read(&own).unwrap().ends_with(&[14, 0, 1, 0, 17, 0, 1, 0]);
+    let busy = BusyDisk::new(&folder);
+    // The client configurations of the player's name and of Track Changed,
+    // then the name
+    for (request, answer) in
+        [(&[0x12, 15, 0, 1, 0][..], &[0x13][..]), (&[0x12, 18, 0, 1, 0], &[0x13]), (&[0x0A, 15, 0], &[0x0B, 1, 0])]
+    {
+        fake.world().earbud.answers.clear();
+        fake.world().earbud_asks(request);
+        until("the answer", || fake.world().earbud.answers == [answer]);
+    }
+    assert!(!is_saved());
+    drop(busy);
+    // All of it is saved when the stack has stopped
+    drop(host);
+    assert!(is_saved());
+}
+
 /// Without LE Audio
 #[test]
 fn a_hearing_aid_is_connected_once_and_told_why_not() {

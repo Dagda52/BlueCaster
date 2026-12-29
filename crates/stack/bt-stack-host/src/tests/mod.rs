@@ -11,6 +11,7 @@ mod voice;
 
 use std::path::PathBuf;
 use std::sync::atomic::Ordering;
+use std::sync::{Condvar, Mutex};
 use std::time::Duration;
 
 use bt_api::{
@@ -853,14 +854,43 @@ impl Drop for Folder {
     }
 }
 
+/// The folder whose files no write gets to for now
+static BUSY_DISK: (Mutex<Option<PathBuf>>, Condvar) = (Mutex::new(None), Condvar::new());
+
+/// While it is there
+struct BusyDisk;
+
+impl BusyDisk {
+    fn new(folder: &Folder) -> BusyDisk {
+        *BUSY_DISK.0.lock().unwrap() = Some(folder.0.clone());
+        BusyDisk
+    }
+}
+
+impl Drop for BusyDisk {
+    fn drop(&mut self) {
+        *BUSY_DISK.0.lock().unwrap() = None;
+        BUSY_DISK.1.notify_all();
+    }
+}
+
+/// The program encrypts the pairing files; made-up keys need none. One hook
+/// for all tests of the process: the first one set stays.
+fn use_plain_files() {
+    bt_store::secret_files::set(bt_store::secret_files::SecretFiles {
+        read: |path| std::fs::read(path),
+        write: |path, data| {
+            let busy = |folder: &mut Option<PathBuf>| folder.as_ref().is_some_and(|f| path.starts_with(f));
+            let _free = BUSY_DISK.1.wait_while(BUSY_DISK.0.lock().unwrap(), busy).unwrap();
+            std::fs::write(path, data)
+        },
+    });
+}
+
 #[test]
 fn keys_are_kept_in_the_adapters_file() {
     let folder = Folder::new("keys");
-    // The program encrypts them; made-up keys need none
-    bt_store::secret_files::set(bt_store::secret_files::SecretFiles {
-        read: |path| std::fs::read(path),
-        write: |path, data| std::fs::write(path, data),
-    });
+    use_plain_files();
     let start = |fake: &Fake| {
         let config = HostConfig { link_key_file: Some(folder.0.join("link_keys.txt")), ..config() };
         try_start(fake, config).unwrap()
