@@ -337,12 +337,13 @@ An adapter BlueCaster cannot use (some MediaTek, Qualcomm and Realtek models) ke
 | Tab | Settings |
 |:--------|:---------|
 | General | Appearance: Language, theme (System / Light / Dark), device order (By name / By date added)<br>Startup: **Start with Windows** and **Start in the tray** (see [Start with Windows](#autostart)), **Minimize to System Tray** and **Open the tray window from** (see [Tray and Flyout](#tray))<br>Notifications: **Notify when a device connects** (on by default); **Notify when the battery is low**: **Below 20%** (the default), **Below 10%**, **Below 5%** or **Never**, once per connection<br>**Ask me to report when a device works well** (on by default): Home asks after 30 minutes of trouble-free playback over at least two days. The report opens in your browser, and nothing is sent until you submit it |
-| Shortcuts | Shortcuts for **Connect or disconnect**, **Switch to the next device**, **Mute or unmute the microphone** and **Reset audio delay** (see [Delay that grows](#growing-delay)). |
+| Shortcuts | Shortcuts for **Connect or disconnect**, **Disconnect**, **Switch to the next device**, **Mute or unmute the microphone**, **Open BlueCaster**, **Open or close the tray window** and **Reset audio delay** (see [Delay that grows](#growing-delay)). |
 | Updates | **Check for Updates**, **Check for Updates on Startup**, **Include Pre-releases in Update Checks**, **Update now** (see [Updates](#updates)) |
 | Advanced | **Developer mode** (see [Advanced and Developer Mode](advanced#developer-mode)), **Open Settings Folder**, **Run setup**, **Back up**, **Restore**, **Reset all settings** |
 
 - The shortcuts work in every app, including games.
 - To set a shortcut, select its button and press the keys: Ctrl, Alt, Shift or Win together with a letter, a digit, F1 to F24, Space, an arrow key, Insert, Delete, Home, End, Page Up, Page Down, or a numpad key other than Enter. Numpad digits and the decimal key work only while Num Lock is on.
+- **Bluetooth adapter** has a shortcut for each of the two [adapter options in the tray menu](#tray-adapter).
 - **Noise control** has a shortcut for each mode, plus **Next mode** and **Off**. Press a mode's shortcut once to turn that mode on, and again to turn noise control off. **Next mode** switches to the next mode the earbuds support. These shortcuts appear while the connected earbuds offer noise control, and always in developer mode.
 
 **About** shows the version, the licenses and the virtual audio cables' dialog.
@@ -354,8 +355,18 @@ The **Setup Wizard** opens on the first start, until you finish or skip it once.
 ## Tray and Flyout {#tray}
 
 - **Left-click** the tray icon to open the flyout.
-- **Right-click** for the menu: **Open BlueCaster**, the first 10 devices (click one to connect it), the **Noise control** modes while streaming to earbuds with noise control, **Disconnect** and **Exit**.
+- **Right-click** for the menu: **Open BlueCaster**, your devices (click one to connect it; if you have more than 10, the rest are under **More devices**), the **Noise control** modes while streaming to earbuds with noise control, **Disconnect** and **Exit**.
+- While you're streaming, the menu can also show **Mute microphone** (if a headset microphone is set up) and **Reset audio delay** (see [Delay that grows](#growing-delay)).
 - To see the battery level of the device you're streaming to as a number on the tray icon, turn on **Developer > Features > Show battery level on the tray icon** in developer mode. If the device doesn't report a battery level, the tray icon keeps the BlueCaster logo.
+
+### Switching the adapter from the tray {#tray-adapter}
+
+The tray menu can hand the Bluetooth adapter over between BlueCaster and Windows:
+
+- **Return the adapter to Windows** stops streaming, then lets Windows use the adapter again.
+- **Switch the adapter to BlueCaster and connect** takes the adapter back and connects the device you used last. This option appears once BlueCaster has used the adapter before. Devices paired with Windows through the adapter stop working until you return the adapter.
+
+Windows asks for administrator permission each time. If you need to decide something first, the **Adapters** screen opens instead. Examples are a driver package to remove, or a mouse that would stop working in Windows.
 
 ### Where the flyout opens {#flyout-position}
 
@@ -383,7 +394,7 @@ BlueCaster for macOS has not been tested with real Bluetooth adapters or headpho
 
 The rest of this page describes BlueCaster on Windows. On a Mac, the following is different:
 
-- **Menu bar:** BlueCaster has a menu bar item instead of a tray icon and flyout. The menu shows the connection status and the battery level. From the menu you can also connect or disconnect a device, change noise control, open BlueCaster and quit.
+- **Menu bar:** BlueCaster has a menu bar item instead of a tray icon and flyout. The menu shows the connection status and the battery level. From the menu you can also connect or disconnect a device, mute the microphone, reset the audio delay, change noise control, open BlueCaster and quit.
 - **Closing the window:** The audio continues and BlueCaster stays in the Dock. Click the Dock icon to open the window again. To stop BlueCaster, choose **Quit BlueCaster** or press Cmd+Q.
 - **Starting automatically:** Turn on **Settings > General > Start at sign-in**. The BlueCaster window opens each time you sign in to your Mac.
 - **Settings:** You can also choose **BlueCaster > Settings…** in the menu bar or press Cmd+, (comma).

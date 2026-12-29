@@ -338,12 +338,13 @@ Ein Adapter, den BlueCaster nicht verwenden kann (einige Modelle von MediaTek, Q
 | Registerkarte | Einstellungen |
 |:----------|:--------------|
 | Allgemein | Darstellung: Sprache, Design (System / Hell / Dunkel), Gerätereihenfolge (Nach Name / Nach Hinzufügedatum)<br>Start: **Mit Windows starten** und **Im Infobereich starten** (siehe [Mit Windows starten](#autostart)), **In den Infobereich minimieren** und **Kleines Fenster öffnen über** (siehe [Infobereich und Flyout](#tray))<br>Benachrichtigungen: **Benachrichtigen, wenn ein Gerät verbunden wird** (standardmäßig an); **Bei niedrigem Akkustand benachrichtigen**: **Unter 20%** (Standard), **Unter 10%**, **Unter 5%** oder **Nie**, einmal pro Verbindung<br>**Um einen Bericht bitten, wenn ein Gerät gut funktioniert** (standardmäßig ein): Auf der Seite **Start** erscheint die Frage nach 30 Minuten störungsfreier Wiedergabe an mindestens zwei Tagen. Der Bericht öffnet sich im Browser; gesendet wird er erst, wenn Sie ihn absenden |
-| Tastenkombinationen | Tastenkombinationen für **Verbinden oder trennen**, **Zum nächsten Gerät wechseln**, **Mikrofon-Stummschaltung ein/aus** und **Audioverzögerung zurücksetzen** (siehe [Wachsende Verzögerung](#growing-delay)). |
+| Tastenkombinationen | Tastenkombinationen für **Verbinden oder trennen**, **Trennen**, **Zum nächsten Gerät wechseln**, **Mikrofon-Stummschaltung ein/aus**, **BlueCaster öffnen**, **Kleines Fenster öffnen oder schließen** und **Audioverzögerung zurücksetzen** (siehe [Wachsende Verzögerung](#growing-delay)). |
 | Updates | **Nach Updates suchen**, **Beim Start nach Updates suchen**, **Vorabversionen bei der Updatesuche einbeziehen**, **Jetzt aktualisieren** (siehe [Updates](#updates)) |
 | Erweitert | **Entwicklermodus** (siehe [Erweiterte Funktionen und Entwicklermodus](advanced#developer-mode)), **Einstellungsordner öffnen**, **Einrichtung ausführen**, **Sichern**, **Wiederherstellen**, **Alle Einstellungen zurücksetzen** |
 
 - Die Tastenkombinationen funktionieren in jeder App, auch in Spielen.
 - Wählen Sie zum Festlegen einer Tastenkombination deren Schaltfläche aus, und drücken Sie die Tasten: Strg, Alt, Umschalt oder Win zusammen mit einem Buchstaben, einer Ziffer, F1 bis F24, Leertaste, einer Pfeiltaste, Einfg, Entf, Pos1, Ende, Bild auf, Bild ab oder einer Taste des Ziffernblocks außer der Eingabetaste. Die Ziffern und die Kommataste des Ziffernblocks funktionieren nur, wenn die Num-Taste aktiviert ist.
+- Unter **Bluetooth-Adapter** gibt es je eine Tastenkombination für die beiden [Adapter-Einträge im Menü des Infobereichs](#tray-adapter).
 - Unter **Geräuschkontrolle** gibt es für Ohrhörer mit Geräuschkontrolle eine Tastenkombination für jeden Modus sowie **Nächster Modus** und **Aus**. Drücken Sie die Tastenkombination eines Modus einmal, um den Modus einzuschalten, und erneut, um die Geräuschkontrolle auszuschalten. **Nächster Modus** wechselt zum nächsten Modus, den die Ohrhörer unterstützen. Diese Tastenkombinationen erscheinen im Entwicklermodus oder wenn die verbundenen Ohrhörer Geräuschkontrolle bieten.
 
 **Info** zeigt die Version, die Lizenzen und den Dialog der virtuellen Audiokabel.
@@ -355,8 +356,18 @@ Der **Einrichtungsassistent** öffnet sich beim ersten Start, bis Sie ihn einmal
 ## Infobereich und Flyout {#tray}
 
 - **Linksklick** auf das Symbol im Infobereich öffnet das Flyout.
-- **Rechtsklick** öffnet das Menü: **BlueCaster öffnen**, die ersten 10 Geräte (ein Klick verbindet das Gerät), beim Streamen an Ohrhörer mit Geräuschkontrolle die Modi der **Geräuschkontrolle**, **Trennen** und **Beenden**.
+- **Rechtsklick** öffnet das Menü: **BlueCaster öffnen**, Ihre Geräte (ein Klick verbindet das Gerät; ab dem elften stehen sie unter **Weitere Geräte**), beim Streamen an Ohrhörer mit Geräuschkontrolle die Modi der **Geräuschkontrolle**, **Trennen** und **Beenden**.
+- Beim Streamen kann das Menü außerdem **Mikrofon stummschalten** (wenn ein Headset-Mikrofon eingerichtet ist) und **Audioverzögerung zurücksetzen** enthalten (siehe [Wachsende Verzögerung](#growing-delay)).
 - Im Entwicklermodus zeigt **Entwickler > Funktionen > Akkustand im Infobereichssymbol anzeigen** den Akkustand des Geräts, an das gestreamt wird, als Zahl im Symbol. Meldet ein Gerät keinen Akkustand, bleibt das BlueCaster-Symbol.
+
+### Adapter über den Infobereich wechseln {#tray-adapter}
+
+Über das Menü im Infobereich wechselt der Bluetooth-Adapter zwischen BlueCaster und Windows:
+
+- **Adapter an Windows zurückgeben** beendet das Streaming. Danach kann Windows den Adapter wieder verwenden.
+- **Adapter an BlueCaster übergeben und verbinden** holt den Adapter zurück und verbindet das zuletzt verwendete Gerät. Dieser Eintrag erscheint, wenn BlueCaster den Adapter schon einmal verwendet hat. Geräte, die über den Adapter mit Windows gekoppelt sind, funktionieren erst wieder, wenn Sie den Adapter zurückgeben.
+
+Windows fragt jedes Mal nach Administratorrechten. Müssen Sie vorher etwas entscheiden, öffnet sich stattdessen die Seite **Adapter**. Das ist zum Beispiel der Fall, wenn ein Treiberpaket entfernt werden muss oder eine Maus in Windows nicht mehr funktionieren würde.
 
 ### Wo sich das Flyout öffnet {#flyout-position}
 
@@ -384,7 +395,7 @@ BlueCaster für macOS wurde noch nicht mit echten Bluetooth-Adaptern oder Kopfh�
 
 Der Rest dieser Seite beschreibt BlueCaster unter Windows. Auf dem Mac ist Folgendes anders:
 
-- **Menüleiste:** Statt Infobereich-Symbol und Flyout hat BlueCaster ein Symbol in der Menüleiste. Das Menü zeigt den Verbindungsstatus und den Akkustand. Über das Menü können Sie außerdem ein Gerät verbinden oder trennen, die Geräuschkontrolle ändern sowie BlueCaster öffnen und beenden.
+- **Menüleiste:** Statt Infobereich-Symbol und Flyout hat BlueCaster ein Symbol in der Menüleiste. Das Menü zeigt den Verbindungsstatus und den Akkustand. Über das Menü können Sie außerdem ein Gerät verbinden oder trennen, das Mikrofon stummschalten, die Audioverzögerung zurücksetzen, die Geräuschkontrolle ändern sowie BlueCaster öffnen und beenden.
 - **Fenster schließen:** Der Ton läuft weiter, und BlueCaster bleibt im Dock. Klicken Sie auf das Symbol im Dock, um das Fenster wieder zu öffnen. Um BlueCaster zu beenden, wählen Sie **BlueCaster beenden** oder drücken Sie Cmd+Q.
 - **Automatischer Start:** Schalten Sie **Einstellungen > Allgemein > Bei der Anmeldung starten** ein. Das BlueCaster-Fenster öffnet sich dann bei jeder Anmeldung an Ihrem Mac.
 - **Einstellungen:** Sie können auch in der Menüleiste **BlueCaster > Einstellungen …** wählen oder Cmd+, (Komma) drücken.

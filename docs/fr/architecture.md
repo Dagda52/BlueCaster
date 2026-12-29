@@ -70,7 +70,7 @@ flowchart TB
   - Un mutex par session limite le cœur à une seule instance. Relancer le cœur ouvre la fenêtre.
   - Seule exception : le [service BlueCaster](integration#the-service-pipe), un prototype du mode développeur pour les claviers et souris Bluetooth sur l'écran de connexion. Le service exécute le cœur, et un agent dans la session de l'utilisateur capture et lit l'audio.
 - **La zone de notification appartient au cœur.**
-  - Le menu du clic droit sur l'icône (ouvrir, les 10 premiers appareils, déconnecter, quitter) s'ouvre immédiatement, sans démarrer la fenêtre.
+  - Le menu du clic droit sur l'icône (ouvrir, appareils, actions sur la diffusion et l'adaptateur, quitter) s'ouvre immédiatement, sans démarrer la fenêtre.
   - Un clic gauche ouvre le volet ou la fenêtre principale, selon les Paramètres.
 - **La fenêtre ne fait qu'afficher l'état.**
   - La fenêtre reçoit un instantané de l'état du cœur, puis chaque modification.

@@ -70,7 +70,7 @@ flowchart TB
   - Um mutex por sessão permite apenas uma instância. Se o núcleo for iniciado novamente, a janela é aberta.
   - A exceção é o [serviço do BlueCaster](integration#the-service-pipe), um protótipo do modo de desenvolvedor para usar teclados e mouses Bluetooth na tela de entrada. O serviço executa o núcleo, e um agente na sessão do usuário captura e reproduz o áudio.
 - **A área de notificação pertence ao núcleo.**
-  - O menu de contexto do ícone na área de notificação (abrir, os 10 primeiros dispositivos, desconectar, sair) abre instantaneamente, sem iniciar a janela.
+  - O menu de contexto do ícone na área de notificação (abrir, dispositivos, ações da transmissão e do adaptador, sair) abre instantaneamente, sem iniciar a janela.
   - Um clique com o botão esquerdo abre a janela da área de notificação ou a janela principal, conforme as Configurações.
 - **A janela apenas exibe o estado.**
   - A janela recebe um instantâneo do estado do núcleo e, em seguida, cada alteração.

@@ -70,7 +70,7 @@ flowchart TB
   - Ein Mutex pro Sitzung lässt nur eine Instanz zu. Ein erneuter Start des Kerns öffnet das Fenster.
   - Eine Ausnahme ist der [BlueCaster-Dienst](integration#the-service-pipe), ein Prototyp im Entwicklermodus für Bluetooth-Tastaturen und -Mäuse auf dem Anmeldebildschirm. Dann führt der Dienst den Kern aus, und ein Sitzungsagent in der Sitzung des Benutzers übernimmt Aufnahme und Wiedergabe.
 - **Der Infobereich gehört zum Kern.**
-  - Das Rechtsklickmenü des Symbols (Öffnen, die ersten 10 Geräte, Trennen, Beenden) öffnet sich sofort, ohne das Fenster zu starten.
+  - Das Rechtsklickmenü des Symbols (Öffnen, Geräte, Aktionen für Stream und Adapter, Beenden) öffnet sich sofort, ohne das Fenster zu starten.
   - Ein Linksklick öffnet das Flyout oder das Hauptfenster, je nach Einstellungen.
 - **Das Fenster zeigt nur an.**
   - Das Fenster erhält einen Snapshot des Kernzustands und danach jede Änderung.
