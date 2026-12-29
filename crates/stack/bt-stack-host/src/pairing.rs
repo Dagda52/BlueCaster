@@ -25,6 +25,7 @@ impl Pairing for StackHost {
         // With LE devices on, its LE side may be one the user added
         if !self.le_audio {
             self.bonds.forget_of_classic(&addr);
+            self.bonds.wait_saved();
         }
         true
     }
@@ -95,6 +96,8 @@ impl Pairing for StackHost {
     }
 
     fn add_le_bond(&self, classic: [u8; 6], bond: ImportedLeBond) -> Option<LeBondAdded> {
-        Some(self.bonds.add_from_windows(&classic, &bond))
+        let added = self.bonds.add_from_windows(&classic, &bond);
+        self.bonds.wait_saved();
+        Some(added)
     }
 }

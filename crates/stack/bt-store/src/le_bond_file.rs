@@ -13,8 +13,11 @@
 //! and rewritten encrypted.
 
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use bt_api::store::TlvStore;
+
+use crate::saver::Saver;
 
 /// The target of this module's log lines: its path from when it was in
 /// bt-host, which the diagnostics match on
@@ -197,6 +200,14 @@ fn forget_in(path: &Path, addr: &[u8; 6]) -> std::io::Result<usize> {
 pub struct TlvFile {
     path: PathBuf,
     entries: Vec<(u32, Vec<u8>)>,
+    /// None: a change waits until the file is written
+    saver: Option<Arc<Saver>>,
+}
+
+pub(crate) fn write(path: &Path, data: &[u8]) {
+    if let Err(e) = crate::secret_files::write(path, data) {
+        tracing::error!(target: LOG_TARGET, "LE Audio: cannot write the bonds file: {e}");
+    }
 }
 
 impl TlvFile {
@@ -212,7 +223,13 @@ impl TlvFile {
         };
         let bonds = entries.iter().filter(|(t, _)| is_bond_tag(*t)).count();
         tracing::info!(target: LOG_TARGET, "LE Audio: {bonds} bond(s) loaded");
-        TlvFile { path: path.to_path_buf(), entries }
+        TlvFile { path: path.to_path_buf(), entries, saver: None }
+    }
+
+    /// Changes from now on wait for no disk
+    pub fn saved_by(mut self, saver: Option<Arc<Saver>>) -> TlvFile {
+        self.saver = saver;
+        self
     }
 
     /// The bonds of the adapter with the public address `local`
@@ -237,8 +254,10 @@ impl TlvFile {
     }
 
     fn save(&self) {
-        if let Err(e) = crate::secret_files::write(&self.path, &format(&self.entries)) {
-            tracing::error!(target: LOG_TARGET, "LE Audio: cannot write the bonds file: {e}");
+        let data = format(&self.entries);
+        match &self.saver {
+            Some(saver) => saver.save(&self.path, data),
+            None => write(&self.path, &data),
         }
     }
 }

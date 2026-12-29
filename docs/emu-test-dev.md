@@ -26,7 +26,7 @@ target/release/bluecaster-emu-test --list              # every case, by suite
 target/release/bluecaster-emu-test "b2b/*"
 target/release/bluecaster-emu-test sbc aac "huawei-*"
 target/release/bluecaster-emu-test "codecs/*" --jobs 8
-target/release/bluecaster-emu-test "le-audio/*" --except "le-audio/mcp-*"
+target/release/bluecaster-emu-test "asha/*" --except asha-new-address
 target/release/bluecaster-emu-test "peer/*" --bluecaster target/debug/bluecaster-core
 ```
 
@@ -71,14 +71,14 @@ The workflow `ci` runs these suites:
 |---|---|---|
 | Emulator short set (Windows) | Pull requests | Some cases of `codecs` and `voice`, all of `b2b`, `hid` and `peer` |
 | Emulator end to end (Windows) | Pushes to the main branches, nightly, manual runs | Every suite that runs on Windows |
-| Check (Linux) | Pull requests, pushes to the main branches, nightly, manual runs | Four cases of `codecs`, all of `b2b`, `receiver`, `le-probe`, `link`, `scan`, `voice`, `le-pairing`, `stack`, `hid` and `peer`, most of `le-audio` and `asha` |
+| Check (Linux) | Pull requests, pushes to the main branches, nightly, manual runs | Four cases of `codecs`, all of `b2b`, `receiver`, `le-probe`, `link`, `scan`, `voice`, `le-audio`, `le-pairing`, `stack`, `hid` and `peer`, most of `asha` |
 
 On Windows, all suites except `stack` use BTstack. On Linux, all suites use
 BlueCaster's own Bluetooth stack.
 
-The Linux job leaves out the rest of `codecs`, all of `multi`, `sink` and
-`auracast`, the `mcp-*` cases of `le-audio`, and `asha-new-address`.
-Some of these cases fail on Linux, or pass only when they run again. CI does not
+The Linux job skips the remaining `codecs` cases, the `asha-new-address` case,
+and all of `multi`, `sink` and `auracast`.
+Some of these cases fail on Linux or pass only on a retry. CI does not
 run the suites `usb`, `hci-socket` and `share-linux`, which need a virtual
 machine.
 

@@ -30,6 +30,8 @@ pub struct Earbud {
     pub silent: bool,
     pub links: u32,
     pub written: Vec<u8>,
+    /// The PC's answers to its requests ([`World::earbud_asks`])
+    pub answers: Vec<Vec<u8>>,
     pub pairings: u32,
 }
 
@@ -46,6 +48,11 @@ impl World {
         if std::mem::take(&mut self.earbud.link) {
             self.event(0x05, &[0, HANDLE as u8, 0, reason]);
         }
+    }
+
+    /// It asks the PC's GATT server
+    pub fn earbud_asks(&mut self, request: &[u8]) {
+        self.send_to(HANDLE, ATT, request);
     }
 
     /// A command that is LE's own
@@ -141,6 +148,10 @@ impl World {
 
     /// ASCS with one characteristic: read, write, notify
     fn on_att(&mut self, p: &[u8]) {
+        // Read Response, Write Response
+        if matches!(p[0], 0x0B | 0x13) {
+            return self.earbud.answers.push(p.to_vec());
+        }
         let from = u16::from_le_bytes([p[1], *p.get(2).unwrap_or(&0)]);
         let answer: Vec<u8> = match p[0] {
             // MTU
