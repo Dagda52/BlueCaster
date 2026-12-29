@@ -2116,6 +2116,7 @@
   "ui.home.receiver_near": "Kesintileri azaltmak için Bluetooth bağdaştırıcısını kablosuz fare veya klavye alıcısından daha uzağa takın ya da bir USB uzatma kablosu kullanın.",
   "ui.home.hi_res_set": "Kulaklıkta Hi-Res artık açık. Ayarı uygulamak için kulaklık bir kez yeniden bağlandı. Bu ayar kulaklıkta açık kalır.",
   "ui.home.works_ask": "%s, %s ile sorunsuz çalışıyor mu?",
+  "ui.home.works_about": "“%s” sayfasından istediğiniz zaman rapor gönderebilirsiniz.",
   "ui.home.works_yes": "Çalıştığını bildir",
   "ui.home.works_never": "Bir daha sorma",
   "ui.profile.sbc_frame": "Çerçeve ayarları",

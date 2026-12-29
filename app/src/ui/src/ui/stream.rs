@@ -765,13 +765,13 @@ pub fn codec_badge(opts: CodecBadge, cx: &App) -> Option<AnyElement> {
             // LE Audio: the LC3 frame, beside the microphone's (one ISO
             // interval when they match)
             .children(i.le.as_ref().and_then(|le| frame_ms(le.frame_us)).map(|f| div().child(f)))
-            .when(i.bits > 0, |d| d.child(div().child(t(&format!("bitdepth.{}", i.bits)))));
+            .when(i.bits > 0, |d| d.child(div().min_w_0().child(t(&format!("bitdepth.{}", i.bits)))));
     }
     // Last, as in the sidebar's line (issue #86)
     badge = badge
         .when(i.abr, |d| d.child(div().id("codec-abr").child(abr_label(i)).tooltip(tip(t(abr_tooltip_key(i))))))
         // LHDC V5 low latency in use (issue #543)
-        .when(i.low_latency, |d| d.child(div().child(t("ui.codec.ll_on"))))
+        .when(i.low_latency, |d| d.child(div().min_w_0().child(t("ui.codec.ll_on"))))
         // A line of its own: the others read the same for every codec (issue #86)
         .when_some(ui_model::codecdetails::live_bitpool(i), |d, bp| {
             d.child(div().id("codec-bitpool").w_full().child(bitpool_text(i).unwrap_or_default()).tooltip(tip(t!(
@@ -1288,7 +1288,11 @@ fn packages_note(a: &AdapterInfo, packages: &[String], also: bool, cx: &App) -> 
         .flex()
         .flex_col()
         .gap(theme::S1)
-        .child(div().child(t(if also { "ui.adapter.packages_remove_also" } else { "ui.adapter.packages_remove" })))
+        .child(div().min_w_0().child(t(if also {
+            "ui.adapter.packages_remove_also"
+        } else {
+            "ui.adapter.packages_remove"
+        })))
         .children(
             packages
                 .iter()
@@ -1344,7 +1348,7 @@ fn repair_dialog(address: String, le_audio: bool, profile: String, window: &mut 
                 .flex_col()
                 .gap(theme::S2)
                 .child(div().font_weight(FontWeight::BOLD).child(name.clone()))
-                .child(div().child(t("ui.device.repair_confirm")))
+                .child(div().min_w_0().child(t("ui.device.repair_confirm")))
                 .into_any_element()
         },
         move |_, cx| {
@@ -1621,7 +1625,7 @@ pub fn winusb_dialog(
                     if losing(cx) {
                         d.child(paired_devices_note(paired.read(cx), cx))
                     } else {
-                        d.child(div().child(t(if mode == WinusbMode::Assign {
+                        d.child(div().min_w_0().child(t(if mode == WinusbMode::Assign {
                             "ui.adapter.assign_explain"
                         } else {
                             "ui.adapter.restore_explain"
@@ -1634,7 +1638,7 @@ pub fn winusb_dialog(
                     let packages = ui_model::view::adapter::packages_for(&adapter, None);
                     d.when(!packages.is_empty(), |d| d.child(packages_note(&adapter, &packages, true, cx)))
                         .when_some(ui_model::view::adapter::restore_blocked(&adapter), |d, m| {
-                            d.child(ui::banner_line(BannerKind::Warn, m.into(), div().into_any_element(), cx))
+                            d.child(ui::banner_line(BannerKind::Warn, m.into(), None, cx))
                         })
                 })
                 .child(div().text_color(p.text_2).child(t("ui.adapter.uac_note")))

@@ -102,7 +102,7 @@ fn firmware_missing(snap: &Snapshot, cx: &App) -> Option<AnyElement> {
                         .child(what)
                 }))
                 // Missing files and the ROM code at once: say it is not usable (issue #81)
-                .when(snap.adapter.rom_firmware, |d| d.child(div().child(t("firmware.rom_short"))));
+                .when(snap.adapter.rom_firmware, |d| d.child(div().min_w_0().child(t("firmware.rom_short"))));
             // The Adapter screen's actions right here (issue #81): the
             // download, the folder for the files fetched by hand, the details
             let actions = ui::inline()
@@ -203,7 +203,16 @@ fn works_question(snap: &Snapshot, cx: &App) -> Option<AnyElement> {
         .flex_wrap()
         .items_center()
         .gap(theme::S2)
-        .child(div().flex_1().min_w(px(240.)).child(words.clone()))
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .flex_1()
+                .min_w(px(240.))
+                .child(words.clone())
+                // Also after "Don't ask again"
+                .child(ui::hint(ui_model::t!("ui.home.works_about", t("ui.nav.about")), cx)),
+        )
         .child(actions);
     let dismiss: OnDismiss = Box::new(|_, _, cx| works_answered(cx));
     Some(
@@ -342,7 +351,7 @@ impl Render for Home {
                 .px(theme::S4)
                 .text_color(p.text_2)
                 .child(icon(IconName::Headphones).size(px(40.)))
-                .child(div().child(t("ui.home.no_device")))
+                .child(div().min_w_0().child(t("ui.home.no_device")))
                 .child(
                     ui::button("home-add-first", t("ui.home.add_device"), ButtonKind::Strong)
                         .icon(icon(IconName::Add))

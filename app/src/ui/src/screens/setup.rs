@@ -447,7 +447,7 @@ impl Setup {
                     .flex()
                     .flex_col()
                     .gap(theme::S4)
-                    .child(div().child(t(if plan.needs_driver {
+                    .child(div().min_w_0().child(t(if plan.needs_driver {
                         "ui.setup.auto_explain_admin"
                     } else {
                         "ui.setup.auto_explain"

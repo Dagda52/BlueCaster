@@ -2116,6 +2116,7 @@
   "ui.home.receiver_near": "Pour réduire les coupures, branchez l'adaptateur Bluetooth plus loin du récepteur de la souris ou du clavier sans fil, ou utilisez une rallonge USB.",
   "ui.home.hi_res_set": "Le Hi-Res est maintenant activé sur les écouteurs, qui se sont reconnectés une fois pour l'appliquer. Le réglage reste enregistré dans les écouteurs.",
   "ui.home.works_ask": "Est-ce que %s fonctionne bien avec %s ?",
+  "ui.home.works_about": "Vous pouvez envoyer un rapport à tout moment depuis « %s ».",
   "ui.home.works_yes": "Signaler que tout fonctionne",
   "ui.home.works_never": "Ne plus demander",
   "ui.profile.sbc_frame": "Structure des trames",

@@ -2116,6 +2116,7 @@
   "ui.home.receiver_near": "Para reduzir os cortes, conecte o adaptador Bluetooth mais longe do receptor do mouse ou teclado sem fio, ou use um cabo extensor USB.",
   "ui.home.hi_res_set": "O Hi-Res está ativado nos fones, que foram reconectados uma vez para aplicá-lo. A configuração permanece ativada nos fones.",
   "ui.home.works_ask": "%s está funcionando bem com %s?",
+  "ui.home.works_about": "Você pode enviar um relatório a qualquer momento em “%s”.",
   "ui.home.works_yes": "Relatar que funciona",
   "ui.home.works_never": "Não perguntar novamente",
   "ui.profile.sbc_frame": "Configuração de quadros",
