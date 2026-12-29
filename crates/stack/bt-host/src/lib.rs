@@ -55,8 +55,6 @@ use std::sync::{Arc, Mutex, mpsc};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use chip_setup::Controller;
-
 pub use bt_api::a2dp::{self, A2dpSetup, CapsObserver, EndpointDef, RawSep, RemoteSeps, SepHint, SetConfiguration};
 pub use bt_api::a2dp::{BusyStart, ConfigureError, ConnectFailure, ReconnectError, Reconnected};
 pub use bt_api::adapter::{Canceller, FirmwareFailure, InitFailure};
@@ -74,7 +72,7 @@ pub use bt_api::tuning::{
     set_cig_overrides, set_fast_realign, set_game_flush_timeout, set_game_mic, set_game_mode,
     set_game_presentation_delay, set_le_side_names, set_mic_game_any_chip, set_realign_off, set_send_lead,
 };
-use bt_hci::{TransportKind, TransportSource, UsbNeeds};
+use bt_hci::{Controller, TransportKind, TransportSource, UsbNeeds};
 use btstack_sys::{AclState, Remote, Stack};
 
 use app::{HostApp, Job, Setup};

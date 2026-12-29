@@ -338,12 +338,13 @@ Un adaptateur que BlueCaster ne peut pas utiliser (certains modèles MediaTek, Q
 | Onglet | Paramètres |
 |:--------|:-----------|
 | Général | Apparence: Langue, thème (Système / Clair / Sombre), ordre des appareils (Par nom / Par date d'ajout)<br>Démarrage: **Démarrer avec Windows** et **Démarrer dans la zone de notification** (voir [Démarrer avec Windows](#autostart)), **Réduire dans la zone de notification** et **Ouvrir la petite fenêtre depuis** (voir [Zone de notification et volet](#tray))<br>Notifications: **Notifier lorsqu'un appareil se connecte** (activé par défaut) ; **Prévenir quand la batterie est faible** : **Sous 20%** (par défaut), **Sous 10%**, **Sous 5%** ou **Jamais**, une fois par connexion<br>**Demander un rapport lorsqu'un appareil fonctionne bien** (activé par défaut) : l'accueil pose la question après 30 minutes de lecture sans problème sur au moins deux jours. Le rapport s'ouvre dans le navigateur, et rien n'est envoyé tant que vous ne l'envoyez pas |
-| Raccourcis | Raccourcis pour **Connecter ou déconnecter**, **Passer à l’appareil suivant**, **Activer ou désactiver le micro** et **Réinitialiser le retard audio** (voir [Délai qui augmente](#growing-delay)). |
+| Raccourcis | Raccourcis pour **Connecter ou déconnecter**, **Déconnecter**, **Passer à l’appareil suivant**, **Activer ou désactiver le micro**, **Ouvrir BlueCaster**, **Ouvrir ou fermer la petite fenêtre** et **Réinitialiser le retard audio** (voir [Délai qui augmente](#growing-delay)). |
 | Mises à jour | **Rechercher des mises à jour**, **Rechercher les mises à jour au démarrage**, **Inclure les préversions dans les mises à jour**, **Mettre à jour maintenant** (voir [Mises à jour](#updates)) |
 | Avancé | **Mode développeur** (voir [Options avancées et mode développeur](advanced#developer-mode)), **Ouvrir le dossier des paramètres**, **Lancer la configuration**, **Sauvegarder**, **Restaurer**, **Réinitialiser tous les paramètres** |
 
 - Les raccourcis fonctionnent dans toutes les applications, y compris les jeux.
 - Pour définir un raccourci, sélectionnez son bouton et appuyez sur les touches : Ctrl, Alt, Maj ou Win avec une lettre, un chiffre, F1 à F24, Espace, une touche de direction, Inser, Suppr, Début, Fin, Page préc., Page suiv. ou une touche du pavé numérique autre qu’Entrée. Les chiffres et la touche décimale du pavé numérique ne fonctionnent que si Verr Num est activé.
+- Sous **Adaptateur Bluetooth**, il y a un raccourci pour chacune des deux [options de l'adaptateur dans le menu de la zone de notification](#tray-adapter).
 - Sous **Contrôle du bruit**, les écouteurs avec contrôle du bruit ont un raccourci pour chaque mode, ainsi que **Mode suivant** et **Désactivé**. Appuyez une fois sur le raccourci d'un mode pour l'activer, puis de nouveau pour désactiver le contrôle du bruit. **Mode suivant** passe au mode suivant pris en charge par les écouteurs. Ces raccourcis apparaissent en mode développeur ou quand les écouteurs connectés proposent le contrôle du bruit.
 
 **À propos** affiche la version, les licences et la fenêtre des câbles audio virtuels.
@@ -355,8 +356,18 @@ L'**Assistant de configuration** s'ouvre au premier démarrage, jusqu'à ce que 
 ## Zone de notification et volet {#tray}
 
 - **Clic gauche** sur l'icône pour ouvrir le volet.
-- **Clic droit** pour le menu : **Ouvrir BlueCaster**, les 10 premiers appareils (cliquez sur un appareil pour le connecter), les modes de **Contrôle du bruit** pendant la diffusion vers des écouteurs avec contrôle du bruit, **Déconnecter** et **Quitter**.
+- **Clic droit** pour le menu : **Ouvrir BlueCaster**, vos appareils (cliquez sur un appareil pour le connecter ; au-delà de 10, les suivants sont sous **Autres appareils**), les modes de **Contrôle du bruit** pendant la diffusion vers des écouteurs avec contrôle du bruit, **Déconnecter** et **Quitter**.
+- Pendant la diffusion, le menu peut aussi proposer **Couper le micro** (si un micro de casque est configuré) et **Réinitialiser le retard audio** (voir [Délai qui augmente](#growing-delay)).
 - En mode développeur, activez **Développeur > Fonctionnalités > Afficher le niveau de batterie sur l'icône de la zone de notification** pour afficher sous forme de nombre le niveau de batterie de l'appareil vers lequel vous diffusez. Si l'appareil n'indique pas son niveau de batterie, l'icône BlueCaster reste affichée.
+
+### Basculer l'adaptateur depuis la zone de notification {#tray-adapter}
+
+Le menu de la zone de notification permet de passer l'adaptateur Bluetooth de BlueCaster à Windows, et inversement :
+
+- **Rendre l'adaptateur à Windows** arrête la diffusion, puis Windows peut de nouveau utiliser l'adaptateur.
+- **Utiliser l'adaptateur avec BlueCaster et connecter** reprend l'adaptateur et connecte le dernier appareil utilisé. Cette option apparaît si BlueCaster a déjà utilisé l'adaptateur. Les appareils associés à Windows par cet adaptateur ne fonctionnent plus tant que vous ne le rendez pas à Windows.
+
+Windows demande chaque fois l'autorisation de l'administrateur. Si vous devez d'abord faire un choix, l'écran **Adaptateur** s'ouvre à la place. C'est le cas, par exemple, s'il faut supprimer un package de pilotes ou si une souris cesserait de fonctionner dans Windows.
 
 ### Où s'ouvre le volet {#flyout-position}
 
@@ -402,7 +413,7 @@ BlueCaster pour macOS n'a pas encore été testé avec de vrais adaptateurs Blue
 
 Sur un Mac, voici ce qui change par rapport à Windows :
 
-- **Barre des menus :** BlueCaster a une icône dans la barre des menus au lieu de l'icône de zone de notification et du volet. Le menu affiche l'état de la connexion et le niveau de batterie. Il permet aussi de connecter ou déconnecter un appareil, de changer de mode de contrôle du bruit, d'ouvrir BlueCaster et de le quitter.
+- **Barre des menus :** BlueCaster a une icône dans la barre des menus au lieu de l'icône de zone de notification et du volet. Le menu affiche l'état de la connexion et le niveau de batterie. Il permet aussi de connecter ou déconnecter un appareil, de couper le micro, de réinitialiser le retard audio, de changer de mode de contrôle du bruit, d'ouvrir BlueCaster et de le quitter.
 - **Fermeture de la fenêtre :** Le son continue et BlueCaster reste dans le Dock. Cliquez sur l'icône du Dock pour rouvrir la fenêtre. Pour arrêter BlueCaster, choisissez **Quitter BlueCaster** ou appuyez sur Cmd+Q.
 - **Démarrage automatique :** Activez **Paramètres > Général > Lancer à l'ouverture de session**. La fenêtre de BlueCaster s'ouvre à chaque ouverture de session sur votre Mac.
 - **Réglages :** Vous pouvez aussi choisir **BlueCaster > Réglages…** dans la barre des menus ou appuyer sur Cmd+, (virgule).

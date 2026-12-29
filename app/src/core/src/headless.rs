@@ -239,41 +239,18 @@ struct Core {
     replaces_v1: bool,
 }
 
-impl Core {
-    fn with(&self, f: impl FnOnce(&Arc<CoreState>)) {
-        if let Some(s) = self.state.upgrade() {
-            f(&s);
-        }
-    }
-}
-
 impl TrayCore for Core {
-    fn start_profile(&self, name: &str) {
-        self.with(|s| {
-            if let Err(e) = s.start_profile(name) {
-                tracing::warn!("tray: the profile did not start: {}", e.code);
-            }
-        });
-    }
-
-    fn stop(&self) {
-        self.with(|s| s.stop());
-    }
-
-    fn set_noise_control(&self, mode: ipc::NoiseMode) {
-        self.with(|s| {
-            if !s.service.set_noise_control(mode) {
-                tracing::info!("tray: the earbuds take no {mode:?} now");
-            }
-        });
+    fn state(&self) -> Option<Arc<CoreState>> {
+        self.state.upgrade()
     }
 
     fn quit(&self) {
+        let Some(s) = self.state.upgrade() else { return };
         // Service mode: Windows starts and stops the service
         if bluecaster_core::paths::service_mode() {
-            self.with(|s| close_for_user(s));
+            close_for_user(&s);
         } else {
-            self.with(|s| s.quit());
+            s.quit();
         }
     }
 
@@ -283,14 +260,6 @@ impl TrayCore for Core {
         }
     }
 
-    fn click_opens_flyout(&self) -> bool {
-        self.state.upgrade().is_some_and(|s| s.tray_click_opens_flyout())
-    }
-
-    fn flyout_with_quick_settings(&self) -> bool {
-        self.state.upgrade().is_some_and(|s| s.flyout_with_quick_settings())
-    }
-
     fn agent_ready(&self) {
         tracing::info!("tray: a session agent shows it now");
         // A new agent (a new session): an Exit of the last one is over
@@ -298,7 +267,9 @@ impl TrayCore for Core {
             self.tray.resend();
         }
         // The agent's user's Run values: missing, v1's, or a copy gone
-        self.with(|s| s.refresh_autostart(self.replaces_v1));
+        if let Some(s) = self.state.upgrade() {
+            s.refresh_autostart(self.replaces_v1);
+        }
     }
 }
 

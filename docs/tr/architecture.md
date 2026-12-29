@@ -70,7 +70,7 @@ flowchart TB
   - Oturum başına bir mutex yalnızca tek bir örneğe izin verir. Çekirdek ikinci kez başlatıldığında pencere açılır.
   - [BlueCaster hizmeti](integration#the-service-pipe) bu kuralın istisnasıdır. Bu hizmet, oturum açma ekranında Bluetooth klavye ve fareleri kullanmak için bir geliştirici modu prototipidir. Çekirdeği hizmet çalıştırır, sesi ise kullanıcının oturumundaki bir oturum aracısı yakalar ve çalar.
 - **Bildirim alanı çekirdeğe aittir.**
-  - Bildirim alanı simgesinin sağ tık menüsü (aç, ilk 10 cihaz, bağlantıyı kes, çıkış) pencereyi başlatmadan anında açılır.
+  - Bildirim alanı simgesinin sağ tık menüsü (aç, cihazlar, akış ve bağdaştırıcı işlemleri, çıkış) pencereyi başlatmadan anında açılır.
   - Sol tık, Ayarlar'a bağlı olarak açılır paneli veya ana pencereyi açar.
 - **Pencere yalnızca durumu gösterir.**
   - Pencere, çekirdeğin durumunun bir anlık görüntüsünü, ardından her değişikliği alır.
@@ -78,6 +78,7 @@ flowchart TB
   - Kapatma pencereyi yalnızca gizler, bu nedenle pencere bildirim alanından anında yeniden açılır.
 - **Linux ve macOS, Windows'tan farklıdır.**
   - Linux'ta çekirdek, simgesini yalnızca masaüstünde bildirim alanı varsa gösterir. Simgeye tıklamak pencereyi açar. Simge de pencere de henüz gerçek bir Linux masaüstünde test edilmedi.
+  - Wayland'da bir pencerenin öne gelip gelemeyeceğine masaüstü karar verir. Simgeye tıkladığınızda çekirdek, masaüstünün iznini (etkinleştirme belirteci) pencereye iletir. Masaüstü belirteç sağlamazsa pencere diğer pencerelerin arkasında kalabilir.
   - macOS'ta bildirim alanı simgesi yerine menü çubuğunda bir simge vardır. Bu simgeyi kullanarak BlueCaster'dan çıktığınızda çekirdek de durur.
   - macOS'ta çekirdeğin bildirimlerini pencere işlemi gösterir, kısayol tuşlarını da o kaydeder. Çünkü macOS bu iki özelliği yalnızca uygulamalara sunar. Oturum açıldığında başlatma, bildirimler ve kısayol tuşları henüz bir Mac'te test edilmedi.
   - `bluecaster-core`, `--cli` olmadan başlatıldığında çalışmaya devam eder ve diğer programlar çekirdeği yuvası üzerinden denetler.

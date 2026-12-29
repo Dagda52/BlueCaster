@@ -34,6 +34,7 @@ use ipc::{
 };
 use media_queue::LinkStats;
 use serde_json::Value;
+use session_host::shell::UiPage;
 use tokio::sync::broadcast;
 
 pub(crate) use crate::stream_requests::{
@@ -41,6 +42,7 @@ pub(crate) use crate::stream_requests::{
     err,
 };
 
+use crate::adapter_switch::{self, Owner, Step};
 use crate::idle_listen::{self, IdlePlan};
 use crate::play_record::{self, PlayRecord, Second};
 use crate::system::process::{Boost, PriorityBoost};
@@ -139,7 +141,7 @@ fn device_name<'a>(devices: &'a [Device], p: &'a Profile) -> &'a str {
 }
 
 /// What the tray shows
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct TrayView {
     pub streaming: bool,
     pub tooltip: String,
@@ -156,6 +158,15 @@ pub struct TrayView {
     pub noise: Option<ipc::NoiseMode>,
     /// The streaming device's battery level: the icon shows it (#807)
     pub battery: Option<u8>,
+    /// The headset microphone of the device in use is muted; None: it has
+    /// none to mute
+    pub mic_muted: Option<bool>,
+    /// A stream that [`Service::request_resync`] can restart
+    pub resync: bool,
+    /// Who the adapter can be given to; None: no such item
+    pub(crate) adapter: Option<Owner>,
+    /// A hand-over of the adapter runs: another has to wait
+    pub adapter_busy: bool,
 }
 
 /// Both modes: a session's fallback to the device's other mode
@@ -261,6 +272,11 @@ pub struct CoreState {
     /// The headset microphone's cable as Windows' default input while its
     /// device is connected ([`default_input_want`])
     default_input: DefaultInput,
+    /// A connection asked for without the window (the tray, a shortcut
+    /// key): a start that fails is told in a balloon
+    unseen_connect: AtomicBool,
+    /// The adapter is being handed over ([`CoreState::switch_adapter`])
+    adapter_switching: AtomicBool,
     /// When a cable last came and which were there before it
     /// ([`CoreState::watch_cables`], for [`CABLES_SETTLE`])
     cables_came: Mutex<Option<(Instant, profiles::CableSet)>>,
@@ -2623,8 +2639,15 @@ fn autostart_fix(
     }
 }
 
+/// A Linux desktop may have no tray when the user signs in: the core started
+/// this way opens the window then
+#[cfg(target_os = "linux")]
+const MINIMIZED: &str = crate::start::TRAY;
+#[cfg(not(target_os = "linux"))]
+const MINIMIZED: &str = "--background";
+
 fn autostart_args(minimized: bool) -> &'static str {
-    if minimized { "--background" } else { "" }
+    if minimized { MINIMIZED } else { "" }
 }
 
 /// The Run value needs writing for this settings change
@@ -3410,7 +3433,22 @@ fn tray_view(s: &Snapshot) -> TrayView {
             streaming,
             &s.settings,
         ),
+        mic_muted: tray_mic(s),
+        // Not over LE Audio, and a broadcast has no A2DP stream
+        resync: streaming && s.stream.broadcast.is_none() && s.stream.info.as_ref().is_some_and(|i| i.le.is_none()),
+        // Only Windows has a driver to change
+        adapter: if cfg!(windows) { adapter_switch::offered(&s.adapter, &s.settings.adapter_id) } else { None },
+        adapter_busy: false,
     }
+}
+
+/// Whether the headset microphone of the device in use is muted, where
+/// Home has its button (the window's mic_shown): its mode is Auto or On and
+/// it has an output
+fn tray_mic(s: &Snapshot) -> Option<bool> {
+    let name = s.stream.profile.as_ref().filter(|_| s.stream.state != StreamState::Idle)?;
+    let p = s.profiles.iter().find(|p| p.name == *name)?;
+    (!p.mic_device_id.is_empty() && HeadsetMic::parse(&p.headset_mic) != HeadsetMic::Off).then_some(p.mic_muted)
 }
 
 fn unix_ms() -> u64 {
@@ -3555,6 +3593,8 @@ impl CoreState {
             fallback: Mutex::new(Fallback::default()),
             restarting: AtomicBool::new(false),
             default_input: new_default_input(),
+            unseen_connect: AtomicBool::new(false),
+            adapter_switching: AtomicBool::new(false),
             cables_came: Mutex::new(None),
             manual_disconnect: Mutex::new(None),
             idle_wake: (Mutex::default(), Condvar::new()),
@@ -3782,7 +3822,8 @@ impl CoreState {
     fn update_tray(&self) {
         // Runs with every published change: read in place, not from a copy
         // of the whole state. The tray itself is told without the lock.
-        let view = self.with_snapshot(tray_view);
+        let mut view = self.with_snapshot(tray_view);
+        view.adapter_busy = self.adapter_switching.load(Ordering::Acquire);
         (self.tray)(view);
     }
 
@@ -4008,6 +4049,15 @@ impl CoreState {
                 if state == CoreStreamState::Connecting {
                     stream.profile = self.starting_profile.lock().unwrap_or_else(|e| e.into_inner()).clone();
                     stream.broadcast = self.starting_broadcast.lock().unwrap_or_else(|e| e.into_inner()).clone();
+                }
+                // Asked for without the window, where nothing else would say
+                // why no connection came
+                if matches!(state, CoreStreamState::Streaming | CoreStreamState::Error)
+                    && self.unseen_connect.swap(false, Ordering::AcqRel)
+                    && state == CoreStreamState::Error
+                    && bluecaster_core::is_start_error(m.key)
+                {
+                    self.tell(&msg(&m));
                 }
                 // The stack runs once anything connected
                 let adapter_status = match state {
@@ -6621,12 +6671,6 @@ impl CoreState {
         self.publish(Event::Bye);
     }
 
-    /// "Start in the tray" as it can be done now: a Linux desktop without a
-    /// tray would show nothing at sign-in, so the window opens there
-    fn starts_in_tray(&self, minimized: bool) -> bool {
-        minimized && (cfg!(not(target_os = "linux")) || self.with_snapshot(|s| s.tray))
-    }
-
     /// Settings > Restore and Reset all: the core stops as for Exit (the
     /// stream ends, the adapter is released), `change` is applied to the
     /// folder, and the core starts again (resident.rs). No Bye: the
@@ -6639,7 +6683,7 @@ impl CoreState {
         after.start_with_windows = enabled;
         after.start_minimized = minimized;
         if autostart_changed(&base, &after)
-            && let Err(e) = apply_autostart(enabled, self.starts_in_tray(minimized))
+            && let Err(e) = apply_autostart(enabled, minimized)
         {
             tracing::warn!("start with Windows after the settings changed: {e}");
         }
@@ -6671,42 +6715,171 @@ impl CoreState {
         }
     }
 
+    // ---- The tray menu and the shortcut keys --------------------------------
+
+    /// A balloon with a message of the language files
+    fn tell(&self, message: &Msg) {
+        let text = bluecaster_core::messages::format_printf(&self.tr(&message.key, &message.key), &message.args);
+        // No title: as CoreState::hidden_to_tray
+        (self.balloon)(BalloonRequest { title: String::new(), text, url: None });
+    }
+
+    /// Starts the UI, or shows `page` in the one that runs
+    fn show_ui(&self, page: UiPage) {
+        crate::system::allow_foreground();
+        if !session_host::shell::launch_ui(page) {
+            tracing::info!("the window could not be opened");
+        }
+    }
+
+    /// Connects a profile for `who` ("tray", a shortcut key), where no
+    /// window shows what comes of it: a failed start is told in a balloon
+    pub(crate) fn connect_unseen(&self, name: &str, who: &str) {
+        self.unseen_connect.store(true, Ordering::Release);
+        if let Err(e) = self.start_profile(name) {
+            self.unseen_connect.store(false, Ordering::Release);
+            tracing::warn!("{who}: cannot connect: {}", e.code);
+            self.tell(&e.message);
+        }
+    }
+
+    /// Mutes the headset microphone or not (None: the other way round)
+    pub(crate) fn mute_mic(self: &Arc<Self>, muted: Option<bool>, who: &str) {
+        match self.save_tool_change(None, true, |p| tool_mic_muted(p, muted.unwrap_or(!p.mic_muted))) {
+            Ok(_) => tracing::info!("{who}: microphone muted or unmuted"),
+            Err(e) => tracing::info!("{who}: {}", e.code),
+        }
+    }
+
+    /// Restarts the A2DP stream
+    pub(crate) fn resync(&self, who: &str) {
+        if self.service.request_resync() {
+            tracing::info!("{who}: restarting the stream");
+        } else {
+            tracing::info!("{who}: no A2DP stream streams");
+        }
+    }
+
+    /// Gives the adapter to `to` (issue #1225), one hand-over at a time, on a
+    /// thread of its own: the administrator prompt waits for the user
+    pub(crate) fn switch_adapter(self: &Arc<Self>, to: Owner, who: &str) {
+        if !cfg!(windows) {
+            tracing::info!("{who}: the adapter keeps its driver on this system");
+            return;
+        }
+        if self.adapter_switching.swap(true, Ordering::AcqRel) {
+            tracing::info!("{who}: the adapter is being handed over already");
+            return;
+        }
+        /// Until the hand-over ended, however it did
+        struct Switching(Arc<CoreState>);
+        impl Drop for Switching {
+            fn drop(&mut self) {
+                self.0.adapter_switching.store(false, Ordering::Release);
+                self.0.update_tray();
+            }
+        }
+        let switching = Switching(self.clone());
+        self.update_tray();
+        tracing::info!("{who}: the adapter goes to {to:?}");
+        let spawned = std::thread::Builder::new().name("adapter-switch".into()).spawn(move || {
+            switching.0.switch_adapter_now(to);
+        });
+        if let Err(e) = spawned {
+            tracing::error!("the adapter's hand-over did not start: {e}");
+        }
+    }
+
+    fn switch_adapter_now(self: &Arc<Self>, to: Owner) {
+        if crate::driver::helper_running() {
+            tracing::info!("adapter: its driver is being changed already");
+            return;
+        }
+        // As it is now: the menu may be older
+        self.refresh_adapters();
+        let own_driver = self.service.settings().own_driver();
+        let step = self.with_snapshot(|s| adapter_switch::step(&s.adapter, &s.settings.adapter_id, own_driver, to));
+        match step {
+            Step::Ask(why) => self.ask_about_adapter(why),
+            Step::Nothing => tracing::info!("adapter: Windows has it already"),
+            Step::Connect => self.connect_last(),
+            Step::Release(id) => {
+                self.stop();
+                match adapter_switch::release(self, &id) {
+                    Ok(()) => self.tell(&Msg::new("tray.adapter_returned")),
+                    Err(e) => self.hand_over_failed(&e),
+                }
+            }
+            Step::Bind(id) if adapter_switch::windows_needs(&id) => {
+                self.ask_about_adapter("Windows uses more than headphones through it");
+            }
+            Step::Bind(id) => match adapter_switch::bind(self, &id) {
+                Ok(false) => self.connect_last(),
+                Ok(true) => self.tell(&Msg::new("ui.adapter.restart_needed_hint")),
+                Err(e) => self.hand_over_failed(&e),
+            },
+        }
+    }
+
+    /// The user decides about the adapter in the window
+    fn ask_about_adapter(&self, why: &str) {
+        tracing::info!("adapter: the window asks first: {why}");
+        self.show_ui(UiPage::Adapter);
+    }
+
+    fn hand_over_failed(&self, e: &ErrorInfo) {
+        tracing::warn!("adapter: not handed over: {}", e.code);
+        self.tell(&e.message);
+    }
+
+    /// Connects the device last used, unless one is connected; the window
+    /// opens where there is none yet
+    fn connect_last(&self) {
+        let (_, s) = self.snapshot();
+        if !matches!(s.stream.state, StreamState::Idle | StreamState::Error) {
+            return;
+        }
+        match device_to_connect(&s) {
+            Some(profile) => self.connect_unseen(&profile, "adapter"),
+            None => self.show_ui(UiPage::Main),
+        }
+    }
+
     /// A shortcut key was pressed (on the key's thread, or hotkey.press)
     fn hotkey_pressed(self: &Arc<Self>, action: HotkeyAction) {
         let name = action.as_str();
+        let who = format!("shortcut key {name}");
         match action {
-            HotkeyAction::Resync => {
-                if self.service.request_resync() {
-                    tracing::info!("shortcut key {name}: restarting the stream");
-                } else {
-                    tracing::info!("shortcut key {name}: no A2DP stream streams");
-                }
-            }
-            HotkeyAction::ConnectToggle | HotkeyAction::NextDevice => {
+            HotkeyAction::Resync => self.resync(&who),
+            HotkeyAction::ConnectToggle | HotkeyAction::NextDevice | HotkeyAction::Disconnect => {
                 let (_, s) = self.snapshot();
-                let start = if action == HotkeyAction::ConnectToggle {
+                let start = if action == HotkeyAction::NextDevice {
+                    next_device(&s)
+                } else {
                     if !matches!(s.stream.state, StreamState::Idle | StreamState::Error) {
-                        tracing::info!("shortcut key {name}: disconnecting");
+                        tracing::info!("{who}: disconnecting");
                         self.stop();
                         return;
                     }
+                    if action == HotkeyAction::Disconnect {
+                        tracing::info!("{who}: nothing is connected");
+                        return;
+                    }
                     device_to_connect(&s)
-                } else {
-                    next_device(&s)
                 };
                 let Some(profile) = start else {
-                    tracing::info!("shortcut key {name}: no other device to connect");
+                    tracing::info!("{who}: no other device to connect");
                     return;
                 };
-                tracing::info!("shortcut key {name}: connecting");
-                if let Err(e) = self.start_profile(&profile) {
-                    tracing::warn!("shortcut key {name}: cannot connect: {}", e.code);
-                }
+                tracing::info!("{who}: connecting");
+                self.connect_unseen(&profile, &who);
             }
-            HotkeyAction::MicMute => match self.save_tool_change(None, true, |p| tool_mic_muted(p, !p.mic_muted)) {
-                Ok(_) => tracing::info!("shortcut key {name}: microphone muted or unmuted"),
-                Err(e) => tracing::info!("shortcut key {name}: {}", e.code),
-            },
+            HotkeyAction::MicMute => self.mute_mic(None, &who),
+            HotkeyAction::OpenWindow => self.show_ui(UiPage::Main),
+            // Without a tray icon there is no tray window either
+            HotkeyAction::OpenFlyout => self.show_ui(if cfg!(windows) { UiPage::Flyout } else { UiPage::Main }),
+            HotkeyAction::AdapterConnect => self.switch_adapter(Owner::BlueCaster, &who),
+            HotkeyAction::AdapterToWindows => self.switch_adapter(Owner::Windows, &who),
             HotkeyAction::NoiseCancellation | HotkeyAction::NoiseTransparency | HotkeyAction::NoiseAdaptive => {
                 let Some(mode) = action.noise_mode() else { return };
                 match self.service.toggle_noise_control(mode) {
@@ -6757,7 +6930,7 @@ impl CoreState {
             tracing::debug!("start with Windows entry kept: {}", current.as_deref().unwrap_or_default());
         } else {
             tracing::info!("start with Windows entry {:?}: was {}", plan.ours, current.as_deref().unwrap_or_default());
-            if let Err(e) = apply_autostart(plan.ours == AutostartFix::Write, self.starts_in_tray(s.start_minimized)) {
+            if let Err(e) = apply_autostart(plan.ours == AutostartFix::Write, s.start_minimized) {
                 tracing::warn!("cannot refresh the start with Windows entry: {e}");
                 // The old entry still starts the program: keep it
                 return;
@@ -8161,8 +8334,7 @@ impl CoreState {
                     let base = me.service.settings();
                     let merged = merge_settings(&base, &settings);
                     if autostart_changed(&base, &merged) {
-                        let minimized = me.starts_in_tray(merged.start_minimized);
-                        apply_autostart(merged.start_with_windows, minimized).map_err(|e| {
+                        apply_autostart(merged.start_with_windows, merged.start_minimized).map_err(|e| {
                             tracing::warn!("start with Windows: {e}");
                             err("settings.autostart_failed", "error.autostart")
                         })?;
@@ -11197,7 +11369,7 @@ mod tests {
         assert!(!autostart_changed(&on, &on));
         // Minimized alone does not matter while autostart is off
         assert!(!autostart_changed(&off, &CoreSettings { start_minimized: true, ..off.clone() }));
-        assert_eq!(autostart_args(true), "--background");
+        assert_eq!(autostart_args(true), if cfg!(target_os = "linux") { "--tray" } else { "--background" });
         assert_eq!(autostart_args(false), "");
     }
 
@@ -12254,6 +12426,80 @@ mod tests {
             json,
             serde_json::json!({"kind": "media_button", "value": {"button": "next", "pressed": true, "le_audio": false}})
         );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// The tray's items of the stream, only while they do something
+    #[test]
+    fn the_tray_offers_what_the_stream_has() {
+        crate::os::install();
+        let dir = std::env::temp_dir().join(format!("bluecaster-state-tray-items-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let mut s = state_in(&dir).snapshot().1;
+        s.adapter.adapters.clear();
+        let mut p = tool_test_profile();
+        s.profiles = vec![p.clone()];
+        let idle = tray_view(&s);
+        assert_eq!((idle.mic_muted, idle.resync, idle.adapter, idle.adapter_busy), (None, false, None, false));
+        s.stream = streaming_with("AAC", 256, 44100, 16, false, None);
+        s.stream.profile = Some(p.name.clone());
+        assert_eq!((tray_view(&s).mic_muted, tray_view(&s).resync), (Some(false), true));
+        p.mic_muted = true;
+        s.profiles = vec![p.clone()];
+        assert_eq!(tray_view(&s).mic_muted, Some(true));
+        // Off, or without an output: no microphone to mute
+        s.profiles = vec![Profile { headset_mic: "off".into(), ..p.clone() }];
+        assert_eq!(tray_view(&s).mic_muted, None);
+        s.profiles = vec![Profile { mic_device_id: String::new(), ..p }];
+        assert_eq!(tray_view(&s).mic_muted, None);
+        // A broadcast is no A2DP stream
+        s.stream.broadcast = Some("BlueCaster".into());
+        assert!(!tray_view(&s).resync);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A connection asked for from the tray or by a shortcut key that cannot
+    /// start says why, once (issue #1225); one from the window does there
+    #[test]
+    fn a_connection_without_the_window_tells_why_it_failed() {
+        crate::os::install();
+        let dir = std::env::temp_dir().join(format!("bluecaster-state-unseen-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let (tx, _rx) = std::sync::mpsc::channel();
+        let options = bluecaster_core::ServiceOptions {
+            config_dir: dir.clone(),
+            hci_tcp: None,
+            capture: bt_hci::capture::HciCapture::new(),
+            afh: None,
+            usb: Default::default(),
+        };
+        let shown = Arc::new(Mutex::new(Vec::<BalloonRequest>::new()));
+        let sink = shown.clone();
+        let state = CoreState::new(
+            Arc::new(Service::new(options, tx)),
+            Box::new(|_| {}),
+            Box::new(|| {}),
+            Box::new(move |b| sink.lock().unwrap().push(b)),
+        );
+        let texts = || std::mem::take(&mut *shown.lock().unwrap()).into_iter().map(|b| b.text).collect::<Vec<_>>();
+        let tr = |key: &str| state.tr(key, key);
+        state.connect_unseen("no such profile", "test");
+        assert_eq!(texts(), [tr("error.profile_not_found")]);
+        // An adapter error already: the adapters of this PC are not listed
+        let error = AdapterState { status: AdapterStatus::Error, ..state.snapshot().1.adapter };
+        state.publish(Event::Adapter(error));
+        let fails = |key| {
+            state.on_service_event(ServiceEvent::State(CoreStreamState::Error, bluecaster_core::Msg::new(key)));
+        };
+        fails("error.adapter_not_winusb");
+        assert!(texts().is_empty(), "asked for in the window");
+        state.unseen_connect.store(true, Ordering::Release);
+        fails("error.adapter_not_winusb");
+        fails("error.adapter_not_winusb");
+        assert_eq!(texts(), [tr("error.adapter_not_winusb")]);
+        assert_ne!(tr("tray.adapter_returned"), "tray.adapter_returned");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

@@ -1,28 +1,23 @@
-//! What the core's tray shows and does, for the trays of other processes:
-//! the session agent's on Windows (headless.rs) and the desktop's on Linux
-//! (portable/tray.rs). The resident mode's own tray (resident.rs) builds its
-//! menu itself, from the same parts.
+//! The tray's menu and what its items do, for every tray: the resident
+//! core's own (resident.rs), the session agent's on Windows (headless.rs,
+//! shown by agent_shell.rs) and the desktop's on Linux (portable/tray.rs).
+//!
+//! [`tray_model`] makes the menu from the core's view of the state, and
+//! [`tray_action`] does what the user chose.
+
+use std::sync::Arc;
 
 use session_host::shell::{ToCore, TrayItem, TrayModel, UiPage};
 
-use crate::state::TrayView;
+use crate::adapter_switch::Owner;
+use crate::state::{CoreState, TrayView};
 
-/// Profiles listed in the tray menu (as v1)
-pub(crate) const TRAY_PROFILES: usize = 10;
+/// Devices listed in the menu itself (as v1); the others are in a submenu
+const TRAY_PROFILES: usize = 10;
 
-/// The tray before the core's first view (the resident mode's)
+/// The tray before the core's first view
 pub(crate) fn first_view() -> TrayView {
-    TrayView {
-        streaming: false,
-        tooltip: "BlueCaster".into(),
-        profiles: Vec::new(),
-        labels: Vec::new(),
-        active_profile: None,
-        language: "en".into(),
-        noise_modes: Vec::new(),
-        noise: None,
-        battery: None,
-    }
+    TrayView { tooltip: "BlueCaster".into(), language: "en".into(), ..TrayView::default() }
 }
 
 fn tr(lang: &str, key: &str, default: &str) -> String {
@@ -31,21 +26,21 @@ fn tr(lang: &str, key: &str, default: &str) -> String {
 
 /// The tray menu's noise control (AirPods, #595): a heading that cannot be
 /// chosen, then each listening mode
-pub(crate) struct NoiseMenu {
+struct NoiseMenu {
     pub title: String,
     pub modes: Vec<NoiseItem>,
 }
 
 /// A listening mode in the tray menu: "noise:<i>" of `TrayView::noise_modes`,
 /// checked when in force
-pub(crate) struct NoiseItem {
+struct NoiseItem {
     pub id: String,
     pub label: String,
     pub checked: bool,
 }
 
 /// None when the earbuds offer no listening modes
-pub(crate) fn noise_menu(view: &TrayView) -> Option<NoiseMenu> {
+fn noise_menu(view: &TrayView) -> Option<NoiseMenu> {
     if view.noise_modes.is_empty() {
         return None;
     }
@@ -63,22 +58,34 @@ pub(crate) fn noise_menu(view: &TrayView) -> Option<NoiseMenu> {
 }
 
 /// The listening mode a "noise:<i>" menu item stands for
-pub(crate) fn noise_mode_of(view: &TrayView, id: &str) -> Option<ipc::NoiseMode> {
+fn noise_mode_of(view: &TrayView, id: &str) -> Option<ipc::NoiseMode> {
     let i = id.strip_prefix("noise:")?.parse::<usize>().ok()?;
     view.noise_modes.get(i).copied()
 }
 
-/// The tray's menu, as the resident mode builds it (resident.rs
-/// `build_menu`): open, the profiles by their device, disconnect, exit
+/// The tray's menu: open, the devices, the earbuds' noise control, what the
+/// stream offers, the adapter's hand-over, exit
 pub(crate) fn tray_model(view: &TrayView) -> TrayModel {
     let lang = view.language.as_str();
     let item = |id: &str, label: String, enabled: bool| TrayItem::Item { id: id.into(), label, enabled };
     let mut items = vec![item("open", tr(lang, "tray.open", "Open BlueCaster"), true), TrayItem::Separator];
-    for (i, (name, label)) in view.profiles.iter().zip(&view.labels).take(TRAY_PROFILES).enumerate() {
-        let checked = view.streaming && view.active_profile.as_deref() == Some(name.as_str());
-        items.push(TrayItem::Check { id: format!("profile:{i}"), label: label.clone(), enabled: true, checked });
-    }
-    if !view.profiles.is_empty() {
+    // Each by its device (issue #86: profile names are not shown)
+    let mut devices: Vec<TrayItem> = view
+        .profiles
+        .iter()
+        .zip(&view.labels)
+        .enumerate()
+        .map(|(i, (name, label))| {
+            let checked = view.streaming && view.active_profile.as_deref() == Some(name.as_str());
+            TrayItem::Check { id: format!("profile:{i}"), label: label.clone(), enabled: true, checked }
+        })
+        .collect();
+    let more = devices.split_off(devices.len().min(TRAY_PROFILES));
+    if !devices.is_empty() {
+        items.append(&mut devices);
+        if !more.is_empty() {
+            items.push(TrayItem::Submenu { label: tr(lang, "tray.more_devices", "More devices"), items: more });
+        }
         items.push(TrayItem::Separator);
     }
     if let Some(noise) = noise_menu(view) {
@@ -88,8 +95,27 @@ pub(crate) fn tray_model(view: &TrayView) -> TrayModel {
         }
         items.push(TrayItem::Separator);
     }
+    if let Some(checked) = view.mic_muted {
+        let label = tr(lang, "tray.mute_mic", "Mute microphone");
+        items.push(TrayItem::Check { id: "mic".into(), label, enabled: true, checked });
+    }
+    if view.resync {
+        items.push(item("resync", tr(lang, "ui.settings.resync_key", "Reset audio delay"), true));
+    }
     items.push(item("disconnect", tr(lang, "tray.disconnect", "Disconnect"), view.streaming));
     items.push(TrayItem::Separator);
+    if let Some(to) = view.adapter {
+        let (id, label) = match to {
+            Owner::Windows => {
+                ("adapter:windows", tr(lang, "ui.adapter.restore_title", "Return the adapter to Windows"))
+            }
+            Owner::BlueCaster => {
+                ("adapter:connect", tr(lang, "tray.adapter_connect", "Switch the adapter to BlueCaster and connect"))
+            }
+        };
+        items.push(item(id, label, !view.adapter_busy));
+        items.push(TrayItem::Separator);
+    }
     // As the other programs of the system call it
     let exit =
         if cfg!(windows) { tr(lang, "tray.exit", "Exit") } else { tr(lang, "ui.settings.quit", "Quit BlueCaster") };
@@ -97,24 +123,70 @@ pub(crate) fn tray_model(view: &TrayView) -> TrayModel {
     TrayModel { tooltip: view.tooltip.clone(), items, battery: view.battery }
 }
 
-/// What the tray's actions do in the core
+/// What the tray's actions do in the core. Each tray says what differs;
+/// the rest is the core's own.
 pub(crate) trait TrayCore {
-    fn start_profile(&self, name: &str);
-    fn stop(&self);
-    /// The streaming earbuds' listening mode (AirPods)
-    fn set_noise_control(&self, mode: ipc::NoiseMode);
+    /// None: the core ends
+    fn state(&self) -> Option<Arc<CoreState>>;
     fn quit(&self);
     fn launch_ui(&self, page: UiPage);
-    /// A click on the icon opens the flyout, not the main window
-    fn click_opens_flyout(&self) -> bool;
-    /// The flyout opens above Quick Settings
-    fn flyout_with_quick_settings(&self) -> bool;
     /// A new agent: the tray as it is now, the Run values looked at
     fn agent_ready(&self);
+
+    fn start_profile(&self, name: &str) {
+        if let Some(s) = self.state() {
+            s.connect_unseen(name, "tray");
+        }
+    }
+
+    fn stop(&self) {
+        if let Some(s) = self.state() {
+            s.stop();
+        }
+    }
+
+    /// The streaming earbuds' listening mode (AirPods)
+    fn set_noise_control(&self, mode: ipc::NoiseMode) {
+        if let Some(s) = self.state()
+            && !s.service.set_noise_control(mode)
+        {
+            tracing::info!("tray: the earbuds take no {mode:?} now");
+        }
+    }
+
+    /// The headset microphone muted or not, as Home's button
+    fn mute_mic(&self, muted: bool) {
+        if let Some(s) = self.state() {
+            s.mute_mic(Some(muted), "tray");
+        }
+    }
+
+    fn resync(&self) {
+        if let Some(s) = self.state() {
+            s.resync("tray");
+        }
+    }
+
+    /// The adapter to Windows or to BlueCaster; returns at once
+    fn switch_adapter(&self, to: Owner) {
+        if let Some(s) = self.state() {
+            s.switch_adapter(to, "tray");
+        }
+    }
+
+    /// A click on the icon opens the flyout, not the main window
+    fn click_opens_flyout(&self) -> bool {
+        self.state().is_some_and(|s| s.tray_click_opens_flyout())
+    }
+
+    /// The flyout opens above Quick Settings
+    fn flyout_with_quick_settings(&self) -> bool {
+        self.state().is_some_and(|s| s.flyout_with_quick_settings())
+    }
 }
 
-/// An action of the agent's tray, as the resident mode's tray does it
-/// (`view`: the tray's last view, whose profiles the menu lists)
+/// Does what the user did with the tray (`view`: the tray's last view, whose
+/// devices the menu lists)
 pub(crate) fn tray_action(core: &dyn TrayCore, view: &TrayView, action: ToCore) {
     match action {
         ToCore::Ready => core.agent_ready(),
@@ -126,7 +198,16 @@ pub(crate) fn tray_action(core: &dyn TrayCore, view: &TrayView, action: ToCore) 
         }
         ToCore::Menu { id } => match id.as_str() {
             "open" => core.launch_ui(UiPage::Main),
+            // As the menu showed it: a second click before the menu follows
+            // asks for the same again
+            "mic" => match view.mic_muted {
+                Some(muted) => core.mute_mic(!muted),
+                None => tracing::debug!("tray: the microphone of an older menu"),
+            },
+            "resync" => core.resync(),
             "disconnect" => core.stop(),
+            "adapter:windows" => core.switch_adapter(Owner::Windows),
+            "adapter:connect" => core.switch_adapter(Owner::BlueCaster),
             "exit" => core.quit(),
             other if other.starts_with("noise:") => match noise_mode_of(view, other) {
                 Some(mode) => core.set_noise_control(mode),
@@ -155,10 +236,7 @@ mod tests {
             profiles: vec!["p1".into(), "p2".into()],
             labels: vec!["Sony WH".into(), "Buds".into()],
             active_profile: Some("p2".into()),
-            language: "en".into(),
-            noise_modes: Vec::new(),
-            noise: None,
-            battery: None,
+            ..first_view()
         }
     }
 
@@ -205,7 +283,7 @@ mod tests {
     }
 
     #[test]
-    fn the_model_is_the_resident_menu() {
+    fn the_menu_lists_what_there_is() {
         let m = tray_model(&view(true));
         assert_eq!(m.tooltip, "BlueCaster\nSony WH");
         assert_eq!(m.item_ids().collect::<Vec<_>>(), ["open", "profile:0", "profile:1", "disconnect", "exit"]);
@@ -232,13 +310,77 @@ mod tests {
         let first = tray_model(&first_view());
         assert_eq!(first.item_ids().collect::<Vec<_>>(), ["open", "disconnect", "exit"]);
         assert_eq!(first.items.len(), 5);
-        // At most TRAY_PROFILES profiles
-        let many = TrayView {
-            profiles: (0..15).map(|i| format!("p{i}")).collect(),
-            labels: (0..15).map(|i| format!("d{i}")).collect(),
-            ..view(false)
+    }
+
+    /// The devices after the first ten are one level down, and connect too
+    #[test]
+    fn more_than_ten_devices_go_into_a_submenu() {
+        let many = |n: usize| TrayView {
+            profiles: (0..n).map(|i| format!("p{i}")).collect(),
+            labels: (0..n).map(|i| format!("d{i}")).collect(),
+            active_profile: Some("p11".into()),
+            ..view(true)
         };
-        assert_eq!(tray_model(&many).item_ids().filter(|i| i.starts_with("profile:")).count(), 10);
+        let submenu = |v: &TrayView| {
+            tray_model(v).items.into_iter().find_map(|i| match i {
+                TrayItem::Submenu { label, items } => Some((label, items)),
+                _ => None,
+            })
+        };
+        assert_eq!(submenu(&many(10)), None);
+        let v = many(12);
+        let (label, items) = submenu(&v).unwrap();
+        assert_eq!(label, "More devices");
+        let check = |i: usize, checked| TrayItem::Check {
+            id: format!("profile:{i}"),
+            label: format!("d{i}"),
+            enabled: true,
+            checked,
+        };
+        assert_eq!(items, [check(10, false), check(11, true)]);
+        assert_eq!(tray_model(&v).item_ids().filter(|i| i.starts_with("profile:")).count(), 12);
+        let fake = Fake::default();
+        tray_action(&fake, &v, ToCore::Menu { id: "profile:11".into() });
+        assert_eq!(*fake.did.borrow(), ["start p11"]);
+    }
+
+    #[test]
+    fn the_stream_adds_its_own_items() {
+        let v = TrayView { mic_muted: Some(true), resync: true, ..view(true) };
+        let m = tray_model(&v);
+        let ids: Vec<&str> = m.item_ids().collect();
+        assert_eq!(ids, ["open", "profile:0", "profile:1", "mic", "resync", "disconnect", "exit"]);
+        let label = "Mute microphone".to_string();
+        assert!(m.items.contains(&TrayItem::Check { id: "mic".into(), label, enabled: true, checked: true }));
+        let fake = Fake::default();
+        tray_action(&fake, &v, ToCore::Menu { id: "mic".into() });
+        tray_action(&fake, &TrayView { mic_muted: Some(false), ..v }, ToCore::Menu { id: "mic".into() });
+        tray_action(&fake, &view(true), ToCore::Menu { id: "mic".into() });
+        tray_action(&fake, &view(true), ToCore::Menu { id: "resync".into() });
+        assert_eq!(*fake.did.borrow(), ["mute false", "mute true", "resync"]);
+    }
+
+    /// One entry for the adapter, the way it can go now
+    #[test]
+    fn the_adapter_goes_to_the_other_owner() {
+        let entry = |v: &TrayView| {
+            tray_model(v).items.into_iter().find_map(|i| match i {
+                TrayItem::Item { id, label, enabled } if id.starts_with("adapter:") => Some((id, label, enabled)),
+                _ => None,
+            })
+        };
+        assert_eq!(entry(&view(false)), None);
+        let v = TrayView { adapter: Some(Owner::Windows), ..view(true) };
+        assert_eq!(entry(&v), Some(("adapter:windows".into(), "Return the adapter to Windows".into(), true)));
+        let v = TrayView { adapter: Some(Owner::BlueCaster), adapter_busy: true, ..view(false) };
+        let (id, label, enabled) = entry(&v).unwrap();
+        assert_eq!((id.as_str(), enabled), ("adapter:connect", false));
+        assert_eq!(label, "Switch the adapter to BlueCaster and connect");
+        let fake = Fake::default();
+        for id in ["adapter:windows", "adapter:connect"] {
+            tray_action(&fake, &v, ToCore::Menu { id: id.into() });
+        }
+        assert_eq!(*fake.did.borrow(), ["adapter Windows", "adapter BlueCaster"]);
     }
 
     /// The streaming device's battery goes to the agent, which draws it as
@@ -258,6 +400,18 @@ mod tests {
     }
 
     impl TrayCore for Fake {
+        fn state(&self) -> Option<Arc<CoreState>> {
+            None
+        }
+        fn mute_mic(&self, muted: bool) {
+            self.did.borrow_mut().push(format!("mute {muted}"));
+        }
+        fn resync(&self) {
+            self.did.borrow_mut().push("resync".into());
+        }
+        fn switch_adapter(&self, to: Owner) {
+            self.did.borrow_mut().push(format!("adapter {to:?}"));
+        }
         fn start_profile(&self, name: &str) {
             self.did.borrow_mut().push(format!("start {name}"));
         }
@@ -285,7 +439,7 @@ mod tests {
     }
 
     #[test]
-    fn actions_do_what_the_resident_tray_does() {
+    fn an_item_does_what_it_says() {
         let v = view(true);
         let menu = |id: &str| ToCore::Menu { id: id.into() };
         let fake = Fake::default();

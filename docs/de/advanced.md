@@ -892,6 +892,7 @@ Siehe [Bauen](building#emu).
 
 - Ohne `--cli` läuft `bluecaster-core.exe` als residentes Programm und startet auch das Fenster.
 - `--background` startet nur das Symbol im Infobereich. **Mit Windows starten** verwendet diese Option, wenn **Im Infobereich starten** eingeschaltet ist.
+- `--tray` (Linux) startet nur das Symbol im Infobereich. Erscheint innerhalb von 20 Sekunden kein Symbol, öffnet sich das Fenster. Unter Linux verwendet **Im Infobereich starten** `--tray` statt `--background`.
 - `bluecaster-core.exe --quit` fordert ein laufendes BlueCaster auf, das Streaming zu beenden und sich zu schließen. Das Installationsprogramm nutzt das.
 - `bluecaster-core.exe --resync` startet bei einem laufenden BlueCaster den Stream neu, wie **Audioverzögerung zurücksetzen**.
 

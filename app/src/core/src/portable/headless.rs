@@ -111,7 +111,7 @@ pub fn run(args: &[String], usb: UsbSelector) -> i32 {
     crate::classic::watch_parent(&state);
     // Classic surround's rear core plays unseen: the icon is the main core's
     #[cfg(target_os = "linux")]
-    let tray = (!crate::classic::is_rear_core()).then(|| tray.start(&state));
+    let tray = (!crate::classic::is_rear_core()).then(|| tray.start(&state, has(crate::start::TRAY)));
     // Tells the clients which shortcut keys do not work
     state.apply_hotkeys();
     running::watch(&state, events);
@@ -126,7 +126,7 @@ pub fn run(args: &[String], usb: UsbSelector) -> i32 {
             }
         }
     });
-    if !has("--background") && !has("--minimized") {
+    if !["--background", "--minimized", crate::start::TRAY].into_iter().any(has) {
         let _ =
             writeln!(io::stdout(), "BlueCaster is running. To stop it, press Ctrl+C or run bluecaster-core --quit.");
     }

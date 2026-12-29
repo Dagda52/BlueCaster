@@ -892,6 +892,7 @@ Bkz. [Derleme](building#emu).
 
 - `--cli` olmadan `bluecaster-core.exe` arka planda sürekli çalışan program olarak çalışır ve pencereyi de başlatır.
 - `--background` yalnızca bildirim alanı simgesini başlatır. **Bildirim alanında başlat** açıkken **Windows ile başlat** bu seçeneği kullanır.
+- `--tray` (Linux) yalnızca bildirim alanı simgesini başlatır. Simge 20 saniye içinde görünmezse pencere açılır. Linux'ta **Bildirim alanında başlat**, `--background` yerine `--tray` seçeneğini kullanır.
 - `bluecaster-core.exe --quit`, çalışan BlueCaster'dan akışı durdurup kapanmasını ister. Kurulum programı bu seçeneği kullanır.
 - `bluecaster-core.exe --resync`, çalışan BlueCaster'ın akışını **Ses gecikmesini sıfırla** gibi yeniden başlatır.
 

@@ -70,7 +70,7 @@ flowchart TB
   - Un mutex par session limite le cœur à une seule instance. Relancer le cœur ouvre la fenêtre.
   - Seule exception : le [service BlueCaster](integration#the-service-pipe), un prototype du mode développeur pour les claviers et souris Bluetooth sur l'écran de connexion. Le service exécute le cœur, et un agent dans la session de l'utilisateur capture et lit l'audio.
 - **La zone de notification appartient au cœur.**
-  - Le menu du clic droit sur l'icône (ouvrir, les 10 premiers appareils, déconnecter, quitter) s'ouvre immédiatement, sans démarrer la fenêtre.
+  - Le menu du clic droit sur l'icône (ouvrir, appareils, actions sur la diffusion et l'adaptateur, quitter) s'ouvre immédiatement, sans démarrer la fenêtre.
   - Un clic gauche ouvre le volet ou la fenêtre principale, selon les Paramètres.
 - **La fenêtre ne fait qu'afficher l'état.**
   - La fenêtre reçoit un instantané de l'état du cœur, puis chaque modification.
@@ -78,6 +78,7 @@ flowchart TB
   - Fermer la fenêtre ne fait que la masquer : la rouvrir depuis la zone de notification est donc instantané.
 - **Linux et macOS diffèrent de Windows.**
   - Sous Linux, le cœur n'affiche son icône que si le bureau possède une zone de notification. Un clic sur l'icône ouvre la fenêtre. Ni l'icône ni la fenêtre n'ont encore été testées sur un vrai bureau Linux.
+  - Sous Wayland, c'est le bureau qui décide si une fenêtre peut passer au premier plan. Lors d'un clic sur l'icône, le cœur transmet à la fenêtre l'autorisation du bureau (un jeton d'activation). Si le bureau ne fournit pas de jeton, la fenêtre peut rester derrière les autres.
   - Sous macOS, la fenêtre a une icône dans la barre des menus au lieu de l'icône de zone de notification. Sur ce système, quitter BlueCaster arrête aussi le cœur.
   - Sous macOS, le processus de la fenêtre affiche les notifications du cœur et enregistre les raccourcis clavier, car macOS réserve ces deux fonctions aux applications. Le lancement à l'ouverture de session, les notifications et les raccourcis clavier n'ont pas encore été testés sur un Mac.
   - Sans `--cli`, `bluecaster-core` reste en cours d'exécution, et d'autres programmes le contrôlent par son socket.

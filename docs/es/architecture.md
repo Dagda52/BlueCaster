@@ -70,7 +70,7 @@ flowchart TB
   - Un mutex por sesión permite una sola instancia. Si se vuelve a iniciar el núcleo, se abre la ventana.
   - La excepción es el [servicio de BlueCaster](integration#the-service-pipe), un prototipo del modo de desarrollador para usar teclados y ratones Bluetooth en la pantalla de inicio de sesión. El servicio ejecuta el núcleo, y un agente en la sesión del usuario captura y reproduce el audio.
 - **La bandeja pertenece al núcleo.**
-  - El menú contextual del icono de la bandeja (abrir, los 10 primeros dispositivos, desconectar, salir) se abre al instante, sin iniciar la ventana.
+  - El menú contextual del icono de la bandeja (abrir, dispositivos, acciones de la transmisión y del adaptador, salir) se abre al instante, sin iniciar la ventana.
   - Un clic izquierdo abre el panel desplegable o la ventana principal, según la Configuración.
 - **La ventana solo muestra el estado.**
   - La ventana recibe una instantánea del estado del núcleo y después cada cambio.
@@ -78,6 +78,7 @@ flowchart TB
   - Cerrar la ventana solo la oculta, así que volver a abrirla desde la bandeja es instantáneo.
 - **Linux y macOS se diferencian de Windows.**
   - En Linux, el núcleo muestra su icono solo si el escritorio tiene una bandeja del sistema. Al hacer clic en el icono se abre la ventana. Ni el icono ni la ventana se han probado aún en un escritorio Linux real.
+  - En Wayland, el escritorio decide si una ventana puede pasar al primer plano. Al hacer clic en el icono, el núcleo pasa a la ventana el permiso del escritorio (un token de activación). Si el escritorio no proporciona ningún token, la ventana puede quedar detrás de otras.
   - En macOS, la ventana tiene un icono en la barra de menús en lugar del icono de la bandeja. En ese sistema, al salir de BlueCaster también se detiene el núcleo.
   - En macOS, el proceso de la ventana muestra las notificaciones del núcleo y registra los atajos de teclado, porque macOS reserva ambas funciones a las aplicaciones. La apertura al iniciar sesión, las notificaciones y los atajos de teclado aún no se han probado en un Mac.
   - `bluecaster-core` sin `--cli` sigue en ejecución, y otros programas controlan el núcleo a través de su socket.

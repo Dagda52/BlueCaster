@@ -453,8 +453,8 @@ impl SharedRadio {
 
     /// The adapter opened by `opener` instead of the link's transport (tests:
     /// a fake link), with no virtual controller for Windows
-    #[cfg(all(test, windows))]
-    pub(crate) fn with_opener(mut self, opener: AdapterOpener) -> Self {
+    #[cfg(any(all(test, windows), feature = "test-util"))]
+    pub fn with_opener(mut self, opener: AdapterOpener) -> Self {
         self.opener = opener;
         self.presenter = None;
         self

@@ -107,6 +107,60 @@ fn a_row_records_the_shortcut_pressed(cx: &mut TestAppContext) {
     assert_eq!(saved_keys(&h), json!({"resync": "ctrl+alt+r", "noise_cancellation": "alt+shift+n"}));
 }
 
+/// The keys that hand the adapter over record like any other (issue #1225)
+#[cfg(windows)]
+#[gpui_kit::test]
+fn the_adapter_has_a_key_for_each_direction(cx: &mut TestAppContext) {
+    let (mut h, w, view) = open_with(cx, json!({}), false, None);
+    for id in ["key-disconnect", "key-open_window", "key-open_flyout", "key-adapter_to_windows"] {
+        assert!(shows(&mut h, cx, w, id), "{id}");
+    }
+    click(&mut h, cx, w, "key-adapter_connect");
+    assert_eq!(recording(&view, cx), Some(HotkeyAction::AdapterConnect));
+    h.key(cx, w, "ctrl-alt-b");
+    assert_eq!(saved_keys(&h), json!({"adapter_connect": "ctrl+alt+b"}));
+}
+
+/// Types `text` into the search of Shortcuts
+fn search(h: &mut Harness, cx: &mut TestAppContext, w: AnyWindowHandle, view: &Entity<Settings>, text: &str) {
+    let input = cx.read(|cx| view.read(cx).key_search.clone());
+    h.on(cx, w, |window, cx| {
+        input.update(cx, |s, cx| s.focus(window, cx));
+        window.press("secondary-a", cx);
+        window.press("backspace", cx);
+        window.input(text, cx);
+    });
+}
+
+/// The search keeps the rows it finds, by label, heading or shortcut, and a
+/// row found records as ever
+#[gpui_kit::test]
+fn the_search_filters_the_rows(cx: &mut TestAppContext) {
+    let (mut h, w, view) = open(cx, json!({"resync": "ctrl+alt+r"}));
+    assert!(shows(&mut h, cx, w, "key-resync") && shows(&mut h, cx, w, "key-mic_mute"));
+    search(&mut h, cx, w, &view, "MICROPHONE");
+    assert!(shows(&mut h, cx, w, "key-mic_mute"));
+    assert!(!shows(&mut h, cx, w, "key-resync") && !shows(&mut h, cx, w, "key-noise_cycle"));
+    // By the shortcut a row has
+    search(&mut h, cx, w, &view, "ctrl+alt");
+    assert!(shows(&mut h, cx, w, "key-resync") && !shows(&mut h, cx, w, "key-mic_mute"));
+    // By a heading: all of its rows
+    search(&mut h, cx, w, &view, "noise control");
+    assert!(shows(&mut h, cx, w, "key-noise_cycle") && shows(&mut h, cx, w, "key-noise_off"));
+    assert!(!shows(&mut h, cx, w, "key-resync"));
+    // Where the system records a key press
+    if cfg!(windows) {
+        click(&mut h, cx, w, "key-noise_cycle");
+        h.key(cx, w, "ctrl-alt-n");
+        assert_eq!(saved_keys(&h), json!({"resync": "ctrl+alt+r", "noise_cycle": "ctrl+alt+n"}));
+    }
+    // Nothing found, then Esc: every row again
+    search(&mut h, cx, w, &view, "zzzz");
+    assert!(!shows(&mut h, cx, w, "key-resync") && !shows(&mut h, cx, w, "key-noise_cycle"));
+    h.on(cx, w, |window, cx| window.press("escape", cx));
+    assert!(shows(&mut h, cx, w, "key-resync") && shows(&mut h, cx, w, "key-mic_mute"));
+}
+
 /// The press comes from the test, not the keyboard: no VK_NUMPAD* key is
 /// held, so a digit is the one above the letters and a "+" no key at all
 /// (the numpad's own keys: shortcut_keys' tests)

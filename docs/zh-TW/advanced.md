@@ -892,6 +892,7 @@ LE 金鑰的來源：
 
 - 未加上 `--cli` 時，`bluecaster-core.exe` 會作為常駐程式執行，並同時啟動視窗。
 - `--background` 只會啟動系統匣圖示。開啟 **在系統匣中啟動** 時，**隨 Windows 啟動** 會使用此選項。
+- `--tray`（Linux）只會啟動系統匣圖示。如果 20 秒內沒有顯示系統匣圖示，則會開啟視窗。在 Linux 上，**在系統匣中啟動** 會使用 `--tray`，而不是 `--background`。
 - `bluecaster-core.exe --quit` 會要求執行中的 BlueCaster 停止串流並結束。安裝程式會使用此選項。
 - `bluecaster-core.exe --resync` 會重新啟動執行中 BlueCaster 的串流，效果與 **重設音訊延遲** 相同。
 

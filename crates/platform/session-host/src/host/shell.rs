@@ -31,6 +31,8 @@ pub const GROUP: &str = "shell";
 pub enum TrayItem {
     Item { id: String, label: String, enabled: bool },
     Check { id: String, label: String, enabled: bool, checked: bool },
+    /// Opens `items` beside it
+    Submenu { label: String, items: Vec<TrayItem> },
     Separator,
 }
 
@@ -47,12 +49,20 @@ pub struct TrayModel {
 }
 
 impl TrayModel {
-    /// The menu's selectable items, by id
+    /// The menu's selectable items, by id, a submenu's in its place
     pub fn item_ids(&self) -> impl Iterator<Item = &str> {
-        self.items.iter().filter_map(|i| match i {
-            TrayItem::Item { id, .. } | TrayItem::Check { id, .. } => Some(id.as_str()),
-            TrayItem::Separator => None,
-        })
+        fn add<'a>(items: &'a [TrayItem], ids: &mut Vec<&'a str>) {
+            for i in items {
+                match i {
+                    TrayItem::Item { id, .. } | TrayItem::Check { id, .. } => ids.push(id),
+                    TrayItem::Submenu { items, .. } => add(items, ids),
+                    TrayItem::Separator => {}
+                }
+            }
+        }
+        let mut ids = Vec::new();
+        add(&self.items, &mut ids);
+        ids.into_iter()
     }
 }
 
@@ -73,6 +83,8 @@ pub enum UiPage {
     Main,
     Flyout,
     QuickSettings,
+    /// The main window on its Adapters page
+    Adapter,
 }
 
 impl UiPage {
@@ -81,6 +93,7 @@ impl UiPage {
             UiPage::Main => None,
             UiPage::Flyout => Some("--flyout"),
             UiPage::QuickSettings => Some("--quick-settings"),
+            UiPage::Adapter => Some("--adapter"),
         }
     }
 }
@@ -119,6 +132,10 @@ pub trait ShellHost {
     fn launch_ui(&self, page: UiPage) -> bool;
 }
 
+/// Where a program that is started finds the token, by the xdg-activation
+/// protocol
+const TOKEN_VARIABLE: &str = "XDG_ACTIVATION_TOKEN";
+
 /// The UI's program is there to start
 pub fn has_ui() -> bool {
     system::ui_program().is_some_and(|ui| ui.exists())
@@ -126,6 +143,12 @@ pub fn has_ui() -> bool {
 
 /// Starts the UI (`system::ui_program`) with `page`'s argument
 pub fn start_ui(page: UiPage) -> bool {
+    start_ui_with(page, None)
+}
+
+/// [`start_ui`] with the desktop's token for the click that asked for it, by
+/// which the window may come to the front on Wayland
+pub fn start_ui_with(page: UiPage, token: Option<&str>) -> bool {
     let Some(ui) = system::ui_program() else { return false };
     if !ui.exists() {
         tracing::warn!("shell: the UI's program is not there");
@@ -133,6 +156,11 @@ pub fn start_ui(page: UiPage) -> bool {
     }
     let mut cmd = std::process::Command::new(ui);
     cmd.args(page.arg());
+    match token {
+        Some(token) => cmd.env(TOKEN_VARIABLE, token),
+        // Not one this process was started with: that was for another window
+        None => cmd.env_remove(TOKEN_VARIABLE),
+    };
     match cmd.spawn() {
         #[cfg_attr(windows, allow(unused_variables))]
         Ok(ui) => {
@@ -242,6 +270,10 @@ pub fn on_agent_event(_f: impl Fn(ToCore) + Send + Sync + 'static) -> bool {
 mod tests {
     use super::*;
 
+    fn json_kind(item: &TrayItem) -> String {
+        serde_json::to_value(item).unwrap()["kind"].as_str().unwrap().to_owned()
+    }
+
     #[test]
     fn events_have_a_stable_shape() {
         let model = TrayModel {
@@ -250,6 +282,10 @@ mod tests {
                 TrayItem::Item { id: "open".into(), label: "Open".into(), enabled: true },
                 TrayItem::Separator,
                 TrayItem::Check { id: "profile:0".into(), label: "X".into(), enabled: true, checked: false },
+                TrayItem::Submenu {
+                    label: "More".into(),
+                    items: vec![TrayItem::Item { id: "profile:1".into(), label: "Y".into(), enabled: true }],
+                },
             ],
             battery: Some(80),
         };
@@ -257,13 +293,15 @@ mod tests {
         assert_eq!(json["op"], "tray");
         assert_eq!(json["model"]["items"][1]["kind"], "separator");
         assert_eq!(serde_json::from_value::<ToAgent>(json).unwrap(), ToAgent::Tray { model: model.clone() });
-        assert_eq!(model.item_ids().collect::<Vec<_>>(), ["open", "profile:0"]);
+        assert_eq!(model.item_ids().collect::<Vec<_>>(), ["open", "profile:0", "profile:1"]);
+        assert_eq!(json_kind(&model.items[3]), "submenu");
         assert_eq!(serde_json::to_value(ToCore::Menu { id: "exit".into() }).unwrap()["op"], "menu");
         assert_eq!(
             serde_json::to_value(ToAgent::LaunchUi { page: UiPage::QuickSettings }).unwrap()["page"],
             "quick_settings"
         );
         assert_eq!(UiPage::Flyout.arg(), Some("--flyout"));
+        assert_eq!(UiPage::Adapter.arg(), Some("--adapter"));
         assert_eq!(UiPage::Main.arg(), None);
     }
 

@@ -12,6 +12,7 @@
 #![forbid(unsafe_code)]
 #![windows_subsystem = "windows"]
 
+mod adapter_switch;
 mod bundle;
 mod classic;
 mod cli;

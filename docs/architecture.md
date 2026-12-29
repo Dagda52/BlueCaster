@@ -69,7 +69,7 @@ flowchart TB
   - A per-session mutex allows only one instance. Starting the core again opens the window.
   - The exception is the [BlueCaster service](integration#the-service-pipe), a developer-mode prototype for Bluetooth keyboards and mice on the sign-in screen. The service runs the core, and a session agent in the user's session captures and plays the audio.
 - **The tray belongs to the core.**
-  - The tray icon's right-click menu (open, the first 10 devices, disconnect, exit) opens instantly, without starting the window.
+  - The tray icon's right-click menu (open, devices, stream and adapter actions, exit) opens instantly, without starting the window.
   - A left click opens the flyout or the main window, depending on Settings.
 - **The window only displays state.**
   - The window receives a snapshot of the core's state, then each change.
@@ -77,6 +77,7 @@ flowchart TB
   - Closing only hides the window, so reopening it from the tray is instant.
 - **Linux and macOS differ from Windows.**
   - On Linux, the core shows its tray icon only if the desktop has a system tray. Clicking the icon opens the window. Neither the icon nor the window has been tested on a real Linux desktop.
+  - On Wayland, the desktop decides whether a window may come to the front. When you click the tray icon, the core passes the desktop's permission (an activation token) to the window. If the desktop does not provide a token, the window may stay behind other windows.
   - On macOS, BlueCaster has a menu bar item instead of a tray icon. Quitting the app also stops the core.
   - On macOS, the window process shows the core's notifications and registers the shortcut keys, because macOS offers both only to apps. Start at sign-in, notifications and shortcut keys have not been tested on a Mac yet.
   - `bluecaster-core` without `--cli` keeps running, and other programs control the core over its socket.

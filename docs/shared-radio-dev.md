@@ -133,6 +133,16 @@ chart of the 99th percentile.
 | The Share with Windows section on **Tools > Peripherals** | `ui/src/screens/shared_radio.rs` |
 | **Diagnostics > Sharing** | `ui/src/screens/diagnostics/sharing_panel.rs` |
 
+## Bluetooth stacks
+
+Sharing works with both of BlueCaster's Bluetooth stacks: BTstack, the default on Windows, and BlueCaster's own Rust stack, which `BLUECASTER_STACK=rust` selects (see [the driver method note](driver-method-dev.md#direction)). The broker, the virtual controller and USB/IP are in `hci-transport`, below both stacks, so both use the same code. Each stack handles only three tasks itself:
+
+| Task | BTstack (`bt-host`) | Own stack |
+|:--|:--|:--|
+| Run the firmware loader before the shared transport opens the adapter | `launch` in `lib.rs` | `load_alone` in `bt-stack/src/run.rs` |
+| Turn on LE, and keep an LE scan running for Windows | `on_working` in `app.rs` | `scan_for_windows` in `bt-stack-host/src/le.rs` |
+| Decide whether the chip needs any setup | `Controller` in `bt-hci/src/source.rs` | The same |
+
 ## Private addresses
 
 Many LE peripherals change their address every few minutes. Only a device that has the
@@ -185,12 +195,14 @@ This does not depend on a list of vendors. BlueCaster runs the same chip setup a
 
 ### Chip setup
 
-`service.rs` in the core fills in the chip settings for the shared adapter as if BlueCaster had that adapter to itself. `bt-host/src/chip_setup.rs` then picks the firmware loader. There are two cases:
+`service.rs` in the core fills in the chip settings for the shared adapter as if BlueCaster had that adapter to itself. The active Bluetooth stack then picks the firmware loader: BTstack in `bt-host/src/chip_setup.rs`, BlueCaster's own stack in `stack.rs` in the core. There are two cases:
 
 - **A loader runs before HCI starts.** The loader opens the adapter directly, on the same link (WinUSB or BlueCaster's driver). When the loader is done, the adapter is closed and the shared transport opens it. If the loader fails, sharing does not start, and the error is the same as for ordinary audio.
-- **The setup is part of HCI initialization.** The shared transport opens the adapter at once, and the setup commands go through the broker.
+- **The setup is part of HCI initialization** (BTstack only). The shared transport opens the adapter at once, and the setup commands go through the broker. BlueCaster's own stack has a loader for these chips too, so the first case applies to every chip that needs firmware.
 
 An adapter that has just restarted with new firmware may be missing from USB for a moment. The shared transport keeps looking for the adapter for up to two seconds, but only if BlueCaster had it open before.
+
+The table below applies to BTstack. All hardware tests so far used BTstack.
 
 | Adapter family | What runs before sharing | Tested on hardware? |
 |:--|:--|:--|
@@ -213,9 +225,9 @@ Workarounds for single chips also apply while sharing:
 | MediaTek: running USB pipes are not cleared, ISO data uses interface 2 | `usb.rs`, which opens the adapter for the shared transport |
 | No HCI Reset on close while a chip is in its bootloader | `usb.rs` |
 | MediaTek: the ISO setup command after HCI initialization | `on_working` in `bt-host/src/app.rs` |
-| Realtek: the check that the firmware is actually running | `on_working` in `bt-host/src/app.rs` |
-| CSR8510 and ATS2851: commands that they list but do not support | `btstack-sys/src/transport.rs`. This file hides the commands from BlueCaster's stack only. The virtual controller tells Windows its own fixed list of commands |
-| Channel map (AFH) and link policy | `bt-host`, above the transport |
+| Realtek: the check that the firmware is actually running | BTstack: `on_working` in `bt-host/src/app.rs`. Own stack: the loader, or `StackHost::start` if no loader ran |
+| CSR8510 and ATS2851: commands that they list but do not support | BTstack: `btstack-sys/src/transport.rs`. Own stack: `start_engine` in `bt-stack/src/run.rs`. Both hide the commands from BlueCaster's stack only. The virtual controller tells Windows its own fixed list of commands |
+| Channel map (AFH) and link policy | `bt-host` or `bt-stack-host`, above the transport |
 
 ### What the adapter must be able to do
 
@@ -245,7 +257,8 @@ For each adapter family:
 Also check these:
 
 - **Qualcomm, AR30xx, Broadcom and Realtek driver files**: whether the adapter disconnects from USB after its loader runs, and whether the shared transport finds the adapter again.
-- **Realtek RTL8761B and similar**: a cold start, because the whole firmware goes through the broker.
+- **Realtek RTL8761B and similar**: a cold start. With BTstack, the whole firmware goes through the broker. With BlueCaster's own stack, a loader runs first, and the adapter is then closed and opened again.
+- **BlueCaster's own stack** (`BLUECASTER_STACK=rust`): the same steps again. This stack has never shared a real adapter.
 - **CSR and older Broadcom**: which message appears on an adapter without LE. For adapters with LE, note the buffer counts in the log (`shared_radio`, "the adapter can be shared").
 - **BlueCaster's own driver**: the same steps again, once a signed driver exists.
 
@@ -400,7 +413,7 @@ Windows is told of four classic buffers of the adapter's own size, up to 1021 by
 - Sharing starts only when an LE peripheral is listed or Windows may see all of them, even if only classic devices are used.
 - Any program on this PC can connect to the USB/IP port and see that a virtual controller is there. Only the usbip-win2 driver can attach the controller. BlueCaster refuses all other programs.
 - The virtual controller is attached to Windows once per stack start. After Windows detaches it (`usbip detach`), sharing resumes only at the next stack start.
-- BTstack repeats its first HCI Reset if the adapter does not answer. While sharing, the repeat waits in the broker behind the first one and never reaches the adapter. An adapter that misses the first command still starts for ordinary audio, but not for sharing.
+- Both Bluetooth stacks repeat the first HCI Reset if the adapter does not answer. While sharing, the repeat waits in the broker behind the first one and never reaches the adapter. An adapter that misses the first command still starts for ordinary audio, but not for sharing.
 - The virtual controller's list of LE features and commands is fixed. An older adapter may refuse a request that Windows makes because of that list. Windows then gets the adapter's error.
 - Outside the tested configuration: LE Audio sharing, and multiple physical adapters with identical USB IDs.
 
@@ -571,6 +584,10 @@ Sharing is part of the core and needs no build option.
   not support yet.
 - `cargo test -p hci-transport` covers the broker's routing, the virtual controller's
   answers, the USB/IP framing and the shared transport's open on both USB links.
+- `cargo test -p bt-stack-host shared` runs BlueCaster's own stack on an in-memory
+  shared USB adapter. The tests cover a loader, a stream and a call.
+- To test sharing with BlueCaster's own stack on Windows, set `BLUECASTER_STACK=rust` and
+  run the `peer` suite of [`bluecaster-emu-test`](emu-test-dev.md).
 
 **On hardware**, you need:
 

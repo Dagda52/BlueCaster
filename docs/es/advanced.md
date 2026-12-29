@@ -892,6 +892,7 @@ Consulte [Compilación](building#emu).
 
 - Sin `--cli`, `bluecaster-core.exe` se ejecuta como programa residente y también inicia la ventana.
 - `--background` inicia solo el icono de la bandeja. **Iniciar con Windows** lo usa cuando **Iniciar en la bandeja** está activado.
+- `--tray` (Linux) inicia solo el icono de la bandeja. Si el icono no aparece en 20 segundos, se abre la ventana. En Linux, **Iniciar en la bandeja** usa `--tray` en lugar de `--background`.
 - `bluecaster-core.exe --quit` pide a un BlueCaster en ejecución que detenga la transmisión y se cierre. Lo usa el instalador.
 - `bluecaster-core.exe --resync` reinicia el flujo de un BlueCaster en ejecución, igual que **Restablecer el retraso del audio**.
 

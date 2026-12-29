@@ -2789,12 +2789,24 @@ pub enum Crossfeed {
 pub enum HotkeyAction {
     /// Connects the device last used, or disconnects the one connected
     ConnectToggle,
+    /// Disconnects the device connected, and never connects one
+    Disconnect,
     /// Connects the next saved device, in the tray menu's order
     NextDevice,
     /// Mutes or unmutes the headset microphone (Home's microphone button)
     MicMute,
     /// Restarts the A2DP stream (stream.resync)
     Resync,
+    /// Opens the main window, or brings it to the front
+    OpenWindow,
+    /// Opens the tray window (the flyout), or closes it
+    OpenFlyout,
+    /// Gives the adapter used before back to BlueCaster (an administrator
+    /// prompt), then connects the device last used
+    AdapterConnect,
+    /// Disconnects and gives the adapter back to Windows (an administrator
+    /// prompt)
+    AdapterToWindows,
     /// A listening mode of the earbuds: on, or off while it is on already
     NoiseCancellation,
     NoiseTransparency,
@@ -2807,11 +2819,16 @@ pub enum HotkeyAction {
 
 impl HotkeyAction {
     /// Every action, in the order Settings lists them
-    pub const ALL: [HotkeyAction; 9] = [
+    pub const ALL: [HotkeyAction; 14] = [
         HotkeyAction::ConnectToggle,
+        HotkeyAction::Disconnect,
         HotkeyAction::NextDevice,
         HotkeyAction::MicMute,
         HotkeyAction::Resync,
+        HotkeyAction::OpenWindow,
+        HotkeyAction::OpenFlyout,
+        HotkeyAction::AdapterConnect,
+        HotkeyAction::AdapterToWindows,
         HotkeyAction::NoiseCancellation,
         HotkeyAction::NoiseTransparency,
         HotkeyAction::NoiseAdaptive,
@@ -2823,9 +2840,14 @@ impl HotkeyAction {
     pub fn as_str(self) -> &'static str {
         match self {
             HotkeyAction::ConnectToggle => "connect_toggle",
+            HotkeyAction::Disconnect => "disconnect",
             HotkeyAction::NextDevice => "next_device",
             HotkeyAction::MicMute => "mic_mute",
             HotkeyAction::Resync => "resync",
+            HotkeyAction::OpenWindow => "open_window",
+            HotkeyAction::OpenFlyout => "open_flyout",
+            HotkeyAction::AdapterConnect => "adapter_connect",
+            HotkeyAction::AdapterToWindows => "adapter_to_windows",
             HotkeyAction::NoiseCancellation => "noise_cancellation",
             HotkeyAction::NoiseTransparency => "noise_transparency",
             HotkeyAction::NoiseAdaptive => "noise_adaptive",
@@ -2837,6 +2859,12 @@ impl HotkeyAction {
     /// None for a key this version does not know (a newer one wrote it)
     pub fn from_name(name: &str) -> Option<HotkeyAction> {
         HotkeyAction::ALL.into_iter().find(|a| a.as_str() == name)
+    }
+
+    /// An action that hands the adapter over between Windows and BlueCaster
+    /// (Settings lists them under a heading of their own)
+    pub fn is_adapter(self) -> bool {
+        matches!(self, HotkeyAction::AdapterConnect | HotkeyAction::AdapterToWindows)
     }
 
     /// A noise control action (Settings lists them under a heading of their own)
@@ -6836,6 +6864,14 @@ mod tests {
             serde_json::from_value(serde_json::json!({"method": "hotkey.press", "params": {"action": "mic_mute"}}))
                 .unwrap();
         assert_eq!(press, Method::HotkeyPress { action: HotkeyAction::MicMute });
+        // One name for an action in Settings.hotkeys and on the wire
+        for a in HotkeyAction::ALL {
+            assert_eq!(HotkeyAction::from_name(a.as_str()), Some(a));
+            assert_eq!(serde_json::to_value(a).unwrap(), a.as_str());
+        }
+        assert_eq!(HotkeyAction::from_name("from_a_newer_version"), None);
+        // Each under one heading of Settings
+        assert!(HotkeyAction::ALL.iter().all(|a| !(a.is_adapter() && a.is_noise())));
         let e = ServerMessage::Event { rev: 3, event: Box::new(Event::Scanning(true)) };
         assert_eq!(
             serde_json::to_value(&e).unwrap(),

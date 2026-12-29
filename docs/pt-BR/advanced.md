@@ -892,6 +892,7 @@ Consulte [Compilação](building#emu).
 
 - Sem `--cli`, o `bluecaster-core.exe` é executado como programa residente e também abre a janela.
 - `--background` inicia apenas o ícone na área de notificação. **Iniciar com o Windows** usa essa opção quando **Iniciar na área de notificação** está ativado.
+- `--tray` (Linux) inicia apenas o ícone na área de notificação. Se nenhum ícone aparecer em 20 segundos, a janela é aberta. No Linux, **Iniciar na área de notificação** usa `--tray` em vez de `--background`.
 - `bluecaster-core.exe --quit` pede a um BlueCaster em execução que pare a transmissão e feche. O instalador usa esse comando.
 - `bluecaster-core.exe --resync` reinicia a transmissão de um BlueCaster em execução, como faz **Redefinir atraso de áudio**.
 
