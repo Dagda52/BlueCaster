@@ -9,7 +9,12 @@
 //! the icon again and tells when the icon shows and when it does not. No
 //! service is started.
 //!
-//! Nothing here logs what the menu says.
+//! On Wayland a program may take the user to its window only with a token of
+//! the desktop's. KDE added ProvideXdgActivationToken to the item for that: the
+//! desktop calls it before the click it belongs to. A desktop that does not
+//! call it gives no token, and the window may stay behind the others.
+//!
+//! Nothing here logs what the menu says, nor a token.
 //!
 //! Tested with a stand-in for the desktop on a bus of its own. Not yet seen
 //! on a real one.
@@ -46,6 +51,9 @@ const PROPERTIES: &str = "org.freedesktop.DBus.Properties";
 const ANSWER: Duration = Duration::from_secs(3);
 /// For the connection and the name
 const START: Duration = Duration::from_secs(8);
+
+/// A longer activation token is not one
+const MAX_TOKEN: usize = 1024;
 
 /// The menu itself, as an entry's number
 const ROOT: i32 = 0;
@@ -89,6 +97,12 @@ pub enum Action {
     Click,
     /// The entry of the menu with this id
     Chosen(String),
+}
+
+/// A token is a short word. What is not one could not be passed on to the
+/// window.
+fn is_token(token: &str) -> bool {
+    (1..=MAX_TOKEN).contains(&token.len()) && !token.contains(char::is_control)
 }
 
 /// The view, and the numbers its entries have on the bus: `first`, and up
@@ -201,7 +215,22 @@ fn properties(entry: &Entry, names: &[String]) -> Properties {
     asked(all, names)
 }
 
-type Act = Arc<dyn Fn(Action) + Send + Sync>;
+/// Passes on what the user does, with the token that came before it
+struct Act {
+    token: Mutex<Option<String>>,
+    tell: Box<dyn Fn(Action, Option<String>) + Send + Sync>,
+}
+
+impl Act {
+    /// A token is for the next action only, whatever it is
+    fn act(&self, action: Action) {
+        (self.tell)(action, self.token().take());
+    }
+
+    fn token(&self) -> MutexGuard<'_, Option<String>> {
+        self.token.lock().unwrap_or_else(|e| e.into_inner())
+    }
+}
 
 fn lock(shown: &Mutex<Shown>) -> MutexGuard<'_, Shown> {
     shown.lock().unwrap_or_else(|e| e.into_inner())
@@ -214,11 +243,13 @@ struct ItemObject {
     name: String,
     icons: Vec<Pixmap>,
     shown: Arc<Mutex<Shown>>,
-    act: Act,
+    act: Arc<Act>,
 }
 
-/// Every property of the specification: a desktop may read any of them
-#[zbus::interface(name = "org.kde.StatusNotifierItem")]
+/// Every property of the specification: a desktop may read any of them.
+/// "spawn = false", here and at the menu: a call is done before the next one
+/// starts, so the token is there when its click comes
+#[zbus::interface(name = "org.kde.StatusNotifierItem", spawn = false)]
 impl ItemObject {
     #[zbus(property(emits_changed_signal = "false"))]
     fn category(&self) -> &str {
@@ -306,7 +337,12 @@ impl ItemObject {
     }
 
     fn activate(&self, _x: i32, _y: i32) {
-        (self.act)(Action::Click);
+        self.act.act(Action::Click);
+    }
+
+    /// For the click on the icon or in the menu that follows
+    fn provide_xdg_activation_token(&self, token: String) {
+        *self.act.token() = is_token(&token).then_some(token);
     }
 
     /// The middle button
@@ -320,7 +356,7 @@ impl ItemObject {
 
 struct MenuObject {
     shown: Arc<Mutex<Shown>>,
-    act: Act,
+    act: Arc<Act>,
 }
 
 impl MenuObject {
@@ -332,7 +368,7 @@ impl MenuObject {
             (number == ROOT || shown.entry(number).is_some(), shown.clicked(number, event))
         };
         if let Some(id) = chosen {
-            (self.act)(Action::Chosen(id));
+            self.act.act(Action::Chosen(id));
         }
         there
     }
@@ -342,7 +378,7 @@ fn no_entry() -> fdo::Error {
     fdo::Error::InvalidArgs("no such entry".into())
 }
 
-#[zbus::interface(name = "com.canonical.dbusmenu")]
+#[zbus::interface(name = "com.canonical.dbusmenu", spawn = false)]
 impl MenuObject {
     #[zbus(property(emits_changed_signal = "false"))]
     fn version(&self) -> u32 {
@@ -420,7 +456,8 @@ pub struct Tray {
 }
 
 impl Tray {
-    /// `name` is the program's. `act` gets what the user does, and `visible`
+    /// `name` is the program's. `act` gets what the user does, with the token
+    /// that lets a window come to the front on Wayland, and `visible`
     /// whether the icon shows, whenever that changed: at first it does not.
     /// Both run on threads of the tray's: they should return quickly and must
     /// not drop the tray.
@@ -428,7 +465,7 @@ impl Tray {
         name: &str,
         icons: Vec<Icon>,
         view: View,
-        act: impl Fn(Action) + Send + Sync + 'static,
+        act: impl Fn(Action, Option<String>) + Send + Sync + 'static,
         visible: impl Fn(bool) + Send + 'static,
     ) -> Result<Tray, Refusal> {
         Tray::on(Builder::session(), name, icons, view, act, visible)
@@ -439,11 +476,11 @@ impl Tray {
         name: &str,
         icons: Vec<Icon>,
         view: View,
-        act: impl Fn(Action) + Send + Sync + 'static,
+        act: impl Fn(Action, Option<String>) + Send + Sync + 'static,
         visible: impl Fn(bool) + Send + 'static,
     ) -> Result<Tray, Refusal> {
         let shown = Arc::new(Mutex::new(Shown::new(view)));
-        let act: Act = Arc::new(act);
+        let act = Arc::new(Act { token: Mutex::new(None), tell: Box::new(act) });
         let icons = icons.into_iter().map(|i| (i.width, i.height, i.argb)).collect();
         let item = ItemObject { name: name.to_owned(), icons, shown: shown.clone(), act: act.clone() };
         let menu = MenuObject { shown: shown.clone(), act };
@@ -794,7 +831,7 @@ mod tests {
 
     struct Started {
         tray: Tray,
-        acts: Receiver<Action>,
+        acts: Receiver<(Action, Option<String>)>,
         visible: Receiver<bool>,
     }
 
@@ -802,7 +839,7 @@ mod tests {
         let (act, acts) = mpsc::channel();
         let (see, visible) = mpsc::channel();
         let icon = Icon { width: 1, height: 1, argb: vec![255, 1, 2, 3] };
-        let act = move |a| act.send(a).unwrap();
+        let act = move |a, token| act.send((a, token)).unwrap();
         let see = move |v| see.send(v).unwrap();
         let tray = Tray::on(bus.builder(), "BlueCaster", vec![icon], view(menu()), act, see).unwrap();
         Started { tray, acts, visible }
@@ -872,14 +909,14 @@ mod tests {
 
         // What the user does
         let _: () = ask(&desktop, &name, ITEM_PATH, ITEM, "Activate", &(5i32, 6i32)).unwrap();
-        assert_eq!(acts.recv_timeout(SOON), Ok(Action::Click));
+        assert_eq!(acts.recv_timeout(SOON), Ok((Action::Click, None)));
         let click = |number: i32| (number, "clicked", Variant::from(0i32), 0u32);
         let _: () = ask(&desktop, &name, MENU_PATH, MENU, "Event", &click(4)).unwrap();
-        assert_eq!(acts.recv_timeout(SOON), Ok(Action::Chosen("profile:1".into())));
+        assert_eq!(acts.recv_timeout(SOON), Ok((Action::Chosen("profile:1".into()), None)));
         let several = vec![click(1), click(99), click(5)];
         let unknown: Vec<i32> = ask(&desktop, &name, MENU_PATH, MENU, "EventGroup", &several).unwrap();
         assert_eq!(unknown, [99]);
-        assert_eq!(acts.recv_timeout(SOON), Ok(Action::Chosen("open".into())));
+        assert_eq!(acts.recv_timeout(SOON), Ok((Action::Chosen("open".into()), None)));
         assert!(acts.recv_timeout(SHORT).is_err());
 
         // A change is told, and only a change
@@ -899,6 +936,44 @@ mod tests {
         drop(tray);
         assert!(ask::<_, bool>(&desktop, &name, MENU_PATH, MENU, "AboutToShow", &0i32).is_err());
         assert!(visible.recv_timeout(SHORT).is_err());
+    }
+
+    /// The desktop does not wait for an answer: the calls arrive together
+    #[test]
+    fn a_token_goes_with_the_click_after_it() {
+        let Some(bus) = Bus::start() else { return };
+        let panel = Panel::start(&bus, true);
+        let Started { tray: _tray, acts, .. } = start(&bus);
+        let name = panel.items.recv_timeout(SOON).unwrap();
+        let desktop = bus.connect();
+        let call = |path: &'static str, interface: &'static str, method: &'static str| {
+            Message::method_call(path, method).destination(name.as_str()).interface(interface)
+        };
+        let send = |call: zbus::Result<Message>| zbus::block_on(desktop.send(&call.unwrap())).unwrap();
+        let provide = |token: &str| send(call(ITEM_PATH, ITEM, "ProvideXdgActivationToken").build(&token));
+        let click = || send(call(ITEM_PATH, ITEM, "Activate").build(&(0i32, 0i32)));
+        let choose = |number: i32| {
+            send(call(MENU_PATH, MENU, "Event").build(&(number, "clicked", Variant::from(0i32), 0u32)));
+        };
+        let open = || Action::Chosen("open".into());
+        for i in 0..50 {
+            let token = format!("token-{i}");
+            provide(&token);
+            click();
+            provide(&token);
+            choose(1);
+            // Used up
+            choose(1);
+            for expected in [(Action::Click, Some(token.clone())), (open(), Some(token)), (open(), None)] {
+                assert_eq!(acts.recv_timeout(SOON), Ok(expected));
+            }
+        }
+        for none in ["", "a\nb", &"x".repeat(MAX_TOKEN + 1)] {
+            provide("before");
+            provide(none);
+            click();
+            assert_eq!(acts.recv_timeout(SOON), Ok((Action::Click, None)));
+        }
     }
 
     #[test]
@@ -931,7 +1006,7 @@ mod tests {
     #[test]
     fn without_a_bus_there_is_no_tray() {
         let nowhere = Builder::address("unix:path=/nonexistent/bus");
-        let tray = Tray::on(nowhere, "BlueCaster", Vec::new(), View::default(), |_| (), |_| ());
+        let tray = Tray::on(nowhere, "BlueCaster", Vec::new(), View::default(), |_, _| (), |_| ());
         assert_eq!(tray.err(), Some(Refusal::NoBus));
     }
 }

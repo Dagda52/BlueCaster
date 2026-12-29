@@ -35,6 +35,7 @@ use super::iso_recv::{IsoRx, LeRxStats, RxSdu};
 use super::iso_send::{IsoSender, Told};
 use super::module::{LeGroupHooks, LeModule, LeModuleSetup};
 use super::modules::asha::AshaModule;
+use super::modules::bap_sink::{self, SinkLink};
 use super::modules::tmap_gmap::TmapGmapModule;
 use super::server::{self, Access, AttRead, AttWrite, GattServer, error};
 use super::{Input, LeDeviceId, LeDeviceInfo, LeStreamRequest, LeStreamStats, LeStreamStatus, LinkEvent};
@@ -305,6 +306,8 @@ pub struct LeCore {
     pub(crate) rx_producer: Option<rtrb::Producer<RxSdu>>,
     pub(crate) rx_stats: Arc<LeRxStats>,
     pub(crate) rx: Option<IsoRx>,
+    /// While the PC is an LE Audio speaker
+    pub(crate) sink: Option<SinkLink>,
 }
 
 /// The core for one hook or callback (LE Audio thread)
@@ -373,12 +376,18 @@ impl<'a> LeCtx<'a> {
         self.core.status.clone()
     }
 
+    /// The address of the device on `con`, one the PC connected to or the
+    /// sink tool's source: its identity, if it is bonded
+    fn addr_on(&self, con: u16) -> Option<LeAddr> {
+        let source = || Some(self.core.sink.as_ref()?.source.as_ref()?).filter(|s| s.con == con).map(|s| s.addr);
+        self.device_by_handle(con).map(|d| d.addr).or_else(source)
+    }
+
     /// The device on `con` when it is a receiver of the broadcast whose
     /// media commands are ignored ([`bt_api::on_air::receiver_silenced`]): its
     /// address, or the identity its address resolves to
     pub(crate) fn silenced_peer(&self, con: u16) -> Option<[u8; 6]> {
-        let d = self.device_by_handle(con)?;
-        let addr = d.addr.addr;
+        let addr = self.addr_on(con)?.addr;
         let identity = self.resolved_identity(&addr).map(|a| a.addr);
         [Some(addr), identity].into_iter().flatten().find(bt_api::on_air::receiver_silenced)
     }
@@ -386,7 +395,7 @@ impl<'a> LeCtx<'a> {
     /// The device on `con`: the identity its address resolves to, else
     /// its address
     pub(crate) fn peer_identity(&self, con: u16) -> Option<[u8; 6]> {
-        let addr = self.device_by_handle(con)?.addr.addr;
+        let addr = self.addr_on(con)?.addr;
         Some(self.resolved_identity(&addr).map_or(addr, |a| a.addr))
     }
 
@@ -490,13 +499,13 @@ impl<'a> LeCtx<'a> {
     }
 
     /// What a bonded device subscribed to is there again on its next link
-    fn keep_client_configs(&self, con: u16) {
-        if let Some(d) = self.device_by_handle(con) {
-            self.io.bonds.store_client_configs(&d.addr, &self.core.database_hash, &self.core.server.configs(con));
+    pub(crate) fn keep_client_configs(&self, con: u16) {
+        if let Some(addr) = self.addr_on(con) {
+            self.io.bonds.store_client_configs(&addr, &self.core.database_hash, &self.core.server.configs(con));
         }
     }
 
-    fn restore_client_configs(&mut self, con: u16, addr: &LeAddr) {
+    pub(crate) fn restore_client_configs(&mut self, con: u16, addr: &LeAddr) {
         // What it subscribed to on this link already
         let written = !self.core.server.configs(con).is_empty();
         self.take_client_configs(con, addr);
@@ -517,7 +526,11 @@ impl<'a> LeCtx<'a> {
         self.io.bonds.store_client_configs(addr, &self.core.database_hash, &kept);
     }
 
-    fn resolved_identity(&self, addr: &[u8; 6]) -> Option<LeAddr> {
+    pub(crate) fn is_encrypted(&self, con: u16) -> bool {
+        self.core.encrypted.contains(&con)
+    }
+
+    pub(crate) fn resolved_identity(&self, addr: &[u8; 6]) -> Option<LeAddr> {
         self.io.bonds.resolve(&LeAddr { addr: *addr, addr_type: LeAddr::RANDOM })
     }
 
@@ -826,6 +839,7 @@ impl<'a> LeCtx<'a> {
             self.each_module_for(id, |m, ctx| m.on_disconnected(ctx, id, reason));
             self.end_setup(id, Err(Stopped::Down(reason)));
         }
+        bap_sink::on_disconnected(self, con);
         self.with_unicast(|u, env| u.on_link_lost(env, con));
     }
 
@@ -1060,6 +1074,7 @@ impl<'a> LeCtx<'a> {
     /// What the controller tells of streams and broadcasts
     fn on_iso(&mut self, event: IsoEvent) {
         let io = self.io;
+        let Some(event) = bap_sink::on_iso(self, event) else { return };
         match event {
             IsoEvent::Group { cig_id, result } => {
                 self.with_unicast(|u, env| u.on_cig_created(env, cig_id, result.as_deref().map_err(|e| *e)));
@@ -1080,6 +1095,8 @@ impl<'a> LeCtx<'a> {
                     self.core.link_stats.with_radio(|r| r.rssi = rssi);
                 }
             }
+            // The sink tool's alone, which is off
+            IsoEvent::Asked(r) => io.cis_reject(r.cis_handle),
             IsoEvent::Established(e) => {
                 self.core.intervals.insert(e.cis_handle, e.iso_interval);
                 self.core.iso.on_told(io, Told::Established(e));
@@ -1430,6 +1447,7 @@ impl LeCore {
             rx_producer: None,
             rx_stats: Arc::default(),
             rx: None,
+            sink: None,
         }
     }
 
@@ -1491,6 +1509,12 @@ impl LeCore {
         match event {
             LinkEvent::Encrypted(con) => {
                 self.encrypted.insert(con);
+                self.run(io, |ctx| bap_sink::on_encrypted(ctx, con));
+            }
+            LinkEvent::Accepted(con, peer) => self.run(io, |ctx| bap_sink::on_connected(ctx, con, peer)),
+            LinkEvent::Bonded(con, bond) => {
+                self.encrypted.insert(con);
+                self.run(io, |ctx| bap_sink::on_bonded(ctx, con, &bond));
             }
             LinkEvent::Down(con, reason) => self.run(io, |ctx| ctx.on_disconnected(con, reason)),
             LinkEvent::Value(con, handle, data) => self.run(io, |ctx| ctx.core.gatt.on_value(con, handle, data)),
@@ -1533,6 +1557,9 @@ impl LeCore {
     /// stack any more
     pub(crate) fn end(&mut self, io: &Io) {
         self.initialized = false;
+        if let Some(sink) = self.sink.take() {
+            sink.feed.end();
+        }
         for m in self.modules.iter_mut().flatten() {
             m.on_stack_deinit();
         }
@@ -1579,7 +1606,13 @@ impl LePoster {
 
     pub fn tell_le(&self, event: &LeEvent) {
         let link = match event {
-            LeEvent::Encrypted { handle, result: Ok(()) } | LeEvent::Paired { handle, result: Ok(_) } => {
+            LeEvent::Accepted { handle, peer, .. } => {
+                LinkEvent::Accepted(*handle, LeAddr { addr: peer.addr.0, addr_type: peer.random.into() })
+            }
+            LeEvent::Paired { handle, by_device: true, result: Ok(bond) } => {
+                LinkEvent::Bonded(*handle, Box::new(bond.clone()))
+            }
+            LeEvent::Encrypted { handle, result: Ok(()) } | LeEvent::Paired { handle, result: Ok(_), .. } => {
                 LinkEvent::Encrypted(*handle)
             }
             LeEvent::Disconnected { handle, reason } => LinkEvent::Down(*handle, *reason),

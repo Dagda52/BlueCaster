@@ -344,7 +344,7 @@ BlueCaster 使用介面卡期間，系統本身的藍牙無法使用這張介面
 
 如果您安裝了套件，BlueCaster 可以從您登入時起在背景執行。請選擇下列其中一種方法：
 
-- **使用 BlueCaster 視窗**：如果您建置了視窗程式，請開啟 **設定 > 一般 > 登入時啟動**。
+- **使用 BlueCaster 視窗**：如果您建置了視窗程式，請開啟 **設定 > 一般 > 登入時啟動**。如果同時開啟 **在系統匣中啟動**，則只會顯示系統匣圖示。桌面沒有系統匣時，會改為開啟視窗。
 
 - **使用 systemd**：BlueCaster 當機後也會自動重新啟動。
 
@@ -461,6 +461,14 @@ target/release/bluecaster-core --cli -d XX:XX:XX:XX:XX:XX --headset-mic
 
 - `--headset-mic auto` 目前在 Linux 上還無法使用。這個選項只會在有應用程式錄音時開啟麥克風。
 - BlueCaster 在 Linux 上的麥克風功能尚未以實際的耳機測試過。
+
+### 解鎖金鑰圈 {#linux-keyring}
+
+BlueCaster 會加密已儲存的配對資訊。加密所用的金鑰儲存在桌面的金鑰圈中，例如 GNOME Keyring 或 KWallet。
+
+- **如果桌面要求解鎖金鑰圈**，請輸入金鑰圈的密碼。這通常與您的登入密碼相同。
+- **如果一分鐘內沒有解鎖金鑰圈**，BlueCaster 將無法讀取已儲存的配對資訊，也無法儲存新的配對資訊。若要再次顯示解鎖提示，請重新啟動 BlueCaster。
+- **如果系統沒有金鑰圈**，BlueCaster 會將配對資訊以未加密的形式儲存在 `~/.config/bluecaster/pairing` 中。只有您的使用者帳戶可以讀取這些檔案。
 
 ### 媒體按鈕、通知與睡眠 {#linux-desktop}
 

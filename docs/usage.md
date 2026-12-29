@@ -19,7 +19,7 @@ nav_order: 3
 
 Start **BlueCaster** from the Start menu, or run `bluecaster.exe`.
 
-On a Mac, some things work differently. See [macOS](#macos).
+This page describes BlueCaster on Windows. Some things work differently on [Linux](#linux) and [macOS](#macos).
 
 Developer mode adds more screens (see [Advanced and Developer Mode](advanced)).
 
@@ -388,11 +388,29 @@ Windows asks for administrator permission each time. If you need to decide somet
 
 With **Settings > General > Start with Windows** on, BlueCaster starts when you sign in and opens the main window. If **Start in the tray** is also on, only the tray icon appears. Both options are off until the [first setup](setup#first-run) turns them on.
 
+## Linux (Experimental) {#linux}
+
+BlueCaster's window has not been tested on a real Linux desktop or with real headphones yet. The Debian package does not include the window, so you need to [build it from source](building#linux). To set up your adapter, see [Setup](setup#linux).
+
+On Linux, the following is different from Windows:
+
+- **Opening the window:** Run `target/release/bluecaster` in the source folder. The window supports Wayland and X11.
+- **System tray:** If your desktop has a system tray, BlueCaster shows an icon there. On GNOME, tray icons need an extension. Click the icon to open the window. Linux has no tray flyout.
+- **Closing the window:** The audio continues. To stop BlueCaster, choose **Settings > Quit BlueCaster** or run `target/release/bluecaster-core --quit`. If your desktop has a system tray, you can also turn off **Settings > General > Close to System Tray**. Closing the window then quits BlueCaster.
+- **Starting automatically:** Turn on **Settings > General > Start at sign-in**. The BlueCaster window opens each time you sign in. If your desktop has a system tray, you can also turn on **Start in the tray** to show only the icon.
+- **Output Source:** Choose **System default**, a sound device, an app or the virtual device **BlueCaster**. With the virtual device, you hear the sound only in your headphones. You do not need a virtual cable. Capturing sound requires [PipeWire](setup#linux-sound).
+- **Volume:** **Windows Volume Sync** is called **System Volume Sync**.
+- **Headphone buttons:** The buttons control the media player that is playing, or the one you used last. The player must support your desktop's media controls.
+- **Updates:** BlueCaster cannot update itself on Linux. Build the new version from source.
+- **Settings folder:** BlueCaster keeps its settings in `~/.config/bluecaster`.
+- **Drivers:** Linux needs no driver, so BlueCaster has no driver buttons and cannot import pairings from Windows.
+- **Not available yet:** Shortcut keys, and using the headphones' microphone from the window. To use the microphone, run BlueCaster from the [command line](setup#linux-microphone).
+
 ## macOS (Experimental) {#macos}
 
 BlueCaster for macOS has not been tested with real Bluetooth adapters or headphones yet. To get started, see [Setup](setup#macos).
 
-The rest of this page describes BlueCaster on Windows. On a Mac, the following is different:
+On a Mac, the following is different from Windows:
 
 - **Menu bar:** BlueCaster has a menu bar item instead of a tray icon and flyout. The menu shows the connection status and the battery level. From the menu you can also connect or disconnect a device, mute the microphone, reset the audio delay, change noise control, open BlueCaster and quit.
 - **Closing the window:** The audio continues and BlueCaster stays in the Dock. Click the Dock icon to open the window again. To stop BlueCaster, choose **Quit BlueCaster** or press Cmd+Q.

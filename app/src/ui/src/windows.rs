@@ -164,6 +164,14 @@ pub fn show_main(route: Option<Route>, focus: bool, cx: &mut App) {
     }
 }
 
+/// Brings the main window to the front with the desktop's token for the click
+/// that asked for it. On Wayland the window's own request (`activate_window`)
+/// counts only after a click inside BlueCaster.
+pub fn activate_main(token: &str, cx: &mut App) {
+    let Some(main) = windows(cx).main else { return };
+    let _ = main.update(cx, |_, window, _| system::activate_with(window, token));
+}
+
 /// The main window's minimum: the setup's, or the normal one above it
 fn set_min_size(hwnd: isize, setup: bool) {
     let raise = if setup { 0 } else { (MAIN_MIN_WIDTH - SETUP_WIDTH) as u16 };

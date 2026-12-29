@@ -56,9 +56,9 @@ The emulator's checks parse the log lines, so do not reword them.
 | `crates/stack/btstack-sys/` | The LE configuration and the Stack's LE API: see [below](#le-parts-of-btstack-sys) |
 | `crates/transport/hci-transport/src/usb.rs` | HCI ISO data on the ACL bulk endpoints, as in v1 and Linux btusb. OUT: the bulk ACL slot. IN: passed up as ACL; `hci.c` reclassifies by CIS handle. On a MediaTek adapter that has an interrupt interface for ISO data, `iso_intr.rs` uses that interface instead |
 | `crates/stack/bt-host/src/le/` | The LE core: see [below](#the-le-core-in-bt-host) |
-| `crates/stack/bt-host/src/le/modules/` | The profiles: `csip.rs`, `vcp.rs`, `mcp.rs`, `ccp.rs`, `tmap_gmap.rs`, `bas.rs`. `mod.rs` registers them in v1's order: CSIP, VCP, MCP, CCP, TMAP / GMAP, then BAS. After them come `asha.rs` ([hearing aids](asha-dev)) and `hogp.rs` (keyboards and mice), each only while its feature is on |
+| `crates/stack/bt-host/src/le/modules/` | The profiles: `csip.rs`, `vcp.rs`, `mcp.rs`, `ccp.rs`, `tmap_gmap.rs`, `bas.rs`. `mod.rs` registers them in v1's order: CSIP, VCP, MCP, CCP, TMAP / GMAP, then BAS. After them come `asha.rs` ([hearing aids](asha-dev)) and `hogp.rs` (keyboards and mice), each only while its feature is on. `bap_sink.rs` is the LE Audio sink tool: the PC as an LE Audio speaker. Its services and ASE states are in `le-audio`'s `sink_server.rs`, which both stacks use |
 | `crates/stack/bt-stack-host/src/le_audio/` | The same core and profiles on BlueCaster's own stack, ported from `bt-host`'s `le/`. `core.rs` runs on one thread, `io.rs` is all it sees of the stack. A fix in one of the two copies usually belongs in the other |
-| `crates/stack/bt-engine/src/iso.rs`, `le/coc.rs` | On that stack: CIG / CIS / BIG, data paths and SDUs; the LE credit based channels of hearing aids |
+| `crates/stack/bt-engine/src/iso.rs`, `le/coc.rs` | On that stack: CIG / CIS / BIG, data paths and SDUs, and the connectable advertising and accepted CISes of the LE Audio sink tool; the LE credit based channels of hearing aids |
 | `crates/processing/pipeline/src/le.rs` | The LE encode thread: capture -> stereo downmix -> linear resampling to the LC3 rate -> LC3 per channel -> SDU set per frame into the `LeSduSink` |
 | `crates/processing/media-queue/` | The handover between the encode threads and the stack: the encode end of the SDU jitter buffer (`LeSduSink`), the received microphone SDUs and the link statistics |
 | `crates/processing/pipeline/src/le_rx.rs` | The headset microphone: the "le-decode" thread (jitter buffer by sequence number, LC3 decoding with PLC, mono mix) and its output trait `PcmOut` |
@@ -81,6 +81,7 @@ The emulator's checks parse the log lines, so do not reword them.
 - `defs`: UUIDs, LTV types, contexts, locations, ASE states
 - `ltv`
 - `pacs_ascs`: PAC records, ASE values, Control Point PDUs
+- `sink_server`: the LE Audio sink tool's services, ASE states and advertising data
 - `presets`: BAP / GMAP configurations
 - `plan`: `plan_stream` (preset, ASEs, CIS, channels; the source direction of
   a conversational stream)

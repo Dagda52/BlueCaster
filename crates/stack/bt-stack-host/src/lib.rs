@@ -22,7 +22,7 @@
 //! | `bonds.rs` | the same for LE keys, and those classic devices give |
 //! | `le.rs` | roles `GattClient` and `LeCentral` |
 //! | `adverts.rs` | what LE devices advertise |
-//! | `le_audio/` | roles `LeUnicast` and `Auracast`, and the profiles around them |
+//! | `le_audio/` | roles `LeUnicast`, `Auracast` and `LeSinkTool`, and the profiles around them |
 //! | `hid/` | role `Hid`: keyboards and mice |
 //! | `sink.rs` | role `SinkTool` |
 //! | `voice.rs` | role `Voice`, and the battery level |

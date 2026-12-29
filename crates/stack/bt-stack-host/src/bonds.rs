@@ -377,13 +377,7 @@ impl Bonds {
     /// Keeps what an LE pairing gave: the identity it is kept under, and how
     /// many bonds there are now
     pub fn store_pairing(&self, peer: LeAddr, bond: &Bond, keys: &Keys) -> (LeAddr, usize) {
-        let Some(b) = bond_of(bond, peer) else { return (peer, 0) };
-        let count = self.with(|s| {
-            s.add(&b);
-            s.bonds().len()
-        });
-        self.wait_saved();
-        let identity = LeAddr { addr: b.identity_addr, addr_type: b.identity_addr_type };
+        let Some((identity, count)) = self.store_le_pairing(peer, bond) else { return (peer, 0) };
         if self.with(|s| s.cross_keys) {
             if bond.link_key.is_some() {
                 // With CT2 on both sides the key comes from h7, else from h6
@@ -395,6 +389,18 @@ impl Bonds {
             tracing::info!(target: "le", "LE pairing: BR/EDR link key {outcome}");
         }
         (identity, count)
+    }
+
+    /// The same without the BR/EDR key: of a device that connected to the
+    /// sink tool, which is an LE device to it. None: it gave no key to keep.
+    pub fn store_le_pairing(&self, peer: LeAddr, bond: &Bond) -> Option<(LeAddr, usize)> {
+        let b = bond_of(bond, peer)?;
+        let count = self.with(|s| {
+            s.add(&b);
+            s.bonds().len()
+        });
+        self.wait_saved();
+        Some((LeAddr { addr: b.identity_addr, addr_type: b.identity_addr_type }, count))
     }
 
     /// From this adapter's file only

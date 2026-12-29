@@ -344,7 +344,7 @@ Agora você pode executar o `bluecaster-core` em qualquer pasta. O pacote ainda 
 
 Se você instalou o pacote, o BlueCaster pode ser executado em segundo plano desde o momento em que você entra no sistema. Escolha um destes métodos:
 
-- **Pela janela do BlueCaster:** Se você compilou a janela, ative **Configurações > Geral > Abrir ao iniciar sessão**.
+- **Pela janela do BlueCaster:** Se você compilou a janela, ative **Configurações > Geral > Abrir ao iniciar sessão**. Se **Iniciar na área de notificação** também estiver ativado, apenas o ícone na área de notificação aparece. Em um ambiente de trabalho sem área de notificação, a janela é aberta em vez disso.
 
 - **Com o systemd:** O BlueCaster também reinicia automaticamente após uma falha.
 
@@ -462,9 +462,17 @@ Enquanto o microfone está ativado, o sistema tem um dispositivo de entrada cham
 - `--headset-mic auto` ainda não funciona no Linux. Essa opção ativa o microfone somente enquanto um aplicativo está gravando.
 - O uso do microfone com o BlueCaster no Linux ainda não foi testado com fones de ouvido reais.
 
+### Desbloquear o chaveiro {#linux-keyring}
+
+O BlueCaster usa uma chave para criptografar os pareamentos salvos. Essa chave fica no chaveiro do seu ambiente de trabalho, como o GNOME Keyring ou o KWallet.
+
+- **Se o ambiente de trabalho pedir para desbloquear o chaveiro**, digite a senha dele. Muitas vezes, é a mesma senha que você usa para iniciar sessão.
+- **Se você não desbloquear o chaveiro em um minuto**, o BlueCaster não consegue ler os pareamentos salvos nem salvar novos. Para que o pedido apareça de novo, reinicie o BlueCaster.
+- **Se o sistema não tiver um chaveiro**, o BlueCaster salva os pareamentos sem criptografia em `~/.config/bluecaster/pairing`. Somente a sua conta de usuário pode ler esses arquivos.
+
 ### Botões de mídia, notificações e suspensão {#linux-desktop}
 
-- **Botões de mídia:** Os botões de reproduzir, pausar, parar e trocar de faixa dos fones de ouvido controlam o player que está tocando ou o último que você usou. O player precisa ser compatível com os controles de mídia da sua área de trabalho.
+- **Botões de mídia:** Os botões de reproduzir, pausar, parar e trocar de faixa dos fones de ouvido controlam o player que está tocando ou o último que você usou. O player precisa ser compatível com os controles de mídia do seu ambiente de trabalho.
 - **Informações da faixa:** Fones de ouvido LE Audio também podem consultar o título, a duração e a posição da faixa atual.
 - **Notificações:** Enquanto o BlueCaster [é executado em segundo plano](integration#socket), sua área de trabalho mostra uma notificação quando os fones se conectam ou estão com a bateria fraca.
 - **Suspensão:** O BlueCaster se reconecta aos fones quando o computador sai da suspensão. Isso requer o systemd ou o elogind.

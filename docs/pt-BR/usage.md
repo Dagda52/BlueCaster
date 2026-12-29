@@ -20,7 +20,7 @@ nav_order: 2
 
 Inicie o **BlueCaster** pelo menu Iniciar ou execute `bluecaster.exe`.
 
-No Mac, algumas coisas funcionam de outra forma. Consulte [macOS](#macos).
+Esta página descreve o BlueCaster no Windows. Algumas coisas funcionam de outra forma no [Linux](#linux) e no [macOS](#macos).
 
 O modo de desenvolvedor adiciona mais telas (consulte [Opções avançadas e modo de desenvolvedor](advanced)).
 
@@ -389,11 +389,29 @@ O Windows pede permissão de administrador todas as vezes. Se você precisar dec
 
 Com **Configurações > Geral > Iniciar com o Windows** ativado, o BlueCaster inicia quando você entra no Windows e abre a janela principal. Se **Iniciar na área de notificação** também estiver ativado, só o ícone da área de notificação aparece. As duas opções ficam desativadas até que a [primeira configuração](setup#first-run) as ative.
 
+## Linux (experimental) {#linux}
+
+A janela do BlueCaster ainda não foi testada em uma área de trabalho Linux real nem com fones de ouvido reais. O pacote Debian não inclui a janela, então você precisa [compilá-la a partir do código-fonte](building#linux). Para preparar o adaptador, consulte [Instalação](setup#linux).
+
+No Linux, há estas diferenças em relação ao Windows:
+
+- **Abrir a janela:** Execute `target/release/bluecaster` na pasta do código-fonte. A janela é compatível com Wayland e X11.
+- **Área de notificação:** Se o seu ambiente de trabalho tiver uma área de notificação, o BlueCaster mostra um ícone nela. No GNOME, esses ícones precisam de uma extensão. Clique no ícone para abrir a janela. No Linux, não há janela da área de notificação.
+- **Ao fechar a janela:** O áudio continua. Para encerrar o BlueCaster, escolha **Configurações > Sair do BlueCaster** ou execute `target/release/bluecaster-core --quit`. Se o seu ambiente de trabalho tiver uma área de notificação, você também pode desativar **Configurações > Geral > Minimizar para a área de notificação ao fechar**. Nesse caso, fechar a janela encerra o BlueCaster.
+- **Início automático:** Ative **Configurações > Geral > Abrir ao iniciar sessão**. A janela do BlueCaster é aberta sempre que você inicia sessão. Se o seu ambiente de trabalho tiver uma área de notificação, você também pode ativar **Iniciar na área de notificação** para mostrar somente o ícone.
+- **Fonte de saída:** Escolha **Padrão do sistema**, um dispositivo de som, um aplicativo ou o dispositivo virtual **BlueCaster**. Com o dispositivo virtual, você ouve o som somente nos fones de ouvido. Não é preciso ter um cabo virtual. A captura de som requer o [PipeWire](setup#linux-sound).
+- **Volume:** **Sincronização de volume do Windows** aparece como **Sincronização de volume do sistema**.
+- **Botões dos fones de ouvido:** Os botões controlam o player que está tocando ou o último que você usou. O player precisa ser compatível com os controles de mídia do seu ambiente de trabalho.
+- **Atualizações:** No Linux, o BlueCaster não consegue se atualizar sozinho. Compile a nova versão a partir do código-fonte.
+- **Pasta de configurações:** O BlueCaster guarda suas configurações em `~/.config/bluecaster`.
+- **Drivers:** O Linux não precisa de driver. Por isso, o BlueCaster não mostra os botões de driver nem consegue importar pareamentos do Windows.
+- **Ainda não disponível:** Atalhos de teclado e o uso do microfone dos fones de ouvido pela janela. Para usar o microfone, inicie o BlueCaster pela [linha de comando](setup#linux-microphone).
+
 ## macOS (experimental) {#macos}
 
 O BlueCaster para macOS ainda não foi testado com adaptadores Bluetooth nem fones de ouvido reais. Para começar, consulte [Instalação](setup#macos).
 
-O restante desta página descreve o BlueCaster no Windows. No Mac, há estas diferenças:
+No Mac, há estas diferenças em relação ao Windows:
 
 - **Barra de menus:** O BlueCaster tem um ícone na barra de menus em vez do ícone e da janela da área de notificação. O menu mostra o status da conexão e o nível da bateria. Pelo menu, você também pode conectar ou desconectar um dispositivo, silenciar o microfone, redefinir o atraso de áudio, mudar o controle de ruído, abrir ou encerrar o BlueCaster.
 - **Ao fechar a janela:** O áudio continua e o BlueCaster permanece no Dock. Clique no ícone do Dock para abrir a janela novamente. Para encerrar o BlueCaster, escolha **Sair do BlueCaster** ou pressione Cmd+Q.

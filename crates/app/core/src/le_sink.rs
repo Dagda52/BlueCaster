@@ -1,6 +1,6 @@
 //! The LE Audio unicast sink tool (developer mode): the PC as a Bluetooth LE
 //! Audio speaker for a phone or another LE Audio source. The stack side is
-//! bt-host's BAP sink module; here the ISO SDUs it queues are decoded (LC3,
+//! the BAP sink module of bt-host and of bt-stack-host; here the ISO SDUs it queues are decoded (LC3,
 //! pipeline's `le_sink`) and played on a Windows output through a render
 //! channel (or written to a WAV file by the CLI / emulator tests).
 //!

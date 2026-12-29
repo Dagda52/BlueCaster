@@ -78,6 +78,7 @@ flowchart TB
   - Kapatma pencereyi yalnızca gizler, bu nedenle pencere bildirim alanından anında yeniden açılır.
 - **Linux ve macOS, Windows'tan farklıdır.**
   - Linux'ta çekirdek, simgesini yalnızca masaüstünde bildirim alanı varsa gösterir. Simgeye tıklamak pencereyi açar. Simge de pencere de henüz gerçek bir Linux masaüstünde test edilmedi.
+  - Wayland'da bir pencerenin öne gelip gelemeyeceğine masaüstü karar verir. Simgeye tıkladığınızda çekirdek, masaüstünün iznini (etkinleştirme belirteci) pencereye iletir. Masaüstü belirteç sağlamazsa pencere diğer pencerelerin arkasında kalabilir.
   - macOS'ta bildirim alanı simgesi yerine menü çubuğunda bir simge vardır. Bu simgeyi kullanarak BlueCaster'dan çıktığınızda çekirdek de durur.
   - macOS'ta çekirdeğin bildirimlerini pencere işlemi gösterir, kısayol tuşlarını da o kaydeder. Çünkü macOS bu iki özelliği yalnızca uygulamalara sunar. Oturum açıldığında başlatma, bildirimler ve kısayol tuşları henüz bir Mac'te test edilmedi.
   - `bluecaster-core`, `--cli` olmadan başlatıldığında çalışmaya devam eder ve diğer programlar çekirdeği yuvası üzerinden denetler.
@@ -143,7 +144,7 @@ BlueCaster'ın kendi yığını (`bt-stack-host`) aynı USB aktarımını kullan
 - **Linux**: Aktarım, bağdaştırıcıyı usbfs üzerinden Linux çekirdeğinin Bluetooth sürücüsünden devralır ve kapanırken bağdaştırıcıyı bu sürücüye geri verir. Kulaklık seti mikrofonu izokron transferleri kullanır. BlueCaster ile gelen `nusb` kopyasına bu transferlerin desteği eklenmiştir.
 - **Üretici yazılımı**: `bt-stack`, denetleyiciyi kurmadan önce `bt-chips` içindeki yonga yükleyicilerini çalıştırır. `realtek_common` çoğu Realtek yongasını (RTL8761B ve diğerleri) kapsar. `bt-stack`, yükleyicisi olmayan Realtek yongalarını reddeder.
 - **Paket sırası**: Olaylar ve ACL verileri farklı USB uç noktalarından gelir, bu nedenle sırasız gelebilir. `bt-engine`, yeni bir bağlantının verilerini o bağlantıyı bildiren olay gelene kadar bekletir.
-- **LE Audio**: `bt-stack-host` ayrıca LE Audio, Auracast yayınları ve işitme cihazları (ASHA) üzerinden ses çalmayı destekler. Bu bölüm şimdiye kadar yalnızca emülatörle çalıştırıldı. `bt-engine`, bulk kanalından alınan ISO verilerini akış tanıtıcısından (handle) tanır.
+- **LE Audio**: `bt-stack-host` ayrıca LE Audio, Auracast yayınları ve işitme cihazları (ASHA) üzerinden ses çalmayı destekler. LE Audio alıcısı aracı da bu yığında çalışır. Bu bölüm şimdiye kadar yalnızca emülatörle çalıştırıldı. `bt-engine`, bulk kanalından alınan ISO verilerini akış tanıtıcısından (handle) tanır.
 
 ### Çekirdeğin Bluetooth sürücüsü üzerinde BlueCaster'ın kendi yığını (Linux) {#bluecasters-own-stack-over-the-kernels-bluetooth-driver-linux}
 
@@ -257,7 +258,7 @@ Diğer crate'ler, işletim sisteminden gerekenleri bir hook veya trait aracılı
 | `crates/stack` | `bt-api` | Yığının üstündeki kodun kullandığı, yığından bağımsız API: her rol için bir trait (A2DP akışı, ses düzeyi ve düğmeler, ses bağlantısı, LE Audio, yayınlar, işitme cihazları, klavyeler ve fareler, eşleştirme, cihaz arama, RFCOMM, L2CAP, GATT, SDP), bunların veri türleri ve ham codec bilgisi olarak A2DP akış uç noktaları. Trait'leri `bt-host` (`BtHost`) ve `bt-stack-host` (`StackHost`) uygular |
 | `crates/stack` | `bt-store` | Eşleştirme dosyaları: bağlantı anahtarları, LE bağları, Windows'tan alınan LE anahtarları, koordineli kümeler, GATT önbelleği ve HID tanımlayıcıları. Bu dosyaları çalışan yığın kullanır; yığın durdurulmuşken ise çekirdek değiştirir |
 | `crates/stack` | `bt-stack-host` | `bt-api` arkasında BlueCaster'ın kendi yığını: bağlantı ilkesi, bağlantı anahtarları, olaylar ve günlük satırları |
-| `crates/stack` | `bt-stack` | `bt-engine`'i aktarım, HCI yakalama, zamanlayıcılar ve medya kuyruğuyla birlikte kendi iş parçacığında çalıştırır. Önce `bt-chips` içindeki yonga yükleyicilerini çalıştırır |
+| `crates/stack` | `bt-stack` | `bt-engine`'i aktarım, HCI yakalama, zamanlayıcılar ve medya kuyruğuyla birlikte kendi iş parçacığında çalıştırır. Önce `bt-chips` içindeki yonga yükleyicilerini çalıştırır. Yonga yoklamasını ve yonga betiklerini de çalıştırır |
 | `crates/stack` | `bt-engine` | BlueCaster'ın kendi yığınının G/Ç, iş parçacığı ve saat içermeyen durum makineleri: HCI, ACL bağlantıları, L2CAP, SDP, AVDTP kaynağı ve alıcısı, AVRCP, RFCOMM, HFP, HID ana bilgisayarı ve GATT istemcisi, eşleştirme ve ISO akışlarını içeren LE |
 | `crates/stack` | `bt-proto` | `bt-engine` için Bluetooth paketlerini oluşturur ve ayrıştırır: HCI, L2CAP, SDP, AVDTP, AVRCP, RFCOMM, HFP, ATT, SMP, RTP. Durum tutmaz |
 | `crates/transport` | `bt-hci` | Yığın ile HCI aktarımları arasındaki sözleşme: paketler, USB denetim istekleri, yığına dönüş yolu; HCI yakalama (`.pklg`) |

@@ -78,6 +78,7 @@ flowchart TB
   - Fermer la fenêtre ne fait que la masquer : la rouvrir depuis la zone de notification est donc instantané.
 - **Linux et macOS diffèrent de Windows.**
   - Sous Linux, le cœur n'affiche son icône que si le bureau possède une zone de notification. Un clic sur l'icône ouvre la fenêtre. Ni l'icône ni la fenêtre n'ont encore été testées sur un vrai bureau Linux.
+  - Sous Wayland, c'est le bureau qui décide si une fenêtre peut passer au premier plan. Lors d'un clic sur l'icône, le cœur transmet à la fenêtre l'autorisation du bureau (un jeton d'activation). Si le bureau ne fournit pas de jeton, la fenêtre peut rester derrière les autres.
   - Sous macOS, la fenêtre a une icône dans la barre des menus au lieu de l'icône de zone de notification. Sur ce système, quitter BlueCaster arrête aussi le cœur.
   - Sous macOS, le processus de la fenêtre affiche les notifications du cœur et enregistre les raccourcis clavier, car macOS réserve ces deux fonctions aux applications. Le lancement à l'ouverture de session, les notifications et les raccourcis clavier n'ont pas encore été testés sur un Mac.
   - Sans `--cli`, `bluecaster-core` reste en cours d'exécution, et d'autres programmes le contrôlent par son socket.
@@ -143,7 +144,7 @@ La pile propre à BlueCaster (`bt-stack-host`) utilise le même transport USB. C
 - **Linux** : Le transport reprend l'adaptateur au pilote Bluetooth du noyau via usbfs, et rend l'adaptateur à ce pilote à la fermeture. Le micro du casque utilise des transferts isochrones. La copie de `nusb` incluse dans BlueCaster en ajoute la prise en charge.
 - **Firmware** : `bt-stack` exécute les chargeurs de puce de `bt-chips` avant de configurer le contrôleur. `realtek_common` couvre la plupart des puces Realtek (RTL8761B et autres). `bt-stack` refuse les puces Realtek qui n'ont pas de chargeur.
 - **Ordre des paquets** : Les événements et les données ACL arrivent sur des endpoints USB différents. Ils peuvent donc arriver dans le désordre. `bt-engine` retient les données d'une nouvelle liaison jusqu'à l'arrivée de l'événement qui annonce cette liaison.
-- **LE Audio** : `bt-stack-host` prend aussi en charge la lecture en LE Audio, les diffusions Auracast et les appareils auditifs (ASHA). Pour l'instant, cette partie n'a fonctionné qu'avec l'émulateur. `bt-engine` reconnaît les données ISO reçues sur le pipe bulk au handle de leur flux.
+- **LE Audio** : `bt-stack-host` prend aussi en charge la lecture en LE Audio, les diffusions Auracast et les appareils auditifs (ASHA). L'outil Récepteur LE Audio y fonctionne aussi. Pour l'instant, cette partie n'a fonctionné qu'avec l'émulateur. `bt-engine` reconnaît les données ISO reçues sur le pipe bulk au handle de leur flux.
 
 ### La pile propre à BlueCaster via le pilote Bluetooth du noyau (Linux) {#bluecasters-own-stack-over-the-kernels-bluetooth-driver-linux}
 
@@ -257,7 +258,7 @@ Les autres crates obtiennent ce dont elles ont besoin du système d'exploitation
 | `crates/stack` | `bt-api` | L'API indépendante de la pile pour le code situé au-dessus : un trait par rôle (le flux A2DP, le volume et les boutons, la liaison vocale, LE Audio, les diffusions, les appareils auditifs, les claviers et souris, l'appairage, la recherche d'appareils, RFCOMM, L2CAP, GATT, SDP), leurs types de données, et les stream endpoints A2DP sous forme d'informations de codec brutes. `bt-host` (`BtHost`) et `bt-stack-host` (`StackHost`) implémentent ces traits |
 | `crates/stack` | `bt-store` | Les fichiers d'appairage : clés de liaison, liaisons LE, clés LE reprises de Windows, ensembles coordonnés, cache GATT et descripteurs HID. La pile les utilise pendant qu'elle fonctionne, et le cœur les modifie lorsque la pile est arrêtée |
 | `crates/stack` | `bt-stack-host` | La pile propre à BlueCaster derrière `bt-api` : la politique de connexion, les clés de liaison, les événements et les lignes du journal |
-| `crates/stack` | `bt-stack` | Exécute `bt-engine` sur son propre thread, avec le transport, la capture HCI, les minuteurs et la file média. Exécute d'abord les chargeurs de puce de `bt-chips` |
+| `crates/stack` | `bt-stack` | Exécute `bt-engine` sur son propre thread, avec le transport, la capture HCI, les minuteurs et la file média. Exécute d'abord les chargeurs de puce de `bt-chips`. Exécute aussi la sonde de puce et les scripts de puce |
 | `crates/stack` | `bt-engine` | Les machines à états de la pile propre à BlueCaster, sans E/S, ni threads, ni horloge : HCI, liaisons ACL, L2CAP, SDP, source et récepteur AVDTP, AVRCP, RFCOMM, HFP, hôte HID, et LE avec un client GATT, l'appairage et les flux ISO |
 | `crates/stack` | `bt-proto` | Encode et analyse les paquets Bluetooth pour `bt-engine` : HCI, L2CAP, SDP, AVDTP, AVRCP, RFCOMM, HFP, ATT, SMP, RTP. Ne conserve aucun état |
 | `crates/transport` | `bt-hci` | Le contrat entre la pile et ses transports HCI : les paquets, les requêtes de contrôle USB, le retour vers la pile ; la capture HCI (`.pklg`) |

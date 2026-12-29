@@ -344,7 +344,7 @@ Artık `bluecaster-core` programını herhangi bir klasörden çalıştırabilir
 
 Paketi yüklediyseniz BlueCaster, oturum açtığınız andan itibaren arka planda çalışabilir. Şu yöntemlerden birini seçin:
 
-- **BlueCaster penceresinden:** Pencereyi derlediyseniz **Ayarlar > Genel > Oturum açıldığında başlat** seçeneğini açın.
+- **BlueCaster penceresinden:** Pencereyi derlediyseniz **Ayarlar > Genel > Oturum açıldığında başlat** seçeneğini açın. **Bildirim alanında başlat** da açıksa yalnızca bildirim alanı simgesi görünür. Bildirim alanı olmayan bir masaüstünde bunun yerine pencere açılır.
 
 - **systemd ile:** BlueCaster kilitlenirse de otomatik olarak yeniden başlar.
 
@@ -461,6 +461,14 @@ Mikrofon açıkken sisteminizde **BlueCaster Microphone** adlı bir giriş cihaz
 
 - `--headset-mic auto` Linux'ta henüz çalışmıyor. Bu seçenek mikrofonu yalnızca bir uygulama kayıt yaparken açar.
 - BlueCaster'ın Linux'taki mikrofon desteği henüz gerçek kulaklıklarla test edilmedi.
+
+### Anahtarlığın kilidini açma {#linux-keyring}
+
+BlueCaster, kayıtlı eşleştirmelerinizi şifreler. Şifreleme anahtarı, masaüstünüzün GNOME Keyring veya KWallet gibi anahtarlığında saklanır.
+
+- **Masaüstünüz anahtarlığın kilidini açmanızı isterse** anahtarlığın parolasını girin. Bu, çoğu zaman oturum açarken kullandığınız paroladır.
+- **Bir dakika içinde kilidi açmazsanız** BlueCaster kayıtlı eşleştirmeleri okuyamaz ve yenilerini kaydedemez. İsteğin yeniden görünmesi için BlueCaster'ı yeniden başlatın.
+- **Sisteminizde anahtarlık yoksa** BlueCaster, eşleştirmeleri şifrelemeden `~/.config/bluecaster/pairing` klasörüne kaydeder. Bu dosyaları yalnızca sizin kullanıcı hesabınız okuyabilir.
 
 ### Medya düğmeleri, bildirimler ve uyku {#linux-desktop}
 

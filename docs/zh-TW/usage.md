@@ -20,7 +20,7 @@ nav_order: 2
 
 請從「開始」功能表啟動 **BlueCaster**，或執行 `bluecaster.exe`。
 
-在 Mac 上，部分功能的使用方式有所不同，請參閱 [macOS](#macos)。
+本頁說明的是 Windows 版 BlueCaster。在 [Linux](#linux) 與 [macOS](#macos) 上，部分功能的使用方式有所不同。
 
 開發人員模式會加入更多畫面（請參閱 [進階與開發人員模式](advanced)）。
 
@@ -389,11 +389,29 @@ BlueCaster 無法使用的介面卡（部分 MediaTek、Qualcomm 與 Realtek 型
 
 開啟 **設定 > 一般 > 隨 Windows 啟動** 後，BlueCaster 會在登入時啟動並開啟主視窗。若同時開啟 **在系統匣中啟動**，則只會顯示系統匣圖示。這兩項預設為關閉，[首次設定](setup#first-run) 時會開啟。
 
+## Linux（實驗性） {#linux}
+
+BlueCaster 的視窗尚未在實際的 Linux 桌面上測試過，也尚未以實際的耳機測試過。Debian 套件不包含視窗，因此需要[從原始碼建置](building#linux)。如何設定介面卡，請參閱[安裝設定](setup#linux)。
+
+與 Windows 相比，在 Linux 上有以下差異：
+
+- **開啟視窗**：在原始碼資料夾中執行 `target/release/bluecaster`。視窗支援 Wayland 與 X11。
+- **系統匣**：如果桌面提供系統匣，BlueCaster 會在其中顯示圖示。在 GNOME 上，顯示系統匣圖示需要安裝擴充功能。按一下圖示即可開啟視窗。Linux 上沒有快顯視窗。
+- **關閉視窗**：聲音會繼續播放。若要停止 BlueCaster，請選擇 **設定 > 結束 BlueCaster**，或執行 `target/release/bluecaster-core --quit`。如果桌面提供系統匣，也可以關閉 **設定 > 一般 > 關閉時最小化至系統匣**，這樣關閉視窗時就會結束 BlueCaster。
+- **自動啟動**：開啟 **設定 > 一般 > 登入時啟動** 後，每次登入時都會開啟 BlueCaster 視窗。如果桌面提供系統匣，還可以開啟 **在系統匣中啟動**，這樣只會顯示圖示。
+- **輸出來源**：可選擇 **系統預設**、音效裝置、應用程式或虛擬裝置 **BlueCaster**。選擇虛擬裝置後，只有耳機會發出聲音。不需要虛擬音源線。擷取聲音需要 [PipeWire](setup#linux-sound)。
+- **音量**：**Windows 音量同步** 會顯示為 **系統音量同步**。
+- **耳機按鈕**：可以控制正在播放的媒體播放器，或您上次使用的播放器。播放器必須支援桌面的媒體控制功能。
+- **更新**：在 Linux 上，BlueCaster 無法自動更新。請從原始碼建置新版本。
+- **設定資料夾**：BlueCaster 的設定儲存在 `~/.config/bluecaster` 中。
+- **驅動程式**：Linux 不需要驅動程式，因此 BlueCaster 中沒有驅動程式相關按鈕，也無法從 Windows 匯入配對資訊。
+- **尚未支援**：快速鍵，以及在視窗中使用耳機的麥克風。若要使用麥克風，請從[命令列](setup#linux-microphone)執行 BlueCaster。
+
 ## macOS（實驗性） {#macos}
 
 macOS 版 BlueCaster 尚未以實際的藍牙介面卡或耳機測試過。如何開始使用，請參閱 [安裝設定](setup#macos)。
 
-本頁其餘內容說明的是 Windows 版 BlueCaster。在 Mac 上有以下差異：
+與 Windows 相比，在 Mac 上有以下差異：
 
 - **選單列**：BlueCaster 會在選單列顯示圖示，而不是系統匣圖示與快顯視窗。選單中會顯示連線狀態與電池電量。您也可以從選單連接裝置或中斷連線、將麥克風靜音、重設音訊延遲、切換噪音控制模式，以及開啟或結束 BlueCaster。
 - **關閉視窗**：聲音會繼續播放，BlueCaster 也會留在 Dock 中。按一下 Dock 中的圖示，即可重新開啟視窗。若要停止 BlueCaster，請選擇 **結束 BlueCaster** 或按下 Cmd+Q。

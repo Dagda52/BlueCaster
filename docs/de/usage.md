@@ -20,7 +20,7 @@ nav_order: 2
 
 Starten Sie **BlueCaster** über das Startmenü oder mit `bluecaster.exe`.
 
-Auf dem Mac funktioniert einiges anders. Lesen Sie dazu [macOS](#macos).
+Diese Seite beschreibt BlueCaster unter Windows. Unter [Linux](#linux) und [macOS](#macos) funktioniert einiges anders.
 
 Der Entwicklermodus fügt weitere Seiten hinzu (siehe [Erweiterte Funktionen und Entwicklermodus](advanced)).
 
@@ -389,11 +389,29 @@ Windows fragt jedes Mal nach Administratorrechten. Müssen Sie vorher etwas ents
 
 Ist **Einstellungen > Allgemein > Mit Windows starten** eingeschaltet, startet BlueCaster bei der Anmeldung und öffnet das Hauptfenster. Ist zusätzlich **Im Infobereich starten** eingeschaltet, erscheint nur das Symbol im Infobereich. Beide Optionen sind aus, bis die [erste Einrichtung](setup#first-run) sie einschaltet.
 
+## Linux (experimentell) {#linux}
+
+Das BlueCaster-Fenster wurde noch nicht auf einem echten Linux-Desktop oder mit echten Kopfhörern getestet. Das Debian-Paket enthält das Fenster nicht, daher müssen Sie es [aus dem Quellcode bauen](building#linux). Wie Sie Ihren Adapter einrichten, lesen Sie unter [Einrichtung](setup#linux).
+
+Unter Linux ist Folgendes anders als unter Windows:
+
+- **Fenster öffnen:** Führen Sie im Quellcode-Ordner `target/release/bluecaster` aus. Das Fenster unterstützt Wayland und X11.
+- **Infobereich:** Hat Ihr Desktop einen Infobereich, zeigt BlueCaster dort ein Symbol an. Unter GNOME ist dafür eine Erweiterung nötig. Ein Klick auf das Symbol öffnet das Fenster. Ein Flyout gibt es unter Linux nicht.
+- **Fenster schließen:** Der Ton läuft weiter. Um BlueCaster zu beenden, wählen Sie **Einstellungen > BlueCaster beenden** oder führen Sie `target/release/bluecaster-core --quit` aus. Hat Ihr Desktop einen Infobereich, können Sie auch **Einstellungen > Allgemein > Beim Schließen in den Infobereich minimieren** ausschalten. Dann wird BlueCaster beendet, wenn Sie das Fenster schließen.
+- **Automatischer Start:** Schalten Sie **Einstellungen > Allgemein > Bei der Anmeldung starten** ein. Das BlueCaster-Fenster öffnet sich dann bei jeder Anmeldung. Hat Ihr Desktop einen Infobereich, können Sie zusätzlich **Im Infobereich starten** einschalten, damit nur das Symbol erscheint.
+- **Ausgabequelle:** Wählen Sie **Systemstandard**, ein Soundgerät, eine App oder das virtuelle Gerät **BlueCaster**. Mit dem virtuellen Gerät hören Sie den Ton nur über die Kopfhörer. Ein virtuelles Kabel brauchen Sie nicht. Für die Tonaufnahme ist [PipeWire](setup#linux-sound) erforderlich.
+- **Lautstärke:** **Windows-Lautstärke-Sync** heißt hier **Systemlautstärke-Sync**.
+- **Tasten am Kopfhörer:** Die Tasten steuern den Mediaplayer, der gerade spielt, oder den zuletzt verwendeten. Der Player muss die Mediensteuerung Ihres Desktops unterstützen.
+- **Updates:** BlueCaster kann sich unter Linux nicht selbst aktualisieren. Bauen Sie die neue Version aus dem Quellcode.
+- **Einstellungsordner:** BlueCaster speichert seine Einstellungen in `~/.config/bluecaster`.
+- **Treiber:** Linux braucht keinen Treiber. Deshalb hat BlueCaster dort keine Treiber-Schaltflächen und kann keine Kopplungen aus Windows importieren.
+- **Noch nicht verfügbar:** Tastenkombinationen und die Nutzung des Kopfhörermikrofons über das Fenster. Um das Mikrofon zu nutzen, starten Sie BlueCaster über die [Befehlszeile](setup#linux-microphone).
+
 ## macOS (experimentell) {#macos}
 
 BlueCaster für macOS wurde noch nicht mit echten Bluetooth-Adaptern oder Kopfhörern getestet. Wie Sie beginnen, lesen Sie unter [Einrichtung](setup#macos).
 
-Der Rest dieser Seite beschreibt BlueCaster unter Windows. Auf dem Mac ist Folgendes anders:
+Auf dem Mac ist Folgendes anders als unter Windows:
 
 - **Menüleiste:** Statt Infobereich-Symbol und Flyout hat BlueCaster ein Symbol in der Menüleiste. Das Menü zeigt den Verbindungsstatus und den Akkustand. Über das Menü können Sie außerdem ein Gerät verbinden oder trennen, das Mikrofon stummschalten, die Audioverzögerung zurücksetzen, die Geräuschkontrolle ändern sowie BlueCaster öffnen und beenden.
 - **Fenster schließen:** Der Ton läuft weiter, und BlueCaster bleibt im Dock. Klicken Sie auf das Symbol im Dock, um das Fenster wieder zu öffnen. Um BlueCaster zu beenden, wählen Sie **BlueCaster beenden** oder drücken Sie Cmd+Q.

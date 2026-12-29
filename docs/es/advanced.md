@@ -195,6 +195,7 @@ Si una corrección centra el sonido, comuníquelo en GitHub e indique los auricu
 - La herramienta es para quien quiera añadir compatibilidad con un chip (consulte [Añadir compatibilidad con chips](chip-support#chip-scripts)).
 - Las líneas que pueden cambiar el chip solo se ejecutan después de hacer clic en **Permitir ejecutarlas**.
 - Para ello, Bluetooth se detiene y se vuelve a iniciar la próxima vez que se necesite.
+- Las herramientas del chip también funcionan en Linux y macOS, sin WinUSB. Consulte [Linux y macOS](chip-support#linux-macos).
 
 Con el mismo interruptor activado, **Adaptador** ofrece también:
 
@@ -791,7 +792,7 @@ Cualquiera que tenga estas claves puede hacerse pasar por el dispositivo. No las
 
 | Componente | Windows 10 (x64 / ARM64) | Windows 11 (x64 / ARM64) | Linux (Ubuntu) |
 |:----------|:----------------:|:----------------:|:--------------:|
-| **BlueCaster** (ventana, bandeja) | ✅ (aún no probado en hardware real) | ✅ | Experimental, solo la ventana |
+| **BlueCaster** (ventana, bandeja) | ✅ (aún no probado en hardware real) | ✅ | Experimental, aún sin versión publicada (consulte [Linux](usage#linux)) |
 | `bluecaster-core --cli` (línea de comandos) | ✅ (aún no probado en hardware real) | ✅ | Experimental, aún sin versión publicada (consulte [Linux](setup#linux)) |
 | [Compilación desde el código fuente](building) | ✅ (Rust, Visual Studio 2022+) | ✅ (Rust, Visual Studio 2022+) | ✅ (consulte [Compilar en Linux](building#linux)) |
 | `bluecaster_decode` (comprobador del flujo) | ✅ | ✅ | ✅ |
@@ -891,6 +892,7 @@ Consulte [Compilación](building#emu).
 
 - Sin `--cli`, `bluecaster-core.exe` se ejecuta como programa residente y también inicia la ventana.
 - `--background` inicia solo el icono de la bandeja. **Iniciar con Windows** lo usa cuando **Iniciar en la bandeja** está activado.
+- `--tray` (Linux) inicia solo el icono de la bandeja. Si el icono no aparece en 20 segundos, se abre la ventana. En Linux, **Iniciar en la bandeja** usa `--tray` en lugar de `--background`.
 - `bluecaster-core.exe --quit` pide a un BlueCaster en ejecución que detenga la transmisión y se cierre. Lo usa el instalador.
 - `bluecaster-core.exe --resync` reinicia el flujo de un BlueCaster en ejecución, igual que **Restablecer el retraso del audio**.
 

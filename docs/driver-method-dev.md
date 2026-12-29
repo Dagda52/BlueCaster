@@ -499,11 +499,11 @@ proven itself. This is a direction, not a plan with dates.
 
    The Rust stack does not support the following yet:
    - Sharing an adapter with Windows.
-   - The LE Audio sink tool, which makes the PC an LE Audio speaker for a phone.
    - Firmware loading for the RTL8723A, RTL8723F, RTL8725A, RTL8821D, RTL8822E
      and RTL8851A. The Rust stack refuses these adapters (`NOT_SERVED` in
      `bt-chips/src/realtek_common/table.rs`). On Linux, BlueCaster can
      still use them through the system's driver, which loads the firmware itself.
+     The RTL8922D is refused too, because neither stack has a loader for it.
 
    Both stacks tune streams on Realtek controllers in the same way. To turn off
    a tuning for tests, set its environment variable to `0`:

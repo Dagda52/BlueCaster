@@ -71,7 +71,10 @@ pub struct Behaviour {
     pub shared: bool,
     /// The controller has LE
     pub le: bool,
-    /// ... and takes SCO packets
+    /// ... with extended advertising, and the earbud is a phone: it connects
+    /// to the PC and asks its GATT server
+    pub phone: bool,
+    /// The controller takes SCO packets
     pub sco: bool,
     /// The headphones have a microphone, with these codecs (AT+BAC)
     pub codecs: Option<&'static str>,
@@ -510,6 +513,8 @@ impl World {
                 commands[4] = u8::from(!self.how.no_qos_setup) << 6;
                 commands[20] = 1 << 4;
                 commands[41] = 1 << 5;
+                // Extended advertising
+                commands[37] = if self.how.phone { 0xE0 } else { 0 };
                 // Read AFH Channel Map
                 commands[15] = u8::from(self.how.channels.is_some()) << 6;
                 self.complete(opcode, &[&[0][..], &commands].concat());

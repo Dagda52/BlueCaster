@@ -343,7 +343,7 @@ You can now run `bluecaster-core` from any folder. The package does not include 
 
 If you installed the package, BlueCaster can run in the background from the moment you sign in. Choose one of these methods:
 
-- **From the BlueCaster window:** If you built the window, turn on **Settings > General > Start at sign-in**.
+- **From the BlueCaster window:** If you built the window, turn on **Settings > General > Start at sign-in**. If **Start in the tray** is also on, only the tray icon appears. On a desktop without a system tray, the window opens instead.
 
 - **With systemd:** BlueCaster also restarts automatically after a crash.
 
@@ -460,6 +460,14 @@ While the microphone is on, your system has an input device named **BlueCaster M
 
 - `--headset-mic auto` does not work on Linux yet. This option turns on the microphone only while an app is recording.
 - BlueCaster's microphone support on Linux has not been tested with real headphones yet.
+
+### Unlocking the keyring {#linux-keyring}
+
+BlueCaster encrypts your saved pairings with a key. Your desktop's keyring, such as GNOME Keyring or KWallet, stores this key.
+
+- **If your desktop asks you to unlock the keyring**, enter the keyring's password. This is often the password you sign in with.
+- **If you do not unlock the keyring within a minute**, BlueCaster cannot read your saved pairings or save new ones. To be asked again, restart BlueCaster.
+- **If your system has no keyring**, BlueCaster saves the pairings without encryption in `~/.config/bluecaster/pairing`. Only your user account can read these files.
 
 ### Media buttons, notifications and sleep {#linux-desktop}
 
