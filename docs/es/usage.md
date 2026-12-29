@@ -338,7 +338,7 @@ Un adaptador que BlueCaster no puede usar (algunos modelos de MediaTek, Qualcomm
 | Pestaña | Ajustes |
 |:--------|:--------|
 | General | Apariencia: Idioma, tema (Sistema / Claro / Oscuro), orden de los dispositivos (Por nombre / Según se añadieron)<br>Inicio: **Iniciar con Windows** e **Iniciar en la bandeja** (consulte [Iniciar con Windows](#autostart)), **Minimizar en la bandeja del sistema** y **Abrir la ventana de la bandeja desde** (consulte [Bandeja y panel desplegable](#tray))<br>Notificaciones: **Notificar cuando se conecta un dispositivo** (activado de forma predeterminada); **Avisar cuando la batería esté baja**: **Por debajo del 20%** (el valor predeterminado), **Por debajo del 10%**, **Por debajo del 5%** o **Nunca**, una vez por conexión<br>**Pedir un informe cuando un dispositivo funcione bien** (activado de forma predeterminada): Inicio pregunta tras 30 minutos de reproducción sin problemas en al menos dos días. El informe se abre en el navegador y no se envía nada hasta que usted lo envíe |
-| Atajos | Atajos para **Conectar o desconectar**, **Desconectar**, **Cambiar al siguiente dispositivo**, **Silenciar o activar el micrófono**, **Abrir BlueCaster**, **Abrir o cerrar la ventana de la bandeja** y **Restablecer el retraso del audio** (consulte [Retardo que aumenta](#growing-delay)). |
+| Atajos | Atajos para **Conectar o desconectar**, **Desconectar**, **Cambiar al siguiente dispositivo**, **Silenciar o activar el micrófono**, **Activar o desactivar el ecualizador**, **Abrir BlueCaster**, **Abrir o cerrar la ventana de la bandeja** y **Restablecer el retraso del audio** (consulte [Retardo que aumenta](#growing-delay)). |
 | Actualizaciones | **Buscar actualizaciones**, **Buscar actualizaciones al iniciar**, **Incluir versiones preliminares al buscar actualizaciones**, **Actualizar ahora** (consulte [Actualizaciones](#updates)) |
 | Avanzado | **Modo de desarrollador** (consulte [Opciones avanzadas y modo de desarrollador](advanced#developer-mode)), **Abrir la carpeta de configuración**, **Ejecutar la configuración inicial**, **Crear copia**, **Restaurar**, **Restablecer todos los ajustes** |
 
@@ -357,7 +357,7 @@ El **Asistente de configuración** se abre en el primer inicio, hasta que lo ter
 
 - **Haga clic con el botón izquierdo** en el icono de la bandeja para abrir el panel desplegable.
 - **Haga clic con el botón derecho** para abrir el menú: **Abrir BlueCaster**, sus dispositivos (haga clic en uno para conectarlo; si hay más de 10, los demás están en **Más dispositivos**), los modos de **Control de ruido** mientras transmite a unos auriculares con control de ruido, **Desconectar** y **Salir**.
-- Mientras transmite, el menú también puede mostrar **Silenciar micrófono** (si hay configurado un micrófono de auriculares) y **Restablecer el retraso del audio** (consulte [Retardo que aumenta](#growing-delay)).
+- Mientras transmite, el menú también puede mostrar **Silenciar micrófono** (si hay configurado un micrófono de auriculares), **Ecualizador** (si el dispositivo tiene un [ecualizador](#equalizer) configurado) y **Restablecer el retraso del audio** (consulte [Retardo que aumenta](#growing-delay)).
 - En el modo de desarrollador, active **Desarrollador > Funciones > Mostrar el nivel de batería en el icono de la bandeja** para mostrar como número el nivel de batería del dispositivo al que se transmite. Si el dispositivo no informa del nivel de batería, se mantiene el icono de BlueCaster.
 
 ### Cambiar el adaptador desde la bandeja {#tray-adapter}

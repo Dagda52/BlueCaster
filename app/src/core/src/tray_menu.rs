@@ -99,6 +99,18 @@ pub(crate) fn tray_model(view: &TrayView) -> TrayModel {
         let label = tr(lang, "tray.mute_mic", "Mute microphone");
         items.push(TrayItem::Check { id: "mic".into(), label, enabled: true, checked });
     }
+    if let Some(checked) = view.eq {
+        items.push(TrayItem::Check {
+            id: "eq".into(),
+            label: tr(lang, "eq.title", "Equalizer"),
+            enabled: true,
+            checked,
+        });
+    }
+    if let Some(checked) = view.mute_output {
+        let label = tr(lang, "capture.mute_output", "Mute Windows default output while connected");
+        items.push(TrayItem::Check { id: "mute_output".into(), label, enabled: true, checked });
+    }
     if view.resync {
         items.push(item("resync", tr(lang, "ui.settings.resync_key", "Reset audio delay"), true));
     }
@@ -161,6 +173,20 @@ pub(crate) trait TrayCore {
         }
     }
 
+    /// The equalizers of the device in use on or off, as Home's button
+    fn turn_eq(&self, on: bool) {
+        if let Some(s) = self.state() {
+            s.turn_eq(Some(on), "tray");
+        }
+    }
+
+    /// Windows' default output muted while connected or not
+    fn mute_output(&self, muted: bool) {
+        if let Some(s) = self.state() {
+            s.mute_output(Some(muted), "tray");
+        }
+    }
+
     fn resync(&self) {
         if let Some(s) = self.state() {
             s.resync("tray");
@@ -203,6 +229,14 @@ pub(crate) fn tray_action(core: &dyn TrayCore, view: &TrayView, action: ToCore) 
             "mic" => match view.mic_muted {
                 Some(muted) => core.mute_mic(!muted),
                 None => tracing::debug!("tray: the microphone of an older menu"),
+            },
+            "eq" => match view.eq {
+                Some(on) => core.turn_eq(!on),
+                None => tracing::debug!("tray: the equalizer of an older menu"),
+            },
+            "mute_output" => match view.mute_output {
+                Some(muted) => core.mute_output(!muted),
+                None => tracing::debug!("tray: the output mute of an older menu"),
             },
             "resync" => core.resync(),
             "disconnect" => core.stop(),
@@ -409,6 +443,12 @@ mod tests {
         fn resync(&self) {
             self.did.borrow_mut().push("resync".into());
         }
+        fn turn_eq(&self, on: bool) {
+            self.did.borrow_mut().push(format!("eq {on}"));
+        }
+        fn mute_output(&self, muted: bool) {
+            self.did.borrow_mut().push(format!("mute output {muted}"));
+        }
         fn switch_adapter(&self, to: Owner) {
             self.did.borrow_mut().push(format!("adapter {to:?}"));
         }
@@ -436,6 +476,29 @@ mod tests {
         fn agent_ready(&self) {
             self.did.borrow_mut().push("ready".into());
         }
+    }
+
+    /// The equalizer and the output mute: check items while they apply, each
+    /// click the other way round from what the menu showed
+    #[test]
+    fn the_equalizer_and_the_output_mute_are_check_items() {
+        let v = TrayView { eq: Some(true), mute_output: Some(false), ..view(true) };
+        let m = tray_model(&v);
+        let ids: Vec<&str> = m.item_ids().collect();
+        assert_eq!(ids, ["open", "profile:0", "profile:1", "eq", "mute_output", "disconnect", "exit"]);
+        let label = "Equalizer".to_string();
+        assert!(m.items.contains(&TrayItem::Check { id: "eq".into(), label, enabled: true, checked: true }));
+        let label = "Mute Windows default output while connected".to_string();
+        assert!(m.items.contains(&TrayItem::Check { id: "mute_output".into(), label, enabled: true, checked: false }));
+        let fake = Fake::default();
+        let menu = |id: &str| ToCore::Menu { id: id.into() };
+        tray_action(&fake, &v, menu("eq"));
+        tray_action(&fake, &v, menu("mute_output"));
+        // Of an older menu: the device has no equalizer, the mixer is off
+        tray_action(&fake, &view(true), menu("eq"));
+        tray_action(&fake, &view(true), menu("mute_output"));
+        assert_eq!(*fake.did.borrow(), ["eq false", "mute output true"]);
+        assert!(!tray_model(&view(true)).item_ids().any(|id| id == "eq" || id == "mute_output"));
     }
 
     #[test]

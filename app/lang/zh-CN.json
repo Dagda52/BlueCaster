@@ -1800,6 +1800,7 @@
   "ui.settings.key_connect_toggle": "连接或断开连接",
   "ui.settings.key_next_device": "切换到下一个设备",
   "ui.settings.key_mic_mute": "麦克风静音/取消静音",
+  "ui.settings.key_eq_toggle": "开启/关闭均衡器",
   "ui.settings.key_open_flyout": "打开或关闭托盘窗口",
   "ui.settings.keys_adapter": "蓝牙适配器",
   "ui.settings.key_search": "查找快捷键",

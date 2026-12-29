@@ -1800,6 +1800,7 @@
   "ui.settings.key_connect_toggle": "接続または切断",
   "ui.settings.key_next_device": "次のデバイスに切り替え",
   "ui.settings.key_mic_mute": "マイクのミュートを切り替え",
+  "ui.settings.key_eq_toggle": "イコライザーのオン/オフを切り替え",
   "ui.settings.key_open_flyout": "トレイウィンドウの表示を切り替え",
   "ui.settings.keys_adapter": "Bluetooth アダプター",
   "ui.settings.key_search": "ショートカットの検索",

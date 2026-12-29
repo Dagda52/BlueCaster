@@ -1800,6 +1800,7 @@
   "ui.settings.key_connect_toggle": "연결 또는 연결 끊기",
   "ui.settings.key_next_device": "다음 장치로 전환",
   "ui.settings.key_mic_mute": "마이크 음소거 전환",
+  "ui.settings.key_eq_toggle": "이퀄라이저 켜기 또는 끄기",
   "ui.settings.key_open_flyout": "트레이 창 열기 또는 닫기",
   "ui.settings.keys_adapter": "Bluetooth 어댑터",
   "ui.settings.key_search": "바로 가기 키 찾기",

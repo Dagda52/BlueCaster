@@ -25,6 +25,9 @@ fn action_key(action: HotkeyAction) -> &'static str {
         HotkeyAction::NextDevice => "ui.settings.key_next_device",
         HotkeyAction::MicMute => "ui.settings.key_mic_mute",
         HotkeyAction::Resync => "ui.settings.resync_key",
+        HotkeyAction::EqToggle => "ui.settings.key_eq_toggle",
+        // As the volume mixer names its switch
+        HotkeyAction::MuteOutput => "capture.mute_output",
         HotkeyAction::OpenWindow => "tray.open",
         HotkeyAction::OpenFlyout => "ui.settings.key_open_flyout",
         // As the tray menu names them
@@ -67,10 +70,18 @@ pub fn found(action: HotkeyAction, keys: &BTreeMap<String, String>, words: &[Str
 /// would record a key that does nothing
 pub fn action_offered(action: HotkeyAction, offers: &Offers) -> bool {
     match action {
+        HotkeyAction::MuteOutput => offers.windows_tools,
         HotkeyAction::OpenFlyout => offers.tray,
         a if a.is_adapter() => offers.adapter_drivers,
         _ => true,
     }
+}
+
+/// The output mute's row shows only where its key can work: with the volume
+/// mixer (`mixer`: on, in developer mode), whose switch it is, or once the
+/// row has a shortcut to remove
+pub fn mute_output_key_shown(mixer: bool, keys: &BTreeMap<String, String>) -> bool {
+    mixer || keys.get(HotkeyAction::MuteOutput.as_str()).is_some_and(|k| !k.trim().is_empty())
 }
 
 /// The noise control rows show only where their keys can work: in
@@ -201,7 +212,24 @@ mod tests {
         // No tray window and no driver to change
         let missing: Vec<HotkeyAction> =
             HotkeyAction::ALL.into_iter().filter(|a| !action_offered(*a, &Offers::PORTABLE)).collect();
-        assert_eq!(missing, [HotkeyAction::OpenFlyout, HotkeyAction::AdapterConnect, HotkeyAction::AdapterToWindows]);
+        assert_eq!(
+            missing,
+            [
+                HotkeyAction::MuteOutput,
+                HotkeyAction::OpenFlyout,
+                HotkeyAction::AdapterConnect,
+                HotkeyAction::AdapterToWindows
+            ]
+        );
+    }
+
+    #[test]
+    fn the_output_mute_row_needs_the_volume_mixer_or_a_key() {
+        let none = BTreeMap::new();
+        assert!(mute_output_key_shown(true, &none) && !mute_output_key_shown(false, &none));
+        let set = BTreeMap::from([("mute_output".to_owned(), "ctrl+alt+m".to_owned())]);
+        assert!(mute_output_key_shown(false, &set));
+        assert!(!mute_output_key_shown(false, &BTreeMap::from([("mute_output".to_owned(), " ".to_owned())])));
     }
 
     #[test]

@@ -1800,6 +1800,7 @@
   "ui.settings.key_connect_toggle": "Підключити або відключити",
   "ui.settings.key_next_device": "Перейти до наступного пристрою",
   "ui.settings.key_mic_mute": "Вимкнути або ввімкнути мікрофон",
+  "ui.settings.key_eq_toggle": "Увімкнути або вимкнути еквалайзер",
   "ui.settings.key_open_flyout": "Відкрити або закрити вікно в області сповіщень",
   "ui.settings.keys_adapter": "Адаптер Bluetooth",
   "ui.settings.key_search": "Знайти сполучення клавіш",

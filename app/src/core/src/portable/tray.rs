@@ -243,7 +243,7 @@ impl Core {
 
 impl TrayCore for Core {
     fn state(&self) -> Option<Arc<CoreState>> {
-        self.0.upgrade()
+        self.state.upgrade()
     }
 
     fn quit(&self) {

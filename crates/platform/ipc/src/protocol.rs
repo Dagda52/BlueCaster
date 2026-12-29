@@ -2797,6 +2797,11 @@ pub enum HotkeyAction {
     MicMute,
     /// Restarts the A2DP stream (stream.resync)
     Resync,
+    /// Turns the equalizers of the device in use off or on (Home's EQ button)
+    EqToggle,
+    /// Mutes Windows' default output while connected, or not (the volume
+    /// mixer's switch, developer mode)
+    MuteOutput,
     /// Opens the main window, or brings it to the front
     OpenWindow,
     /// Opens the tray window (the flyout), or closes it
@@ -2819,12 +2824,14 @@ pub enum HotkeyAction {
 
 impl HotkeyAction {
     /// Every action, in the order Settings lists them
-    pub const ALL: [HotkeyAction; 14] = [
+    pub const ALL: [HotkeyAction; 16] = [
         HotkeyAction::ConnectToggle,
         HotkeyAction::Disconnect,
         HotkeyAction::NextDevice,
         HotkeyAction::MicMute,
         HotkeyAction::Resync,
+        HotkeyAction::EqToggle,
+        HotkeyAction::MuteOutput,
         HotkeyAction::OpenWindow,
         HotkeyAction::OpenFlyout,
         HotkeyAction::AdapterConnect,
@@ -2844,6 +2851,8 @@ impl HotkeyAction {
             HotkeyAction::NextDevice => "next_device",
             HotkeyAction::MicMute => "mic_mute",
             HotkeyAction::Resync => "resync",
+            HotkeyAction::EqToggle => "eq_toggle",
+            HotkeyAction::MuteOutput => "mute_output",
             HotkeyAction::OpenWindow => "open_window",
             HotkeyAction::OpenFlyout => "open_flyout",
             HotkeyAction::AdapterConnect => "adapter_connect",

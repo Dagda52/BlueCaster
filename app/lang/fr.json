@@ -1800,6 +1800,7 @@
   "ui.settings.key_connect_toggle": "Connecter ou déconnecter",
   "ui.settings.key_next_device": "Passer à l’appareil suivant",
   "ui.settings.key_mic_mute": "Activer ou désactiver le micro",
+  "ui.settings.key_eq_toggle": "Activer ou désactiver l'égaliseur",
   "ui.settings.key_open_flyout": "Ouvrir ou fermer la petite fenêtre",
   "ui.settings.keys_adapter": "Adaptateur Bluetooth",
   "ui.settings.key_search": "Rechercher un raccourci",
