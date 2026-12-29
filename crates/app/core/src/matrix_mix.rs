@@ -8,7 +8,7 @@
 //! without restarting.
 
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{LazyLock, Mutex};
 
 use ipc::{AuracastMix, AuracastMixPreset, AuracastMixState, AuracastSub};
@@ -179,17 +179,15 @@ pub fn classic_part() -> StereoPart {
     *CLASSIC.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// The transport a stream to the TWS pair runs on. Kept so the earbud balance
-/// and shift set by ear (Tools > TWS) survive a codec change (the mode holds)
-/// but clear when the mode changes between a classic (A2DP) and an LE Audio
-/// stream. 0 none, 1 classic, 2 LE.
-static LAST_TWS_MODE: AtomicU8 = AtomicU8::new(0);
+/// What the last stream to a device ran on and to which device. The trim set
+/// by ear (Tools > TWS) goes with it: [`enter_tws_mode`]
+static LAST_TWS: Mutex<Option<(TwsMode, [u8; 6])>> = Mutex::new(None);
 
-/// Classic (A2DP) or LE Audio, the transport a stream to the TWS pair runs on
+/// Classic (A2DP) or LE Audio, the transport a stream to a device runs on
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TwsMode {
-    Classic = 1,
-    Le = 2,
+    Classic,
+    Le,
 }
 
 /// The earbud balance and shift (and Mono) back to the centre: the TWS mixer's
@@ -204,19 +202,20 @@ fn clear_pair_trim() {
     pipeline::le::set_mono(false);
 }
 
-/// A stream to the TWS pair starts on `mode`. The earbud balance and shift set
-/// by ear are kept while the mode holds (so a codec change keeps them) and
-/// cleared when it changes (classic <-> LE). Call it as the stream starts.
-pub fn enter_tws_mode(mode: TwsMode) {
-    if LAST_TWS_MODE.swap(mode as u8, Ordering::Relaxed) != mode as u8 {
+/// A stream to `device` starts on `mode`. The trim set by ear is kept while
+/// both stay the same (so a codec change keeps it) and cleared otherwise:
+/// other earbuds are not out of step by the same. Call it as the stream
+/// starts, with the TWS mixer on or off.
+pub fn enter_tws_mode(mode: TwsMode, device: [u8; 6]) {
+    let last = LAST_TWS.lock().unwrap_or_else(|e| e.into_inner()).replace((mode, device));
+    if last != Some((mode, device)) {
         clear_pair_trim();
     }
 }
 
-/// Tools > TWS is off: the earbud balance and shift end, and the next stream
-/// starts a fresh mode (it clears them again whatever it is).
+/// Tools > TWS is off: the trim set by ear ends
 pub fn forget_tws_mode() {
-    LAST_TWS_MODE.store(0, Ordering::Relaxed);
+    *LAST_TWS.lock().unwrap_or_else(|e| e.into_inner()) = None;
     clear_pair_trim();
 }
 
@@ -231,10 +230,7 @@ pub fn a2dp_mix(dir: &Path) -> Option<(MixHandle, Target)> {
         h.set_stereo_part(part);
         return Some((h, Target::Auracast));
     }
-    tws_for_stream(dir).map(|h| {
-        enter_tws_mode(TwsMode::Classic);
-        (h, Target::Tws)
-    })
+    tws_for_stream(dir).map(|h| (h, Target::Tws))
 }
 
 /// TWS: the mixer for a stream to a device starting now, when turned on
@@ -526,8 +522,48 @@ mod tests {
     const A: Target = Target::Auracast;
 
     #[test]
-    fn the_mode_values_are_distinct_and_leave_zero_for_none() {
-        assert_eq!((TwsMode::Classic as u8, TwsMode::Le as u8), (1, 2));
+    fn the_by_ear_trim_stays_with_the_device_and_its_mode() {
+        let (a, b) = ([1; 6], [2; 6]);
+        let h = handle(Target::Tws);
+        let trim = || {
+            let s = handle(Target::Tws).get();
+            let le = (pipeline::le::channel_shift(), pipeline::le::channel_balance(), pipeline::le::mono());
+            ((s.pair_shift_us, s.pair_balance_mdb, s.pair_mono), le)
+        };
+        // Both copies set, over a matrix with a delay of its own
+        let set = || {
+            let mut s = h.get();
+            s.delay_ms[1] = 3.0;
+            (s.pair_shift_us, s.pair_balance_mdb, s.pair_mono) = (5_000, -2_000, true);
+            h.set(s);
+            pipeline::le::set_channel_shift(5_000);
+            pipeline::le::set_channel_balance(-2_000);
+            pipeline::le::set_mono(true);
+        };
+        let kept = ((5_000, -2_000, true), (5_000, -2_000, true));
+        let cleared = ((0, 0, false), (0, 0, false));
+        enter_tws_mode(TwsMode::Le, a);
+        set();
+        // Another codec: the same device in the same mode
+        enter_tws_mode(TwsMode::Le, a);
+        assert_eq!(trim(), kept);
+        // Other earbuds, in the same mode
+        enter_tws_mode(TwsMode::Le, b);
+        assert_eq!(trim(), cleared);
+        // The same earbuds in the other mode, and back
+        set();
+        enter_tws_mode(TwsMode::Classic, b);
+        assert_eq!(trim(), cleared);
+        set();
+        enter_tws_mode(TwsMode::Le, b);
+        assert_eq!(trim(), cleared);
+        // Tools > TWS off, then the same stream again
+        set();
+        forget_tws_mode();
+        assert_eq!(trim(), cleared);
+        // The matrix keeps its own
+        assert_eq!(h.get().delay_ms[1], 3.0);
+        h.set(MixSettings::default());
     }
 
     #[test]

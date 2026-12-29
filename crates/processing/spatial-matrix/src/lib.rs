@@ -91,6 +91,10 @@ pub const INPUT_NAMES: [&str; INPUTS] = ["FL", "FR", "FC", "LFE", "BL", "BR", "S
 pub const OUTPUT_NAMES: [&str; LANES] = ["FL", "FR", "RL", "RR", "C", "SUB"];
 /// Longest delay of an output
 pub const MAX_DELAY_MS: f32 = 500.0;
+/// Largest shift between the earbuds set by ear, either way (us)
+pub const PAIR_SHIFT_MAX_US: i32 = 100_000;
+/// Largest balance between the earbuds set by ear, either way (mdB)
+pub const PAIR_BALANCE_MAX_MDB: i32 = 12_000;
 /// Highest gain of a cell, either sign (+12 dB)
 pub const MAX_GAIN: f32 = 4.0;
 /// The crossover of a 2.1 broadcast (Hz): its range and default
@@ -388,7 +392,8 @@ impl Default for MixSettings {
 
 impl MixSettings {
     /// Held to the ranges: gains within ±[`MAX_GAIN`], delays within 0 to
-    /// [`MAX_DELAY_MS`], levels within -60 to +12 dB, NaN as 0
+    /// [`MAX_DELAY_MS`], levels within -60 to +12 dB, the by-ear trim within
+    /// [`PAIR_SHIFT_MAX_US`] and [`PAIR_BALANCE_MAX_MDB`], NaN as 0
     pub fn held(mut self) -> MixSettings {
         let fin = |x: f32, lo: f32, hi: f32, nan: f32| if x.is_finite() { x.clamp(lo, hi) } else { nan };
         self.center_db = fin(self.center_db, -60.0, 12.0, CENTER_DEFAULT_DB);
@@ -415,6 +420,8 @@ impl MixSettings {
         self.width_split_hz = fin(self.width_split_hz, WIDTH_SPLIT_MIN_HZ, WIDTH_SPLIT_MAX_HZ, WIDTH_SPLIT_DEFAULT_HZ);
         self.width_rear_split_hz =
             self.width_rear_split_hz.map(|f| fin(f, WIDTH_SPLIT_MIN_HZ, WIDTH_SPLIT_MAX_HZ, self.width_split_hz));
+        self.pair_shift_us = self.pair_shift_us.clamp(-PAIR_SHIFT_MAX_US, PAIR_SHIFT_MAX_US);
+        self.pair_balance_mdb = self.pair_balance_mdb.clamp(-PAIR_BALANCE_MAX_MDB, PAIR_BALANCE_MAX_MDB);
         self
     }
 
@@ -462,17 +469,18 @@ impl MixSettings {
 
     /// The matrix with the earbud by-ear trim folded into the front pair and
     /// the trim cleared: lane 0 and lane 1 take the shift (us) as a delay and
-    /// the balance (mdB) as a level, split about the matrix's own, and Mono
-    /// folds the pair. For a classic TWS stream, so the matrix's own delays and
+    /// the balance (mdB) as a lower level of the quieter one (raising the
+    /// louder one could clip), on top of the matrix's own, and Mono folds the
+    /// pair. For a classic TWS stream, so the matrix's own delays and
     /// levels stay untouched (the trim is set by ear, not part of the matrix).
     pub fn with_pair_trim(mut self) -> MixSettings {
         let shift_ms = self.pair_shift_us as f32 / 1000.0;
         let (l, r) = if shift_ms >= 0.0 { (shift_ms, 0.0) } else { (0.0, -shift_ms) };
         self.delay_ms[0] = (self.delay_ms[0] + l).clamp(0.0, MAX_DELAY_MS);
         self.delay_ms[1] = (self.delay_ms[1] + r).clamp(0.0, MAX_DELAY_MS);
-        let half = self.pair_balance_mdb as f32 / 2000.0;
-        self.out_db[0] -= half;
-        self.out_db[1] += half;
+        let db = self.pair_balance_mdb as f32 / 1000.0;
+        self.out_db[0] -= db.max(0.0);
+        self.out_db[1] += db.min(0.0);
         self.mono_front |= self.pair_mono;
         self.without_pair_trim()
     }
@@ -1335,9 +1343,12 @@ mod tests {
             ..MixSettings::default()
         };
         let t = s.with_pair_trim();
-        // The shift adds to lane 0's delay; the balance splits +-3 dB about the base
+        // The shift adds to lane 0's delay; the balance lowers lane 0 alone
         assert!(close(t.delay_ms[0], 7.0) && close(t.delay_ms[1], 2.0));
-        assert!(close(t.out_db[0], -2.0) && close(t.out_db[1], 4.0));
+        assert!(close(t.out_db[0], -5.0) && close(t.out_db[1], 1.0));
+        // The other way: lane 1 alone
+        let t = MixSettings { pair_balance_mdb: -6_000, ..s }.with_pair_trim();
+        assert!(close(t.out_db[0], 1.0) && close(t.out_db[1], -5.0));
         assert!(t.mono_front);
         // The matrix's own other lanes, and the trim itself, are left out
         assert!(close(t.delay_ms[2], 5.0) && close(t.out_db[2], -3.0));
@@ -1679,7 +1690,9 @@ mod tests {
         s.matrix[0][0] = 100.0;
         s.matrix[1][1] = f32::NAN;
         s.delay_ms = [-1.0, 1e6, f32::INFINITY, 2.5, 0.0, 0.0];
+        (s.pair_shift_us, s.pair_balance_mdb) = (i32::MAX, i32::MIN);
         let h = s.held();
+        assert_eq!((h.pair_shift_us, h.pair_balance_mdb), (PAIR_SHIFT_MAX_US, -PAIR_BALANCE_MAX_MDB));
         assert_eq!((h.matrix[0][0], h.matrix[1][1]), (MAX_GAIN, 0.0));
         assert_eq!(h.delay_ms, [0.0, MAX_DELAY_MS, 0.0, 2.5, 0.0, 0.0]);
     }

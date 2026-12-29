@@ -237,11 +237,11 @@ impl AuracastMixer {
         self.state.as_ref()
     }
 
-    /// The TWS tool's two-earbud mixer is ready to take an "by ear" shift or
-    /// balance: it is the TWS mixer, its state is read, and it is turned on
-    /// (off it does nothing to the stream)
+    /// The TWS tool's two-earbud mixer takes a shift or balance set by ear:
+    /// the stream that plays runs through it. Its switch counts from the next
+    /// connection on, so it does not tell
     pub fn tws_pair_ready(&self) -> bool {
-        self.tws() && self.state.as_ref().is_some_and(|s| s.enabled)
+        self.tws() && self.state.as_ref().is_some_and(|s| s.live)
     }
 
     /// The shift between the two earbuds of the TWS stream from their delays
@@ -718,7 +718,8 @@ impl AuracastMixer {
         if !p.builtin {
             self.preset_name.update(cx, |s, cx| s.set_value(p.name.clone(), window, cx));
         }
-        // Solo and mute stay as they are (a preset has none). A built-in
+        // Solo, mute and the trim set by ear stay as they are (a preset has
+        // none). A built-in
         // preset has no delays, levels or polarity either: the speakers'
         // own stay (set by hand or by the calibration to where they stand).
         // A saved preset brings its own.
@@ -730,6 +731,9 @@ impl AuracastMixer {
                     mute_in: cur.mute_in,
                     solo_out: cur.solo_out,
                     mute_out: cur.mute_out,
+                    pair_balance_mdb: cur.pair_balance_mdb,
+                    pair_shift_us: cur.pair_shift_us,
+                    pair_mono: cur.pair_mono,
                     delay_ms: if keep { cur.delay_ms } else { p.mix.delay_ms.clone() },
                     out_db: if keep { cur.out_db } else { p.mix.out_db.clone() },
                     invert: if keep { cur.invert } else { p.mix.invert.clone() },

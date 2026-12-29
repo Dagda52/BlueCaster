@@ -285,14 +285,12 @@ impl Render for ChannelShift {
         });
         // The pair's Mono is with its other switches (ui::tws_pair)
         let actions = div().flex().items_center().gap(theme::S4).children((!pair_target).then_some(mono)).child(reset);
-        let hint = if is_classic {
-            "ui.dev.tws_classic_shift_hint"
-        } else if matches!(self.target, Target::Classic { .. }) {
+        let hint = if matches!(self.target, Target::Classic { .. }) {
             "ui.dev.classic_shift_hint"
         } else if pair_target {
             "ui.dev.multi_tws_shift_hint"
         } else if off {
-            // A classic stream plays but its mixer is off (nothing to shift)
+            // A classic stream plays without the mixer (nothing to shift)
             if snap.is_some_and(playing_classic) { "ui.dev.tws_mixer_off" } else { "ui.dev.shift_off" }
         } else {
             "ui.dev.shift_hint"

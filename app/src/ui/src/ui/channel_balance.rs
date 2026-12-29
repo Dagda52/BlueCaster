@@ -1,8 +1,8 @@
 //! Tools > TWS: the loudness balance between the left and the right earbud of
-//! the LE Audio stream that plays, set by ear. Sits under the earbud shift
-//! ([`crate::ui::channel_shift`]). Like the shift it is not a setting: how far
-//! apart the earbuds play in level differs from one stream to the next, so it
-//! is back at 0 when the stream is set up again (the core says so).
+//! the stream that plays, set by ear. Sits under the earbud shift
+//! ([`crate::ui::channel_shift`]). Like the shift it is not a setting: it finds
+//! out which side is quieter, and is back at 0 for other earbuds (the core
+//! says so).
 
 use std::time::{Duration, Instant};
 
@@ -176,24 +176,20 @@ impl Render for ChannelBalance {
                 }
             }))
         };
-        let reset = ui::button("channel-balance-reset", t("ui.dev.balance_reset"), ButtonKind::Default)
+        let reset = ui::button("channel-balance-reset", t("ui.dev.shift_reset"), ButtonKind::Default)
             .disabled(v == 0)
             .on_click(cx.listener(|this, _, _, cx| this.set(0, cx)));
         let db_less = step("channel-balance-db-less", t!("ui.dev.balance_db", "\u{2212}1"), -DB, cx);
         let db_more = step("channel-balance-db-more", t!("ui.dev.balance_db", "+1"), DB, cx);
         let less = step("channel-balance-less", "\u{2212}0.1".into(), -FINE, cx);
         let more = step("channel-balance-more", "+0.1".into(), FINE, cx);
-        let hint = if self.classic_mix(cx).is_some() {
-            "ui.dev.tws_classic_balance_hint"
-        } else if off {
-            // A classic stream plays but its mixer is off (nothing to trim)
-            if app::core(cx).read(cx).snap().is_some_and(playing_classic) {
-                "ui.dev.tws_mixer_off"
-            } else {
-                "ui.dev.balance_off"
-            }
-        } else {
+        let hint = if !off {
             "ui.dev.balance_hint"
+        } else if app::core(cx).read(cx).snap().is_some_and(playing_classic) {
+            // A classic stream plays without the mixer (nothing to trim)
+            "ui.dev.tws_mixer_off"
+        } else {
+            "ui.dev.shift_off"
         };
         ui::section(label.clone(), Some(div().child(reset).into_any_element()), cx).child(ui::hint(t(hint), cx)).child(
             div()

@@ -612,12 +612,13 @@ static SIDE_DELAY_US: [AtomicU32; 2] = [AtomicU32::new(0), AtomicU32::new(0)];
 static CHANNEL_SHIFT_US: AtomicI32 = AtomicI32::new(0);
 
 /// The largest [`set_channel_shift`], either way
-pub const CHANNEL_SHIFT_MAX_US: i32 = 100_000;
+pub const CHANNEL_SHIFT_MAX_US: i32 = crate::mix::PAIR_SHIFT_MAX_US;
 
 /// Delays one channel of the stream that plays (positive: the left one,
 /// negative: the right one), for earbuds that start out of step. A
-/// correction by ear for this stream only: how far apart they play differs
-/// from one stream to the next, so whoever sets one up starts at 0.
+/// correction by ear, not a setting: how far apart they play differs from one
+/// connection to the next, so whoever connects other earbuds, or the same ones
+/// again after a loss, starts at 0.
 pub fn set_channel_shift(us: i32) -> i32 {
     let us = us.clamp(-CHANNEL_SHIFT_MAX_US, CHANNEL_SHIFT_MAX_US);
     CHANNEL_SHIFT_US.store(us, Ordering::Relaxed);
@@ -634,13 +635,12 @@ pub fn channel_shift() -> i32 {
 static CHANNEL_BALANCE_MDB: AtomicI32 = AtomicI32::new(0);
 
 /// The largest [`set_channel_balance`], either way (±12 dB)
-pub const CHANNEL_BALANCE_MAX_MDB: i32 = 12_000;
+pub const CHANNEL_BALANCE_MAX_MDB: i32 = crate::mix::PAIR_BALANCE_MAX_MDB;
 
 /// Trims the loudness of the left vs. the right channel of the stream that
 /// plays (millidecibels; positive: the right one louder, the sound moves
-/// right), split symmetrically so the centre loudness holds. A correction by
-/// ear for this stream only, like [`set_channel_shift`]: not a setting, back at
-/// 0 for the next stream.
+/// right). The quieter side is turned down: raising the louder one could clip.
+/// A correction by ear, not a setting: 0 again for other earbuds.
 pub fn set_channel_balance(mdb: i32) -> i32 {
     let mdb = mdb.clamp(-CHANNEL_BALANCE_MAX_MDB, CHANNEL_BALANCE_MAX_MDB);
     CHANNEL_BALANCE_MDB.store(mdb, Ordering::Relaxed);
@@ -652,15 +652,11 @@ pub fn channel_balance() -> i32 {
     CHANNEL_BALANCE_MDB.load(Ordering::Relaxed)
 }
 
-/// The left and right linear gains for a balance (millidecibels): half the trim
-/// each way, so the louder side rises and the other falls by the same, keeping
-/// the centre loudness. 0 -> (1.0, 1.0).
+/// The left and right linear gains for a balance (millidecibels): the quieter
+/// side down by all of it, the louder one as it is. 0 -> (1.0, 1.0).
 fn balance_gains(mdb: i32) -> [f32; 2] {
-    if mdb == 0 {
-        return [1.0, 1.0];
-    }
-    let half_db = f64::from(mdb) / 2000.0;
-    [10f64.powf(-half_db / 20.0) as f32, 10f64.powf(half_db / 20.0) as f32]
+    let down = 10f64.powf(-f64::from(mdb.abs()) / 20_000.0) as f32;
+    if mdb > 0 { [down, 1.0] } else { [1.0, down] }
 }
 
 /// Both channels of the stream to a device play their mix: with the same
@@ -2330,15 +2326,13 @@ mod tests {
     }
 
     #[test]
-    fn a_channel_balance_trims_both_sides_symmetrically() {
+    fn a_channel_balance_turns_the_quieter_side_down() {
         // 0 is unity on both sides.
         assert_eq!(balance_gains(0), [1.0, 1.0]);
-        // Positive: the right side louder, the left quieter by the same factor,
-        // so their product stays 1 (centre loudness held). +12 dB total = ±6 dB.
+        // Positive: the left down by all of it, the right not raised (no clipping)
         let [l, r] = balance_gains(12_000);
-        assert!((r - 1.995_262).abs() < 1e-4, "right {r}");
-        assert!((l - 0.501_187).abs() < 1e-4, "left {l}");
-        assert!((l * r - 1.0).abs() < 1e-5, "product {}", l * r);
+        assert_eq!(r, 1.0);
+        assert!((l - 0.251_189).abs() < 1e-5, "left {l}");
         // A negative balance is the mirror.
         assert_eq!(balance_gains(-12_000), [r, l]);
         // The gains land in SideDelay::apply (set directly to avoid touching the

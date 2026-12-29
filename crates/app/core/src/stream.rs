@@ -3357,6 +3357,9 @@ fn session(inner: &Arc<Inner>, req: StreamRequest, again: &std::cell::Cell<bool>
     // The TWS mixer in developer mode only; what it shows of the capture
     // goes when the stream does
     crate::matrix_mix::set_tws_in_force(inner.tws_mixer());
+    // The trim set by ear on another device or over LE Audio ends, with the
+    // mixer on or off
+    crate::matrix_mix::enter_tws_mode(crate::matrix_mix::TwsMode::Classic, req.device);
     let _tws_live = TwsLive::new();
     let (pipeline, input) = start_pipeline(encoder, format, mask, channels, mtu, sink, &*host);
     let input = SharedInput(Arc::new(Mutex::new(input)));

@@ -45,14 +45,13 @@ presentation_delay_us: number,
 codec_delay_us: number, 
 /**
  * The shift between the channels set for this stream
- * (stream.set_channel_shift), us: positive, the left one later. 0
- * again for the next stream
+ * (stream.set_channel_shift), us: positive, the left one later
  */
 channel_shift_us: number, 
 /**
  * The loudness balance between the channels set for this stream
  * (stream.set_channel_balance), millidecibels: positive, the right one
- * louder. 0 again for the next stream
+ * louder
  */
 channel_balance_mdb: number, 
 /**
