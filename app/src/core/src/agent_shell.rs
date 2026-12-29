@@ -10,14 +10,16 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock, mpsc};
 
 use session_host::handlers::shell::{ActionSink, TrayBackend, TrayFactory};
-use session_host::shell::{BalloonModel, ToCore, TrayItem, TrayModel, UiPage};
+use session_host::shell::{BalloonModel, ToCore, TrayModel, UiPage};
 use tao::event::{Event, StartCause};
 use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy};
 use tao::platform::run_return::EventLoopExtRunReturn;
 use tao::platform::windows::EventLoopBuilderExtWindows;
-use tray_icon::menu::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem};
+use tray_icon::menu::MenuEvent;
 use tray_icon::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
 use win_sys::notify::{Balloon, BalloonIcon, ClickAction, TrayNotifier};
+
+use crate::tray::build_menu;
 
 enum ShellEvent {
     /// The tray of connection `n`
@@ -64,22 +66,6 @@ fn shell_loop() -> Option<EventLoopProxy<ShellEvent>> {
         })
         .as_ref()
         .map(|p| p.lock().unwrap_or_else(|e| e.into_inner()).clone())
-}
-
-fn build_menu(model: &TrayModel) -> Menu {
-    let menu = Menu::new();
-    for item in &model.items {
-        let _ = match item {
-            TrayItem::Item { id, label, enabled } => {
-                menu.append(&MenuItem::with_id(id.as_str(), label, *enabled, None))
-            }
-            TrayItem::Check { id, label, enabled, checked } => {
-                menu.append(&CheckMenuItem::with_id(id.as_str(), label, *enabled, *checked, None))
-            }
-            TrayItem::Separator => menu.append(&PredefinedMenuItem::separator()),
-        };
-    }
-    menu
 }
 
 /// A balloon's click opens web pages only

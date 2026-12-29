@@ -7,17 +7,16 @@ use std::sync::Arc;
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
+use session_host::shell::{ToCore, UiPage};
 use tao::event::{Event as TaoEvent, StartCause};
 use tao::event_loop::{ControlFlow, EventLoopBuilder};
-use tray_icon::menu::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem};
+use tray_icon::menu::MenuEvent;
 use tray_icon::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
 use win_sys::notify::{Balloon, BalloonIcon, ClickAction, TrayNotifier};
 
 use crate::running::RESTART_WAIT;
 use crate::state::{BalloonRequest, CoreState, TrayView};
-
-/// Profiles listed in the tray menu (as v1)
-pub(crate) const TRAY_PROFILES: usize = 10;
+use crate::tray::{self, TrayCore};
 
 enum UserEvent {
     Tray(TrayView),
@@ -44,74 +43,24 @@ fn launch_ui(arg: Option<&str>) {
     }
 }
 
-fn tr(lang: &str, key: &str, default: &str) -> String {
-    bluecaster_core::messages::translate(lang, key, default)
-}
+/// The tray's actions in this process
+struct Core(Arc<CoreState>);
 
-/// The tray menu's noise control (AirPods, #595): a heading that cannot be
-/// chosen, then each listening mode
-pub(crate) struct NoiseMenu {
-    pub title: String,
-    pub modes: Vec<NoiseItem>,
-}
-
-/// A listening mode in the tray menu: "noise:<i>" of `TrayView::noise_modes`,
-/// checked when in force
-pub(crate) struct NoiseItem {
-    pub id: String,
-    pub label: String,
-    pub checked: bool,
-}
-
-/// None when the earbuds offer no listening modes
-pub(crate) fn noise_menu(view: &TrayView) -> Option<NoiseMenu> {
-    if view.noise_modes.is_empty() {
-        return None;
+impl TrayCore for Core {
+    fn state(&self) -> Option<Arc<CoreState>> {
+        Some(self.0.clone())
     }
-    let lang = view.language.as_str();
-    let modes = view.noise_modes.iter().enumerate().map(|(i, &m)| {
-        let (key, default) = match m {
-            ipc::NoiseMode::Off => ("ui.home.noise_off", "Off"),
-            ipc::NoiseMode::NoiseCancellation => ("ui.home.noise_cancellation", "Noise cancellation"),
-            ipc::NoiseMode::Transparency => ("ui.home.noise_transparency", "Transparency"),
-            ipc::NoiseMode::Adaptive => ("ui.home.noise_adaptive", "Adaptive"),
-        };
-        NoiseItem { id: format!("noise:{i}"), label: tr(lang, key, default), checked: view.noise == Some(m) }
-    });
-    Some(NoiseMenu { title: tr(lang, "ui.home.noise_control", "Noise control"), modes: modes.collect() })
-}
 
-/// The listening mode a "noise:<i>" menu item stands for
-pub(crate) fn noise_mode_of(view: &TrayView, id: &str) -> Option<ipc::NoiseMode> {
-    let i = id.strip_prefix("noise:")?.parse::<usize>().ok()?;
-    view.noise_modes.get(i).copied()
-}
+    fn quit(&self) {
+        self.0.quit();
+    }
 
-fn build_menu(view: &TrayView) -> Menu {
-    let lang = view.language.as_str();
-    let menu = Menu::new();
-    let _ = menu.append(&MenuItem::with_id("open", tr(lang, "tray.open", "Open BlueCaster"), true, None));
-    let _ = menu.append(&PredefinedMenuItem::separator());
-    // Each by its device (issue #86: profile names are not shown)
-    for (i, (name, label)) in view.profiles.iter().zip(&view.labels).take(TRAY_PROFILES).enumerate() {
-        let active = view.streaming && view.active_profile.as_deref() == Some(name.as_str());
-        let _ = menu.append(&CheckMenuItem::with_id(format!("profile:{i}"), label, true, active, None));
+    fn launch_ui(&self, page: UiPage) {
+        launch_ui(page.arg());
     }
-    if !view.profiles.is_empty() {
-        let _ = menu.append(&PredefinedMenuItem::separator());
-    }
-    if let Some(noise) = noise_menu(view) {
-        let _ = menu.append(&MenuItem::with_id("noise", noise.title, false, None));
-        for m in noise.modes {
-            let _ = menu.append(&CheckMenuItem::with_id(m.id, m.label, true, m.checked, None));
-        }
-        let _ = menu.append(&PredefinedMenuItem::separator());
-    }
-    let _ =
-        menu.append(&MenuItem::with_id("disconnect", tr(lang, "tray.disconnect", "Disconnect"), view.streaming, None));
-    let _ = menu.append(&PredefinedMenuItem::separator());
-    let _ = menu.append(&MenuItem::with_id("exit", tr(lang, "tray.exit", "Exit"), true, None));
-    menu
+
+    /// The agent's only
+    fn agent_ready(&self) {}
 }
 
 /// How often the core looks whether v1 runs
@@ -392,26 +341,23 @@ pub fn run(args: &[String]) -> i32 {
     let mut view: Option<TrayView> = None;
     let mut image = crate::tray_image::TrayImage::new();
     let mut ended = false;
+    // What the user did with the tray, as the agent's tray reports it
+    let act = {
+        let core = Core(state.clone());
+        move |action: ToCore, view: &Option<TrayView>| {
+            tray::tray_action(&core, view.as_ref().unwrap_or(&tray::first_view()), action);
+        }
+    };
     event_loop.run(move |event, _, control_flow| {
         *control_flow = ControlFlow::Wait;
         match event {
             TaoEvent::NewEvents(StartCause::Init) => {
-                let v = view.clone().unwrap_or(TrayView {
-                    streaming: false,
-                    tooltip: "BlueCaster".into(),
-                    profiles: Vec::new(),
-                    labels: Vec::new(),
-                    active_profile: None,
-                    language: "en".into(),
-                    noise_modes: Vec::new(),
-                    noise: None,
-                    battery: None,
-                });
+                let v = view.clone().unwrap_or_else(tray::first_view);
                 let size = image.size();
                 let icon = crate::tray_image::app_icon(size);
                 tracing::info!("tray icon: {size} px");
                 let mut b = TrayIconBuilder::new()
-                    .with_menu(Box::new(build_menu(&v)))
+                    .with_menu(Box::new(tray::build_menu(&tray::tray_model(&v))))
                     .with_menu_on_left_click(false)
                     .with_tooltip(&v.tooltip);
                 if let Some(i) = icon {
@@ -438,7 +384,7 @@ pub fn run(args: &[String]) -> i32 {
             }
             TaoEvent::UserEvent(UserEvent::Tray(v)) => {
                 if let Some(t) = &tray {
-                    t.set_menu(Some(Box::new(build_menu(&v))));
+                    t.set_menu(Some(Box::new(tray::build_menu(&tray::tray_model(&v)))));
                     let _ = t.set_tooltip(Some(&v.tooltip));
                     image.show(t, v.battery);
                 }
@@ -446,36 +392,14 @@ pub fn run(args: &[String]) -> i32 {
             }
             TaoEvent::UserEvent(UserEvent::Click) => {
                 win_sys::notify::allow_foreground_for_click();
-                launch_ui(state.tray_click_opens_flyout().then_some("--flyout"));
+                act(ToCore::Click, &view);
             }
-            TaoEvent::UserEvent(UserEvent::QuickSettingsOpened) => {
-                if state.flyout_with_quick_settings() {
-                    launch_ui(Some("--quick-settings"));
-                }
-            }
+            TaoEvent::UserEvent(UserEvent::QuickSettingsOpened) => act(ToCore::QuickSettingsOpened, &view),
             TaoEvent::UserEvent(UserEvent::Balloon(b)) => match &notifier {
                 Some(n) => show_balloon(n, b),
                 None => tracing::info!("no tray icon for the balloon \"{}\"", b.title),
             },
-            TaoEvent::UserEvent(UserEvent::Menu(id)) => match id.as_str() {
-                "open" => launch_ui(None),
-                "disconnect" => state.stop(),
-                "exit" => state.quit(),
-                other => {
-                    if let Some(mode) = view.as_ref().and_then(|v| noise_mode_of(v, other)) {
-                        if !state.service.set_noise_control(mode) {
-                            tracing::info!("tray: the earbuds take no {mode:?} now");
-                        }
-                    } else if let Some(i) = other.strip_prefix("profile:").and_then(|i| i.parse::<usize>().ok()) {
-                        let name = view.as_ref().and_then(|v| v.profiles.get(i).cloned());
-                        if let Some(name) = name
-                            && let Err(e) = state.start_profile(&name)
-                        {
-                            tracing::warn!("tray: cannot start {name}: {}", e.code);
-                        }
-                    }
-                }
-            },
+            TaoEvent::UserEvent(UserEvent::Menu(id)) => act(ToCore::Menu { id }, &view),
             TaoEvent::UserEvent(UserEvent::Quit) => {
                 notifier = None;
                 tray = None;

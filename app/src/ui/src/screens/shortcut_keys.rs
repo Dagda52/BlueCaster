@@ -8,20 +8,37 @@ use ui_model::i18n::t;
 
 use crate::hotkey::normalize;
 pub use crate::hotkey::spec_of;
+use crate::offers::Offers;
 
 /// The row's label (translated)
 pub fn action_label(action: HotkeyAction) -> String {
     t(match action {
         HotkeyAction::ConnectToggle => "ui.settings.key_connect_toggle",
+        HotkeyAction::Disconnect => "tray.disconnect",
         HotkeyAction::NextDevice => "ui.settings.key_next_device",
         HotkeyAction::MicMute => "ui.settings.key_mic_mute",
         HotkeyAction::Resync => "ui.settings.resync_key",
+        HotkeyAction::OpenWindow => "tray.open",
+        HotkeyAction::OpenFlyout => "ui.settings.key_open_flyout",
+        // As the tray menu names them
+        HotkeyAction::AdapterConnect => "tray.adapter_connect",
+        HotkeyAction::AdapterToWindows => "ui.adapter.restore_title",
         HotkeyAction::NoiseCancellation => "ui.home.noise_cancellation",
         HotkeyAction::NoiseTransparency => "ui.home.noise_transparency",
         HotkeyAction::NoiseAdaptive => "ui.home.noise_adaptive",
         HotkeyAction::NoiseCycle => "ui.settings.key_noise_cycle",
         HotkeyAction::NoiseOff => "ui.home.noise_off",
     })
+}
+
+/// Whether this system has what the action works on: a row for the others
+/// would record a key that does nothing
+pub fn action_offered(action: HotkeyAction, offers: &Offers) -> bool {
+    match action {
+        HotkeyAction::OpenFlyout => offers.tray,
+        a if a.is_adapter() => offers.adapter_drivers,
+        _ => true,
+    }
 }
 
 /// The noise control rows show only where their keys can work: in
@@ -127,6 +144,15 @@ mod tests {
         );
         assert_eq!(earlier_with_same_key(&keys, HotkeyAction::NoiseCancellation), None);
         assert_eq!(earlier_with_same_key(&keys, HotkeyAction::MicMute), None);
+    }
+
+    #[test]
+    fn a_row_shows_only_where_its_action_exists() {
+        assert!(HotkeyAction::ALL.into_iter().all(|a| action_offered(a, &Offers::WINDOWS)));
+        // No tray window and no driver to change
+        let missing: Vec<HotkeyAction> =
+            HotkeyAction::ALL.into_iter().filter(|a| !action_offered(*a, &Offers::PORTABLE)).collect();
+        assert_eq!(missing, [HotkeyAction::OpenFlyout, HotkeyAction::AdapterConnect, HotkeyAction::AdapterToWindows]);
     }
 
     #[test]

@@ -22,6 +22,9 @@ pub(crate) fn detach(cmd: &mut Command) {
     cmd.process_group(0);
 }
 
+/// The system decides which window comes to the front
+pub(crate) fn allow_foreground() {}
+
 /// Where this user's core of `instance` with the data folder `data_dir` is
 /// reached: its socket
 pub(crate) fn core_address(data_dir: &Path, instance: &str) -> Result<PathBuf, String> {

@@ -232,5 +232,6 @@ fn on_launch(launch: Launch, cx: &mut App) {
         Launch::Main => windows::show_main(None, true, cx),
         Launch::Flyout => flyout_window::toggle(cx),
         Launch::QuickSettings => flyout_window::show_with_quick_settings(cx),
+        Launch::Adapter => windows::show_main(Some(app::parse_route("adapter")), true, cx),
     }
 }

@@ -15,6 +15,7 @@ use tokio::sync::mpsc;
 use crate::app;
 use crate::mac_keys::{self, Typed};
 pub use crate::mac_keys::{label, normalize};
+use crate::windows;
 
 fn typed(command: bool) -> Vec<Typed> {
     characters(command).into_iter().map(|k| (k.code, k.plain, k.shifted)).collect()
@@ -69,7 +70,12 @@ pub fn install(cx: &mut App) {
     cx.spawn(async move |cx: &mut AsyncApp| {
         while let Some(id) = pressed.recv().await {
             let Some(&action) = HotkeyAction::ALL.get(id as usize) else { continue };
-            cx.update(|cx| app::send(Method::HotkeyPress { action }, cx));
+            cx.update(|cx| match action {
+                // This process has the window. A key for Windows' tray window
+                // can only come from a backup made there.
+                HotkeyAction::OpenWindow | HotkeyAction::OpenFlyout => windows::show_main(None, true, cx),
+                _ => app::send(Method::HotkeyPress { action }, cx),
+            });
         }
     })
     .detach();

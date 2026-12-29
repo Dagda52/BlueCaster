@@ -107,6 +107,20 @@ fn a_row_records_the_shortcut_pressed(cx: &mut TestAppContext) {
     assert_eq!(saved_keys(&h), json!({"resync": "ctrl+alt+r", "noise_cancellation": "alt+shift+n"}));
 }
 
+/// The keys that hand the adapter over record like any other (issue #1225)
+#[cfg(windows)]
+#[gpui_kit::test]
+fn the_adapter_has_a_key_for_each_direction(cx: &mut TestAppContext) {
+    let (mut h, w, view) = open_with(cx, json!({}), false, None);
+    for id in ["key-disconnect", "key-open_window", "key-open_flyout", "key-adapter_to_windows"] {
+        assert!(shows(&mut h, cx, w, id), "{id}");
+    }
+    click(&mut h, cx, w, "key-adapter_connect");
+    assert_eq!(recording(&view, cx), Some(HotkeyAction::AdapterConnect));
+    h.key(cx, w, "ctrl-alt-b");
+    assert_eq!(saved_keys(&h), json!({"adapter_connect": "ctrl+alt+b"}));
+}
+
 /// The press comes from the test, not the keyboard: no VK_NUMPAD* key is
 /// held, so a digit is the one above the letters and a "+" no key at all
 /// (the numpad's own keys: shortcut_keys' tests)

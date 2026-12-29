@@ -466,13 +466,18 @@ impl Settings {
             ))
     }
 
-    /// Shortcut keys: a row per action, those of the earbuds' noise control
-    /// under a heading of their own, where they can work
-    /// ([`shortcut_keys::noise_keys_shown`])
+    /// Shortcut keys: a row per action. Those of the adapter and those of the
+    /// earbuds' noise control have a heading of their own, and show where
+    /// they can work ([`shortcut_keys::action_offered`],
+    /// [`shortcut_keys::noise_keys_shown`])
     fn shortcuts(&self, snap: &Snapshot, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let (s, failed) = (&snap.settings, &crate::hotkey::failed(snap, cx));
-        let (noise, general): (Vec<HotkeyAction>, Vec<HotkeyAction>) =
-            HotkeyAction::ALL.into_iter().partition(|a| a.is_noise());
+        let offers = host::offers(cx);
+        let offered = HotkeyAction::ALL.into_iter().filter(|a| shortcut_keys::action_offered(*a, &offers));
+        let (noise, others): (Vec<HotkeyAction>, Vec<HotkeyAction>) = offered.partition(|a| a.is_noise());
+        let (adapter, general): (Vec<HotkeyAction>, Vec<HotkeyAction>) =
+            others.into_iter().partition(|a| a.is_adapter());
+        let heading = |text| div().pt(theme::S2).font_weight(FontWeight::SEMIBOLD).child(text);
         let mut section = ui::section(t("ui.settings.shortcuts"), None, cx)
             .id("shortcut-keys")
             .track_focus(&self.key_focus)
@@ -480,11 +485,16 @@ impl Settings {
         for a in general {
             section = section.child(self.shortcut_row(a, s, failed, cx));
         }
+        if !adapter.is_empty() {
+            section = section.child(heading(t("ui.settings.keys_adapter")));
+        }
+        for a in adapter {
+            section = section.child(self.shortcut_row(a, s, failed, cx));
+        }
         if !shortcut_keys::noise_keys_shown(s.developer_mode, &s.hotkeys, &snap.stream) {
             return section;
         }
-        section =
-            section.child(div().pt(theme::S2).font_weight(FontWeight::SEMIBOLD).child(t("ui.home.noise_control")));
+        section = section.child(heading(t("ui.home.noise_control")));
         // Another app holds the earbuds' control channel: the keys reach
         // nothing until it lets go
         if ui_model::view::stream::read_only_buds(&snap.stream) {

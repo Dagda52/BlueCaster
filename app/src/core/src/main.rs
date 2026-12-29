@@ -11,6 +11,7 @@
 #![forbid(unsafe_code)]
 #![windows_subsystem = "windows"]
 
+mod adapter_switch;
 mod bundle;
 mod classic;
 mod cli;
@@ -67,6 +68,8 @@ mod resident;
 mod service_host;
 #[cfg(windows)]
 mod service_setup;
+#[cfg(windows)]
+mod tray;
 #[cfg(windows)]
 mod tray_image;
 
