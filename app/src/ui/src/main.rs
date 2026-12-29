@@ -36,6 +36,8 @@ mod notices;
 #[path = "os/macos/notifications.rs"]
 mod notifications;
 mod offers;
+#[cfg(test)]
+mod overflow_tests;
 mod screens;
 mod shell;
 #[cfg(feature = "ui-shot")]
