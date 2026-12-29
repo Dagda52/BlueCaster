@@ -195,17 +195,15 @@ impl HostApp {
 
     /// The controller's map of `handle`, as it reports it
     pub(super) fn map_reported(&mut self, stack: &Stack, handle: u16, map: [u8; 10]) {
-        if self.bad.air.as_ref().is_none_or(|(acl, _)| *acl != handle) {
-            return;
-        }
-        let asked = self.bad.asked.filter(|asked| asked.step == Step::Read);
+        // Also for a stream whose tries are not counted: its media rests too
+        let asked = self.bad.asked.filter(|asked| asked.step == Step::Read && self.media_acl == Some(handle));
         if let Some(asked) = asked {
             let count = |map| crate::afh::count(map);
             tracing::info!("AFH: the link moves to {} channels, {} asked for", count(&map), count(&asked.map));
             self.next_step(Step::Tells);
             stack.timer_start(TIMER_BAD_CHANNELS, TELL_MS);
         }
-        if let Some((_, air)) = &mut self.bad.air {
+        if let Some((_, air)) = self.bad.air.as_mut().filter(|(acl, _)| *acl == handle) {
             if asked.is_some() {
                 air.moved(Instant::now(), map);
             }
@@ -254,8 +252,9 @@ impl HostApp {
             self.bad.failed = 0;
         }
         let told = self.bad.told.or(self.afh_sent_map).unwrap_or(ALL_CHANNELS);
-        if told.iter().zip(&allowed).any(|(told, allowed)| told & !allowed != 0) {
-            // The user has excluded others since then
+        if told.iter().zip(&allowed).any(|(told, allowed)| told & !allowed != 0) || air.strays(&allowed) {
+            // The user has excluded others since then, or the link did not
+            // leave them when the controller was told
             let map = air.known().map(&allowed, now);
             self.ask_map(stack, map);
             return true;
@@ -284,12 +283,19 @@ impl HostApp {
             self.bad.moved = None;
         }
         let waits = self.bad.asked.is_some() || self.bad.after.is_some_and(|after| after > Instant::now());
-        // A busy stream about to start keeps what its link was told
-        if self.bad.told.is_none() || (self.streaming && waits) || (!self.streaming && self.leaves_bad_channels()) {
+        // A busy stream about to start keeps what its link was told. Without
+        // the link the channels are free for the others: the next one gets
+        // its map before it starts.
+        let about_to_start =
+            !self.streaming && self.leaves_bad_channels() && self.shared.lock().a2dp_con_handle.is_some();
+        if self.bad.told.is_none() || (self.streaming && waits) || about_to_start {
             return false;
         }
         let all = self.afh_sent_map.unwrap_or(ALL_CHANNELS);
-        if !self.streaming {
+        // The media does not rest for a lighter stream or one at low latency,
+        // whose queue is too short for it: fewer channels do them no harm
+        // until the controller takes the others in
+        if !self.streaming || self.bad.air.is_none() {
             return self.tell_channels(stack, all);
         }
         self.ask_map(stack, all);

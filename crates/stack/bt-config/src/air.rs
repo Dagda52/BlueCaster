@@ -815,6 +815,9 @@ impl AirWatch {
     /// in ([`AirWatch::turns`]). No more than that: once 28 came back
     /// together, the keyboard's among them, and 10 packets were lost before
     /// these had left again.
+    ///
+    /// The link may still hop over channels not allowed (any more): they leave
+    /// first, whatever they lose.
     pub fn better(&self, now: Instant, allowed: &[u8; 10]) -> Option<Better> {
         if !self.tells {
             return None;
@@ -824,12 +827,13 @@ impl AirWatch {
             if bit(&used, n) { table.likely(n, self.middle) } else { self.known.expects(n, now, self.middle) }
         });
         let mean = |map: &[u8; 10]| channels(map).map(|n| lost[n]).sum::<f32>() / count(map).max(1) as f32;
-        let mut map = used;
-        let mut worst: Vec<usize> = channels(&used).collect();
+        let mut map: [u8; 10] = std::array::from_fn(|i| used[i] & allowed[i]);
+        let barred = count(&used) - count(&map);
+        let mut worst: Vec<usize> = channels(&map).collect();
         worst.sort_by(|&a, &b| lost[b].total_cmp(&lost[a]));
         let mut left = Vec::new();
         for n in worst {
-            if left.len() >= LEAVE_LEAST && lost[n] < mean(&map) + WORSE {
+            if barred + left.len() >= LEAVE_LEAST && lost[n] < mean(&map) + WORSE {
                 break;
             }
             map[n / 8] &= !(1 << (n % 8));
@@ -845,7 +849,7 @@ impl AirWatch {
             map[n / 8] |= 1 << (n % 8);
         }
         // Too few without them: the least bad ones stay
-        while count(&map) < KEEP && left.len() > LEAVE_LEAST {
+        while count(&map) < KEEP && barred + left.len() > LEAVE_LEAST {
             let n = left.pop()?;
             map[n / 8] |= 1 << (n % 8);
         }
@@ -862,6 +866,11 @@ impl AirWatch {
     /// Whether the link keeps off every channel `map` leaves out
     pub fn follows(&self, map: &[u8; 10]) -> bool {
         self.used.as_ref().is_some_and(|used| used.map.iter().zip(map).all(|(used, map)| used & !map == 0))
+    }
+
+    /// Whether the tries show the link on channels that are not `allowed`
+    pub fn strays(&self, allowed: &[u8; 10]) -> bool {
+        self.map().is_some() && !self.follows(allowed)
     }
 
     /// What is worth keeping: without what the channels lost while the whole
@@ -1095,6 +1104,26 @@ mod tests {
         assert_eq!(known.map(&without_11(), link.report() + Duration::from_secs(3500)), better.map);
         // After that on all of them
         assert_eq!(known.map(&without_11(), link.report() + Duration::from_secs(9000)), without_11());
+    }
+
+    /// The user excludes Wi-Fi channel 11, and the link does not move
+    #[test]
+    fn channels_not_allowed_never_stay_in_a_map() {
+        // Those of the Wi-Fi network lose no more than others do
+        let mut link = Link::new(ALL, |n| if n < 12 { 60 } else { 15 });
+        let mut watch = link.watched();
+        link.ticks(&mut watch, 12);
+        assert!(watch.strays(&without_11()) && !watch.strays(&ALL));
+        let better = watch.better(link.report(), &without_11()).unwrap();
+        assert!(better.map.iter().zip(&without_11()).all(|(map, allowed)| map & !allowed == 0));
+        assert!((49..72).all(|n| better.out.iter().any(|&(out, _)| out == n)));
+        assert!(count(&better.map) >= KEEP);
+        link.moves(&mut watch, better.map);
+        assert!(!watch.strays(&without_11()));
+
+        // Nothing is said of a link whose tries do not tell yet
+        let watch = AirWatch::new(Link::CENTRAL, link.start, Some(ALL), Known::NOTHING);
+        assert!(!watch.strays(&without_11()));
     }
 
     #[test]
