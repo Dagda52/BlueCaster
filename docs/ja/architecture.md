@@ -79,6 +79,7 @@ flowchart TB
 - **Linux と macOS では、Windows と異なる点があります。**
   - Linux には、まだトレイアイコンがありません。実際の Linux デスクトップでのウィンドウの動作は、まだ確認していません。
   - macOS では、トレイアイコンの代わりにメニューバーの項目があります。そこから BlueCaster を終了すると、コアも終了します。
+  - macOS では、コアの通知の表示とショートカットキーの登録をウィンドウのプロセスが行います。どちらも macOS がアプリにしか認めていないためです。ログイン時の起動、通知、ショートカットキーは、まだ Mac でテストしていません。
   - `bluecaster-core` を `--cli` なしで起動すると、コアは動き続けます。ほかのプログラムは、ソケットを通してコアを操作します。
   - ソケットを使えるコアは 1 つだけです。2 つ目のコアを起動すると、BlueCaster がすでに実行中であることが表示されます。
   - `bluecaster-core --quit`、Ctrl+C、`SIGTERM` のいずれかで、コアはストリームを停止し、アダプターを解放して、ソケットを削除します。
@@ -268,7 +269,7 @@ OS を呼び出すコードは、その機能を受け持つ層に置きます�
 | `crates/transport` | `driver-logic` | BlueCaster 独自の USB ドライバーが Windows を呼び出さずに行う判断。ドライバーキットなしでテストできる。ドライバーだけが使う |
 | `crates/transport` | `driver-info` | USB アダプターとそのドライバーについて Windows が持つ情報を表すデータ: デバイスの ID と状態、ドライバーパッケージの INF、Zadig などのツールが生成したパッケージ、インストール済みのドライバー。`win-sys` が読み取り、`bt-chips` とコアが使う |
 | `crates/platform` | `win-sys` | Rust のライブラリがない Win32 API: MMCSS、既定のオーディオデバイス（IPolicyConfig）、WLAN API（AFH）、電源通知、Run キー、メディアキー、パイプの DACL、昇格、WinUSB ドライバーの割り当て（SetupAPI）、Windows 自身の Bluetooth（その無線、ペアリング済みのデバイス、リンクキー） |
-| `crates/platform` | `mac-sys` | 安全な Rust のライブラリがない macOS の API: オーディオスレッドのスケジューリング、オーディオデバイスの接続方法と音量、既定のデバイス、デバイスの変更通知、共有クロック、スリープと復帰、電源、macOS のバージョン、プロセスの CPU 時間とスレッド、App Nap の無効化、Wi-Fi のチャンネル、メニューバーの項目、アクセントカラー、録音中のアプリ。ほかのシステムでは空 |
+| `crates/platform` | `mac-sys` | 安全な Rust のライブラリがない macOS の API: オーディオスレッドのスケジューリング、オーディオデバイスの接続方法と音量、既定のデバイス、デバイスの変更通知、共有クロック、スリープと復帰、電源、macOS のバージョン、プロセスの CPU 時間とスレッド、App Nap の無効化、Wi-Fi のチャンネル、メニューバーの項目、アクセントカラー、録音中のアプリ、アプリの通知、すべてのアプリで使えるショートカットキー。ほかのシステムでは空 |
 | `crates/platform` | `linux-sys` | 安全な Rust のライブラリがない Linux のサービス: オーディオスレッドの優先度を上げる（D-Bus 経由の RealtimeKit、またはカーネルの直接呼び出し）。スリープと復帰、システムとペアリング済みのデバイス、メディアプレーヤー、デスクトップ通知、Wi-Fi の周波数（NetworkManager から取得）は D-Bus で扱う。ほかのシステムでは空 |
 | `crates/platform` | `os-api` | コアが OS から必要とする機能。役割ごとのトレイト（暗号化ファイル、USB アダプター、Windows 自身の Bluetooth、Wi-Fi、電源、システム情報、プロセス、入力、名前）とデータ型 |
 | `crates/platform` | `os-host` | `os-api` のトレイトを実装する。Windows では `win-sys`、macOS では `mac-sys`、Linux では `linux-sys` とカーネル、D-Bus を使う |

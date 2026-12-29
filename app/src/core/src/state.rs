@@ -3697,6 +3697,7 @@ impl CoreState {
                 | Event::GattNotification(_)
                 | Event::GattClosed(_)
                 | Event::MediaButton(_)
+                | Event::Notification(_)
                 | Event::UiClose
                 | Event::Bye => {
                     let _ = self.events.send((g.0, Arc::new(event)));
@@ -6662,7 +6663,7 @@ impl CoreState {
         }
     }
 
-    /// A shortcut key was pressed (on the key's thread)
+    /// A shortcut key was pressed (on the key's thread, or hotkey.press)
     fn hotkey_pressed(self: &Arc<Self>, action: HotkeyAction) {
         let name = action.as_str();
         match action {
@@ -7301,6 +7302,13 @@ impl CoreState {
                 } else {
                     Err(err("stream.not_streaming", "error.measure_not_streaming"))
                 }
+            }
+            Method::HotkeyPress { action } => {
+                blocking(Box::new(move |me| {
+                    me.hotkey_pressed(action);
+                    Ok(Value::Null)
+                }))
+                .await
             }
             Method::ProfileSetHeadsetMic { name, mode } => {
                 let developer = self.service.settings().debug_mode;
@@ -12219,14 +12227,19 @@ mod tests {
         let press = ipc::ButtonPress { button: ipc::MediaButton::Next, pressed: true, le_audio: false };
         state.on_service_event(ServiceEvent::Button(press));
         assert_eq!(state.rev(), rev + 1);
+        // A notification likewise
+        let told = ipc::Notification { title: "Headphones".into(), text: "LDAC".into(), url: None };
+        state.publish(Event::Notification(told.clone()));
+        assert_eq!(state.rev(), rev + 1);
         state.on_service_event(ServiceEvent::Adapter(None, None));
         assert_eq!(state.snapshot().1.adapter.active, None);
         let got: Vec<(u64, Event)> =
             std::iter::from_fn(|| events.try_recv().ok()).map(|(r, e)| (r, (*e).clone())).collect();
         assert!(matches!(&got[0], (r, Event::Adapter(a)) if *r == rev + 1 && a.active.is_some()));
         assert_eq!(got[1], (rev + 1, Event::MediaButton(press)));
-        assert!(matches!(&got[2], (r, Event::Adapter(a)) if *r == rev + 2 && a.active.is_none()));
-        assert_eq!(got.len(), 3);
+        assert_eq!(got[2], (rev + 1, Event::Notification(told)));
+        assert!(matches!(&got[3], (r, Event::Adapter(a)) if *r == rev + 2 && a.active.is_none()));
+        assert_eq!(got.len(), 4);
         let json = serde_json::to_value(&got[1].1).unwrap();
         assert_eq!(
             json,

@@ -193,11 +193,13 @@ sequenceDiagram
 - 每個狀態事件都帶有下一個修訂編號（`rev` + 1）。
 - 編號出現缺漏，表示遺失了事件：請傳送 `state.snapshot` 取得新的快照。
 - 用戶端讀取太慢時，核心也會主動傳送新的 `snapshot` 給該用戶端。
-- 非狀態事件（`link`、`log`、`receiver`、`rfcomm_data`、`rfcomm_closed`、`gatt_notification`、`gatt_closed`、`media_button`、`ui_close`）帶有目前的修訂編號，但不會讓編號遞增。
+- 非狀態事件（`link`、`log`、`receiver`、`rfcomm_data`、`rfcomm_closed`、`gatt_notification`、`gatt_closed`、`media_button`、`notification`、`ui_close`）帶有目前的修訂編號，但不會讓編號遞增。
 
 核心關閉時，會傳送 `bye` 事件並關閉管道。
 
 `ui_close` 會要求關閉 BlueCaster 視窗，核心則繼續以服務形式執行。工具可以忽略這個事件。
+
+`notification` 帶有一則訊息，由 BlueCaster 視窗顯示為 macOS 通知。工具可以忽略這個事件。
 
 ## 請求 {#requests}
 

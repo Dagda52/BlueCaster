@@ -90,7 +90,7 @@ fn earbuds_with_noise_control_show_the_rows(cx: &mut TestAppContext) {
     assert!(shows(&mut h, cx, w, "key-noise_off"));
 }
 
-// No key is recorded on other systems yet (os/portable/hotkey.rs)
+// Keys as Windows has them; macOS' are tested in mac_keys.rs
 #[cfg(windows)]
 #[gpui_kit::test]
 fn a_row_records_the_shortcut_pressed(cx: &mut TestAppContext) {
@@ -110,7 +110,7 @@ fn a_row_records_the_shortcut_pressed(cx: &mut TestAppContext) {
 /// The press comes from the test, not the keyboard: no VK_NUMPAD* key is
 /// held, so a digit is the one above the letters and a "+" no key at all
 /// (the numpad's own keys: shortcut_keys' tests)
-// No key is recorded on other systems yet (os/portable/hotkey.rs)
+// Keys as Windows has them; macOS' are tested in mac_keys.rs
 #[cfg(windows)]
 #[gpui_kit::test]
 fn a_digit_from_the_main_keyboard_stays_a_digit(cx: &mut TestAppContext) {
@@ -179,11 +179,11 @@ fn the_update_notice_opens_the_updates_tab_of_a_new_settings(cx: &mut TestAppCon
 #[gpui_kit::test]
 fn a_system_without_a_tray_shows_no_tray_settings(cx: &mut TestAppContext) {
     use crate::offers::Offers;
+    const NOTHING: Offers = Offers { autostart: false, notifications: false, ..Offers::PORTABLE };
     let (mut h, w, view) = open(cx, json!({}));
     let rows =
         ["start-with-windows", "start-minimized", "minimize-to-tray", "flyout-from", "notify-connected", "battery-low"];
-    let none = Offers { notifications: false, ..Offers::PORTABLE };
-    for (offers, there) in [(Offers::WINDOWS, true), (none, false)] {
+    for (offers, there) in [(Offers::WINDOWS, true), (NOTHING, false)] {
         cx.update(|cx| host::set_offers(offers, cx));
         select(&mut h, cx, &view, Tab::Advanced);
         select(&mut h, cx, &view, Tab::General);
@@ -192,6 +192,19 @@ fn a_system_without_a_tray_shows_no_tray_settings(cx: &mut TestAppContext) {
         }
         assert!(shows(&mut h, cx, w, "language"));
     }
+}
+
+/// macOS: the window opens at sign-in, as nothing else could show
+#[gpui_kit::test]
+fn a_start_at_sign_in_without_a_tray_has_no_start_in_the_tray(cx: &mut TestAppContext) {
+    use crate::offers::Offers;
+    let (mut h, w, view) = open(cx, json!({}));
+    cx.update(|cx| host::set_offers(Offers { autostart: true, ..Offers::PORTABLE }, cx));
+    select(&mut h, cx, &view, Tab::General);
+    assert!(!shows(&mut h, cx, w, "start-minimized"));
+    click(&mut h, cx, w, "start-with-windows");
+    let saved = h.calls("settings.set").last().map(|p| p["settings"]["start_with_windows"].clone());
+    assert_eq!(saved, Some(json!(true)));
 }
 
 /// Linux has notifications without a tray: only their rows show

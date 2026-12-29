@@ -15,7 +15,8 @@ mach2 = "0.6"
 # the strings that hold a UID
 objc2-core-audio = { version = "0.3.2", default-features = false, features = ["std", "AudioHardware", "block2", "dispatch2", "objc2"] }
 objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std", "CFString"] }
-# audio_notify.rs: the block that listens, and the queue it runs on
+# audio_notify.rs: the block that listens, and the queue it runs on;
+# notifications.rs: the blocks that get the answers
 block2 = "0.6.2"
 dispatch2 = { version = "0.3.1", default-features = false, features = ["std"] }
 # power.rs: IOKit's power management, and the run loop and the values it works
@@ -28,10 +29,16 @@ objc2-core-wlan = { version = "0.3.2", default-features = false, features = ["st
 # accent.rs: the accent colour;
 # process.rs: the activity that keeps the process at full speed
 objc2 = "0.6"
-objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSArray", "NSData", "NSEnumerator", "NSGeometry", "NSProcessInfo", "NSString", "bitflags", "objc2-core-foundation"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSArray", "NSBundle", "NSData", "NSDictionary", "NSEnumerator", "NSError", "NSGeometry", "NSProcessInfo", "NSString", "bitflags", "objc2-core-foundation"] }
 objc2-app-kit = { version = "0.3.2", default-features = false, features = [
     "std", "objc2-core-foundation", "NSBitmapImageRep", "NSButton", "NSCell", "NSColor", "NSColorSpace", "NSControl", "NSImage", "NSImageRep", "NSMenu",
     "NSMenuItem", "NSResponder", "NSStatusBar", "NSStatusBarButton", "NSStatusItem", "NSView",
+] }
+# notifications.rs: the notifications of an application, and the permission for
+# them
+objc2-user-notifications = { version = "0.3.2", default-features = false, features = [
+    "std", "UNNotification", "UNNotificationContent", "UNNotificationRequest", "UNNotificationResponse", "UNNotificationSettings",
+    "UNNotificationTrigger", "UNUserNotificationCenter", "bitflags", "block2",
 ] }
 
 [lints]

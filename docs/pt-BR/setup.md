@@ -500,6 +500,7 @@ O macOS pode pedir as seguintes permissões:
 | Microfone | Enviar o som de um microfone ou de outra entrada de áudio |
 | Rede local | Compartilhar o som com outros computadores da sua rede |
 | Chaves | Proteger os pareamentos salvos |
+| Notificações | Avisar quando um dispositivo se conecta ou está com a bateria fraca |
 
 - **Se você não ouvir nada nos fones de ouvido**, verifique em **Ajustes do Sistema > Privacidade e Segurança** se o BlueCaster tem permissão para gravar o áudio do sistema.
 - **Depois de uma atualização**, o macOS pede novamente acesso às chaves. Clique em **Permitir Sempre**. O macOS também pode pedir de novo a permissão para o áudio do sistema e o microfone.
@@ -513,7 +514,7 @@ Ao desativar o Bluetooth, todos os dispositivos Bluetooth são desconectados do 
 
 ### Diferenças em relação ao Windows {#macos-differences}
 
-- **Barra de menus:** O BlueCaster tem um ícone na barra de menus em vez do ícone na área de notificação. O menu mostra o status da conexão, **Abrir BlueCaster** e **Sair do BlueCaster**.
+- **Barra de menus:** O BlueCaster tem um ícone na barra de menus em vez do ícone na área de notificação. O menu mostra o status da conexão e o nível da bateria. Pelo menu, você também pode conectar ou desconectar um dispositivo, mudar o controle de ruído, abrir ou encerrar o BlueCaster.
 - **Ao fechar a janela:** O áudio continua e o BlueCaster permanece no Dock. Para encerrar o BlueCaster, escolha **Sair do BlueCaster** ou pressione Cmd+Q.
 - **Atualizações:** No macOS, o BlueCaster não consegue se atualizar sozinho. Substitua o aplicativo pela nova versão.
-- **Ainda não disponível:** Envio do som de um único aplicativo, início automático ao fazer login, atalhos de teclado e os botões de reproduzir/pausar e de troca de faixa dos fones de ouvido.
+- **Ainda não disponível:** Envio do som de um único aplicativo e os botões de reproduzir/pausar e de troca de faixa dos fones de ouvido.

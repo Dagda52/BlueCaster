@@ -193,11 +193,13 @@ El cliente no necesita un estado propio. El cliente conserva la última instant�
 - Cada evento de estado lleva la revisión siguiente (`rev` + 1).
 - Un salto significa que se perdió un evento: envíe `state.snapshot` para obtener una instantánea nueva.
 - Si un cliente lee demasiado despacio, el núcleo también le envía un `snapshot` nuevo sin que lo pida.
-- Los eventos que no son de estado (`link`, `log`, `receiver`, `rfcomm_data`, `rfcomm_closed`, `gatt_notification`, `gatt_closed`, `media_button`, `ui_close`) llevan la revisión actual y no la hacen avanzar.
+- Los eventos que no son de estado (`link`, `log`, `receiver`, `rfcomm_data`, `rfcomm_closed`, `gatt_notification`, `gatt_closed`, `media_button`, `notification`, `ui_close`) llevan la revisión actual y no la hacen avanzar.
 
 Cuando el núcleo se cierra, envía el evento `bye` y cierra la canalización.
 
 `ui_close` pide a la ventana de BlueCaster que se cierre mientras el núcleo sigue en ejecución como servicio. Las herramientas pueden ignorar este evento.
+
+`notification` contiene un mensaje que la ventana de BlueCaster muestra como notificación de macOS. Las herramientas pueden ignorar este evento.
 
 ## Solicitudes {#requests}
 

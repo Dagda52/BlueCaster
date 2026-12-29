@@ -192,11 +192,13 @@ A client needs no state of its own. The client keeps the last snapshot and appli
 - Every state event carries the next revision (`rev` + 1).
 - A gap means an event was lost: send `state.snapshot` for a new one.
 - If a client reads too slowly, the core also sends the client a new `snapshot` unprompted.
-- Non-state events (`link`, `log`, `receiver`, `rfcomm_data`, `rfcomm_closed`, `gatt_notification`, `gatt_closed`, `media_button`, `ui_close`) carry the current revision and do not advance it.
+- Non-state events (`link`, `log`, `receiver`, `rfcomm_data`, `rfcomm_closed`, `gatt_notification`, `gatt_closed`, `media_button`, `notification`, `ui_close`) carry the current revision and do not advance it.
 
 When the core shuts down, it sends the event `bye` and closes the pipe.
 
 `ui_close` asks the BlueCaster window to close while the core keeps running as a service. Tools can ignore this event.
+
+`notification` carries a message for the BlueCaster window to show as a macOS notification. Tools can ignore this event.
 
 ## Requests
 

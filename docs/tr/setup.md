@@ -500,6 +500,7 @@ macOS sizden şu izinleri isteyebilir:
 | Mikrofon | Bir mikrofonun veya başka bir ses girişinin sesini göndermek |
 | Yerel ağ | Sesi ağınızdaki diğer bilgisayarlarla paylaşmak |
 | Anahtar zinciri | Kayıtlı eşleştirmelerinizi korumak |
+| Bildirimler | Bir cihaz bağlandığında veya pili azaldığında size haber vermek |
 
 - **Kulaklıktan ses gelmiyorsa** **Sistem Ayarları > Gizlilik ve Güvenlik** bölümünde BlueCaster'ın sistem sesini kaydetmesine izin verilip verilmediğini denetleyin.
 - **Güncelleştirmeden sonra** macOS, anahtar zincirine erişim için yeniden izin ister. **Her Zaman İzin Ver**'i tıklayın. macOS, sistem sesi ve mikrofon için de yeniden izin isteyebilir.
@@ -513,7 +514,7 @@ Bluetooth'u kapattığınızda klavyeler ve fareler dahil tüm Bluetooth cihazla
 
 ### Windows'tan farkları {#macos-differences}
 
-- **Menü çubuğu:** BlueCaster'ın bildirim alanı simgesi yerine menü çubuğunda bir simgesi vardır. Menüde bağlantı durumu, **BlueCaster'ı aç** ve **BlueCaster'dan çık** bulunur.
+- **Menü çubuğu:** BlueCaster'ın bildirim alanı simgesi yerine menü çubuğunda bir simgesi vardır. Menüde bağlantı durumu ve pil düzeyi gösterilir. Menüden bir cihazı bağlayabilir veya bağlantısını kesebilir, gürültü denetimini değiştirebilir, BlueCaster'ı açabilir ve uygulamadan çıkabilirsiniz.
 - **Pencereyi kapatma:** Ses çalmaya devam eder ve BlueCaster Dock'ta kalır. BlueCaster'ı durdurmak için **BlueCaster'dan çık**'ı seçin veya Cmd+Q tuşlarına basın.
 - **Güncelleştirmeler:** BlueCaster, macOS'ta kendini güncelleştiremez. Uygulamayı yeni sürümle değiştirin.
-- **Henüz kullanılamayanlar:** Tek bir uygulamanın sesini gönderme, oturum açıldığında otomatik başlatma, kısayol tuşları ve kulaklığın oynat/duraklat ve parça düğmeleri.
+- **Henüz kullanılamayanlar:** Tek bir uygulamanın sesini gönderme, kulaklığın oynat/duraklat ve parça düğmeleri.

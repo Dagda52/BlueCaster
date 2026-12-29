@@ -500,6 +500,7 @@ macOS fragt Sie gegebenenfalls nach folgenden Berechtigungen:
 | Mikrofon | Ton von einem Mikrofon oder einem anderen Audioeingang senden |
 | Lokales Netzwerk | Ton mit anderen Computern in Ihrem Netzwerk teilen |
 | Schlüsselbund | Ihre gespeicherten Kopplungen schützen |
+| Mitteilungen | Melden, wenn ein Gerät verbunden wird oder sein Akku schwach ist |
 
 - **Wenn Sie in den Kopfhörern nichts hören**, prüfen Sie unter **Systemeinstellungen > Datenschutz & Sicherheit**, ob BlueCaster Systemaudio aufnehmen darf.
 - **Nach einem Update** fragt macOS erneut nach dem Zugriff auf den Schlüsselbund. Klicken Sie auf **Immer erlauben**. Auch nach Systemaudio und Mikrofon kann macOS erneut fragen.
@@ -513,7 +514,7 @@ Wenn Sie Bluetooth ausschalten, werden alle Bluetooth-Geräte von Ihrem Mac getr
 
 ### Unterschiede zu Windows {#macos-differences}
 
-- **Menüleiste:** Statt eines Symbols im Infobereich hat BlueCaster ein Symbol in der Menüleiste. Das Menü zeigt den Verbindungsstatus sowie **BlueCaster öffnen** und **BlueCaster beenden**.
+- **Menüleiste:** Statt eines Symbols im Infobereich hat BlueCaster ein Symbol in der Menüleiste. Das Menü zeigt den Verbindungsstatus und den Akkustand. Über das Menü können Sie außerdem ein Gerät verbinden oder trennen, die Geräuschkontrolle ändern sowie BlueCaster öffnen und beenden.
 - **Fenster schließen:** Der Ton läuft weiter, und BlueCaster bleibt im Dock. Um BlueCaster zu beenden, wählen Sie **BlueCaster beenden** oder drücken Sie Cmd+Q.
 - **Updates:** BlueCaster kann sich unter macOS nicht selbst aktualisieren. Ersetzen Sie die App durch die neue Version.
-- **Noch nicht verfügbar:** Senden des Tons einer einzelnen App, automatischer Start bei der Anmeldung, Tastenkombinationen sowie die Wiedergabe- und Titeltasten der Kopfhörer.
+- **Noch nicht verfügbar:** Senden des Tons einer einzelnen App sowie die Wiedergabe- und Titeltasten der Kopfhörer.

@@ -499,6 +499,7 @@ macOS may ask you to allow the following:
 | Microphone | Sending sound from a microphone or another audio input |
 | Local network | Sharing sound with other computers on your network |
 | Keychain | Protecting your saved pairings |
+| Notifications | Telling you when a device connects or its battery is low |
 
 - **If you hear nothing in the headphones**, check in **System Settings > Privacy & Security** that BlueCaster is allowed to record system audio.
 - **After an update**, macOS asks for access to the Keychain again. Click **Always Allow**. macOS may also ask again about system audio and the microphone.
@@ -512,7 +513,7 @@ Turning off Bluetooth disconnects all Bluetooth devices from your Mac, including
 
 ### Differences from Windows {#macos-differences}
 
-- **Menu bar:** BlueCaster has a menu bar item instead of a tray icon. The menu shows the connection status, **Open BlueCaster** and **Quit BlueCaster**.
+- **Menu bar:** BlueCaster has a menu bar item instead of a tray icon. The menu shows the connection status and the battery level. From the menu you can also connect or disconnect a device, change noise control, open BlueCaster and quit.
 - **Closing the window:** The audio continues and BlueCaster stays in the Dock. To stop BlueCaster, choose **Quit BlueCaster** or press Cmd+Q.
 - **Updates:** BlueCaster cannot update itself on macOS. Replace the app with the new version.
-- **Not available yet:** Sending the sound of a single app, starting automatically when you sign in, shortcut keys, and the headphones' play/pause and track buttons.
+- **Not available yet:** Sending the sound of a single app, and the headphones' play/pause and track buttons.

@@ -500,6 +500,7 @@ macOS peut vous demander les autorisations suivantes :
 | Micro | Envoyer le son d'un micro ou d'une autre entrée audio |
 | Réseau local | Partager le son avec d'autres ordinateurs de votre réseau |
 | Trousseau | Protéger vos associations enregistrées |
+| Notifications | Vous avertir lorsqu'un appareil se connecte ou que sa batterie est faible |
 
 - **Si vous n'entendez rien dans le casque**, vérifiez dans **Réglages Système > Confidentialité et sécurité** que BlueCaster est autorisé à enregistrer l'audio du système.
 - **Après une mise à jour**, macOS redemande l'accès au trousseau. Cliquez sur **Toujours autoriser**. macOS peut aussi redemander l'autorisation pour l'audio du système et le micro.
@@ -513,7 +514,7 @@ Désactiver le Bluetooth déconnecte tous les appareils Bluetooth de votre Mac, 
 
 ### Différences avec Windows {#macos-differences}
 
-- **Barre des menus :** BlueCaster a une icône dans la barre des menus au lieu de l'icône de zone de notification. Le menu affiche l'état de la connexion, **Ouvrir BlueCaster** et **Quitter BlueCaster**.
+- **Barre des menus :** BlueCaster a une icône dans la barre des menus au lieu de l'icône de zone de notification. Le menu affiche l'état de la connexion et le niveau de batterie. Il permet aussi de connecter ou déconnecter un appareil, de changer de mode de contrôle du bruit, d'ouvrir BlueCaster et de le quitter.
 - **Fermeture de la fenêtre :** Le son continue et BlueCaster reste dans le Dock. Pour arrêter BlueCaster, choisissez **Quitter BlueCaster** ou appuyez sur Cmd+Q.
 - **Mises à jour :** BlueCaster ne peut pas se mettre à jour lui-même sous macOS. Remplacez l'application par la nouvelle version.
-- **Pas encore disponible :** L'envoi du son d'une seule application, le démarrage automatique à l'ouverture de session, les raccourcis clavier, ainsi que les boutons lecture/pause et de changement de piste du casque.
+- **Pas encore disponible :** L'envoi du son d'une seule application, ainsi que les boutons lecture/pause et de changement de piste du casque.

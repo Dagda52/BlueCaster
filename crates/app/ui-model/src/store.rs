@@ -214,9 +214,13 @@ impl Store {
                 return only(Change::State);
             }
             // The window closes (the shell ends this process); not state.
-            // Headphone buttons and serial data are for other clients: not
-            // state, no revision
-            Event::UiClose | Event::MediaButton(_) | Event::RfcommData(_) | Event::RfcommClosed(_) => {
+            // Headphone buttons and serial data are for other clients, and
+            // a notification is the application's: not state, no revision
+            Event::UiClose
+            | Event::MediaButton(_)
+            | Event::Notification(_)
+            | Event::RfcommData(_)
+            | Event::RfcommClosed(_) => {
                 return only(Change::Nothing);
             }
             _ => {}
@@ -597,13 +601,15 @@ mod tests {
         assert!(snap(&s).scanning);
     }
 
-    /// Not state and no revision either: closing the window, serial data
+    /// Not state and no revision either: closing the window, a notification,
+    /// serial data
     #[test]
     fn ignores_events_that_are_not_state() {
         let mut s = Store::new();
         send(&mut s, snapshot_msg(5, sample_snapshot()));
         for ev in [
             json!({"kind": "ui_close"}),
+            json!({"kind": "notification", "value": {"title": "Headphones", "text": "LDAC", "url": null}}),
             json!({"kind": "rfcomm_closed", "value": {"channel_id": 1, "reason": "remote"}}),
         ] {
             let applied = s.on_message(event(9, ev));

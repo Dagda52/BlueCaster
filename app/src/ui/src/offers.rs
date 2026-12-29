@@ -62,10 +62,10 @@ impl Offers {
     pub const PORTABLE: Offers = Offers {
         tray: false,
         menu_bar: cfg!(target_os = "macos"),
-        autostart: false,
-        // macOS' own are not there yet (session-host)
+        autostart: cfg!(target_os = "macos"),
+        // macOS turns them on once it knows the permission (os/macos)
         notifications: cfg!(target_os = "linux"),
-        shortcut_keys: false,
+        shortcut_keys: cfg!(target_os = "macos"),
         media_keys: cfg!(target_os = "linux"),
         volume_sync: cfg!(any(target_os = "macos", target_os = "linux")),
         volume_indicator: false,
