@@ -7,6 +7,7 @@ use std::collections::VecDeque;
 use audio_driver_proto::{ALL_CAPABILITIES, FLAG_END, FLAG_PROTECTED, Format as StreamFormat};
 
 use super::*;
+use crate::ClockRate;
 
 const S16: StreamFormat = StreamFormat { sample_rate: 48_000, channels: 2, container_bits: 16, valid_bits: 16 };
 const S24: StreamFormat = StreamFormat { container_bits: 32, valid_bits: 24, ..S16 };
@@ -16,6 +17,9 @@ const LONG: Duration = Duration::from_secs(20);
 struct Driver {
     version: Vec<u8>,
     status: Status,
+    /// The rate corrections it got, and what it answers
+    rates: Vec<i32>,
+    rate: Result<(), Code>,
     /// What Port::open answers
     open: Result<(), Code>,
     handles: usize,
@@ -43,6 +47,8 @@ impl FakePort {
         let driver = Driver {
             version: VersionInfo::current([1, 0, 0, 0]).to_bytes().to_vec(),
             status: Status::default(),
+            rates: Vec::new(),
+            rate: Ok(()),
             open: Ok(()),
             handles: 0,
             opened: 0,
@@ -106,7 +112,7 @@ impl FakePort {
 }
 
 fn header(stream: u32, format: StreamFormat, position: u64, bytes: usize) -> PacketHeader {
-    PacketHeader { position, written: 0, stream, flags: 0, format, bytes: bytes as u32 }
+    PacketHeader { position, written: 0, stream, flags: 0, format, bytes: bytes as u32, levels: [0; 2] }
 }
 
 struct Closed(Arc<Removal>);
@@ -165,6 +171,12 @@ impl Device for FakeDevice {
         };
         answer.truncate(room);
         Ok(answer)
+    }
+
+    fn set_rate(&self, ppb: i32) -> Result<(), Code> {
+        let mut driver = self.handle.0.driver();
+        driver.rates.push(ppb);
+        driver.rate
     }
 
     fn begin(&mut self) -> Result<(), Code> {
@@ -516,4 +528,98 @@ fn a_sink_that_panics_still_closes_the_device() {
     assert!(thread.join().is_err());
     assert_eq!(shared.end_reason.get(), Some(&EndReason::Panicked));
     assert_eq!(port.driver().handles, 0);
+}
+
+#[test]
+fn the_speakers_volume_reaches_the_samples() {
+    use audio_driver_proto::volume::{DECIBEL, SILENT};
+
+    let rig = Rig::start(48_000, false);
+    let full = f32::from(0x2020i16) / 32768.0;
+    let play = |position: u64, levels: [i32; 2]| {
+        let audio = vec![0x20; 4800 * S16.block()];
+        rig.port.complete(PacketHeader { levels, ..header(1, S16, position, audio.len()) }, &audio)
+    };
+    // 20 dB down on the right, then muted, then full again
+    assert!(play(0, [0, -20 * DECIBEL]) && play(4800, [SILENT; 2]) && play(9600, [0; 2]) && play(14_400, [0; 2]));
+    rig.heard_all();
+    let heard = lock(&rig.heard);
+    let frames = heard.samples.as_chunks::<2>().0;
+    assert_eq!(frames.len(), 4 * 4800);
+    // A stream starts at its volume
+    for [left, right] in &frames[..4800] {
+        assert_eq!(*left, full);
+        assert!((right - full / 10.0).abs() < 1e-6);
+    }
+    // The mute takes 20 ms and has no step in it
+    let steps = frames[4799..].windows(2).map(|w| (w[1][0] - w[0][0]).abs());
+    assert!(steps.fold(0.0, f32::max) <= full / 950.0);
+    assert!(frames[4800 + 961..9600].iter().all(|f| *f == [0.0; 2]));
+    assert!(frames[9600 + 961..].iter().all(|f| *f == [full; 2]));
+}
+
+#[test]
+fn the_cable_follows_the_clock_only_while_something_plays() {
+    let rig = Rig::start(48_000, true);
+    let clock = ClockRate(rig.shared.clone());
+    // Nothing plays: the silence runs on the PC's clock
+    assert!(!clock.follow(40));
+    rig.until("the correction", |r| r.port.driver().rates == [40_000]);
+    assert!(rig.port.play(1, S16, 0, 480));
+    rig.until("the cable follows", |_| clock.follow(-25));
+    rig.until("the next correction", |r| r.port.driver().rates == [40_000, -25_000]);
+    rig.until("silence again", |_| !clock.follow(-25));
+    assert_eq!(rig.port.driver().rates.len(), 2);
+}
+
+#[test]
+fn a_driver_that_refuses_a_correction_is_not_asked_again() {
+    let rig = Rig::start(48_000, false);
+    let clock = ClockRate(rig.shared.clone());
+    rig.port.driver().rate = Err(87);
+    assert!(rig.port.play(1, S16, 0, 480));
+    rig.until("the cable would follow", |_| clock.follow(0));
+    clock.follow(40);
+    rig.until("the refusal", |_| !clock.follow(40));
+    clock.follow(50);
+    assert!(rig.port.play(1, S16, 480, 480));
+    rig.heard_all();
+    assert!(!clock.follow(50));
+    assert_eq!(rig.port.driver().rates, [40_000]);
+}
+
+/// A driver of protocol 2.0
+#[test]
+fn a_driver_without_the_correction_gets_none() {
+    let port = FakePort::new();
+    let ours = VersionInfo::current([1, 0, 0, 0]);
+    port.driver().version = VersionInfo { capabilities: ours.capabilities & !CAP_RATE, ..ours }.to_bytes().to_vec();
+    let (_, told) = connect(&port, None, &Arc::default()).unwrap();
+    assert!(!told.rate && told.status.is_some());
+}
+
+#[test]
+fn a_cable_in_the_diagnostics() {
+    use audio_driver_proto::volume::{DECIBEL, SILENT};
+
+    assert_eq!(describe(Some(3), None), "Cable 3: no answer from the driver");
+    let idle = describe(None, Some(&Status::default()));
+    assert!(idle.starts_with("Another cable: playing nothing, recording nothing, read directly no;"), "{idle}");
+    let status = Status {
+        speaker: Some(S24),
+        microphone: Some(S16),
+        protected: true,
+        reader: true,
+        missed: 1,
+        lost: 2,
+        dropped: 3,
+        held_ms: 4,
+        levels: [-DECIBEL * 6, SILENT],
+        rate_ppb: -12_500,
+    };
+    assert_eq!(
+        describe(Some(1), Some(&status)),
+        "Cable 1: playing 48000 Hz 24 bit, recording 48000 Hz 16 bit, copy-protected, read directly yes; \
+         volume -6.0 dB / silent; -12.5 ppm; frames late 1, lost 2, unread 3; waited 4 ms"
+    );
 }
