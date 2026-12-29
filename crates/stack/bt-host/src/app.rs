@@ -36,6 +36,8 @@ use crate::stats::LinkStats;
 use crate::{AfhClassification, Button, ConnectFailure, Controls, DiscoveredDevice, HostEvent, InitFailure, MediaKey};
 use crate::{atheros, broadcom, intel, mediatek, qualcomm, realtek_btnic};
 
+mod bad_channels;
+
 pub(crate) type Job = Box<dyn FnOnce(&mut HostApp, &Stack) + Send>;
 
 pub(crate) const TIMER_AFH: u32 = 1;
@@ -52,6 +54,8 @@ const TIMER_ESCO_WATCH: u32 = 9;
 const TIMER_STALL_WATCH: u32 = 10;
 /// The keyboards' lights follow Windows' lock keys (crate::hid)
 const TIMER_HID_LEDS: u32 = 11;
+/// The next step of the map a running stream moves to (bad_channels.rs)
+const TIMER_BAD_CHANNELS: u32 = 17;
 /// A role switch to central the piconet clock reading waits for
 /// (link_details.rs). Not 14 or 15: btstack-sys keeps those for itself and
 /// never hands them to the app.
@@ -306,8 +310,7 @@ pub(crate) struct HostApp {
     /// The controller's recent AFH maps ("blend") and the link they are of
     afh_history: crate::afh::ControllerHistory,
     afh_history_handle: Option<u16>,
-    /// Keeps the map whole under a stream at its full rate
-    map_hold: bt_config::map_hold::MapHold,
+    bad: bad_channels::BadChannels,
     /// Page scan is off for a busy stream
     page_scan_off: bool,
     /// The adapter whose own LE bonds file this run uses (set once HCI init
@@ -480,7 +483,7 @@ impl HostApp {
             afh_ticks: 0,
             afh_history: Default::default(),
             afh_history_handle: None,
-            map_hold: Default::default(),
+            bad: Default::default(),
             page_scan_off: false,
             le_bonds_adapter: None,
             link_keys_adapter: None,
@@ -1407,11 +1410,12 @@ impl HostApp {
         self.stats.slow_link.store(false, Ordering::Release);
     }
 
-    fn drop_stale_media(&mut self, now: Instant) {
+    fn drop_stale_media(&mut self, stack: &Stack, now: Instant) {
         if !self.streaming {
             return;
         }
-        let dropped = crate::media::drop_stale(&mut self.media, &self.stats, now);
+        let spared = self.bad.spared_wait(self.media_held(stack));
+        let dropped = crate::media::drop_stale_later(&mut self.media, &self.stats, now, spared);
         if dropped > 0 {
             let n = self.stats.queue_drops.load(Ordering::Relaxed);
             if n <= 10 || n.is_power_of_two() {
@@ -1431,6 +1435,10 @@ impl HostApp {
     }
 
     fn kick_media(&mut self, stack: &Stack) {
+        if self.bad.rests() {
+            // The next packet queued asks again
+            return;
+        }
         if self.streaming && !self.can_send_requested && self.a2dp_cid != 0 && !self.media.is_empty() {
             if self.controller_full(stack) {
                 // Number Of Completed Packets asks again
@@ -1449,7 +1457,7 @@ impl HostApp {
         if let Some(asked) = self.can_send_asked.take() {
             self.stats.timing.can_send_wait_us.record_duration(now - asked);
         }
-        self.drop_stale_media(now);
+        self.drop_stale_media(stack, now);
         if let Ok(packet) = self.media.pop() {
             let depth = self.media.slots() as u32;
             self.stats.queue_depth.store(depth, Ordering::Relaxed);
@@ -1495,6 +1503,7 @@ impl HostApp {
                     let acl = (bytes + L2CAP_HEADER_SIZE).div_ceil(acl_len);
                     self.stats.acl_packets_sent.fetch_add(acl as u64, Ordering::Relaxed);
                     self.sample_controller_backlog(stack);
+                    self.bad.handed(stack);
                     tracing::trace!(
                         "media: sent {} bytes, ts {}, marker {}, rtp {}, queued {depth}",
                         payload.len(),
@@ -1546,8 +1555,12 @@ impl HostApp {
             self.stats.timing.completed_events.fetch_add(1, Ordering::Relaxed);
             // BTstack counted the completed packets before passing it on
             self.sample_controller_backlog(stack);
+            for (handle, n) in btstack_sys::events::completed_packets(p) {
+                self.count_tries(stack, now, handle, n.into());
+            }
+            self.map_waits_for_the_controller(stack);
             // A packet held back by developer mode's limit may go now
-            self.drop_stale_media(now);
+            self.drop_stale_media(stack, now);
             self.kick_media(stack);
         }
         if self.link.on_hci(ev, p, self.streaming) {
@@ -1659,11 +1672,7 @@ impl HostApp {
                         }
                     });
                 }
-                self.on_radio_command_complete(opcode, p);
-                // At once: some firmware cuts the map down within seconds
-                if opcode == HCI_OPCODE_READ_AFH_CHANNEL_MAP {
-                    self.hold_map(stack);
-                }
+                self.on_radio_command_complete(stack, opcode, p);
                 self.send_link_reads(stack);
             }
             HCI_EVENT_USER_CONFIRMATION_REQUEST => {
@@ -1992,6 +2001,7 @@ impl HostApp {
                 self.publish_link();
                 if self.media_acl == Some(handle) {
                     self.media_acl = None;
+                    self.bad.link_over();
                     self.stats.controller_backlog.store(0, Ordering::Relaxed);
                 }
                 tracing::debug!(
@@ -2109,7 +2119,7 @@ impl HostApp {
         self.link.reset();
         self.afh_history.clear();
         self.afh_history_handle = None;
-        self.map_hold.reset();
+        self.bad = Default::default();
         self.set_page_scan(stack, true);
         stack.timer_start(TIMER_AFH, 200);
     }
@@ -2518,6 +2528,7 @@ impl HostApp {
                 self.sample_controller_backlog(stack);
                 self.stats.mark_stream_start();
                 self.link.stream_started(self.media_acl);
+                self.watch_air(stack);
                 // Measured on RTL8761BU; not tried on other makers' controllers
                 if self.controller_company == Some(COMPANY_ID_REALTEK)
                     && std::env::var("BLUECASTER_SHORT_POLL").map_or(true, |v| v.trim() != "0")
@@ -3105,18 +3116,13 @@ impl HostApp {
             if changed && !stack.can_send_command_now() {
                 tracing::debug!("AFH: HCI busy, classification sent on a later tick");
             }
-            if changed && self.map_hold.is_off() && stack.can_send_command_now() {
-                // The new exclusions go out on the next tick, with the
-                // controller free to take them in
-                self.set_channel_assessment(stack, true);
-                self.afh_policy_version_seen = None;
-                return;
-            }
             if changed && stack.can_send_command_now() {
                 // All channels "unknown" clears the host classification
                 let map =
                     c.as_ref().map(|c| c.map).unwrap_or([0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x7F]);
-                stack.cmd_set_afh_classification(&map);
+                if !self.exclusions_wait_for_a_rest(stack, c.as_ref().map(|c| c.map)) {
+                    stack.cmd_set_afh_classification(&map);
+                }
                 tracing::info!(
                     "AFH host classification: {}",
                     match &c {
@@ -3126,7 +3132,6 @@ impl HostApp {
                 );
                 self.afh_sent_map = c.map(|c| c.map);
                 self.afh_history.host_changed();
-                self.map_hold.read(None);
                 self.afh_policy_version_seen = Some(version);
                 return;
             }
@@ -3135,9 +3140,8 @@ impl HostApp {
             }
         }
 
-        // 2. The controller's own channel assessment, off while a stream at
-        // its full rate has a whole map
-        if self.hold_map(stack) {
+        // 2. The channels that lose packets, left out of the map
+        if self.leave_bad_channels(stack) {
             return;
         }
 
@@ -3182,12 +3186,9 @@ impl HostApp {
         if !stack.can_send_command_now() || self.shared.lock().a2dp_con_handle != Some(handle) {
             return;
         }
-        // Left off by the link before: AFH would not come on
-        if self.map_hold.is_off() {
-            self.set_channel_assessment(stack, true);
-            return;
+        if !self.start_off_bad_channels(stack) {
+            stack.cmd_read_afh_channel_map(handle);
         }
-        stack.cmd_read_afh_channel_map(handle);
     }
 
     /// Page scan off while a busy stream plays: the controller listens
@@ -3217,43 +3218,7 @@ impl HostApp {
         tracing::info!("page scan {}", if on { "on again" } else { "off" });
     }
 
-    /// Turns the controller's own channel assessment off or on when
-    /// [`bt_config::map_hold::MapHold`] says so; true when the command slot was
-    /// used
-    fn hold_map(&mut self, stack: &Stack) -> bool {
-        let wanted = self.controller_company == Some(COMPANY_ID_REALTEK)
-            && self.controls.hold_map.load(Ordering::Acquire)
-            && self.shared.lock().a2dp_con_handle.is_some();
-        if stack.can_send_command_now()
-            && let Some(on) = self.map_hold.step(wanted, self.afh_sent_map.as_ref())
-        {
-            self.set_channel_assessment(stack, on);
-            return true;
-        }
-        false
-    }
-
-    /// The controller's own channel assessment on or off
-    fn set_channel_assessment(&mut self, stack: &Stack, on: bool) {
-        let [lo, hi] = HCI_OPCODE_WRITE_AFH_CHANNEL_ASSESSMENT_MODE.to_le_bytes();
-        let status = stack.cmd_raw(&[lo, hi, 1, u8::from(on)]);
-        if status != ERROR_CODE_SUCCESS {
-            tracing::debug!("AFH: channel assessment not sent (0x{status:02X})");
-            return;
-        }
-        let channels = self.map_hold.channels();
-        self.map_hold.sent(on);
-        if on {
-            tracing::info!("AFH: the adapter assesses the channels itself again (last map: {channels:?} channels)");
-        } else {
-            tracing::info!(
-                "AFH: channel assessment of the adapter off, keeping {} channels",
-                channels.unwrap_or_default()
-            );
-        }
-    }
-
-    fn on_radio_command_complete(&mut self, opcode: u16, p: &[u8]) {
+    fn on_radio_command_complete(&mut self, stack: &Stack, opcode: u16, p: &[u8]) {
         let rp = p.get(5..).unwrap_or(&[]);
         // A reading of the A2DP sink tool's source: not the stream's link
         if self.sink.on_radio(opcode, rp) {
@@ -3264,12 +3229,11 @@ impl HostApp {
                 if rp.first().is_some_and(|&s| s != ERROR_CODE_SUCCESS) {
                     tracing::warn!("AFH host classification refused (0x{:02x})", rp[0]);
                 }
+                self.map_taken_in(stack);
             }
-            HCI_OPCODE_WRITE_AFH_CHANNEL_ASSESSMENT_MODE => {
-                if let Some(&s) = rp.first().filter(|&&s| s != ERROR_CODE_SUCCESS) {
-                    tracing::warn!("AFH: channel assessment mode refused (0x{s:02x})");
-                    self.map_hold.refused();
-                }
+            HCI_OPCODE_READ_CLOCK if rp.len() >= 7 && rp[0] == ERROR_CODE_SUCCESS => {
+                let handle = u16::from_le_bytes([rp[1], rp[2]]) & 0x0FFF;
+                self.clock_read(handle, u32::from_le_bytes([rp[3], rp[4], rp[5], rp[6]]));
             }
             HCI_OPCODE_READ_RSSI if rp.len() >= 4 => {
                 let ok = rp[0] == ERROR_CODE_SUCCESS;
@@ -3288,23 +3252,24 @@ impl HostApp {
                 } else {
                     Some(crate::afh::Classification::all_usable().map)
                 };
-                let in_use = map.as_ref().map(|m| crate::afh::count(m) as u32);
+                let handle = u16::from_le_bytes([rp[1], rp[2]]) & 0x0FFF;
+                if let Some(m) = map {
+                    self.map_reported(stack, handle, m);
+                }
+                // Where the packets' tries tell which map is in force, that one
+                let map_in_use = self.bad.map(handle).or(map);
+                let in_use = map_in_use.as_ref().map(|m| crate::afh::count(m) as u32);
                 // "blend" learns from the maps of the current link; AFH off
                 // (mode 0) says nothing about the channels
-                let handle = u16::from_le_bytes([rp[1], rp[2]]) & 0x0FFF;
                 if self.afh_history_handle != Some(handle) {
                     self.afh_history.clear();
                     self.afh_history_handle = Some(handle);
                 }
-                if rp[0] == ERROR_CODE_SUCCESS {
-                    self.map_hold.read(map.filter(|_| rp[3] == 1));
-                }
                 if let (Some(m), 1) = (&map, rp[3]) {
-                    self.afh_history.record(m, self.afh_sent_map.as_ref());
+                    let told = self.map_told();
+                    self.afh_history.record(m, told.as_ref());
                     // Not before the policy in force now went out
-                    if self.afh_policy_version_seen == Some(self.controls.afh_version.load(Ordering::Acquire))
-                        && crate::afh::in_force(m, self.afh_sent_map.as_ref())
-                    {
+                    if self.policy_known() && crate::afh::in_force(m, told.as_ref()) {
                         self.shared.update(|s| s.afh_in_force |= s.a2dp_con_handle == Some(handle));
                     }
                 }
@@ -3316,7 +3281,7 @@ impl HostApp {
                 );
                 self.stats.with_radio(|r| {
                     r.afh_in_use = in_use;
-                    r.afh_map = map;
+                    r.afh_map = map_in_use;
                 });
             }
             _ => {}
@@ -3501,7 +3466,7 @@ impl App for HostApp {
                 let _ = self.events.send(HostEvent::TransportFailed);
             }
         }
-        self.drop_stale_media(Instant::now());
+        self.drop_stale_media(stack, Instant::now());
         self.kick_media(stack);
         self.outputs.drop_stale(Instant::now());
         self.outputs.kick_all(stack);
@@ -3525,6 +3490,7 @@ impl App for HostApp {
             }
             TIMER_ESCO_WATCH => self.esco_tick(stack),
             TIMER_STALL_WATCH => self.stall_tick(stack),
+            TIMER_BAD_CHANNELS => self.bad_channels_timer(stack),
             crate::sink::TIMER_SINK_VISIBLE => self.sink.visible_timeout(stack),
             crate::sink::TIMER_SINK_RADIO => {
                 let features = self.sink.acl().and_then(|h| self.link.features(h));
@@ -3716,6 +3682,7 @@ mod tests {
             ("eSCO watch", super::TIMER_ESCO_WATCH),
             ("stall watch", super::TIMER_STALL_WATCH),
             ("HID lights", super::TIMER_HID_LEDS),
+            ("bad channels", super::TIMER_BAD_CHANNELS),
             ("sink visible", crate::sink::TIMER_SINK_VISIBLE),
             ("sink radio", crate::sink::TIMER_SINK_RADIO),
             ("central wait", super::TIMER_CENTRAL_WAIT),
