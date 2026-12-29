@@ -1782,6 +1782,7 @@
   "ui.settings.key_set": "Set shortcut",
   "ui.settings.key_recording": "Press a shortcut…",
   "ui.settings.key_recording_hint": "Hold Ctrl, Alt, Shift or Win and press a key. Press Esc to cancel.",
+  "ui.settings.key_recording_hint_mac": "Hold Control, Option, Shift or Command and press a key. Press Esc to cancel.",
   "ui.settings.key_clear": "Remove shortcut",
   "ui.settings.key_in_use_here": "Already used for “%s”.",
   "ui.settings.key_in_use": "Another app is using this shortcut.",

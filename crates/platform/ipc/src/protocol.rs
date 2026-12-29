@@ -4229,6 +4229,11 @@ pub enum Method {
     /// "stream_resync".
     #[serde(rename = "stream.resync")]
     StreamResync,
+    /// Does what a shortcut key is for, as when the core sees the key
+    /// itself -> null at once. The window sends it on macOS, where the
+    /// shortcut keys are the application's. No feature of its own.
+    #[serde(rename = "hotkey.press")]
+    HotkeyPress { action: HotkeyAction },
     /// Delays one channel of the LE Audio stream to a device that plays, by
     /// `shift_us` (positive: the left one, negative: the right one, at most
     /// 100 ms): earbuds that play out of step, corrected by ear. Not saved:
@@ -6777,6 +6782,10 @@ mod tests {
         let stop: ClientMessage =
             serde_json::from_value(serde_json::json!({"type": "request", "id": 1, "method": "stream.stop"})).unwrap();
         assert_eq!(stop, ClientMessage::Request { id: 1, call: Method::StreamStop });
+        let press: Method =
+            serde_json::from_value(serde_json::json!({"method": "hotkey.press", "params": {"action": "mic_mute"}}))
+                .unwrap();
+        assert_eq!(press, Method::HotkeyPress { action: HotkeyAction::MicMute });
         let e = ServerMessage::Event { rev: 3, event: Box::new(Event::Scanning(true)) };
         assert_eq!(
             serde_json::to_value(&e).unwrap(),

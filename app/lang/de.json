@@ -1782,6 +1782,7 @@
   "ui.settings.key_set": "Tastenkombination festlegen",
   "ui.settings.key_recording": "Tastenkombination drücken…",
   "ui.settings.key_recording_hint": "Halten Sie Strg, Alt, Umschalt oder Win gedrückt und drücken Sie eine Taste. Mit Esc abbrechen.",
+  "ui.settings.key_recording_hint_mac": "Halten Sie Control, Option, Umschalt oder Command gedrückt und drücken Sie eine Taste. Mit Esc abbrechen.",
   "ui.settings.key_clear": "Tastenkombination entfernen",
   "ui.settings.key_in_use_here": "Wird bereits für „%s“ verwendet.",
   "ui.settings.key_in_use": "Eine andere App verwendet diese Tastenkombination.",

@@ -1782,6 +1782,7 @@
   "ui.settings.key_set": "Asignar atajo",
   "ui.settings.key_recording": "Pulse un atajo…",
   "ui.settings.key_recording_hint": "Mantenga pulsada Ctrl, Alt, Mayús o Win y pulse una tecla. Pulse Esc para cancelar.",
+  "ui.settings.key_recording_hint_mac": "Mantenga pulsada Control, Opción, Mayúsculas o Comando y pulse una tecla. Pulse Esc para cancelar.",
   "ui.settings.key_clear": "Quitar atajo",
   "ui.settings.key_in_use_here": "Ya se usa para «%s».",
   "ui.settings.key_in_use": "Otra aplicación usa este atajo.",

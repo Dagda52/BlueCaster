@@ -6630,7 +6630,7 @@ impl CoreState {
         }
     }
 
-    /// A shortcut key was pressed (on the key's thread)
+    /// A shortcut key was pressed (on the key's thread, or hotkey.press)
     fn hotkey_pressed(self: &Arc<Self>, action: HotkeyAction) {
         let name = action.as_str();
         match action {
@@ -7257,6 +7257,13 @@ impl CoreState {
                 } else {
                     Err(err("stream.not_streaming", "error.measure_not_streaming"))
                 }
+            }
+            Method::HotkeyPress { action } => {
+                blocking(Box::new(move |me| {
+                    me.hotkey_pressed(action);
+                    Ok(Value::Null)
+                }))
+                .await
             }
             Method::ProfileSetHeadsetMic { name, mode } => {
                 let developer = self.service.settings().debug_mode;

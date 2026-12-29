@@ -65,7 +65,7 @@ impl Offers {
         autostart: cfg!(target_os = "macos"),
         // macOS turns them on once it knows the permission (os/macos)
         notifications: false,
-        shortcut_keys: false,
+        shortcut_keys: cfg!(target_os = "macos"),
         media_keys: false,
         volume_sync: cfg!(any(target_os = "macos", target_os = "linux")),
         volume_indicator: false,

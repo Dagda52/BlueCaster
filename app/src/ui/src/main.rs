@@ -23,8 +23,11 @@ mod demo;
 mod flyout_window;
 mod host;
 #[cfg_attr(windows, path = "os/windows/hotkey.rs")]
-#[cfg_attr(not(windows), path = "os/portable/hotkey.rs")]
+#[cfg_attr(target_os = "macos", path = "os/macos/hotkey.rs")]
+#[cfg_attr(not(any(windows, target_os = "macos")), path = "os/portable/hotkey.rs")]
 mod hotkey;
+#[cfg(any(target_os = "macos", test))]
+mod mac_keys;
 #[cfg(any(target_os = "macos", test))]
 mod menu_bar;
 #[cfg(any(target_os = "macos", test))]
@@ -145,6 +148,7 @@ fn main() {
         {
             status_item::install(cx);
             notifications::install(cx);
+            hotkey::install(cx);
         }
 
         // A picture without a route is one of Home

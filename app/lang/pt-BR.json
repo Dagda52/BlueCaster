@@ -1782,6 +1782,7 @@
   "ui.settings.key_set": "Definir atalho",
   "ui.settings.key_recording": "Pressione um atalho…",
   "ui.settings.key_recording_hint": "Segure Ctrl, Alt, Shift ou Win e pressione uma tecla. Pressione Esc para cancelar.",
+  "ui.settings.key_recording_hint_mac": "Segure Control, Option, Shift ou Command e pressione uma tecla. Pressione Esc para cancelar.",
   "ui.settings.key_clear": "Remover atalho",
   "ui.settings.key_in_use_here": "Já usado para “%s”.",
   "ui.settings.key_in_use": "Outro aplicativo está usando este atalho.",

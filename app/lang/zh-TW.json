@@ -1782,6 +1782,7 @@
   "ui.settings.key_set": "設定快速鍵",
   "ui.settings.key_recording": "請按快速鍵…",
   "ui.settings.key_recording_hint": "按住 Ctrl、Alt、Shift 或 Win 再按一個鍵。按 Esc 取消。",
+  "ui.settings.key_recording_hint_mac": "按住 Control、Option、Shift 或 Command 再按一個鍵。按 Esc 取消。",
   "ui.settings.key_clear": "移除快速鍵",
   "ui.settings.key_in_use_here": "已用於「%s」。",
   "ui.settings.key_in_use": "其他應用程式正在使用此快速鍵。",

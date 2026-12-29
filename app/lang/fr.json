@@ -1782,6 +1782,7 @@
   "ui.settings.key_set": "Définir un raccourci",
   "ui.settings.key_recording": "Appuyez sur un raccourci…",
   "ui.settings.key_recording_hint": "Maintenez Ctrl, Alt, Maj ou Win enfoncée et appuyez sur une touche. Échap pour annuler.",
+  "ui.settings.key_recording_hint_mac": "Maintenez Contrôle, Option, Maj ou Commande enfoncée et appuyez sur une touche. Échap pour annuler.",
   "ui.settings.key_clear": "Supprimer le raccourci",
   "ui.settings.key_in_use_here": "Déjà utilisé pour « %s ».",
   "ui.settings.key_in_use": "Une autre application utilise ce raccourci.",

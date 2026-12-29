@@ -1782,6 +1782,7 @@
   "ui.settings.key_set": "Kısayol ata",
   "ui.settings.key_recording": "Bir kısayola basın…",
   "ui.settings.key_recording_hint": "Ctrl, Alt, Shift veya Win tuşunu basılı tutup bir tuşa basın. İptal etmek için Esc’ye basın.",
+  "ui.settings.key_recording_hint_mac": "Control, Option, Shift veya Command tuşunu basılı tutup bir tuşa basın. İptal etmek için Esc’ye basın.",
   "ui.settings.key_clear": "Kısayolu kaldır",
   "ui.settings.key_in_use_here": "Zaten “%s” için kullanılıyor.",
   "ui.settings.key_in_use": "Başka bir uygulama bu kısayolu kullanıyor.",

@@ -56,7 +56,9 @@ pub fn access(m: &Method) -> Access {
         | Method::StreamSetLeQuality { .. }
         | Method::StreamSetChannelShift { .. }
         | Method::StreamSetMono { .. }
-        | Method::StreamResync => Open,
+        | Method::StreamResync
+        // Nothing the methods above and profile.set_mic_muted do not do
+        | Method::HotkeyPress { .. } => Open,
         Method::DeviceScan { .. }
         | Method::DeviceScanStop
         // A plain LE scan, as device.scan (developer mode only, and

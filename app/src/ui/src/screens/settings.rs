@@ -249,7 +249,7 @@ impl Settings {
             })
         });
         let hint = if recording {
-            Some(t("ui.settings.key_recording_hint"))
+            Some(shortcut_keys::recording_hint())
         } else if action == HotkeyAction::Resync {
             Some(t("ui.settings.resync_key_hint"))
         } else {
@@ -470,7 +470,7 @@ impl Settings {
     /// under a heading of their own, where they can work
     /// ([`shortcut_keys::noise_keys_shown`])
     fn shortcuts(&self, snap: &Snapshot, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        let (s, failed) = (&snap.settings, &snap.hotkeys_failed);
+        let (s, failed) = (&snap.settings, &crate::hotkey::failed(snap, cx));
         let (noise, general): (Vec<HotkeyAction>, Vec<HotkeyAction>) =
             HotkeyAction::ALL.into_iter().partition(|a| a.is_noise());
         let mut section = ui::section(t("ui.settings.shortcuts"), None, cx)

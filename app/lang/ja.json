@@ -1782,6 +1782,7 @@
   "ui.settings.key_set": "ショートカットを設定",
   "ui.settings.key_recording": "ショートカットを押してください…",
   "ui.settings.key_recording_hint": "Ctrl、Alt、Shift、Win のいずれかを押しながらキーを押します。Esc でキャンセルします。",
+  "ui.settings.key_recording_hint_mac": "Control、Option、Shift、Command のいずれかを押しながらキーを押します。Esc でキャンセルします。",
   "ui.settings.key_clear": "ショートカットを削除",
   "ui.settings.key_in_use_here": "既に「%s」に割り当てられています。",
   "ui.settings.key_in_use": "別のアプリがこのショートカットを使っています。",

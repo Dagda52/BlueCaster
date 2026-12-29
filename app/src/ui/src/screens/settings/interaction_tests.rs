@@ -90,7 +90,7 @@ fn earbuds_with_noise_control_show_the_rows(cx: &mut TestAppContext) {
     assert!(shows(&mut h, cx, w, "key-noise_off"));
 }
 
-// No key is recorded on other systems yet (os/portable/hotkey.rs)
+// Keys as Windows has them; macOS' are tested in mac_keys.rs
 #[cfg(windows)]
 #[gpui_kit::test]
 fn a_row_records_the_shortcut_pressed(cx: &mut TestAppContext) {
@@ -110,7 +110,7 @@ fn a_row_records_the_shortcut_pressed(cx: &mut TestAppContext) {
 /// The press comes from the test, not the keyboard: no VK_NUMPAD* key is
 /// held, so a digit is the one above the letters and a "+" no key at all
 /// (the numpad's own keys: shortcut_keys' tests)
-// No key is recorded on other systems yet (os/portable/hotkey.rs)
+// Keys as Windows has them; macOS' are tested in mac_keys.rs
 #[cfg(windows)]
 #[gpui_kit::test]
 fn a_digit_from_the_main_keyboard_stays_a_digit(cx: &mut TestAppContext) {
@@ -179,7 +179,7 @@ fn the_update_notice_opens_the_updates_tab_of_a_new_settings(cx: &mut TestAppCon
 #[gpui_kit::test]
 fn a_system_without_a_tray_shows_no_tray_settings(cx: &mut TestAppContext) {
     use crate::offers::Offers;
-    const NOTHING: Offers = Offers { autostart: false, notifications: false, ..Offers::PORTABLE };
+    const NOTHING: Offers = Offers { autostart: false, ..Offers::PORTABLE };
     let (mut h, w, view) = open(cx, json!({}));
     let rows =
         ["start-with-windows", "start-minimized", "minimize-to-tray", "flyout-from", "notify-connected", "battery-low"];
