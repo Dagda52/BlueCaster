@@ -288,7 +288,7 @@ BlueCaster 会使用找到的第一个使用 WinUSB 的适配器。要使用另�
 
 ## Linux（实验性） {#linux}
 
-目前还没有发布 Linux 版本。你可以[从源代码构建](building#linux) BlueCaster 的命令行程序 `bluecaster-core`。BlueCaster 尚未在 Linux 上用真实的 USB 适配器测试过。
+目前还没有发布 Linux 版本，但你可以[从源代码构建](building#linux) BlueCaster。BlueCaster 尚未在 Linux 上用真实的 USB 适配器测试过，窗口也尚未在真实的 Linux 桌面上测试过。本指南使用 BlueCaster 的命令行程序 `bluecaster-core`。
 
 在 Linux 上无需安装驱动程序。BlueCaster 可以通过两种方式使用适配器，并会自动选择其中一种：
 
@@ -334,7 +334,7 @@ BlueCaster 使用适配器期间，系统自带的蓝牙无法使用该适配器
 
 4. 如果适配器之前已经插入，请拔下后重新插入。
 
-现在可以在任意文件夹中运行 `bluecaster-core`。BlueCaster 在 Linux 上还没有窗口，因此不会出现在应用菜单中。
+现在可以在任意文件夹中运行 `bluecaster-core`。软件包中还不包含 BlueCaster 的窗口，因此 BlueCaster 不会出现在应用菜单中。
 
 - **更新**：构建并安装新的软件包。之后无需运行任何脚本。
 - **卸载**：运行 `sudo apt remove bluecaster`。你的设置和配对信息会保留。
@@ -385,9 +385,12 @@ BlueCaster 在后台运行时，其他程序可以通过它的[套接字](integr
 
    如果你还安装了 udev 规则，并且适配器的芯片不需要固件，请加上 `--adapter-way system`。
 
+   如果耳机已在系统的蓝牙设置中配对，可以省略 `-d`，BlueCaster 会连接第一个已配对的音频设备。运行 `target/release/bluecaster-core -l` 可列出已配对的设备及其地址。耳机仍需与 BlueCaster 单独配对，因此首次连接时请让耳机进入配对模式。
+
 - **权限**：辅助程序替 BlueCaster 打开适配器，因此运行 BlueCaster 时无需 `sudo`。这台计算机上的所有用户都可以使用辅助程序。
 - **更新**：更新 BlueCaster 后，请重新运行安装脚本。
 - **适配器正在使用中**：如果 BlueCaster 提示适配器正在使用中，请在系统设置中关闭蓝牙，然后重试。
+- **蓝牙已关闭**：如果 BlueCaster 提示蓝牙已关闭，请关闭飞行模式，或在系统设置中打开蓝牙，然后重试。
 - **把适配器交还给系统**：退出 BlueCaster。如果蓝牙仍处于关闭状态，请在系统设置中打开蓝牙。
 
 ### 直接使用适配器 {#linux-direct}
@@ -455,6 +458,15 @@ target/release/bluecaster-core --cli -d XX:XX:XX:XX:XX:XX --headset-mic
 
 - `--headset-mic auto` 目前在 Linux 上还不可用。该选项仅在有应用录音时开启麦克风。
 - BlueCaster 在 Linux 上的麦克风功能尚未用真实的耳机测试过。
+
+### 媒体按键、通知和睡眠 {#linux-desktop}
+
+- **媒体按键**：耳机上的播放、暂停、停止和切歌键可以控制正在播放的媒体播放器，或你上次使用的播放器。播放器需要支持桌面的媒体控制。
+- **曲目信息**：LE Audio 耳机还可以读取当前曲目的标题、时长和播放位置。
+- **通知**：BlueCaster [在后台运行](integration#socket)时，桌面会在耳机连接或电量不足时显示通知。
+- **睡眠**：计算机从睡眠中唤醒后，BlueCaster 会重新连接耳机。此功能需要 systemd 或 elogind。
+
+这些功能尚未在真实的耳机或桌面环境中测试。
 
 ## macOS（实验性） {#macos}
 

@@ -68,11 +68,12 @@ cargo build --release -p bluecaster-core-exe -p bluecaster-driver -p bluecaster-
 
 ## Unter Linux bauen {#linux}
 
-Unter Linux können Sie das Befehlszeilenprogramm `bluecaster-core` und sein Hilfsprogramm `bluecaster-hci-open` bauen. Ein Fenster gibt es dort nicht. Unter Ubuntu 24.04 oder Debian installieren Sie die nötigen Pakete und bauen dann:
+Unter Linux können Sie das Fenster (`bluecaster`), das Befehlszeilenprogramm (`bluecaster-core`) und sein Hilfsprogramm (`bluecaster-hci-open`) bauen. Das Fenster wurde noch nicht auf einem echten Linux-Desktop getestet. Unter Ubuntu 24.04 oder Debian installieren Sie die nötigen Pakete und bauen dann:
 
 ```bash
-sudo apt install build-essential cmake pkg-config libpipewire-0.3-dev libclang-dev
-cargo build --release -p bluecaster-core-exe -p bluecaster-hci-open
+sudo apt install build-essential cmake pkg-config libpipewire-0.3-dev libclang-dev \
+    libwayland-dev libxkbcommon-x11-dev libfontconfig-dev fonts-dejavu-core
+cargo build --release -p bluecaster-ui -p bluecaster-core-exe -p bluecaster-hci-open
 ```
 
 Die Tests, die Ton aufnehmen und wiedergeben, brauchen zusätzlich die Pakete `pipewire`, `pipewire-bin` und `wireplumber`. Die Tests laufen in einer eigenen PipeWire-Sitzung, getrennt von der Sitzung Ihres Desktops:
@@ -80,9 +81,13 @@ Die Tests, die Ton aufnehmen und wiedergeben, brauchen zusätzlich die Pakete `p
 ```bash
 cargo build --release -p bluecaster-emu-test
 target/release/bluecaster-emu-pipewire cargo test -p audio-capture -p audio-render --test pipewire -- --test-threads 1
+target/release/bluecaster-emu-pipewire cargo test -p audio-devices --test pipewire -- --test-threads 1
+target/release/bluecaster-emu-pipewire cargo test -p bluecaster-core --test pipewire_volume -- --test-threads 1
 ```
 
-Starten Sie das Programm mit `target/release/bluecaster-core --cli`. Die [Einrichtung](setup#linux) erklärt, wie Sie den Zugriff auf den Adapter einrichten und auswählen, was gesendet wird.
+Öffnen Sie das Fenster mit `target/release/bluecaster`. Wenn Sie das Fenster schließen, läuft der Ton weiter. Mit `target/release/bluecaster-core --quit` beenden Sie BlueCaster.
+
+Wenn Sie BlueCaster stattdessen über die Befehlszeile verwenden möchten, starten Sie `target/release/bluecaster-core --cli`. Die [Einrichtung](setup#linux) erklärt, wie Sie den Zugriff auf den Adapter einrichten und auswählen, was gesendet wird.
 
 ## Unter macOS bauen {#macos}
 
@@ -139,7 +144,7 @@ BlueCaster/
 │   ├── bluecaster-usb/     USB driver for the Bluetooth adapter
 │   └── bluecaster-audio/   Virtual audio cable
 ├── installer/              Release script, Inno Setup script, updater notes (installer/README.md)
-├── packaging/              Linux: Debian package script, udev rule, scripts for adapter access; macOS: app bundle script
+├── packaging/              Linux: Debian package script, desktop and service files, udev rule, scripts for adapter access; macOS: app bundle script
 ├── compat/                 MSVC compatibility headers for the AOSP code
 ├── docs/                   Documentation (this site)
 ├── extern/                 Third-party C libraries (git submodules)
@@ -164,7 +169,7 @@ BlueCaster/
     ├── ui-shot/            Takes screenshots of the window's screens
     ├── check_lang.py       Checks the language files
     ├── check_layers.py     Checks the dependencies between the crate layers
-    ├── check_lproj.py      Checks the texts of the macOS app bundle
+    ├── check_lproj.py      Checks the permission texts of the macOS app
     └── check_macos.sh      Checks the macOS code on Linux
 ```
 
@@ -176,6 +181,7 @@ cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 python tools/check_lang.py
 python tools/check_layers.py
+python tools/check_lproj.py
 ```
 
 `cargo test --workspace` testet auch das Fenster. `ui-model` enthält die Regeln der Seiten, die Übersetzungen und die Formatierung und braucht zum Ausführen kein Fenster.
@@ -251,7 +257,7 @@ Ein Codec gilt als bestanden, wenn alle folgenden Bedingungen erfüllt sind:
 - BlueCaster und die Kopfhörer haben sich auf den angeforderten Codec geeinigt.
 - `bluecaster_decode` findet auf keiner der beiden Seiten ein Problem.
 - Die Kopfhörer haben jedes Paket empfangen, und mindestens 90 % der angeforderten Dauer wurden gesendet.
-- Das dekodierte Audio ist auf beiden Seiten identisch und entspricht dem Testton. Für LDAC, LHDC V5 und aptX Adaptive gibt es keinen Open-Source-Decoder, daher wird ihr Audio nicht verglichen.
+- Das dekodierte Audio ist auf beiden Seiten identisch und entspricht dem Testton. Das Audio von LDAC, LHDC V5 und aptX Adaptive wird nicht verglichen, weil `bluecaster_decode` es nicht dekodieren kann.
 
 ### Optionen {#options}
 
@@ -294,6 +300,8 @@ Die Rust-Crates lädt Cargo herunter. Ihre Versionen sind in `Cargo.lock` festge
 | libopenaptx | Git-Submodul | 0.2.0 (nicht aktualisieren) | LGPL-2.1+ |
 | fdk-aac | Git-Submodul | v3.0.0 | FDK AAC License |
 | LHDC-V5-Encoder | Git-Submodul | wie festgelegt | Apache-2.0 |
+| LHDC-V5-Decoder | Kopie in `crates/codecs/lhdcv5-dec-sys` | wie kopiert | Apache-2.0 |
+| LDAC-Decoder (libldacdec) | Git-Submodul | wie festgelegt | MIT |
 | libopus | Git-Submodul | v1.6.1 | BSD-3-Clause |
 | SSC-Encoder | Git-Submodul | wie festgelegt | BSD-3-Clause |
 | GPUI, Rust-Crates | Cargo | `Cargo.lock` | MIT / Apache-2.0 und weitere (`licenses/third-party/rust-crates.txt` im Release) |

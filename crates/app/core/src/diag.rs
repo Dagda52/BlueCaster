@@ -1796,6 +1796,9 @@ pub struct DiagInput<'a> {
     /// The [Environment] section (crate::environment::Report::section):
     /// the PC around the adapter; None leaves it out
     pub environment: Option<&'a str>,
+    /// BlueCaster's own virtual audio cables (developer mode), a line each
+    /// (audio_capture::own_cable_lines); None leaves the section out
+    pub own_cables: Option<&'a [String]>,
 }
 
 /// What the diagnostics tell about LE Audio (experimental) of the running
@@ -1936,6 +1939,10 @@ pub fn diag_text(d: &DiagInput<'_>) -> String {
             crate::update::Channel::Stable => "",
         }
     );
+    let by_hand = s.device_modes.values().filter(|m| m.no_auto_connect).count();
+    if by_hand > 0 {
+        let _ = writeln!(out, "Auto-connect : off for {by_hand} device(s)");
+    }
     if let Some(l) = d.logging {
         let _ = writeln!(out, "Logging      : {l}");
     }
@@ -2107,6 +2114,15 @@ pub fn diag_text(d: &DiagInput<'_>) -> String {
         let _ = writeln!(out, "  HCI capture running: {} ({:.1} MB)", path.display(), bytes as f64 / (1024.0 * 1024.0));
     }
     le_audio_section(&mut out, s, d.le_audio);
+    if let Some(cables) = d.own_cables {
+        out.push_str("\n[BlueCaster cables]\n");
+        if cables.is_empty() {
+            out.push_str("  None running\n");
+        }
+        for c in cables {
+            let _ = writeln!(out, "  {c}");
+        }
+    }
     if let Some(env) = d.environment {
         out.push_str(env);
     }
@@ -3047,6 +3063,7 @@ mod tests {
             le_audio: None,
             logging: None,
             environment: None,
+            own_cables: None,
         };
         let text = diag_text(&input);
         assert!(text.starts_with("```text\nBlueCaster diagnostics - 2026-10-17 10:00:00\n"), "{text}");
@@ -3061,6 +3078,13 @@ mod tests {
         );
         input.environment = None;
         assert!(text.ends_with("```\n"));
+        assert!(!text.contains("[BlueCaster cables]"), "{text}");
+        input.own_cables = Some(&[]);
+        assert!(diag_text(&input).contains("\n[BlueCaster cables]\n  None running\n"));
+        let cables = ["Cable 1: playing nothing".to_string()];
+        input.own_cables = Some(&cables);
+        assert!(diag_text(&input).contains("\n[BlueCaster cables]\n  Cable 1: playing nothing\n"));
+        input.own_cables = None;
         // No other app connected: no line
         assert!(!text.contains("Clients"), "{text}");
         let clients = ["bluecaster-ui/2.0.2".to_string(), "encodeck/1.14.0".to_string()];

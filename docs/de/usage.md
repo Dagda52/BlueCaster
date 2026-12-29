@@ -298,7 +298,7 @@ Lassen Sie HCI-Mitschnitte aus, sofern Sie nicht darum gebeten wurden. HCI-Mitsc
 BlueCaster zeichnet außerdem ständig einige Daten auf, damit sich auch ein Problem, das nur einmal aufgetreten ist, noch untersuchen lässt:
 
 - **HCI-Flugschreiber**: die letzten Minuten des Bluetooth-Verkehrs, ohne Kopplungsschlüssel. Sie werden in `logs\hci\` gespeichert, sobald ein Stream fehlschlägt oder eine Verbindung abbricht. Die neuesten 10 Dateien bleiben erhalten.
-- **Absturzberichte**: ein Minidump und eine Textdatei in `logs\crash\`. Die neuesten 5 pro Programm bleiben erhalten.
+- **Absturzberichte**: eine Textdatei in `logs\crash\`, unter Windows zusätzlich ein Minidump. Die neuesten 5 pro Programm bleiben erhalten.
 - **Protokolle**: Das Protokoll eines normalen Tages bleibt deutlich unter 1 MB, und 7 Tage werden aufbewahrt. Mit ausführlicher Protokollierung enthält die Datei eines Tages höchstens 100 MB an Debug-Zeilen.
 
 ### Adapter
@@ -944,3 +944,4 @@ Im Protokoll bedeutet `signaling connection failed (0x66)`, dass die Kopfhörer 
 - Damit BlueCaster bei jedem Start die zuletzt verwendeten Kopfhörer verbindet, auch nach **Trennen** oder **Beenden**, schalten Sie **Audiogeräte > Beim Start mit dem zuletzt verwendeten Gerät verbinden** ein.
 - Gespeicherte Kopfhörer, die Sie einschalten, während nichts wiedergegeben wird, werden automatisch verbunden. LE-Audio-Kopfhörer werden ebenfalls verbunden, sobald sie eine Verbindung mit dem PC anfordern. Kopfhörer, die gerade mit einem Smartphone verwendet werden, bleiben beim Smartphone.
 - Schalten Sie **Audiogeräte > Automatisch wieder verbinden** aus, wenn Sie die Kopfhörer zwischen PC und Smartphone wechseln, indem Sie sie aus- und wieder einschalten. BlueCaster gibt dann nach einer abgebrochenen Verbindung den Adapter frei. Mit **Verbinden** auf Start verbinden Sie sie wieder.
+- Damit BlueCaster ein bestimmtes Gerät nicht automatisch verbindet, schalten Sie unter **Audiogeräte** bei diesem Gerät **Automatisch verbinden** aus. BlueCaster verbindet das Gerät dann nur noch, wenn Sie auf **Verbinden** klicken, und nicht mehr beim Start, nach dem Energiesparmodus, nach einer abgebrochenen Verbindung oder beim Einschalten des Geräts. Ihre anderen Geräte werden weiterhin automatisch verbunden.

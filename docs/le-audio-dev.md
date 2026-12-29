@@ -684,6 +684,11 @@ source through `pipeline::channels::Channels::source`.
 - Off by default. Once turned on (`tws.mix_set` with `enabled`), a stream
   started from then on takes it instead of the fixed downmix.
 - While the stream runs, changes to its cells, delays and polarity apply.
+- The trim set by ear (shift, balance, Mono) is not part of the matrix and is
+  never saved. LE Audio applies it after the mixer (`pipeline::le`); a classic
+  stream folds it into the front pair (`MixSettings::with_pair_trim`).
+- The trim stays while the device and the mode do (`enter_tws_mode`). A lost
+  LE Audio link sets the shift back to 0.
 - The channel settings above apply after it.
 
 ### Sending unicast audio

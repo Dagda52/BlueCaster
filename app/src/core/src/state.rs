@@ -295,13 +295,15 @@ fn find_classic_profile(profiles: &[CoreProfile], last_profile: &str, address: &
 }
 
 /// The stack is worth keeping up while nothing streams: reconnecting is on
-/// and a device is saved that may connect by itself (classic), or that the
+/// and a device connected automatically is saved that may connect by itself (classic), or that the
 /// idle watch connects when it asks to (LE Audio, Discussion #834)
 fn wants_idle_listen(settings: &CoreSettings, profiles: &[CoreProfile], state: StreamState) -> bool {
     settings.setup_done
         && settings.auto_reconnect
         && matches!(state, StreamState::Idle | StreamState::Error)
-        && profiles.iter().any(|p| !p.le_audio || (settings.le_audio() && !p.hearing_aid))
+        && profiles.iter().any(|p| {
+            settings.auto_connects(&p.device_address) && (!p.le_audio || (settings.le_audio() && !p.hearing_aid))
+        })
 }
 
 /// The members of the saved device at `address` (itself, or each earbud of
@@ -311,10 +313,12 @@ fn le_members(sets: &le_sets::KnownSets, address: &str) -> Vec<String> {
 }
 
 /// The addresses [`CoreState::watch_le_returning`] watches for: each saved
-/// LE Audio device's members (either earbud may ask), once each
-fn le_watch_addresses(profiles: &[CoreProfile], sets: &le_sets::KnownSets) -> Vec<String> {
+/// LE Audio device's members (either earbud may ask), once each; not those
+/// of a device that is not connected automatically
+fn le_watch_addresses(settings: &CoreSettings, profiles: &[CoreProfile], sets: &le_sets::KnownSets) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
-    for p in profiles.iter().filter(|p| p.le_audio && !p.hearing_aid) {
+    let watched = |p: &&CoreProfile| p.le_audio && !p.hearing_aid && settings.auto_connects(&p.device_address);
+    for p in profiles.iter().filter(watched) {
         for m in le_members(sets, &p.device_address) {
             if !out.iter().any(|a| a.eq_ignore_ascii_case(&m)) {
                 out.push(m);
@@ -343,8 +347,8 @@ fn find_le_profile(
 /// The profile [`CoreState::resume_last_session`] connects: the last one,
 /// when its session was still running as BlueCaster stopped and
 /// reconnecting is on, or on every start with "connect at startup" on
-/// (Discussion #834; `first`: the core's first try since it started), and
-/// nothing was started since
+/// (Discussion #834; `first`: the core's first try since it started),
+/// nothing was started since, and its device is connected automatically
 fn session_to_resume(
     settings: &CoreSettings,
     profiles: &[CoreProfile],
@@ -354,7 +358,7 @@ fn session_to_resume(
     (settings.setup_done
         && ((settings.auto_reconnect && settings.resume_session) || (first && settings.connect_at_startup))
         && matches!(state, StreamState::Idle | StreamState::Error)
-        && profiles.iter().any(|p| p.name == settings.last_profile))
+        && profiles.iter().any(|p| p.name == settings.last_profile && settings.auto_connects(&p.device_address)))
     .then(|| settings.last_profile.clone())
 }
 
@@ -1021,6 +1025,7 @@ fn to_ipc_settings(s: &CoreSettings) -> Settings {
                     le_off: m.le_off,
                     codecs_off: m.codecs_off.clone(),
                     eq_off: m.eq_off,
+                    no_auto_connect: m.no_auto_connect,
                 };
                 (a.clone(), m)
             })
@@ -1349,6 +1354,7 @@ fn merge_settings(base: &CoreSettings, s: &Settings) -> CoreSettings {
                 le_off: m.le_off,
                 codecs_off: m.codecs_off.clone(),
                 eq_off: m.eq_off,
+                no_auto_connect: m.no_auto_connect,
             };
             (a.trim().to_uppercase(), m)
         })
@@ -1489,7 +1495,7 @@ fn vendor_note(vendor: ChipVendor, vid: u16, pid: u16) -> Option<Msg> {
 /// LE Audio of the adapter BlueCaster uses (AdapterState::le_audio): the
 /// running stack's, else what a stack found out on the first WinUSB adapter
 fn le_audio_now(running: Option<bool>, adapters: &[AdapterInfo]) -> Option<bool> {
-    running.or_else(|| adapters.iter().find(|a| a.driver.usable()).and_then(|a| a.le_audio))
+    running.or_else(|| adapters.iter().find(|a| a.usable()).and_then(|a| a.le_audio))
 }
 
 /// The adapter in use (AdapterState::active) from its entry in the list:
@@ -1502,7 +1508,7 @@ fn active_adapter(vid: u16, pid: u16, instance: Option<&str>, adapters: &[Adapte
         .iter()
         .filter(same)
         .find(|a| instance.is_some_and(|i| a.instance_id.eq_ignore_ascii_case(i)))
-        .or_else(|| adapters.iter().filter(same).find(|a| a.driver.usable()))
+        .or_else(|| adapters.iter().filter(same).find(|a| a.usable()))
         .or_else(|| adapters.iter().find(same));
     let realtek_driver_chip =
         || bt_chips::realtek_btnic::adapter_chip(vid, pid, realtek_usb_firmware()).map(|(chip, _)| chip.to_owned());
@@ -1568,7 +1574,7 @@ fn windows_paired() -> Vec<String> {
 /// Not the virtual controller of Adapter > Share with Windows: that radio
 /// is BlueCaster's own adapter.
 fn other_radio(adapters: &[AdapterInfo]) -> Option<OtherRadio> {
-    if !adapters.iter().any(|a| a.driver.usable()) {
+    if !adapters.iter().any(|a| a.usable()) {
         return None;
     }
     let radio = crate::system::bt_radios::radios()
@@ -1585,7 +1591,7 @@ fn other_radio(adapters: &[AdapterInfo]) -> Option<OtherRadio> {
 /// The WinUSB adapters that share a USB hub with a 2.4 GHz receiver
 /// (AdapterState::near_receiver)
 fn near_receiver(adapters: &[AdapterInfo]) -> Vec<String> {
-    let winusb: Vec<String> = adapters.iter().filter(|a| a.driver.usable()).map(|a| a.instance_id.clone()).collect();
+    let winusb: Vec<String> = adapters.iter().filter(|a| a.usable()).map(|a| a.instance_id.clone()).collect();
     bluecaster_core::environment::adapters_near_receiver(&winusb)
 }
 
@@ -1912,7 +1918,7 @@ fn adapter_infos(config_dir: &Path, settings: &CoreSettings, busy: Option<&[Stri
     let hung = unreadable > 0
         && bluecaster_core::adapter::hung_adapter(
             unreadable,
-            list.iter().any(|a| a.driver.usable()),
+            list.iter().any(|a| a.usable()),
             bluecaster_core::adapter::used_before(config_dir),
         );
     (list, hung)
@@ -2102,7 +2108,7 @@ fn saved_devices(
 /// profiles or volume stays, else the one saved first, and the others'
 /// profiles and volume move to it (bluecaster_core::le_sets). Returns how
 /// many entries went, the profiles when they changed (not saved yet), and
-/// whether `settings` (the saved volumes) changed.
+/// whether `settings` (the saved volumes, Connect automatically) changed.
 fn merge_le_set_entries(
     dir: &Path,
     sets: &le_sets::KnownSets,
@@ -2131,7 +2137,8 @@ fn merge_le_set_entries(
     tracing::info!("devices: {} saved LE Audio entries merged into the entry of their coordinated set", merges.len());
     let profiles_moved = le_sets::move_profiles(&mut list, &merges, &saved_le);
     let volumes_moved = le_sets::move_volumes(&mut settings.saved_volumes, &merges);
-    (merges.len(), profiles_moved.then_some(list), volumes_moved)
+    let auto_moved = le_sets::move_auto_connect(&mut settings.device_modes, &merges);
+    (merges.len(), profiles_moved.then_some(list), volumes_moved || auto_moved)
 }
 
 /// A scan's entry as the UI lists it (not saved yet)
@@ -2255,6 +2262,7 @@ fn to_ipc_le_stream(d: &LeStreamDetails) -> LeStreamInfo {
         presentation_delay_us: d.presentation_delay_us,
         codec_delay_us: d.codec_delay_us,
         channel_shift_us: pipeline::le::channel_shift(),
+        channel_balance_mdb: pipeline::le::channel_balance(),
         mono: pipeline::le::mono(),
     }
 }
@@ -4310,7 +4318,8 @@ impl CoreState {
         }
         if volumes {
             let _ = settings.save(&dir);
-            self.service.set_settings(settings);
+            self.service.set_settings(settings.clone());
+            self.publish(Event::Settings(Box::new(to_ipc_settings(&settings))));
         }
         // The addresses of the set too
         self.refresh_devices();
@@ -4331,9 +4340,14 @@ impl CoreState {
                 tracing::warn!("devices: saving the profiles of a device moved to its identity failed");
             }
         }
-        if le_sets::move_volumes(&mut settings.saved_volumes, merges) {
+        let volumes = le_sets::move_volumes(&mut settings.saved_volumes, merges);
+        let auto = le_sets::move_auto_connect(&mut settings.device_modes, merges);
+        if volumes || auto {
             let _ = settings.save(&dir);
-            self.service.set_settings(settings);
+            self.service.set_settings(settings.clone());
+        }
+        if auto {
+            self.publish(Event::Settings(Box::new(to_ipc_settings(&settings))));
         }
         self.refresh_devices();
     }
@@ -4397,13 +4411,23 @@ impl CoreState {
         for m in &members {
             volume |= settings.saved_volumes.remove(m).is_some();
         }
+        // Added again later, it connects automatically as any new device;
+        // its other side still saved keeps the choice
+        let saved = devices::load_all(&dir);
+        let mut auto = false;
+        for m in members.iter().filter(|m| !saved.iter().any(|d| d.address.eq_ignore_ascii_case(m))) {
+            auto |= le_sets::clear_no_auto_connect(&mut settings.device_modes, m);
+        }
         let last = gone.contains(&settings.last_profile);
         if last {
             settings.last_profile.clear();
         }
-        if volume || last {
+        if volume || last || auto {
             let _ = settings.save(&dir);
-            self.service.set_settings(settings);
+            self.service.set_settings(settings.clone());
+        }
+        if auto {
+            self.publish(Event::Settings(Box::new(to_ipc_settings(&settings))));
         }
         // Published again only if a scan changed the list meanwhile
         self.refresh_devices();
@@ -4841,13 +4865,17 @@ impl CoreState {
     /// the stream's info too
     fn end_channel_shift(&self) {
         pipeline::le::set_channel_shift(0);
+        pipeline::le::set_channel_balance(0);
         pipeline::le::set_mono(false);
+        // The classic side too (the TWS mixer's by-ear levels and delays), and
+        // the next stream starts a fresh mode
+        matrix_mix::forget_tws_mode();
         let mut stream = self.with_snapshot(|s| s.stream.clone());
         if let Some(le) = stream.info.as_mut().and_then(|i| i.le.as_mut())
-            && (le.channel_shift_us != 0 || le.mono)
+            && (le.channel_shift_us != 0 || le.channel_balance_mdb != 0 || le.mono)
         {
-            tracing::debug!("Tools > TWS off: the earbud shift and Mono end");
-            (le.channel_shift_us, le.mono) = (0, false);
+            tracing::debug!("Tools > TWS off: the earbud shift, balance and Mono end");
+            (le.channel_shift_us, le.channel_balance_mdb, le.mono) = (0, 0, false);
             self.publish(Event::Stream(stream));
         }
     }
@@ -6450,7 +6478,7 @@ impl CoreState {
         let sets = le_sets::KnownSets::of(le_sets::load(&dir));
         let list = profiles::load(&dir);
         let addrs: Vec<[u8; 6]> =
-            le_watch_addresses(&list, &sets).iter().filter_map(|a| bt_api::parse_addr(a)).collect();
+            le_watch_addresses(&settings, &list, &sets).iter().filter_map(|a| bt_api::parse_addr(a)).collect();
         if addrs.is_empty() {
             return false;
         }
@@ -6465,7 +6493,12 @@ impl CoreState {
             return true;
         }
         let settings = self.service.settings();
-        match find_le_profile(&list, &settings.last_profile, &bt_api::addr_str(&addr), &sets) {
+        let asked = bt_api::addr_str(&addr);
+        // Turned off for the device during the round
+        if !le_watch_addresses(&settings, &list, &sets).iter().any(|a| a.eq_ignore_ascii_case(&asked)) {
+            return true;
+        }
+        match find_le_profile(&list, &settings.last_profile, &asked, &sets) {
             Some(name) if !self.service.is_running() && !self.service.is_scanning() => {
                 tracing::info!(
                     "a saved LE Audio device asks to connect: starting {}",
@@ -7248,6 +7281,18 @@ impl CoreState {
                     self.publish(Event::Stream(stream));
                 }
                 Ok(json(&us))
+            }
+            Method::StreamSetChannelBalance { balance_mdb } => {
+                self.feature_only(CoreSettings::tws_mixer)?;
+                let mut stream = self.with_snapshot(|s| s.stream.clone());
+                let le = playing_le(&mut stream)?;
+                let mdb = pipeline::le::set_channel_balance(balance_mdb);
+                if le.channel_balance_mdb != mdb {
+                    tracing::debug!("IPC: stream.set_channel_balance {mdb} mdB (positive: the right channel louder)");
+                    le.channel_balance_mdb = mdb;
+                    self.publish(Event::Stream(stream));
+                }
+                Ok(json(&mdb))
             }
             Method::StreamResync => {
                 if self.service.request_resync() {
@@ -9523,7 +9568,7 @@ mod tests {
         let packages = bt_chips::driver_package::this_pc_within(std::time::Duration::from_secs(60));
         let (list, _) = adapter_infos(&dir, &CoreSettings::default(), None);
         let adapters = bluecaster_core::adapter::adapters(false, true);
-        let in_use = list.iter().find(|a| a.driver.usable()).map(|a| a.instance_id.clone());
+        let in_use = list.iter().find(|a| a.usable()).map(|a| a.instance_id.clone());
         let env = bluecaster_core::environment::gather(&bluecaster_core::environment::Context {
             in_use,
             filter: true,
@@ -9970,6 +10015,11 @@ mod tests {
         let merged = merge_settings(&base, &s);
         assert!(merged.device_modes["AA:BB:CC:DD:EE:FF"].eq_off);
         assert!(to_ipc_settings(&merged).device_modes["AA:BB:CC:DD:EE:FF"].eq_off);
+        s.device_modes
+            .insert("aa:bb:cc:dd:ee:01".into(), ipc::DeviceModes { no_auto_connect: true, ..Default::default() });
+        let by_hand = merge_settings(&merged, &s);
+        assert!(!by_hand.auto_connects("AA:BB:CC:DD:EE:01") && by_hand.auto_connects("AA:BB:CC:DD:EE:FF"));
+        assert!(to_ipc_settings(&by_hand).device_modes["AA:BB:CC:DD:EE:01"].no_auto_connect);
         // Written only when off
         let json = serde_json::to_value(bluecaster_core::settings::DeviceModes::default()).unwrap();
         assert!(json.get("eq_off").is_none());
@@ -11821,6 +11871,7 @@ mod tests {
         profiles::save(&dir, &[profile]).unwrap();
         let mut settings = CoreSettings::default();
         settings.saved_volumes.insert(rpa.into(), 40);
+        not_automatic(&mut settings, rpa);
         settings.save(&dir).unwrap();
         let state = state_in(&dir);
 
@@ -11835,10 +11886,20 @@ mod tests {
         assert_eq!(s.profiles[0].device_address, identity);
         assert_eq!(state.service.settings().saved_volumes.get(identity), Some(&40));
         assert!(!state.service.settings().saved_volumes.contains_key(rpa));
+        assert!(!state.service.settings().auto_connects(identity) && state.service.settings().auto_connects(rpa));
+        assert!(s.settings.device_modes[identity].no_auto_connect);
         let saved: Vec<(String, bool)> =
             s.devices.iter().filter(|d| d.saved).map(|d| (d.address.clone(), d.le_audio)).collect();
         assert!(saved.contains(&(identity.to_string(), true)) && saved.contains(&(identity.to_string(), false)));
         assert!(!saved.iter().any(|(a, _)| a == rpa));
+
+        // Forgotten on one side, the other one keeps the choice; on both, the
+        // device added again connects automatically
+        state.forget_device(identity, true).unwrap();
+        assert!(!state.service.settings().auto_connects(identity));
+        state.forget_device(identity, false).unwrap();
+        assert!(state.service.settings().auto_connects(identity));
+        assert!(!state.snapshot().1.settings.device_modes.contains_key(identity));
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -12586,6 +12647,44 @@ mod tests {
         assert_eq!(session_to_resume(&off, list, StreamState::Idle, true), None);
     }
 
+    /// Turns the device's Connect automatically off
+    fn not_automatic(settings: &mut CoreSettings, address: &str) {
+        settings.device_modes.entry(address.into()).or_default().no_auto_connect = true;
+    }
+
+    /// Discussion #834: one device is left alone at startup and while idle,
+    /// the others connect as before
+    #[test]
+    fn a_device_not_connected_automatically_is_left_alone() {
+        crate::os::install();
+        let (bose, sony) = ("C8:7B:23:4C:3E:82", "AC:80:0A:00:00:01");
+        let profile = |name: &str, address: &str| CoreProfile {
+            name: name.into(),
+            device_address: address.into(),
+            ..CoreProfile::default()
+        };
+        // The profile's address in lower case is the same device
+        let list = [profile("Bose", &bose.to_lowercase()), profile("Sony", sony)];
+        let mut settings = CoreSettings {
+            setup_done: true,
+            auto_reconnect: true,
+            resume_session: true,
+            connect_at_startup: true,
+            last_profile: "Bose".into(),
+            ..CoreSettings::default()
+        };
+        assert_eq!(session_to_resume(&settings, &list, StreamState::Idle, true).as_deref(), Some("Bose"));
+
+        not_automatic(&mut settings, bose);
+        assert_eq!(session_to_resume(&settings, &list, StreamState::Idle, true), None);
+        settings.last_profile = "Sony".into();
+        assert_eq!(session_to_resume(&settings, &list, StreamState::Idle, true).as_deref(), Some("Sony"));
+
+        // The stack stays up for the other one only
+        assert!(wants_idle_listen(&settings, &list, StreamState::Idle));
+        assert!(!wants_idle_listen(&settings, &list[..1], StreamState::Idle));
+    }
+
     #[test]
     fn idle_listen_and_device_back_gating() {
         crate::os::install();
@@ -12627,6 +12726,7 @@ mod tests {
 
     #[test]
     fn le_watch_covers_each_earbud_and_finds_its_profile() {
+        crate::os::install();
         let sets = le_sets::KnownSets::of(vec![vec!["AA:00:00:00:00:01".into(), "AA:00:00:00:00:02".into()]]);
         let le = |name: &str, addr: &str| CoreProfile {
             name: name.into(),
@@ -12647,7 +12747,12 @@ mod tests {
         ];
         // Both earbuds of the set, the speaker; not the classic device or
         // the hearing aid
-        assert_eq!(le_watch_addresses(&list, &sets), ["AA:00:00:00:00:01", "AA:00:00:00:00:02", "BB:00:00:00:00:01"]);
+        let mut settings = CoreSettings::default();
+        let watched = le_watch_addresses(&settings, &list, &sets);
+        assert_eq!(watched, ["AA:00:00:00:00:01", "AA:00:00:00:00:02", "BB:00:00:00:00:01"]);
+        // Connect automatically off for the earbuds: neither one is watched
+        not_automatic(&mut settings, "AA:00:00:00:00:01");
+        assert_eq!(le_watch_addresses(&settings, &list, &sets), ["BB:00:00:00:00:01"]);
         // The other earbud asks: the device's last profile, else its first
         assert_eq!(
             find_le_profile(&list, "Buds | LE game", "AA:00:00:00:00:02", &sets).as_deref(),

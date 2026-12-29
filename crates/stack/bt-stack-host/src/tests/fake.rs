@@ -93,6 +93,10 @@ pub struct Behaviour {
     pub channels: Option<(u8, [u8; 10])>,
     /// The chip maker's company ID; 0: Realtek's
     pub company: u16,
+    /// The controller does not list QoS Setup
+    pub no_qos_setup: bool,
+    /// ... or refuses its values with this status
+    pub refuses_qos: u8,
     /// The controller's ISO buffers; 0: 6 of them
     pub iso_packets: u8,
     /// The headphones, and the earbud, are keyboards (keyboard.rs)
@@ -130,8 +134,10 @@ pub struct World {
     pub pages: u32,
     pub authentications: u32,
     pub commands: Vec<u16>,
-    /// The controller's own channel assessment, each time it is set
-    pub assessments: Vec<bool>,
+    /// The scans turned on, each time that is set
+    pub scans: Vec<u8>,
+    /// What came with QoS Setup, behind the handle
+    pub qos: Vec<Vec<u8>>,
     /// The chip maker's own commands, whole
     pub vendor_commands: Vec<Vec<u8>>,
     /// ISO packets received, none of them reported completed
@@ -332,6 +338,11 @@ impl World {
         self.pc().fail("unplugged");
     }
 
+    /// They take the central's role on the link
+    pub fn leads(&mut self) {
+        self.event(0x12, &[&[0][..], &wire(), &[1]].concat());
+    }
+
     pub fn has_link(&self) -> bool {
         self.link
     }
@@ -474,9 +485,15 @@ impl World {
             0x1406 if let Some((mode, map)) = self.how.channels => {
                 self.complete(opcode, &[&[0, HANDLE as u8, 0, mode][..], &map].concat());
             }
-            0x0C49 => {
-                self.assessments.push(params[0] == 1);
+            0x0C1A => {
+                self.scans.push(params[0]);
                 self.complete(opcode, &[0]);
+            }
+            // QoS Setup: the values come back
+            0x0807 => {
+                self.qos.push(params[2..].to_vec());
+                self.status(opcode);
+                self.event(0x0D, &[&[self.how.refuses_qos][..], params].concat());
             }
             0x1408 => self.complete(opcode, &[0, HANDLE as u8, 0, self.how.key_size]),
             // A Realtek adapter, over USB with its firmware loaded: without
@@ -489,6 +506,8 @@ impl World {
             // Read Encryption Key Size, and LE Audio's isochronous channels
             0x1002 => {
                 let mut commands = [0; 64];
+                // QoS Setup
+                commands[4] = u8::from(!self.how.no_qos_setup) << 6;
                 commands[20] = 1 << 4;
                 commands[41] = 1 << 5;
                 // Read AFH Channel Map

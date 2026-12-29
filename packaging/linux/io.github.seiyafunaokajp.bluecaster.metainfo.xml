@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- A console application until there is a window. Then: desktop-application,
-     with a launchable. No releases are listed: there is none for Linux yet. -->
+<!-- A console application until the package has the window. Then:
+     desktop-application, with a launchable. No releases are listed: there is
+     none for Linux yet. -->
 <component type="console-application">
   <id>io.github.seiyafunaokajp.bluecaster</id>
   <name>BlueCaster</name>
@@ -19,8 +20,9 @@
       headphones and earbuds.
     </p>
     <p>
-      Support for Linux is experimental. BlueCaster has no window on Linux
-      yet. BlueCaster runs from the command line or in the background.
+      Support for Linux is experimental. This package does not include
+      BlueCaster's window yet. BlueCaster runs from the command line or in the
+      background.
     </p>
   </description>
   <icon type="stock">io.github.seiyafunaokajp.bluecaster</icon>

@@ -26,7 +26,8 @@ use windows::Win32::Foundation::{
     WAIT_OBJECT_0,
 };
 use windows::Win32::Storage::FileSystem::{
-    CreateFileW, FILE_ATTRIBUTE_NORMAL, FILE_FLAG_OVERLAPPED, FILE_SHARE_NONE, OPEN_EXISTING,
+    CreateFileW, FILE_ATTRIBUTE_NORMAL, FILE_FLAG_OVERLAPPED, FILE_SHARE_MODE, FILE_SHARE_NONE, FILE_SHARE_READ,
+    FILE_SHARE_WRITE, OPEN_EXISTING,
 };
 use windows::Win32::System::IO::{CancelIoEx, DeviceIoControl, GetOverlappedResult, OVERLAPPED};
 use windows::Win32::System::Threading::WaitForSingleObject;
@@ -136,19 +137,29 @@ impl Drop for FileHandle {
     }
 }
 
-/// An open device of the driver (exclusive, overlapped)
+/// An open device of the driver (overlapped)
 #[derive(Clone)]
 pub struct DriverFile(Arc<FileHandle>);
 
 impl DriverFile {
     /// Opens the interface path for overlapped I/O, not shared
     pub fn open(path: &str) -> Result<DriverFile, Win32Error> {
+        Self::open_with(path, (GENERIC_READ | GENERIC_WRITE).0, FILE_SHARE_NONE)
+    }
+
+    /// Opens the interface path to ask only, beside other programs: for a
+    /// device that signed-in users may read but not write
+    pub fn open_to_ask(path: &str) -> Result<DriverFile, Win32Error> {
+        Self::open_with(path, GENERIC_READ.0, FILE_SHARE_READ | FILE_SHARE_WRITE)
+    }
+
+    fn open_with(path: &str, access: u32, share: FILE_SHARE_MODE) -> Result<DriverFile, Win32Error> {
         // SAFETY: a NUL-terminated path; no security attributes or template.
         let handle = unsafe {
             CreateFileW(
                 &HSTRING::from(path),
-                (GENERIC_READ | GENERIC_WRITE).0,
-                FILE_SHARE_NONE,
+                access,
+                share,
                 None,
                 OPEN_EXISTING,
                 FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OVERLAPPED,

@@ -298,7 +298,7 @@ Deixe as capturas HCI desativadas, a menos que alguém tenha pedido. As capturas
 O BlueCaster também grava alguns dados o tempo todo, para que um problema que aconteceu só uma vez ainda possa ser investigado:
 
 - **Gravador contínuo de HCI**: os últimos minutos de tráfego Bluetooth, sem as chaves de pareamento, salvos em `logs\hci\` quando uma transmissão falha ou uma conexão cai. Os 10 arquivos mais recentes são mantidos.
-- **Relatórios de falha**: um minidump e um arquivo de texto em `logs\crash\`. Os 5 mais recentes de cada programa são mantidos.
+- **Relatórios de falha**: um arquivo de texto em `logs\crash\` e, no Windows, também um minidump. Os 5 mais recentes de cada programa são mantidos.
 - **Registros**: o registro de um dia normal ocupa bem menos de 1 MB, e 7 dias são mantidos. Com o registro detalhado, o arquivo de um dia guarda no máximo 100 MB de linhas de debug.
 
 ### Adaptadores
@@ -944,3 +944,4 @@ No registro, `signaling connection failed (0x66)` significa que os fones mantive
 - Para que o BlueCaster conecte os últimos fones usados sempre que for iniciado, inclusive depois de **Desconectar** ou **Sair**, ative **Dispositivos de áudio > Conectar ao último dispositivo usado ao iniciar**.
 - Fones salvos que você liga enquanto nada está tocando se conectam automaticamente. Fones LE Audio também se conectam assim que pedem para se conectar ao PC. Fones que estão em uso com um celular continuam no celular.
 - Desative **Dispositivos de áudio > Reconectar automaticamente** se você alterna os fones entre o PC e o celular desligando e ligando os fones. Com isso, o BlueCaster libera o adaptador depois de uma conexão perdida. Para reconectar, use **Conectar** na tela Início.
+- Para que o BlueCaster não conecte um dispositivo específico automaticamente, desative **Conectar automaticamente** para esse dispositivo em **Dispositivos de áudio**. O BlueCaster passa a conectá-lo só quando você clica em **Conectar**, e não ao iniciar, depois da suspensão, depois de uma conexão perdida ou quando você liga o dispositivo. Os outros dispositivos continuam se conectando automaticamente.

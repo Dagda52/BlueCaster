@@ -168,6 +168,10 @@ pub struct DeviceModes {
     /// own), their settings kept
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub eq_off: bool,
+    /// BlueCaster never connects the device by itself, on either side
+    /// ([`Settings::auto_connects`], Discussion #834)
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub no_auto_connect: bool,
 }
 
 impl DeviceModes {
@@ -1035,6 +1039,14 @@ impl Settings {
     /// Whether a stream mutes the default output device
     pub fn mutes_output(&self) -> bool {
         self.mute_output && self.volume_mixer && self.debug_mode
+    }
+
+    /// BlueCaster may connect the device at `address` by itself: at startup,
+    /// after a lost connection or sleep, and when the device comes back.
+    /// Within what `auto_reconnect` and `connect_at_startup` allow; Connect
+    /// works either way.
+    pub fn auto_connects(&self, address: &str) -> bool {
+        !self.device_modes.get(&address.trim().to_uppercase()).is_some_and(|m| m.no_auto_connect)
     }
 
     /// The pages for headphones out of range in force: as set in developer

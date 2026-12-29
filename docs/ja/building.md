@@ -68,11 +68,12 @@ cargo build --release -p bluecaster-core-exe -p bluecaster-driver -p bluecaster-
 
 ## Linux でのビルド {#linux}
 
-Linux では、コマンドラインプログラムの `bluecaster-core` と、そのヘルパーの `bluecaster-hci-open` をビルドできます。ウィンドウはありません。Ubuntu 24.04 または Debian では、必要なパッケージをインストールしてからビルドします。
+Linux では、ウィンドウ（`bluecaster`）、コマンドラインプログラム（`bluecaster-core`）、そのヘルパー（`bluecaster-hci-open`）をビルドできます。実際の Linux デスクトップでのウィンドウの動作は、まだ確認していません。Ubuntu 24.04 または Debian では、必要なパッケージをインストールしてからビルドします。
 
 ```bash
-sudo apt install build-essential cmake pkg-config libpipewire-0.3-dev libclang-dev
-cargo build --release -p bluecaster-core-exe -p bluecaster-hci-open
+sudo apt install build-essential cmake pkg-config libpipewire-0.3-dev libclang-dev \
+    libwayland-dev libxkbcommon-x11-dev libfontconfig-dev fonts-dejavu-core
+cargo build --release -p bluecaster-ui -p bluecaster-core-exe -p bluecaster-hci-open
 ```
 
 音声の取り込みや再生のテストには、`pipewire`、`pipewire-bin`、`wireplumber` パッケージも必要です。テストは、デスクトップのセッションとは別の、専用の PipeWire セッションで実行されます。
@@ -80,9 +81,13 @@ cargo build --release -p bluecaster-core-exe -p bluecaster-hci-open
 ```bash
 cargo build --release -p bluecaster-emu-test
 target/release/bluecaster-emu-pipewire cargo test -p audio-capture -p audio-render --test pipewire -- --test-threads 1
+target/release/bluecaster-emu-pipewire cargo test -p audio-devices --test pipewire -- --test-threads 1
+target/release/bluecaster-emu-pipewire cargo test -p bluecaster-core --test pipewire_volume -- --test-threads 1
 ```
 
-プログラムは `target/release/bluecaster-core --cli` で起動します。アダプターへのアクセスの設定と、送る音声の選び方は、[セットアップ](setup#linux)で説明しています。
+ウィンドウは `target/release/bluecaster` で開きます。ウィンドウを閉じても、音声は止まりません。BlueCaster を終了するには、`target/release/bluecaster-core --quit` を実行します。
+
+コマンドラインで使う場合は、`target/release/bluecaster-core --cli` を実行します。アダプターへのアクセスの設定と、送る音声の選び方は、[セットアップ](setup#linux)で説明しています。
 
 ## macOS でのビルド {#macos}
 
@@ -139,7 +144,7 @@ BlueCaster/
 │   ├── bluecaster-usb/     USB driver for the Bluetooth adapter
 │   └── bluecaster-audio/   Virtual audio cable
 ├── installer/              Release script, Inno Setup script, updater notes (installer/README.md)
-├── packaging/              Linux: Debian package script, udev rule, scripts for adapter access; macOS: app bundle script
+├── packaging/              Linux: Debian package script, desktop and service files, udev rule, scripts for adapter access; macOS: app bundle script
 ├── compat/                 MSVC compatibility headers for the AOSP code
 ├── docs/                   Documentation (this site)
 ├── extern/                 Third-party C libraries (git submodules)
@@ -164,7 +169,7 @@ BlueCaster/
     ├── ui-shot/            Takes screenshots of the window's screens
     ├── check_lang.py       Checks the language files
     ├── check_layers.py     Checks the dependencies between the crate layers
-    ├── check_lproj.py      Checks the texts of the macOS app bundle
+    ├── check_lproj.py      Checks the permission texts of the macOS app
     └── check_macos.sh      Checks the macOS code on Linux
 ```
 
@@ -176,6 +181,7 @@ cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 python tools/check_lang.py
 python tools/check_layers.py
+python tools/check_lproj.py
 ```
 
 `cargo test --workspace` はウィンドウもテストします。各画面のルール、翻訳、表示の書式は `ui-model` にあり、ウィンドウを開かずにテストできます。
@@ -251,7 +257,7 @@ flowchart LR
 - BlueCaster とヘッドホンの間で、指定したコーデックが選ばれた
 - 送信側と受信側のどちらでも `bluecaster_decode` が問題を見つけない
 - ヘッドホンがすべてのパケットを受信し、指定した長さの 90% 以上が送信された
-- デコードした音声が両側で一致し、テストトーンと合っている。LDAC、LHDC V5、aptX Adaptive にはオープンソースのデコーダーがないため、音声は比較しない
+- デコードした音声が両側で一致し、テストトーンと合っている。LDAC、LHDC V5、aptX Adaptive は `bluecaster_decode` でデコードできないため、音声は比較しない
 
 ### オプション {#options}
 
@@ -294,6 +300,8 @@ Rust のクレートは Cargo が取得します。バージョンは `Cargo.loc
 | libopenaptx | git サブモジュール | 0.2.0（更新しないこと） | LGPL-2.1+ |
 | fdk-aac | git サブモジュール | v3.0.0 | FDK AAC License |
 | LHDC V5 エンコーダー | git サブモジュール | 固定したコミット | Apache-2.0 |
+| LHDC V5 デコーダー | `crates/codecs/lhdcv5-dec-sys` 内のコピー | コピーした版 | Apache-2.0 |
+| LDAC デコーダー (libldacdec) | git サブモジュール | 固定したコミット | MIT |
 | libopus | git サブモジュール | v1.6.1 | BSD-3-Clause |
 | SSC エンコーダー | git サブモジュール | 固定したコミット | BSD-3-Clause |
 | GPUI、Rust のクレート | Cargo | `Cargo.lock` | MIT / Apache-2.0 など（リリースの `licenses/third-party/rust-crates.txt`） |

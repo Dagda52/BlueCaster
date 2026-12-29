@@ -298,7 +298,7 @@ Deje las capturas HCI desactivadas salvo que se las hayan pedido. Las capturas H
 BlueCaster también registra algunos datos de forma continua, para que se pueda investigar incluso un problema que ocurrió una sola vez:
 
 - **Registrador de vuelo HCI**: los últimos minutos de tráfico Bluetooth, sin las claves de emparejamiento. Se guardan en `logs\hci\` cuando falla una transmisión o se pierde una conexión. Se conservan los 10 archivos más recientes.
-- **Informes de fallos**: un minivolcado y un archivo de texto en `logs\crash\`. Se conservan los 5 más recientes de cada programa.
+- **Informes de fallos**: un archivo de texto en `logs\crash\` y, en Windows, también un minivolcado. Se conservan los 5 más recientes de cada programa.
 - **Registros**: el registro de un día normal ocupa bastante menos de 1 MB, y se conservan 7 días. Con el registro detallado, el archivo de un día contiene como máximo 100 MB de líneas debug.
 
 ### Adaptador
@@ -944,3 +944,4 @@ En el registro, `signaling connection failed (0x66)` significa que los auricular
 - Para que BlueCaster conecte los últimos auriculares usados cada vez que se inicia, incluso después de **Desconectar** o **Salir**, active **Dispositivos de audio > Conectar al último dispositivo usado al iniciar**.
 - Los auriculares guardados que encienda mientras no se reproduce nada se conectan automáticamente. Los auriculares LE Audio también se conectan en cuanto solicitan la conexión al PC. Los auriculares que se están usando con un teléfono se quedan con el teléfono.
 - Desactive **Dispositivos de audio > Reconectar automáticamente** si cambia los auriculares entre el PC y un teléfono apagándolos y encendiéndolos. BlueCaster libera entonces el adaptador tras una conexión perdida. Vuelva a conectar los auriculares con **Conectar** en Inicio.
+- Para que BlueCaster no conecte automáticamente un dispositivo concreto, desactive **Conectar automáticamente** para ese dispositivo en **Dispositivos de audio**. BlueCaster solo lo conectará cuando haga clic en **Conectar**, y no al iniciarse, tras la suspensión, tras una conexión perdida ni al encender el dispositivo. Los demás dispositivos se seguirán conectando automáticamente.

@@ -263,6 +263,11 @@ fn a_link_tells_about_itself_and_its_peer() {
     net.start(A, READ_CLOCK_OFFSET, &handle);
     net.event(A, event::READ_CLOCK_OFFSET_COMPLETE);
 
+    // Guaranteed, 20 kB/s, 7.5 ms: the values come back
+    let qos = [0, 2, 0x20, 0x4E, 0, 0, 0x20, 0x4E, 0, 0, 0x4C, 0x1D, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF];
+    net.start(A, QOS_SETUP, &[&handle[..], &qos].concat());
+    assert_eq!(net.event(A, event::QOS_SETUP_COMPLETE), [&[0][..], &handle, &qos].concat());
+
     // The channels the host leaves to AFH
     let channels = [0xFF, 0xFF, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x7F];
     net.done(A, SET_AFH_HOST_CHANNEL_CLASSIFICATION, &channels);

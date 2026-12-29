@@ -4,7 +4,7 @@
 use std::cell::RefCell;
 
 use crate::windows_devices::applied;
-use crate::{Applied, Device, Devices, Error, State};
+use crate::{Applied, Device, Devices, Error, State, Status};
 
 /// Devices in a list, with a record of which ones were interrupted
 #[derive(Default)]
@@ -19,6 +19,8 @@ pub struct Fake {
     /// Devices that cannot be removed, and Windows' answer
     pub stuck: Vec<(String, &'static str)>,
     pub cleaned: RefCell<bool>,
+    /// What each cable answers; one that is not here does not run
+    pub statuses: RefCell<Vec<(u32, Status)>>,
 }
 
 impl Fake {
@@ -31,6 +33,11 @@ impl Fake {
 impl Devices for Fake {
     fn list(&self) -> Result<Vec<Device>, Error> {
         Ok(self.devices.borrow().clone())
+    }
+
+    fn status(&self, number: u32) -> Result<Status, Error> {
+        let found = self.statuses.borrow().iter().find(|(n, _)| *n == number).map(|(_, status)| *status);
+        found.ok_or_else(|| Error::Driver(format!("cable {number} is not running")))
     }
 
     fn create(&self, id: &str, name: &str) -> Result<Option<Applied>, Error> {

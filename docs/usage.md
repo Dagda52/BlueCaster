@@ -297,7 +297,7 @@ Leave HCI captures off unless you were asked for them. HCI captures keep Bluetoo
 BlueCaster also records some data all the time, so that a problem that happened only once can still be investigated:
 
 - **HCI flight recorder**: the last few minutes of Bluetooth traffic, without pairing keys, saved to `logs\hci\` when a stream fails or a connection is lost. The newest 10 files are kept.
-- **Crash reports**: a minidump and a text file in `logs\crash\`. The newest 5 per program are kept.
+- **Crash reports**: a text file in `logs\crash\`, plus a minidump on Windows. The newest 5 per program are kept.
 - **Logs**: a normal day's log is well under 1 MB, and 7 days are kept. With verbose logging, a day's file holds at most 100 MB of debug lines.
 
 ### Adapters
@@ -943,3 +943,4 @@ In the log, `signaling connection failed (0x66)` means the headphones kept the k
 - To connect the last used headphones every time BlueCaster starts, also after **Disconnect** or **Exit**, turn on **Audio Devices > Connect to the last used device at startup**.
 - Saved headphones that you turn on while nothing is playing connect automatically. LE Audio headphones connect too, as soon as they ask the PC to connect. Headphones that are in use with a phone stay with the phone.
 - Turn off **Audio Devices > Reconnect automatically** if you switch the headphones between the PC and a phone by turning them off and on. BlueCaster then releases the adapter after a lost connection. Reconnect with **Connect** on Home.
+- To stop BlueCaster from connecting a device automatically, turn off **Connect automatically** for that device on **Audio Devices**. BlueCaster then connects the device only when you click **Connect**, not at startup, after sleep, after a lost connection or when you turn the device on. Your other devices still connect automatically.

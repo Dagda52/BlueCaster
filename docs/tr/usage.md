@@ -298,7 +298,7 @@ Sizden istenmedikçe HCI yakalamalarını kapalı bırakın. HCI yakalamaları B
 BlueCaster, yalnızca bir kez yaşanan bir sorunun da incelenebilmesi için bazı verileri sürekli kaydeder:
 
 - **HCI uçuş kaydedicisi**: Bluetooth trafiğinin son birkaç dakikası, eşleştirme anahtarları olmadan. Bir akış başarısız olduğunda veya bir bağlantı koptuğunda `logs\hci\` klasörüne kaydedilir. En yeni 10 dosya saklanır.
-- **Kilitlenme raporları**: `logs\crash\` klasöründe bir mini döküm ve bir metin dosyası. Her program için en yeni 5 rapor saklanır.
+- **Kilitlenme raporları**: `logs\crash\` klasöründe bir metin dosyası, Windows'ta ayrıca bir mini döküm. Her program için en yeni 5 rapor saklanır.
 - **Günlükler**: Normal bir günün günlüğü 1 MB'ın oldukça altındadır ve son 7 günün günlükleri saklanır. Ayrıntılı günlük kaydında bir günün dosyası en fazla 100 MB debug satırı içerir.
 
 ### Bağdaştırıcılar
@@ -944,3 +944,4 @@ Günlükte `signaling connection failed (0x66)`, kulaklığın önceki bir eşle
 - BlueCaster'ın her açılışta son kullanılan kulaklığa bağlanmasını istiyorsanız **Ses cihazları > Başlangıçta son kullanılan cihaza bağlan** ayarını açın. Bu ayar **Bağlantıyı kes** veya **Çıkış** sonrasında da geçerlidir.
 - Hiçbir şey çalmıyorken açtığınız kayıtlı kulaklıklar otomatik olarak bağlanır. LE Audio kulaklıklar da bilgisayara bağlanmak istedikleri anda bağlanır. Telefonla kullanılmakta olan kulaklıklar telefonda kalır.
 - Kulaklığı kapatıp açarak bilgisayar ile telefon arasında geçiş yapıyorsanız **Ses cihazları > Otomatik olarak yeniden bağlan** ayarını kapatın. BlueCaster bu durumda kopan bir bağlantıdan sonra bağdaştırıcıyı serbest bırakır. Giriş ekranındaki **Bağlan** ile yeniden bağlanın.
+- BlueCaster'ın belirli bir cihaza otomatik olarak bağlanmasını istemiyorsanız **Ses cihazları** ekranında o cihazın **Otomatik olarak bağlan** ayarını kapatın. BlueCaster bu cihaza başlangıçta, uykudan sonra, bağlantı koptuğunda veya cihazı açtığınızda bağlanmaz; yalnızca **Bağlan** düğmesine tıkladığınızda bağlanır. Diğer cihazlarınız otomatik olarak bağlanmaya devam eder.

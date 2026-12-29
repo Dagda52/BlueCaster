@@ -219,7 +219,9 @@ ordinary waits can end up to 16 ms late.
   link at once. Real peers notice only at the supervision timeout.
 - **Crossed pages.** When both sides page each other, the page from the higher
   address always wins. In reality, chance decides.
-- **Not implemented:** PIN pairing, out-of-band pairing, QoS, stored link keys,
+- **Quality of service.** QoS Setup accepts any values and has no effect. Flow
+  Specification is not implemented.
+- **Not implemented:** PIN pairing, out-of-band pairing, stored link keys,
   flow control from controller to host, and vendor commands.
 - **Not implemented in LE:** the periodic advertiser list, periodic
   advertising sync transfer, the ISO test modes, the coded PHY,
