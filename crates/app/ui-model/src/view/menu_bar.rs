@@ -1,15 +1,18 @@
 //! The menu of macOS' menu bar item: what the tray icon's menu has on
-//! Windows, in its order (app/src/core/src/resident.rs `build_menu`), below
+//! Windows, in its order (app/src/core/src/tray.rs `tray_model`), below
 //! the connection and the battery, which are in the tray icon's tooltip there.
 //!
 //! The devices are the flyout's ([`switcher_choices`]), as macOS has no
 //! flyout. Windows lists them by their profiles in the core, which has no
 //! view of the window's rules.
+//!
+//! Not in this menu: the adapter's hand-over, as macOS has no driver to
+//! change, and the devices after the first ten.
 
 use ipc::{NoiseMode, Snapshot, StreamState};
 
 use super::devices::switcher_choices;
-use super::stream::{battery_text, noise_choices, read_only_buds, tray_status};
+use super::stream::{battery_text, mic_shown, noise_choices, read_only_buds, tray_status};
 use crate::i18n::t;
 
 /// Devices listed in the menu, as in the tray menu on Windows
@@ -22,6 +25,10 @@ pub enum MenuAction {
     /// Connects the device of this profile
     Connect(String),
     Noise(NoiseMode),
+    /// Mutes the headset microphone or not
+    MuteMic(bool),
+    /// Restarts the A2DP stream
+    Resync,
     Disconnect,
     Quit,
 }
@@ -79,6 +86,14 @@ pub fn menu_rows(snap: Option<&Snapshot>) -> Vec<MenuRow> {
         }
     }
 
+    // As Home's microphone button
+    let in_use = snap.and_then(|s| s.profiles.iter().find(|p| s.stream.profile.as_deref() == Some(p.name.as_str())));
+    if let Some(p) = in_use.filter(|_| snap.is_some_and(|s| mic_shown(s, in_use))) {
+        rows.push(item(t("tray.mute_mic"), p.mic_muted, MenuAction::MuteMic(!p.mic_muted)));
+    }
+    if connected.and_then(|s| s.stream.info.as_ref()).is_some_and(|i| i.le.is_none()) {
+        rows.push(item(t("ui.settings.resync_key"), false, MenuAction::Resync));
+    }
     rows.push(MenuRow::Item {
         text: t("tray.disconnect"),
         checked: false,

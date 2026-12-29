@@ -1,6 +1,6 @@
 //! One bluecaster.exe per user session. A second launch (the tray icon, the
 //! Start menu, the core opening the flyout) forwards what it was asked to
-//! show (`--flyout`, `--quick-settings`, or nothing: the main window) to
+//! show (`--flyout`, `--quick-settings`, `--adapter`, or nothing: the main window) to
 //! the running one and exits.
 //!
 //! On Windows (windows/endpoint.rs) the running instance holds a named mutex
@@ -57,6 +57,8 @@ pub enum Launch {
     Flyout,
     /// `--quick-settings`: the flyout above Quick Settings, which just opened
     QuickSettings,
+    /// `--adapter`: the main window on its Adapters page
+    Adapter,
 }
 
 impl Launch {
@@ -72,6 +74,7 @@ impl Launch {
             match a.as_ref() {
                 "--quick-settings" => return Launch::QuickSettings,
                 "--flyout" => launch = Launch::Flyout,
+                "--adapter" => launch = Launch::Adapter,
                 _ => {}
             }
         }
@@ -84,6 +87,7 @@ impl Launch {
             Launch::Main => &[],
             Launch::Flyout => &["--flyout"],
             Launch::QuickSettings => &["--quick-settings"],
+            Launch::Adapter => &["--adapter"],
         }
     }
 }
@@ -330,7 +334,7 @@ mod tests {
         assert_eq!(Launch::from_args(["--flyout", "--quick-settings"]), Launch::QuickSettings);
         assert_eq!(Launch::from_args(["--quick-settings", "--flyout"]), Launch::QuickSettings);
         assert_eq!(Launch::from_args(["--other"]), Launch::Main);
-        for l in [Launch::Main, Launch::Flyout, Launch::QuickSettings] {
+        for l in [Launch::Main, Launch::Flyout, Launch::QuickSettings, Launch::Adapter] {
             assert_eq!(Launch::from_args(l.args()), l);
         }
     }

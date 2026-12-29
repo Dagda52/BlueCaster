@@ -69,7 +69,7 @@ flowchart TB
   - A per-session mutex allows only one instance. Starting the core again opens the window.
   - The exception is the [BlueCaster service](integration#the-service-pipe), a developer-mode prototype for Bluetooth keyboards and mice on the sign-in screen. The service runs the core, and a session agent in the user's session captures and plays the audio.
 - **The tray belongs to the core.**
-  - The tray icon's right-click menu (open, the first 10 devices, disconnect, exit) opens instantly, without starting the window.
+  - The tray icon's right-click menu (open, devices, stream and adapter actions, exit) opens instantly, without starting the window.
   - A left click opens the flyout or the main window, depending on Settings.
 - **The window only displays state.**
   - The window receives a snapshot of the core's state, then each change.
