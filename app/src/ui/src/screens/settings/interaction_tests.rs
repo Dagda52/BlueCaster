@@ -182,7 +182,8 @@ fn a_system_without_a_tray_shows_no_tray_settings(cx: &mut TestAppContext) {
     let (mut h, w, view) = open(cx, json!({}));
     let rows =
         ["start-with-windows", "start-minimized", "minimize-to-tray", "flyout-from", "notify-connected", "battery-low"];
-    for (offers, there) in [(Offers::WINDOWS, true), (Offers::PORTABLE, false)] {
+    let none = Offers { notifications: false, ..Offers::PORTABLE };
+    for (offers, there) in [(Offers::WINDOWS, true), (none, false)] {
         cx.update(|cx| host::set_offers(offers, cx));
         select(&mut h, cx, &view, Tab::Advanced);
         select(&mut h, cx, &view, Tab::General);
@@ -191,4 +192,19 @@ fn a_system_without_a_tray_shows_no_tray_settings(cx: &mut TestAppContext) {
         }
         assert!(shows(&mut h, cx, w, "language"));
     }
+}
+
+/// Linux has notifications without a tray: only their rows show
+#[gpui_kit::test]
+fn notifications_need_no_tray(cx: &mut TestAppContext) {
+    use crate::offers::Offers;
+    let (mut h, w, view) = open(cx, json!({}));
+    cx.update(|cx| host::set_offers(Offers { notifications: true, ..Offers::PORTABLE }, cx));
+    select(&mut h, cx, &view, Tab::Advanced);
+    select(&mut h, cx, &view, Tab::General);
+    for (id, there) in [("notify-connected", true), ("battery-low", true), ("minimize-to-tray", false)] {
+        assert_eq!(shows(&mut h, cx, w, id), there, "{id}");
+    }
+    const { assert!(Offers::WINDOWS.notifications) };
+    assert_eq!(Offers::PORTABLE.notifications, cfg!(target_os = "linux"));
 }

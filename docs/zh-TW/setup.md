@@ -434,6 +434,8 @@ BlueCaster 需要 [PipeWire](https://pipewire.org) 搭配 WirePlumber 工作階�
 - 如果在串流期間變更預設輸出裝置，BlueCaster 會切換到新的裝置。
 - **音量**：BlueCaster [在背景執行](integration#socket)時，喇叭的音量滑桿也會調整耳機的音量，按下耳機上的音量按鈕時，滑桿也會跟著移動。串流結束後，喇叭會恢復先前的音量。使用 `--cli` 時，兩者的音量互不影響。
 - **使用 `-m virtual` 時的音量**：**BlueCaster** 輸出裝置的音量滑桿會變更傳送到耳機的音訊音量。耳機本身的音量維持不變。
+- **耳機按鍵**：播放/暫停鍵和切換曲目的按鍵可控制電腦上正在執行的媒體播放器。
+- **通知**：BlueCaster [在背景執行](integration#socket)時，桌面會顯示 BlueCaster 的通知，例如耳機已連線。
 - 在 Linux 上，BlueCaster 目前還無法只擷取單一應用程式。
 - **如果電腦忙碌時聲音斷斷續續**，請在 BlueCaster 的記錄中尋找 `normal priority`。如果找到這段文字，請安裝 `rtkit` 套件，然後重新啟動 BlueCaster。
 

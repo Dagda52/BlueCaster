@@ -434,6 +434,8 @@ Pour capturer le son, BlueCaster a besoin de [PipeWire](https://pipewire.org) av
 - Si vous changez de périphérique de sortie par défaut pendant la diffusion, BlueCaster passe au nouveau périphérique.
 - **Volume :** Quand BlueCaster [s'exécute en arrière-plan](integration#socket), le curseur de volume de vos haut-parleurs règle aussi le volume du casque, et les boutons de volume du casque déplacent ce curseur. À la fin de la diffusion, vos haut-parleurs retrouvent leur volume précédent. Avec `--cli`, les deux volumes sont indépendants.
 - **Volume avec `-m virtual` :** Le curseur de volume du périphérique de sortie **BlueCaster** modifie le niveau du son envoyé au casque. Le volume propre au casque ne change pas.
+- **Boutons du casque :** Les boutons de lecture/pause et de changement de piste commandent le lecteur multimédia ouvert sur votre ordinateur.
+- **Notifications :** Quand BlueCaster [s'exécute en arrière-plan](integration#socket), ses notifications s'affichent sur votre bureau, par exemple à la connexion d'un casque.
 - Sous Linux, BlueCaster ne peut pas encore capturer une seule application.
 - **Si le son se coupe lorsque votre ordinateur est très sollicité**, recherchez `normal priority` dans le journal de BlueCaster. Si vous y trouvez ce texte, installez le paquet `rtkit` et redémarrez BlueCaster.
 
