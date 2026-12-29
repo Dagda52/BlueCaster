@@ -1801,6 +1801,7 @@
   "ui.settings.key_mic_mute": "Вимкнути або ввімкнути мікрофон",
   "ui.settings.key_open_flyout": "Відкрити або закрити вікно в області сповіщень",
   "ui.settings.keys_adapter": "Адаптер Bluetooth",
+  "ui.settings.key_search": "Знайти сполучення клавіш",
   "ui.settings.key_noise_cycle": "Наступний режим",
   "ui.settings.key_set": "Призначити сполучення клавіш",
   "ui.settings.key_recording": "Натисніть сполучення клавіш…",

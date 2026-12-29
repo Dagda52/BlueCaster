@@ -1801,6 +1801,7 @@
   "ui.settings.key_mic_mute": "麦克风静音/取消静音",
   "ui.settings.key_open_flyout": "打开或关闭托盘窗口",
   "ui.settings.keys_adapter": "蓝牙适配器",
+  "ui.settings.key_search": "查找快捷键",
   "ui.settings.key_noise_cycle": "下一个模式",
   "ui.settings.key_set": "设置快捷键",
   "ui.settings.key_recording": "请按快捷键…",

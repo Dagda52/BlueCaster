@@ -1801,6 +1801,7 @@
   "ui.settings.key_mic_mute": "マイクのミュートを切り替え",
   "ui.settings.key_open_flyout": "トレイウィンドウの表示を切り替え",
   "ui.settings.keys_adapter": "Bluetooth アダプター",
+  "ui.settings.key_search": "ショートカットの検索",
   "ui.settings.key_noise_cycle": "次のモード",
   "ui.settings.key_set": "ショートカットを設定",
   "ui.settings.key_recording": "ショートカットを押してください…",

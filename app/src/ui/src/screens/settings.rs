@@ -6,6 +6,7 @@
 
 use std::rc::Rc;
 
+use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::{Disableable as _, WindowExt as _};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -136,6 +137,8 @@ pub struct Settings {
     recording: Option<HotkeyAction>,
     /// Takes the key press while a row records
     key_focus: FocusHandle,
+    /// Shortcut keys: while it has words, only the rows that match show
+    key_search: Entity<InputState>,
 }
 
 impl Settings {
@@ -155,7 +158,16 @@ impl Settings {
             }
         })
         .detach();
-        let mut this = Settings { core, host, tab: Tab::General, recording: None, key_focus };
+        // Esc empties it: every row shows again
+        let key_search =
+            cx.new(|cx| InputState::new(window, cx).placeholder(t("ui.settings.key_search")).clean_on_escape());
+        cx.subscribe(&key_search, |_, _, ev: &InputEvent, cx| {
+            if matches!(ev, InputEvent::Change) {
+                cx.notify();
+            }
+        })
+        .detach();
+        let mut this = Settings { core, host, tab: Tab::General, recording: None, key_focus, key_search };
         // Asked for before this screen was made
         let me = cx.weak_entity();
         window.defer(cx, move |_, cx| {
@@ -466,44 +478,52 @@ impl Settings {
             ))
     }
 
-    /// Shortcut keys: a row per action. Those of the adapter and those of the
-    /// earbuds' noise control have a heading of their own, and show where
-    /// they can work ([`shortcut_keys::action_offered`],
-    /// [`shortcut_keys::noise_keys_shown`])
+    /// Shortcut keys: the search, then a row per action. Those of the
+    /// adapter and those of the earbuds' noise control have a heading of
+    /// their own, and show where they can work
+    /// ([`shortcut_keys::action_offered`], [`shortcut_keys::noise_keys_shown`]).
+    /// While the search has words, only the rows it finds show
+    /// ([`shortcut_keys::found`]).
     fn shortcuts(&self, snap: &Snapshot, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let (s, failed) = (&snap.settings, &crate::hotkey::failed(snap, cx));
         let offers = host::offers(cx);
-        let offered = HotkeyAction::ALL.into_iter().filter(|a| shortcut_keys::action_offered(*a, &offers));
-        let (noise, others): (Vec<HotkeyAction>, Vec<HotkeyAction>) = offered.partition(|a| a.is_noise());
-        let (adapter, general): (Vec<HotkeyAction>, Vec<HotkeyAction>) =
-            others.into_iter().partition(|a| a.is_adapter());
-        let heading = |text| div().pt(theme::S2).font_weight(FontWeight::SEMIBOLD).child(text);
+        let words = shortcut_keys::search_words(&self.key_search.read(cx).value());
+        let noise_shown = shortcut_keys::noise_keys_shown(s.developer_mode, &s.hotkeys, &snap.stream);
+        let rows: Vec<HotkeyAction> = HotkeyAction::ALL
+            .into_iter()
+            .filter(|a| shortcut_keys::action_offered(*a, &offers) && (noise_shown || !a.is_noise()))
+            .filter(|a| shortcut_keys::found(*a, &s.hotkeys, &words))
+            .collect();
+        let search = div().max_w(px(360.)).child(
+            Input::new(&self.key_search)
+                .prefix(icon(IconName::Search).text_color(cx.palette().text_3))
+                .cleanable(true)
+                .aria_label(t("ui.settings.key_search")),
+        );
         let mut section = ui::section(t("ui.settings.shortcuts"), None, cx)
             .id("shortcut-keys")
             .track_focus(&self.key_focus)
             .on_key_down(cx.listener(Self::on_record_key));
-        for a in general {
+        if rows.is_empty() {
+            section = section.child(ui::muted(t("ui.dev.search_none"), cx));
+        }
+        let mut heading = None;
+        for a in rows {
+            let under = shortcut_keys::heading_key(a);
+            if under != heading {
+                heading = under;
+                if let Some(key) = under {
+                    section = section.child(div().pt(theme::S2).font_weight(FontWeight::SEMIBOLD).child(t(key)));
+                    // Another app holds the earbuds' control channel: the
+                    // keys reach nothing until it lets go
+                    if a.is_noise() && ui_model::view::stream::read_only_buds(&snap.stream) {
+                        section = section.child(ui::hint(t("ui.settings.noise_keys_other_app"), cx));
+                    }
+                }
+            }
             section = section.child(self.shortcut_row(a, s, failed, cx));
         }
-        if !adapter.is_empty() {
-            section = section.child(heading(t("ui.settings.keys_adapter")));
-        }
-        for a in adapter {
-            section = section.child(self.shortcut_row(a, s, failed, cx));
-        }
-        if !shortcut_keys::noise_keys_shown(s.developer_mode, &s.hotkeys, &snap.stream) {
-            return section;
-        }
-        section = section.child(heading(t("ui.home.noise_control")));
-        // Another app holds the earbuds' control channel: the keys reach
-        // nothing until it lets go
-        if ui_model::view::stream::read_only_buds(&snap.stream) {
-            section = section.child(ui::hint(t("ui.settings.noise_keys_other_app"), cx));
-        }
-        for a in noise {
-            section = section.child(self.shortcut_row(a, s, failed, cx));
-        }
-        section
+        div().flex().flex_col().gap(theme::S3).child(search).child(section)
     }
 
     fn updates(&self, snap: &Snapshot, cx: &mut Context<Self>) -> impl IntoElement + use<> {

@@ -1801,6 +1801,7 @@
   "ui.settings.key_mic_mute": "마이크 음소거 전환",
   "ui.settings.key_open_flyout": "트레이 창 열기 또는 닫기",
   "ui.settings.keys_adapter": "Bluetooth 어댑터",
+  "ui.settings.key_search": "바로 가기 키 찾기",
   "ui.settings.key_noise_cycle": "다음 모드",
   "ui.settings.key_set": "바로 가기 키 설정",
   "ui.settings.key_recording": "바로 가기 키를 누르세요…",

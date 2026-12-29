@@ -5,6 +5,8 @@ use std::collections::BTreeMap;
 
 use ipc::{HotkeyAction, StreamStatus};
 use ui_model::i18n::t;
+pub use ui_model::view::developer::search_words;
+use ui_model::view::developer::{search_hit, search_texts};
 
 use crate::hotkey::normalize;
 pub use crate::hotkey::spec_of;
@@ -12,7 +14,12 @@ use crate::offers::Offers;
 
 /// The row's label (translated)
 pub fn action_label(action: HotkeyAction) -> String {
-    t(match action {
+    t(action_key(action))
+}
+
+/// The language key of the row's label
+fn action_key(action: HotkeyAction) -> &'static str {
+    match action {
         HotkeyAction::ConnectToggle => "ui.settings.key_connect_toggle",
         HotkeyAction::Disconnect => "tray.disconnect",
         HotkeyAction::NextDevice => "ui.settings.key_next_device",
@@ -28,7 +35,32 @@ pub fn action_label(action: HotkeyAction) -> String {
         HotkeyAction::NoiseAdaptive => "ui.home.noise_adaptive",
         HotkeyAction::NoiseCycle => "ui.settings.key_noise_cycle",
         HotkeyAction::NoiseOff => "ui.home.noise_off",
-    })
+    }
+}
+
+/// The heading the row is under in Settings; None: the first rows have none
+pub fn heading_key(action: HotkeyAction) -> Option<&'static str> {
+    if action.is_adapter() {
+        Some("ui.settings.keys_adapter")
+    } else if action.is_noise() {
+        Some("ui.home.noise_control")
+    } else {
+        None
+    }
+}
+
+/// Whether the search finds the row: every word of `words`
+/// ([`search_words`]) is in its label, its heading (both as shown and in
+/// English) or its shortcut, as saved ("ctrl+alt+r") or as shown
+pub fn found(action: HotkeyAction, keys: &BTreeMap<String, String>, words: &[String]) -> bool {
+    let mut texts = search_texts(action_key(action)).to_vec();
+    if let Some(heading) = heading_key(action) {
+        texts.extend(search_texts(heading));
+    }
+    if let Some(key) = keys.get(action.as_str()).filter(|k| !k.is_empty()) {
+        texts.extend([key.clone(), key_label(key)]);
+    }
+    search_hit(words, &texts)
 }
 
 /// Whether this system has what the action works on: a row for the others
@@ -144,6 +176,23 @@ mod tests {
         );
         assert_eq!(earlier_with_same_key(&keys, HotkeyAction::NoiseCancellation), None);
         assert_eq!(earlier_with_same_key(&keys, HotkeyAction::MicMute), None);
+    }
+
+    #[test]
+    fn the_search_reads_the_label_the_heading_and_the_shortcut() {
+        let keys = BTreeMap::from([("resync".to_owned(), "ctrl+alt+r".to_owned())]);
+        let hits = |query: &str| -> Vec<HotkeyAction> {
+            HotkeyAction::ALL.into_iter().filter(|a| found(*a, &keys, &search_words(query))).collect()
+        };
+        assert_eq!(hits("").len(), HotkeyAction::ALL.len());
+        assert_eq!(hits("audio DELAY"), [HotkeyAction::Resync]);
+        // By the shortcut, as saved and as shown
+        assert_eq!(hits("ctrl+alt"), [HotkeyAction::Resync]);
+        assert_eq!(hits(&key_label("ctrl+alt+r")), [HotkeyAction::Resync]);
+        // A heading finds its rows
+        assert_eq!(hits("bluetooth adapter"), [HotkeyAction::AdapterConnect, HotkeyAction::AdapterToWindows]);
+        assert!(hits("noise control").iter().all(|a| a.is_noise()) && hits("noise control").len() == 5);
+        assert!(hits("zzzz").is_empty());
     }
 
     #[test]

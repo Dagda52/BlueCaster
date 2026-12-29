@@ -1801,6 +1801,7 @@
   "ui.settings.key_mic_mute": "Mute or unmute the microphone",
   "ui.settings.key_open_flyout": "Open or close the tray window",
   "ui.settings.keys_adapter": "Bluetooth adapter",
+  "ui.settings.key_search": "Find a shortcut",
   "ui.settings.key_noise_cycle": "Next mode",
   "ui.settings.key_set": "Set shortcut",
   "ui.settings.key_recording": "Press a shortcut…",

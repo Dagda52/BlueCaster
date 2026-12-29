@@ -1801,6 +1801,7 @@
   "ui.settings.key_mic_mute": "Выключить или включить микрофон",
   "ui.settings.key_open_flyout": "Открыть или закрыть мини-окно",
   "ui.settings.keys_adapter": "Адаптер Bluetooth",
+  "ui.settings.key_search": "Найти сочетание клавиш",
   "ui.settings.key_noise_cycle": "Следующий режим",
   "ui.settings.key_set": "Назначить сочетание клавиш",
   "ui.settings.key_recording": "Нажмите сочетание клавиш…",

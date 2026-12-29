@@ -1801,6 +1801,7 @@
   "ui.settings.key_mic_mute": "麥克風靜音/取消靜音",
   "ui.settings.key_open_flyout": "開啟或關閉系統匣視窗",
   "ui.settings.keys_adapter": "藍牙介面卡",
+  "ui.settings.key_search": "尋找快速鍵",
   "ui.settings.key_noise_cycle": "下一個模式",
   "ui.settings.key_set": "設定快速鍵",
   "ui.settings.key_recording": "請按快速鍵…",
