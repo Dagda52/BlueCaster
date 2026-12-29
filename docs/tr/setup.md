@@ -428,6 +428,7 @@ BlueCaster'ın ses yakalaması için WirePlumber oturum yöneticisiyle birlikte 
 | Yok | Varsayılan çıkış cihazının sesi | Çalmaya devam eder |
 | `-m virtual` | Uygulamaların **BlueCaster** çıkış cihazında çaldığı her şey | Sessiz |
 | `-m virtual --audio-device <name>` | PipeWire düğüm adı bu olan çıkış cihazının sesi | Sessiz (hoparlörlerin kendi cihazını seçmediyseniz) |
+| `-m app --app <name>` | Tek bir uygulamanın sesi, örneğin `firefox` | Çalmaya devam eder |
 
 - **Sesi yalnızca kulaklıkta duymak için** `-m virtual` kullanın. BlueCaster, **BlueCaster** adlı bir çıkış cihazı ekler ve akış sırasında bu cihazı varsayılan yapar. Akış bitince BlueCaster önceki varsayılan çıkış cihazınızı geri yükler.
 - **Seçenek vermezseniz** hoparlörleriniz de çalmaya devam eder. Hoparlörlerin sesini kapatırsanız kulaklık çalmaya devam eder.
@@ -436,7 +437,7 @@ BlueCaster'ın ses yakalaması için WirePlumber oturum yöneticisiyle birlikte 
 - **`-m virtual` ile ses düzeyi:** **BlueCaster** çıkış cihazının ses kaydırıcısı, kulaklığa gönderilen sesin düzeyini değiştirir. Kulaklığın kendi ses düzeyi aynı kalır.
 - **Kulaklık düğmeleri:** Oynat/duraklat ve parça düğmeleri, bilgisayarınızda çalışan medya oynatıcıyı denetler.
 - **Bildirimler:** BlueCaster [arka planda çalışırken](integration#socket) bildirimleri masaüstünüzde görünür, örneğin bir kulaklık bağlandığında.
-- BlueCaster, Linux'ta henüz tek bir uygulamanın sesini yakalayamaz.
+- **Tek uygulama:** `<name>`, uygulamanın program dosyasının adıdır, örneğin `firefox`. Uygulama henüz çalışmıyorsa BlueCaster uygulamanın başlamasını bekler.
 - **Bilgisayarınız yoğunken ses kesiliyorsa** BlueCaster günlüğünde `normal priority` metnini arayın. Bu metni bulursanız `rtkit` paketini yükleyin ve BlueCaster'ı yeniden başlatın.
 
 ### Kulaklığın mikrofonunu kullanma {#linux-microphone}

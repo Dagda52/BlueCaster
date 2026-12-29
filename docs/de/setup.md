@@ -428,6 +428,7 @@ Um Ton aufzunehmen, braucht BlueCaster [PipeWire](https://pipewire.org) mit dem 
 | Keine | Den Ton des Standardausgabegeräts | Spielen weiter |
 | `-m virtual` | Alles, was Apps auf dem Ausgabegerät **BlueCaster** wiedergeben | Stumm |
 | `-m virtual --audio-device <name>` | Den Ton des Ausgabegeräts mit diesem PipeWire-Knotennamen | Stumm, außer Sie wählen das eigene Gerät der Lautsprecher |
+| `-m app --app <name>` | Den Ton einer einzelnen App, zum Beispiel `firefox` | Spielen weiter |
 
 - **Um den Ton nur über die Kopfhörer zu hören**, verwenden Sie `-m virtual`. BlueCaster fügt ein Ausgabegerät namens **BlueCaster** hinzu und macht dieses Gerät während des Streamens zum Standard. Endet das Streamen, stellt BlueCaster Ihr vorheriges Standardausgabegerät wieder her.
 - **Ohne Option** spielen auch Ihre Lautsprecher weiter. Wenn Sie die Lautsprecher stummschalten, spielen die Kopfhörer weiter.
@@ -436,7 +437,7 @@ Um Ton aufzunehmen, braucht BlueCaster [PipeWire](https://pipewire.org) mit dem 
 - **Lautstärke mit `-m virtual`:** Der Lautstärkeregler des Ausgabegeräts **BlueCaster** ändert den Pegel des Tons, der an die Kopfhörer gesendet wird. Die Lautstärke der Kopfhörer selbst bleibt gleich.
 - **Tasten am Kopfhörer:** Die Tasten für Wiedergabe/Pause und Titelwechsel steuern den Mediaplayer, der auf Ihrem Computer läuft.
 - **Benachrichtigungen:** Wenn BlueCaster [im Hintergrund läuft](integration#socket), zeigt Ihr Desktop die Benachrichtigungen von BlueCaster an, zum Beispiel wenn sich Kopfhörer verbinden.
-- Eine einzelne App kann BlueCaster unter Linux noch nicht aufnehmen.
+- **Eine App:** `<name>` ist der Name der Programmdatei, zum Beispiel `firefox`. Läuft die App noch nicht, wartet BlueCaster, bis sie startet.
 - **Wenn der Ton aussetzt, während Ihr Computer ausgelastet ist**, suchen Sie im Protokoll von BlueCaster nach `normal priority`. Wenn Sie diesen Text finden, installieren Sie das Paket `rtkit` und starten Sie BlueCaster neu.
 
 ### Das Mikrofon der Kopfhörer verwenden {#linux-microphone}

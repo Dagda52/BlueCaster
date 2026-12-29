@@ -219,7 +219,7 @@ Los demás crates obtienen lo que necesitan del sistema operativo mediante un ho
 
 | Carpeta | Crate | Función |
 |:--|:--|:--|
-| `crates/audio` | `audio-capture` | Captura WASAPI (crate `wasapi`): loopback del sistema, dispositivo virtual, una aplicación (loopback de proceso); en Linux, captura PipeWire (crate `pipewire`): dispositivo de salida predeterminado, dispositivo de salida propio de BlueCaster; en macOS, captura Core Audio (crate `cpal`): un dispositivo de salida o de entrada; lista de aplicaciones, tono de prueba, reapertura de una fuente que se detuvo (`supervise`) |
+| `crates/audio` | `audio-capture` | Captura WASAPI (crate `wasapi`): loopback del sistema, dispositivo virtual, una aplicación (loopback de proceso); en Linux, captura PipeWire (crate `pipewire`): dispositivo de salida predeterminado, dispositivo de salida propio de BlueCaster, una aplicación; en macOS, captura Core Audio (crate `cpal`): un dispositivo de salida o de entrada; lista de aplicaciones, tono de prueba, reapertura de una fuente que se detuvo (`supervise`) |
 | `crates/audio` | `audio-render` | Reproducción: el micrófono del auricular y la música de la herramienta de receptor A2DP en un dispositivo de salida (WASAPI, Core Audio o PipeWire), el dispositivo de micrófono propio de BlueCaster en Linux, archivos WAV, señales de prueba en una segunda salida |
 | `crates/audio` | `audio-devices` | Los dispositivos de audio del sistema: listas de dispositivos, dispositivo predeterminado, volumen de salida, volumen por aplicación (Mezclador de volumen, solo en Windows y Linux) |
 | `crates/audio` | `audio-driver-proto` | Los mensajes entre la aplicación y el controlador de audio virtual propio de BlueCaster |
@@ -515,7 +515,8 @@ En Windows, `audio-capture` usa Windows Audio Session API:
 - **Formato**: entrega el formato de mezcla del modo compartido del dispositivo (normalmente float32). El pipeline lo convierte para el codificador.
 - **Modo Aplicación**: espera a que se inicie la aplicación y vuelve a capturarla tras un reinicio
 - **En macOS** (`src/macos/`), captura a través de Core Audio (crate `cpal`), sin origen de una sola aplicación. Capturar un dispositivo de salida requiere macOS 14.6 o posterior.
-- **En Linux** (`src/linux/`), captura a través de PipeWire (crate `pipewire`), sin origen de una sola aplicación.
+- **En Linux** (`src/linux/`), captura a través de PipeWire (crate `pipewire`).
+  - El modo de aplicación conecta todos los flujos de PipeWire de la aplicación a la captura. La aplicación sigue sonando en su propio dispositivo de salida.
   - El loopback del sistema graba el dispositivo de salida predeterminado y sigue al nuevo dispositivo cuando el predeterminado cambia.
   - El dispositivo virtual es el dispositivo de audio virtual propio de BlueCaster (solo altavoz). El dispositivo es el propio flujo de captura, así que solo existe durante una captura y no necesita controlador. El [controlador de Windows](../virtual-audio-driver-dev) con el mismo fin está en desarrollo.
   - PipeWire convierte el sonido a la frecuencia solicitada y entrega float32 en su hilo de tiempo real.

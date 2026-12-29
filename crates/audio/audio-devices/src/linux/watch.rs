@@ -546,7 +546,11 @@ fn bind_client(
 
 fn app(props: &DictRef) -> App {
     let get = |key| props.get(key).map(str::to_owned);
-    App { binary: get("application.process.binary"), name: get("application.name") }
+    App {
+        binary: get("application.process.binary"),
+        name: get("application.name"),
+        process: props.get("application.process.id").and_then(|p| p.parse().ok()),
+    }
 }
 
 /// The app's stream a node with these properties is; None if it is none

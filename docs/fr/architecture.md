@@ -219,7 +219,7 @@ Les autres crates obtiennent ce dont elles ont besoin du système d'exploitation
 
 | Dossier | Crate | Rôle |
 |:--|:--|:--|
-| `crates/audio` | `audio-capture` | Capture WASAPI (crate `wasapi`) : bouclage système, périphérique virtuel, une application (bouclage de processus) ; sous Linux, capture PipeWire (crate `pipewire`) : périphérique de sortie par défaut, périphérique de sortie propre à BlueCaster ; sous macOS, capture Core Audio (crate `cpal`) : un périphérique de sortie ou d'entrée ; liste des applications, signal de test, réouverture d'une source qui s'est arrêtée (`supervise`) |
+| `crates/audio` | `audio-capture` | Capture WASAPI (crate `wasapi`) : bouclage système, périphérique virtuel, une application (bouclage de processus) ; sous Linux, capture PipeWire (crate `pipewire`) : périphérique de sortie par défaut, périphérique de sortie propre à BlueCaster, une application ; sous macOS, capture Core Audio (crate `cpal`) : un périphérique de sortie ou d'entrée ; liste des applications, signal de test, réouverture d'une source qui s'est arrêtée (`supervise`) |
 | `crates/audio` | `audio-render` | Lecture : le micro du casque et la musique de l'outil récepteur A2DP sur un périphérique de sortie (WASAPI, Core Audio ou PipeWire), le périphérique micro propre à BlueCaster sous Linux, fichiers WAV, signaux de test sur une deuxième sortie |
 | `crates/audio` | `audio-devices` | Les périphériques audio du système : listes des périphériques, périphérique par défaut, volume de sortie, volume par application (Mélangeur de volume, Windows et Linux uniquement) |
 | `crates/audio` | `audio-driver-proto` | Les messages entre l'application et le pilote audio virtuel de BlueCaster |
@@ -515,7 +515,8 @@ Sous Windows, `audio-capture` utilise Windows Audio Session API (WASAPI) :
 - **Format** : fournit le format de mixage du mode partagé du périphérique (généralement float32). Le pipeline le convertit pour l'encodeur.
 - **Mode Application** : attend le démarrage de l'application et reprend sa capture après un redémarrage
 - **Sous macOS** (`src/macos/`), capture via Core Audio (crate `cpal`), sans source limitée à une seule application. La capture d'un périphérique de sortie nécessite macOS 14.6 ou une version ultérieure.
-- **Sous Linux** (`src/linux/`), capture via PipeWire (crate `pipewire`), sans source limitée à une seule application.
+- **Sous Linux** (`src/linux/`), capture via PipeWire (crate `pipewire`).
+  - Le mode application relie tous les flux PipeWire de l'application à la capture. Le son de l'application reste audible sur son propre périphérique de sortie.
   - Le bouclage système enregistre le périphérique de sortie par défaut et suit le nouveau périphérique quand le périphérique par défaut change.
   - Le périphérique virtuel est le périphérique audio virtuel propre à BlueCaster (haut-parleur uniquement). Ce périphérique est le flux de capture lui-même. Il n'existe donc que pendant une capture et n'a besoin d'aucun pilote. Le [pilote Windows](../virtual-audio-driver-dev) destiné au même usage est en cours de développement.
   - PipeWire convertit le son à la fréquence demandée et fournit du float32 sur son thread temps réel.

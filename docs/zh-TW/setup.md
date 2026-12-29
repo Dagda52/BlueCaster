@@ -428,6 +428,7 @@ BlueCaster 需要 [PipeWire](https://pipewire.org) 搭配 WirePlumber 工作階�
 | 無 | 預設輸出裝置的聲音 | 繼續播放 |
 | `-m virtual` | 應用程式播放到 **BlueCaster** 輸出裝置的所有聲音 | 沒有聲音 |
 | `-m virtual --audio-device <name>` | PipeWire 節點名稱為 `<name>` 的輸出裝置的聲音 | 沒有聲音，除非您選擇的是喇叭本身的裝置 |
+| `-m app --app <name>` | 單一應用程式的聲音，例如 `firefox` | 繼續播放 |
 
 - **如果只想從耳機聽到聲音**，請使用 `-m virtual`。BlueCaster 會新增一個名為 **BlueCaster** 的輸出裝置，並在串流期間將這個裝置設為預設裝置。串流結束後，BlueCaster 會還原先前的預設輸出裝置。
 - **不加選項時**，喇叭也會繼續播放。即使將喇叭靜音，耳機仍會繼續播放。
@@ -436,7 +437,7 @@ BlueCaster 需要 [PipeWire](https://pipewire.org) 搭配 WirePlumber 工作階�
 - **使用 `-m virtual` 時的音量**：**BlueCaster** 輸出裝置的音量滑桿會變更傳送到耳機的音訊音量。耳機本身的音量維持不變。
 - **耳機按鍵**：播放/暫停鍵和切換曲目的按鍵可控制電腦上正在執行的媒體播放器。
 - **通知**：BlueCaster [在背景執行](integration#socket)時，桌面會顯示 BlueCaster 的通知，例如耳機已連線。
-- 在 Linux 上，BlueCaster 目前還無法只擷取單一應用程式。
+- **只傳送一個應用程式的聲音**：`<name>` 是應用程式的執行檔名稱，例如 `firefox`。如果應用程式尚未執行，BlueCaster 會等到它啟動。
 - **如果電腦忙碌時聲音斷斷續續**，請在 BlueCaster 的記錄中尋找 `normal priority`。如果找到這段文字，請安裝 `rtkit` 套件，然後重新啟動 BlueCaster。
 
 ### 使用耳機的麥克風 {#linux-microphone}

@@ -219,7 +219,7 @@ Alle anderen Crates bekommen über einen Hook oder einen Trait, was sie vom Betr
 
 | Ordner | Crate | Aufgabe |
 |:--|:--|:--|
-| `crates/audio` | `audio-capture` | WASAPI-Aufnahme (Crate `wasapi`): System-Loopback, virtuelles Gerät, eine Anwendung (Prozess-Loopback); unter Linux PipeWire-Aufnahme (Crate `pipewire`): Standardausgabegerät, BlueCasters eigenes Ausgabegerät; unter macOS Core-Audio-Aufnahme (Crate `cpal`): ein Ausgabe- oder Eingabegerät; App-Liste, Testton, erneutes Öffnen einer beendeten Quelle (`supervise`) |
+| `crates/audio` | `audio-capture` | WASAPI-Aufnahme (Crate `wasapi`): System-Loopback, virtuelles Gerät, eine Anwendung (Prozess-Loopback); unter Linux PipeWire-Aufnahme (Crate `pipewire`): Standardausgabegerät, BlueCasters eigenes Ausgabegerät, eine Anwendung; unter macOS Core-Audio-Aufnahme (Crate `cpal`): ein Ausgabe- oder Eingabegerät; App-Liste, Testton, erneutes Öffnen einer beendeten Quelle (`supervise`) |
 | `crates/audio` | `audio-render` | Wiedergabe: das Headset-Mikrofon und die Musik des A2DP-Sink-Werkzeugs auf einem Ausgabegerät (WASAPI, Core Audio oder PipeWire), das eigene Mikrofongerät von BlueCaster unter Linux, WAV-Dateien, Testsignale auf einem zweiten Ausgang |
 | `crates/audio` | `audio-devices` | Die Audiogeräte des Systems: Gerätelisten, Standardgerät, Ausgabelautstärke, Lautstärke pro App (Lautstärkemixer, nur Windows und Linux) |
 | `crates/audio` | `audio-driver-proto` | Die Nachrichten zwischen der App und BlueCasters eigenem virtuellen Audiotreiber |
@@ -515,7 +515,8 @@ Unter Windows verwendet `audio-capture` die Windows Audio Session API:
 - **Format**: liefert das Mixformat des Geräts im gemeinsamen Modus (meist float32). Die Pipeline wandelt es für den Encoder um.
 - **Modus Anwendung**: wartet, bis die Anwendung läuft, und nimmt sie nach einem Neustart wieder auf
 - **Unter macOS** (`src/macos/`): nimmt über Core Audio auf (Crate `cpal`), ohne eine Quelle für eine einzelne Anwendung. Die Aufnahme eines Ausgabegeräts erfordert macOS 14.6 oder neuer.
-- **Unter Linux** (`src/linux/`): nimmt über PipeWire auf (Crate `pipewire`), ohne eine Quelle für eine einzelne Anwendung.
+- **Unter Linux** (`src/linux/`): nimmt über PipeWire auf (Crate `pipewire`).
+  - Der Anwendungsmodus verbindet alle PipeWire-Streams der App mit der Aufnahme. Die App ist weiterhin auf ihrem eigenen Ausgabegerät zu hören.
   - Der System-Loopback nimmt das Standardausgabegerät auf und wechselt mit, wenn sich das Standardgerät ändert.
   - Das virtuelle Gerät ist BlueCasters eigenes virtuelles Audiogerät (nur Lautsprecher). Das Gerät ist der Aufnahme-Stream selbst. Es existiert daher nur während einer Aufnahme und braucht keinen Treiber. Der [Windows-Treiber](../virtual-audio-driver-dev) für denselben Zweck ist in Entwicklung.
   - PipeWire wandelt den Ton in die angeforderte Abtastrate um und liefert float32 auf seinem Echtzeit-Thread.

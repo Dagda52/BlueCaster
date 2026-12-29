@@ -428,6 +428,7 @@ Para capturar o som, o BlueCaster precisa do [PipeWire](https://pipewire.org) co
 | Nenhuma | O som do dispositivo de saída padrão | Continuam tocando |
 | `-m virtual` | Tudo o que os aplicativos reproduzem no dispositivo de saída **BlueCaster** | Sem som |
 | `-m virtual --audio-device <name>` | O som do dispositivo de saída cujo nó do PipeWire tem esse nome | Sem som, a menos que você escolha o dispositivo dos próprios alto-falantes |
+| `-m app --app <name>` | O som de um único aplicativo, como o `firefox` | Continuam tocando |
 
 - **Para ouvir o som apenas nos fones de ouvido**, use `-m virtual`. O BlueCaster adiciona um dispositivo de saída chamado **BlueCaster** e o define como padrão durante a transmissão. Quando a transmissão termina, o BlueCaster restaura o dispositivo de saída padrão anterior.
 - **Sem nenhuma opção**, os alto-falantes também continuam tocando. Se você silenciar os alto-falantes, os fones de ouvido continuam tocando.
@@ -436,7 +437,7 @@ Para capturar o som, o BlueCaster precisa do [PipeWire](https://pipewire.org) co
 - **Volume com `-m virtual`:** O controle de volume do dispositivo de saída **BlueCaster** muda o nível do áudio enviado aos fones de ouvido. O volume dos próprios fones não muda.
 - **Botões dos fones de ouvido:** Os botões de reproduzir/pausar e de trocar de faixa controlam o player de mídia em execução no computador.
 - **Notificações:** Quando o BlueCaster [é executado em segundo plano](integration#socket), as notificações dele aparecem na área de trabalho, por exemplo quando fones de ouvido se conectam.
-- No Linux, o BlueCaster ainda não consegue capturar um único aplicativo.
+- **Um único aplicativo:** `<name>` é o nome do arquivo do programa, como `firefox`. Se o aplicativo ainda não estiver em execução, o BlueCaster espera até ele iniciar.
 - **Se o som falhar quando o computador estiver sobrecarregado**, procure `normal priority` no registro do BlueCaster. Se encontrar esse texto, instale o pacote `rtkit` e reinicie o BlueCaster.
 
 ### Usar o microfone dos fones de ouvido {#linux-microphone}
