@@ -173,15 +173,21 @@ fn icon(image: &[u8]) -> Option<Icon> {
 
 struct Core(Weak<CoreState>);
 
+impl Core {
+    fn with(&self, f: impl FnOnce(&Arc<CoreState>)) {
+        if let Some(s) = self.0.upgrade() {
+            f(&s);
+        }
+    }
+}
+
 impl TrayCore for Core {
     fn state(&self) -> Option<Arc<CoreState>> {
         self.0.upgrade()
     }
 
     fn quit(&self) {
-        if let Some(s) = self.0.upgrade() {
-            s.quit();
-        }
+        self.with(|s| s.quit());
     }
 
     fn launch_ui(&self, page: UiPage) {
