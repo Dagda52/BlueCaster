@@ -195,6 +195,7 @@ nav_order: 2.3
 - 此工具供为芯片添加支持的人使用（请参阅[添加芯片支持](chip-support#chip-scripts)）。
 - 可能更改芯片的行只有在单击**允许运行**后才会运行。
 - 运行期间蓝牙会停止，下次需要时自动重新启动。
+- 芯片工具也可以在 Linux 和 macOS 上使用，且无需 WinUSB。请参阅 [Linux 和 macOS](chip-support#linux-macos)。
 
 开启同一开关后，**适配器**页面上还会有：
 
@@ -791,7 +792,7 @@ LE 密钥的来源：
 
 | 组件 | Windows 10（x64 / ARM64） | Windows 11（x64 / ARM64） | Linux（Ubuntu） |
 |:----------|:----------------:|:----------------:|:--------------:|
-| **BlueCaster**（窗口、托盘） | ✅（尚未在真实硬件上试用） | ✅ | 实验性，仅窗口 |
+| **BlueCaster**（窗口、托盘） | ✅（尚未在真实硬件上试用） | ✅ | 实验性，尚未发布（请参阅 [Linux](usage#linux)） |
 | `bluecaster-core --cli`（命令行） | ✅（尚未在真实硬件上试用） | ✅ | 实验性，尚未发布（请参阅 [Linux](setup#linux)） |
 | [从源代码构建](building) | ✅（Rust、Visual Studio 2022+） | ✅（Rust、Visual Studio 2022+） | ✅（请参阅[在 Linux 上构建](building#linux)） |
 | `bluecaster_decode`（媒体流检查工具） | ✅ | ✅ | ✅ |
