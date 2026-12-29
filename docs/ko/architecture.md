@@ -219,7 +219,7 @@ flowchart LR
 
 | 폴더 | 크레이트 | 역할 |
 |:--|:--|:--|
-| `crates/audio` | `audio-capture` | WASAPI 캡처(`wasapi` 크레이트): 시스템 루프백, 가상 장치, 한 응용 프로그램(프로세스 루프백). Linux에서는 PipeWire 캡처(`pipewire` 크레이트): 기본 출력 장치, BlueCaster 자체 출력 장치. macOS에서는 Core Audio 캡처(`cpal` 크레이트): 출력 장치 또는 입력 장치. 앱 목록, 테스트 톤, 멈춘 소스 다시 열기(`supervise`) |
+| `crates/audio` | `audio-capture` | WASAPI 캡처(`wasapi` 크레이트): 시스템 루프백, 가상 장치, 한 응용 프로그램(프로세스 루프백), BlueCaster 자체 가상 케이블. Linux에서는 PipeWire 캡처(`pipewire` 크레이트): 기본 출력 장치, BlueCaster 자체 출력 장치. macOS에서는 Core Audio 캡처(`cpal` 크레이트): 출력 장치 또는 입력 장치. 앱 목록, 테스트 톤, 멈춘 소스 다시 열기(`supervise`) |
 | `crates/audio` | `audio-render` | 재생: 헤드셋 마이크와 A2DP 싱크 도구의 음악을 출력 장치에서 재생(WASAPI, Core Audio 또는 PipeWire), Linux의 BlueCaster 자체 마이크 장치, WAV 파일, 두 번째 출력의 테스트 신호 |
 | `crates/audio` | `audio-devices` | 시스템의 오디오 장치: 장치 목록, 기본 장치, 출력 볼륨, 앱별 볼륨(볼륨 믹서, Windows와 Linux 전용) |
 | `crates/audio` | `audio-driver-proto` | 앱과 BlueCaster 자체 가상 오디오 드라이버 사이의 메시지 |
@@ -227,6 +227,7 @@ flowchart LR
 | `crates/audio` | `resample` | 오디오 API가 샘플링 속도를 변환해 주지 않는 시스템에서 스트리밍 오디오의 샘플링 속도를 변환. 대역 제한 방식이며 오디오 콜백 안에서도 안전하게 실행할 수 있음 |
 | `crates/audio` | `test-signal` | 측정용 테스트 신호(톤, 스윕, 노이즈, 클릭)와 그 WAV 파일 |
 | `crates/codecs` | `ldac-sys`, `openaptx-sys`, `fdkaac-sys`, `lhdcv5-sys`, `opus-sys`, `ssc-sys`, `lc3-sys` | C 인코더를 빌드하여 제공. 라이브러리마다 크레이트 하나씩이므로 각 라이선스가 분리됨 |
+| `crates/codecs` | `ldacdec-sys`, `lhdcv5-dec-sys` | A2DP 싱크 도구의 LDAC 및 LHDC V5 디코더를 빌드하여 제공 |
 | `crates/codecs` | `sbc-voice-sys` | BTstack에 포함된 코덱을 스택과 따로 빌드: SBC 디코더, mSBC 인코더와 디코더, CVSD 패킷 손실 은닉 |
 | `crates/codecs` | `a2dp-caps` | A2DP 코덱의 식별 정보와 협상에 쓰는 타입(인코더 제외): 코덱 표(`CodecKind`), SBC와 AAC의 Codec Information 구조, `Negotiate` 트레이트와 이것이 읽는 `Offer`, 구성 타입, 개발자용 재정의 |
 | `crates/codecs` | `codec-api` | 인코더 공통 규약: `Encoder` 트레이트와 그 구성·오류 타입, 코덱 디스크립터 트레이트 `Codec`. 특정 코덱 전용 내용은 없음 |
@@ -267,8 +268,8 @@ flowchart LR
 | `crates/transport` | `driver-logic` | BlueCaster 자체 USB 드라이버가 Windows를 호출하지 않고 내리는 판단. 드라이버 키트 없이 테스트할 수 있음. 드라이버만 사용 |
 | `crates/transport` | `driver-info` | USB 어댑터와 드라이버에 대해 Windows가 가진 정보를 담은 데이터: 장치의 ID와 상태, 드라이버 패키지의 INF, Zadig 같은 도구가 생성한 패키지, 설치된 드라이버. `win-sys`가 읽고 `bt-chips`와 코어가 사용 |
 | `crates/platform` | `win-sys` | Rust 라이브러리가 없는 Win32 API: MMCSS, 기본 오디오 장치(IPolicyConfig), WLAN API(AFH), 전원 알림, Run 키, 미디어 키, 파이프의 DACL, 권한 상승, WinUSB 드라이버 할당(SetupAPI), 그리고 Windows 자체 Bluetooth(무선 장치, 페어링된 장치, 링크 키) |
-| `crates/platform` | `mac-sys` | 안전한 Rust 라이브러리가 없는 macOS API: 오디오 스레드의 스케줄링, 오디오 장치의 연결 방식과 볼륨, 기본 장치, 장치 변경 알림, 공유 클록, 잠자기와 깨우기, 전원 공급원, macOS 버전, 프로세스의 CPU 시간과 스레드, App Nap 사용 안 함 설정, Wi-Fi 채널, 메뉴 막대 항목. 다른 시스템에서는 비어 있음 |
-| `crates/platform` | `linux-sys` | Linux에서 오디오 스레드의 우선순위를 높임. D-Bus를 통해 RealtimeKit을 사용하거나 커널을 직접 호출. 다른 시스템에서는 비어 있음 |
+| `crates/platform` | `mac-sys` | 안전한 Rust 라이브러리가 없는 macOS API: 오디오 스레드의 스케줄링, 오디오 장치의 연결 방식과 볼륨, 기본 장치, 장치 변경 알림, 공유 클록, 잠자기와 깨우기, 전원 공급원, macOS 버전, 프로세스의 CPU 시간과 스레드, App Nap 사용 안 함 설정, Wi-Fi 채널, 메뉴 막대 항목, 강조 색상, 녹음 중인 앱. 다른 시스템에서는 비어 있음 |
+| `crates/platform` | `linux-sys` | 안전한 Rust 라이브러리가 없는 Linux 서비스: 오디오 스레드의 우선순위를 높이고(D-Bus를 통한 RealtimeKit 또는 커널 직접 호출), D-Bus로 절전 모드와 깨우기, 시스템에 페어링된 장치, 미디어 플레이어, 데스크톱 알림을 처리. 다른 시스템에서는 비어 있음 |
 | `crates/platform` | `os-api` | 코어가 운영 체제에서 필요로 하는 기능: 역할별 트레이트(암호화된 파일, USB 어댑터, Windows 자체 Bluetooth, Wi-Fi, 전원, 시스템 정보, 프로세스, 입력, 이름)와 그 데이터 타입 |
 | `crates/platform` | `os-host` | `os-api`의 트레이트를 구현: Windows에서는 `win-sys`, macOS에서는 `mac-sys`, Linux에서는 `linux-sys`, 커널, D-Bus 사용 |
 | `crates/platform` | `ipc` | 코어와 창이 공유하는 프로토콜 타입(serde, `ts-rs`로 TypeScript 타입 생성), 메시지 프레이밍, Linux와 macOS용 Unix 도메인 소켓 |
@@ -277,7 +278,7 @@ flowchart LR
 | `crates/platform` | `extern-version` | `extern/`의 각 라이브러리가 `extern/versions.txt`에 적힌 커밋인지 빌드할 때 확인 |
 | `crates/app` | `bluecaster-core` (디렉터리 `core`) | 상태 머신, 다시 연결, 절전 / 복귀, 프로필, 설정과 v1 마이그레이션, 볼륨 동기화, 출력 음소거, 업데이트 확인, Realtek 펌웨어 다운로드, 수신기 테스트 클라이언트, 통계 |
 | `crates/app` | `ui-model` | 창 없이 동작하는 창의 로직: 창이 보는 코어 상태, 번역, 서식, 각 화면의 규칙. 모두 일반 `cargo test`로 테스트됨 |
-| `crates/app` | `ui-host` | 창 프로세스의 UI 외 작업: 코어 연결, 앱 내 업데이트(`minisign-verify`로 서명 확인), 서비스 추가 기능, 단일 인스턴스 처리, 로그. Windows가 아닌 시스템에서는 코어 연결, 단일 인스턴스 처리, 로그만 동작 |
+| `crates/app` | `ui-host` | 창 프로세스의 UI 외 작업: 코어 연결, 앱 내 업데이트(`minisign-verify`로 서명 확인), 서비스 추가 기능, 단일 인스턴스 처리, 로그. Windows가 아닌 시스템에는 서비스 추가 기능이 없고, 업데이트는 알리기만 하며 설치하지 않음 |
 | `crates/vendored` | `nusb`, `gpui-pre-windows`, `accesskit-windows` | BlueCaster가 변경한 서드파티 크레이트. crates.io 버전 대신 사용 |
 | `app/src` | `bluecaster-core-exe` (`app/src/core`) | `bluecaster-core.exe`: 코어, 트레이(`tao` 이벤트 루프 위의 `tray-icon`), IPC 서버, `--cli` |
 | `app/src` | `bluecaster-ui` (`app/src/ui`) | `bluecaster.exe`: GPUI(`gpui-kit`)로 만든 화면, 컨트롤, 테마와 트레이 플라이아웃 창. macOS에서는 메뉴 막대 항목(`os/macos`)이 있고 플라이아웃은 없음. 시스템별로 다른 코드는 `os/windows`와 `os/portable`에 있음 |
@@ -758,7 +759,7 @@ AAC와 SBC는 A2DP 사양에 정의된 표준 A2DP 코덱 ID를 사용합니다.
 | `hci_<date>_<time>.pklg` | 직접 시작한 HCI 캡처(진단). 페어링 키가 들어 있어 진단 패키지에는 포함되지 않음 |
 | `logs\hci\*.pklg` | HCI 캡처: 스트림이 실패하거나 연결이 끊겼을 때 기록되는 플라이트 레코더의 캡처(최신 10개) |
 | `logs\probe\` | 칩 프로브와 칩 스크립트 보고서 (최신 10개) |
-| `logs\crash\` | 충돌 보고서: 충돌마다 미니덤프(`*.dmp`)와 텍스트 파일 (프로그램별 최신 5개) |
+| `logs\crash\` | 충돌 보고서: 충돌마다 텍스트 파일, Windows에서는 미니덤프(`*.dmp`)도 저장 (프로그램별 최신 5개) |
 | `logs\bundles\*.zip` | 진단 패키지 (최신 3개) |
 | `backup\v1\` | v2를 처음 시작할 때 한 번 만드는 v1 설정 사본 |
 | `backup\v2\` | 3.0.0을 처음 시작할 때 한 번 만드는 2.0.x 설정과 페어링 사본 |

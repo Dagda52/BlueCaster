@@ -1015,11 +1015,13 @@ fn run_session(inner: &Arc<Inner>, req: StreamRequest, wait_first: bool) -> bool
     let mic_live = std::cell::Cell::new(asks.borrow().0.conversational);
     // `skip`: members of the set on their way off, left out (they join later)
     let connect_and_stream = |how: SetUp, skip: &[[u8; 6]]| -> Result<LeStreamStarted, Msg> {
-        // The earbuds start anew: the shift set by ear was the last stream's.
-        // Mono, the help for setting it, stays until the next connection
-        pipeline::le::set_channel_shift(0);
-        if how == SetUp::First {
-            pipeline::le::set_mono(false);
+        // The trim set by ear is this device's over LE Audio: another one's,
+        // or a classic stream's, ends here
+        crate::matrix_mix::enter_tws_mode(crate::matrix_mix::TwsMode::Le, req.device);
+        // Earbuds that connect again start out of step anew. How loud each
+        // plays, and Mono, stay
+        if how != SetUp::First {
+            pipeline::le::set_channel_shift(0);
         }
         // (a rejoin keeps the status "earbud back" its caller shows)
         if how != SetUp::Rejoin {
@@ -1143,7 +1145,6 @@ fn run_session(inner: &Arc<Inner>, req: StreamRequest, wait_first: bool) -> bool
     // member back failed to join, or all of it again): nothing is looked
     // for or connected
     let stream_to = |ids: Vec<LeDeviceId>| -> Result<LeStreamStarted, Msg> {
-        pipeline::le::set_channel_shift(0);
         host.le_set_member_wait(Some(Duration::ZERO));
         let mut asked = ask(mic_live.get() && !mic_refused.get());
         let mut r = host.le_start_stream(ids.clone(), asked.clone(), &le_silence_set);

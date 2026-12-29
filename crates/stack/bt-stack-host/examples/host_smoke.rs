@@ -46,7 +46,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let rounds: u32 = rest.get(1).map_or(Ok(1), |s| s.parse())?;
     let busy = match rest.get(2).map(String::as_str) {
         None => None,
-        Some("busy") => Some(BusyStart { afh_wait: Duration::from_secs(1), hold_map: false }),
+        Some("busy") => Some(BusyStart { afh_wait: Duration::from_secs(1), leave_bad_channels: false }),
         Some(other) => return Err(format!("{other}: not an option").into()),
     };
 

@@ -1495,7 +1495,7 @@ fn vendor_note(vendor: ChipVendor, vid: u16, pid: u16) -> Option<Msg> {
 /// LE Audio of the adapter BlueCaster uses (AdapterState::le_audio): the
 /// running stack's, else what a stack found out on the first WinUSB adapter
 fn le_audio_now(running: Option<bool>, adapters: &[AdapterInfo]) -> Option<bool> {
-    running.or_else(|| adapters.iter().find(|a| a.driver.usable()).and_then(|a| a.le_audio))
+    running.or_else(|| adapters.iter().find(|a| a.usable()).and_then(|a| a.le_audio))
 }
 
 /// The adapter in use (AdapterState::active) from its entry in the list:
@@ -1508,7 +1508,7 @@ fn active_adapter(vid: u16, pid: u16, instance: Option<&str>, adapters: &[Adapte
         .iter()
         .filter(same)
         .find(|a| instance.is_some_and(|i| a.instance_id.eq_ignore_ascii_case(i)))
-        .or_else(|| adapters.iter().filter(same).find(|a| a.driver.usable()))
+        .or_else(|| adapters.iter().filter(same).find(|a| a.usable()))
         .or_else(|| adapters.iter().find(same));
     let realtek_driver_chip =
         || bt_chips::realtek_btnic::adapter_chip(vid, pid, realtek_usb_firmware()).map(|(chip, _)| chip.to_owned());
@@ -1574,7 +1574,7 @@ fn windows_paired() -> Vec<String> {
 /// Not the virtual controller of Adapter > Share with Windows: that radio
 /// is BlueCaster's own adapter.
 fn other_radio(adapters: &[AdapterInfo]) -> Option<OtherRadio> {
-    if !adapters.iter().any(|a| a.driver.usable()) {
+    if !adapters.iter().any(|a| a.usable()) {
         return None;
     }
     let radio = crate::system::bt_radios::radios()
@@ -1591,7 +1591,7 @@ fn other_radio(adapters: &[AdapterInfo]) -> Option<OtherRadio> {
 /// The WinUSB adapters that share a USB hub with a 2.4 GHz receiver
 /// (AdapterState::near_receiver)
 fn near_receiver(adapters: &[AdapterInfo]) -> Vec<String> {
-    let winusb: Vec<String> = adapters.iter().filter(|a| a.driver.usable()).map(|a| a.instance_id.clone()).collect();
+    let winusb: Vec<String> = adapters.iter().filter(|a| a.usable()).map(|a| a.instance_id.clone()).collect();
     bluecaster_core::environment::adapters_near_receiver(&winusb)
 }
 
@@ -1918,7 +1918,7 @@ fn adapter_infos(config_dir: &Path, settings: &CoreSettings, busy: Option<&[Stri
     let hung = unreadable > 0
         && bluecaster_core::adapter::hung_adapter(
             unreadable,
-            list.iter().any(|a| a.driver.usable()),
+            list.iter().any(|a| a.usable()),
             bluecaster_core::adapter::used_before(config_dir),
         );
     (list, hung)
@@ -2262,6 +2262,7 @@ fn to_ipc_le_stream(d: &LeStreamDetails) -> LeStreamInfo {
         presentation_delay_us: d.presentation_delay_us,
         codec_delay_us: d.codec_delay_us,
         channel_shift_us: pipeline::le::channel_shift(),
+        channel_balance_mdb: pipeline::le::channel_balance(),
         mono: pipeline::le::mono(),
     }
 }
@@ -4864,13 +4865,17 @@ impl CoreState {
     /// the stream's info too
     fn end_channel_shift(&self) {
         pipeline::le::set_channel_shift(0);
+        pipeline::le::set_channel_balance(0);
         pipeline::le::set_mono(false);
+        // The classic side too (the TWS mixer's by-ear levels and delays), and
+        // the next stream starts a fresh mode
+        matrix_mix::forget_tws_mode();
         let mut stream = self.with_snapshot(|s| s.stream.clone());
         if let Some(le) = stream.info.as_mut().and_then(|i| i.le.as_mut())
-            && (le.channel_shift_us != 0 || le.mono)
+            && (le.channel_shift_us != 0 || le.channel_balance_mdb != 0 || le.mono)
         {
-            tracing::debug!("Tools > TWS off: the earbud shift and Mono end");
-            (le.channel_shift_us, le.mono) = (0, false);
+            tracing::debug!("Tools > TWS off: the earbud shift, balance and Mono end");
+            (le.channel_shift_us, le.channel_balance_mdb, le.mono) = (0, 0, false);
             self.publish(Event::Stream(stream));
         }
     }
@@ -7277,6 +7282,18 @@ impl CoreState {
                 }
                 Ok(json(&us))
             }
+            Method::StreamSetChannelBalance { balance_mdb } => {
+                self.feature_only(CoreSettings::tws_mixer)?;
+                let mut stream = self.with_snapshot(|s| s.stream.clone());
+                let le = playing_le(&mut stream)?;
+                let mdb = pipeline::le::set_channel_balance(balance_mdb);
+                if le.channel_balance_mdb != mdb {
+                    tracing::debug!("IPC: stream.set_channel_balance {mdb} mdB (positive: the right channel louder)");
+                    le.channel_balance_mdb = mdb;
+                    self.publish(Event::Stream(stream));
+                }
+                Ok(json(&mdb))
+            }
             Method::StreamResync => {
                 if self.service.request_resync() {
                     tracing::info!("IPC: stream.resync");
@@ -9551,7 +9568,7 @@ mod tests {
         let packages = bt_chips::driver_package::this_pc_within(std::time::Duration::from_secs(60));
         let (list, _) = adapter_infos(&dir, &CoreSettings::default(), None);
         let adapters = bluecaster_core::adapter::adapters(false, true);
-        let in_use = list.iter().find(|a| a.driver.usable()).map(|a| a.instance_id.clone());
+        let in_use = list.iter().find(|a| a.usable()).map(|a| a.instance_id.clone());
         let env = bluecaster_core::environment::gather(&bluecaster_core::environment::Context {
             in_use,
             filter: true,

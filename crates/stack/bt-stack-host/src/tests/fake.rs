@@ -134,8 +134,6 @@ pub struct World {
     pub pages: u32,
     pub authentications: u32,
     pub commands: Vec<u16>,
-    /// The controller's own channel assessment, each time it is set
-    pub assessments: Vec<bool>,
     /// The scans turned on, each time that is set
     pub scans: Vec<u8>,
     /// What came with QoS Setup, behind the handle
@@ -486,10 +484,6 @@ impl World {
             }
             0x1406 if let Some((mode, map)) = self.how.channels => {
                 self.complete(opcode, &[&[0, HANDLE as u8, 0, mode][..], &map].concat());
-            }
-            0x0C49 => {
-                self.assessments.push(params[0] == 1);
-                self.complete(opcode, &[0]);
             }
             0x0C1A => {
                 self.scans.push(params[0]);

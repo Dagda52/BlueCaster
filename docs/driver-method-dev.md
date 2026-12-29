@@ -510,6 +510,5 @@ proven itself. This is a direction, not a plan with dates.
 
    | Variable | Tuning |
    |---|---|
-   | `BLUECASTER_AFH_HOLD` | The controller keeps its channel map while a busy stream plays |
    | `BLUECASTER_QUIET_SCAN` | Page scan is off while a busy stream plays, so no other device can connect |
    | `BLUECASTER_SHORT_POLL` | Every stream asks for a poll interval of 7.5 ms |

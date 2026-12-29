@@ -187,9 +187,6 @@ impl A2dpSource for StackHost {
         };
         if self.first_start.swap(false, Ordering::AcqRel) {
             let busy = *lock(&self.busy_start);
-            // BLUECASTER_AFH_HOLD=0 leaves the map to the controller
-            let may_hold = not_turned_off("BLUECASTER_AFH_HOLD");
-            self.shared.afh.on_first_start(may_hold && busy.is_some_and(|b| b.hold_map));
             // Measured on Realtek's; not tried on other makers' controllers
             let quiet = busy.is_some() && self.stack.controller().manufacturer == REALTEK;
             self.stack.set_quiet_scan(quiet && not_turned_off("BLUECASTER_QUIET_SCAN"));
@@ -251,7 +248,6 @@ impl A2dpSource for StackHost {
         }) else {
             return;
         };
-        self.shared.afh.on_stream_over();
         self.stack.set_quiet_scan(false);
         self.stop_stream();
         tracing::info!("disconnecting A2DP");

@@ -17,7 +17,7 @@ pub fn headphones_adapter<'a>(
     chosen: &str,
     active: Option<&ActiveAdapter>,
 ) -> Option<&'a AdapterInfo> {
-    let winusb = || list.iter().filter(|a| a.driver.usable());
+    let winusb = || list.iter().filter(|a| a.usable());
     let chosen = chosen.trim();
     if !chosen.is_empty() {
         return winusb().find(|a| a.instance_id.eq_ignore_ascii_case(chosen));
@@ -45,10 +45,10 @@ pub fn sink_adapter_choices(
     let headphones = headphones_adapter(list, chosen, active).map(|a| a.instance_id.as_str());
     let others: Vec<&AdapterInfo> = list
         .iter()
-        .filter(|a| a.driver.usable())
+        .filter(|a| a.usable())
         .filter(|a| headphones.is_none_or(|h| !a.instance_id.eq_ignore_ascii_case(h)))
         .collect();
-    let winusb = list.iter().filter(|a| a.driver.usable()).count();
+    let winusb = list.iter().filter(|a| a.usable()).count();
     if (winusb < 2 || others.is_empty()) && current.trim().is_empty() {
         return None;
     }

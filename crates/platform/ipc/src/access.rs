@@ -55,6 +55,7 @@ pub fn access(m: &Method) -> Access {
         | Method::StreamSetMultipoint { .. }
         | Method::StreamSetLeQuality { .. }
         | Method::StreamSetChannelShift { .. }
+        | Method::StreamSetChannelBalance { .. }
         | Method::StreamSetMono { .. }
         | Method::StreamResync => Open,
         Method::DeviceScan { .. }

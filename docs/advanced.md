@@ -171,16 +171,19 @@ Tries the stream at several bit rates and counts the dropped packets at each (se
 
 ### TWS {#developer-tws}
 
-The tool contains the **TWS matrix mixer** and **Earbud shift**.
+The tool contains the **TWS matrix mixer**, **Earbud shift** and **Earbud balance**.
 
 **Earbud shift** re-centres the sound on true wireless earbuds whose left and right sides play out of step over LE Audio.
 
 - Works during LE Audio playback (not Auracast).
-- Drag the slider towards the side you want the sound to move to. The buttons change the shift by 0.1 ms or one codec frame. The earbuds' offset is often a whole number of frames.
+- Over Classic Bluetooth, turn on **Use the matrix** and reconnect first.
+- Drag the slider towards the side you want the sound to move to. The buttons change the shift by 0.1 ms or one codec frame (1 ms over Classic Bluetooth). The earbuds' offset is often a whole number of frames.
 - Turn on **Mono** to play the same sound on both sides. This makes the centre easier to find.
-- The shift applies to the current stream only and resets to 0 when the stream is set up again, because the offset usually changes. **Mono** stays on until the next connection.
+- The shift, the balance and **Mono** are not saved. They stay when you change the codec, and reset when you connect other earbuds or switch between LE Audio and Classic Bluetooth. The shift also resets when an LE Audio connection drops, because the offset usually changes.
 - Changing the shift may cause a click.
-- Turning off **TWS** or developer mode resets the shift and turns off **Mono**.
+- Turning off **TWS** or developer mode resets the shift and the balance and turns off **Mono**.
+
+**Earbud balance** makes one side up to 12 dB louder than the other. Use it to check whether one earbud plays more quietly. It lowers the other side instead of raising the volume, so the sound does not distort.
 
 If a shift centres the sound, please report it on GitHub with your earbuds, adapter, codec and the number of frames. These reports help us build automatic correction.
 
@@ -447,7 +450,7 @@ This shows what BlueCaster sent, and that it is valid for the negotiated codec. 
 
 **Diagnostics > Radio** draws the channel map the adapter reports for the link (Read AFH Channel Map). You can see where the link meets interference, even on a PC without Wi-Fi.
 
-- Red channels are those the adapter's own AFH left out.
+- Red channels are those the adapter's own AFH left out. With LHDC V5 at a fixed 900 or 1000 kbps on an RTL8761BU adapter, BlueCaster also leaves out channels where packets keep failing.
 - When most of a Wi-Fi channel's width is red, the tab names that channel.
 - Channels BlueCaster asked the adapter to avoid (Auto or Manual, see [Avoiding Wi-Fi channels](usage#avoid-wifi)) are outlined.
 

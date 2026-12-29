@@ -172,16 +172,19 @@ Testa a transmissão em várias taxas de bits e conta os pacotes perdidos em cad
 
 ### TWS {#developer-tws}
 
-A ferramenta contém o **Mixer matricial TWS** e **Defasagem entre os fones**.
+A ferramenta contém o **Mixer matricial TWS**, **Defasagem entre os fones** e **Balanço entre os fones**.
 
 **Defasagem entre os fones** recentraliza o som em fones true wireless cujos lados esquerdo e direito tocam fora de sincronia pelo LE Audio.
 
 - Funciona durante a reprodução LE Audio (não com Auracast).
-- Arraste o controle para o lado ao qual o som deve ir. Os botões mudam a defasagem em 0,1 ms ou em um quadro do codec. A defasagem dos fones costuma ser um número inteiro de quadros.
+- No Bluetooth clássico, ative primeiro **Usar a matriz** e reconecte.
+- Arraste o controle para o lado ao qual o som deve ir. Os botões mudam a defasagem em 0,1 ms ou em um quadro do codec (1 ms no Bluetooth clássico). A defasagem dos fones costuma ser um número inteiro de quadros.
 - Ative **Mono** para tocar o mesmo som nos dois lados. Assim fica mais fácil encontrar o centro.
-- A correção vale apenas para a transmissão atual e volta a 0 quando a transmissão é configurada de novo, porque a defasagem costuma mudar. **Mono** continua ativado até a próxima conexão.
+- A correção, o balanço e **Mono** não são salvos. Eles são mantidos ao trocar de codec e redefinidos ao conectar outros fones ou alternar entre LE Audio e Bluetooth clássico. A correção também volta a 0 quando a conexão LE Audio cai, porque a defasagem costuma mudar.
 - Mudar a correção pode causar um clique.
-- Desativar **TWS** ou o modo de desenvolvedor zera a correção e desativa **Mono**.
+- Desativar **TWS** ou o modo de desenvolvedor zera a correção e o balanço e desativa **Mono**.
+
+**Balanço entre os fones** deixa um lado até 12 dB mais alto que o outro. Use para verificar se um dos fones toca mais baixo. O volume do outro lado é reduzido, então o som não distorce.
 
 Se uma correção centralizar o som, relate no GitHub e informe os fones, o adaptador, o codec e o número de quadros. Esses relatos nos ajudam a criar uma correção automática.
 

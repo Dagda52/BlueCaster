@@ -172,16 +172,19 @@ Akışı birkaç bit hızında dener ve her birinde düşen paketleri sayar (bkz
 
 ### TWS {#developer-tws}
 
-Bu araçta **TWS matris karıştırıcı** ve **Kulaklıklar arası kayma** bulunur.
+Bu araçta **TWS matris karıştırıcı**, **Kulaklıklar arası kayma** ve **Kulaklıklar arası denge** bulunur.
 
 **Kulaklıklar arası kayma**, LE Audio'da sol ve sağ tarafı eş zamanlı çalmayan tam kablosuz kulaklıklarda sesi yeniden ortalar.
 
 - LE Audio ile çalma sırasında kullanılabilir (Auracast hariç).
-- Kaydırıcıyı sesin gitmesini istediğiniz tarafa sürükleyin. Düğmeler kaymayı 0,1 ms veya bir codec karesi kadar değiştirir. Kulaklıklar arasındaki fark genellikle tam sayıda karedir.
+- Klasik Bluetooth'ta önce **Matrisi kullan** ayarını açıp yeniden bağlanın.
+- Kaydırıcıyı sesin gitmesini istediğiniz tarafa sürükleyin. Düğmeler kaymayı 0,1 ms veya bir codec karesi (Klasik Bluetooth'ta 1 ms) kadar değiştirir. Kulaklıklar arasındaki fark genellikle tam sayıda karedir.
 - İki tarafta aynı sesi çalmak için **Mono** ayarını açın. Böylece ortayı bulmak kolaylaşır.
-- Kayma ayarı yalnızca geçerli akışta uygulanır. Fark genellikle değiştiği için akış yeniden kurulduğunda 0'a döner. **Mono** bir sonraki bağlantıya kadar açık kalır.
+- Kayma ayarı, denge ve **Mono** kaydedilmez. Codec değiştiğinde korunur; başka kulaklık bağladığınızda veya LE Audio ile Klasik Bluetooth arasında geçiş yaptığınızda sıfırlanır. LE Audio bağlantısı koptuğunda, fark genellikle değiştiği için yalnızca kayma ayarı 0'a döner.
 - Kayma ayarını değiştirirken bir tık sesi duyulabilir.
-- **TWS** aracını veya geliştirici modunu kapatmak kayma ayarını sıfırlar ve **Mono** ayarını kapatır.
+- **TWS** aracını veya geliştirici modunu kapatmak kayma ayarını ve dengeyi sıfırlar, **Mono** ayarını kapatır.
+
+**Kulaklıklar arası denge**, bir tarafın sesini diğerinden en fazla 12 dB daha yüksek yapar. Kulaklıklardan birinin daha kısık çalıp çalmadığını denetlemek için kullanın. Bunun için diğer taraf kısılır, böylece ses bozulmaz.
 
 Bir kayma ayarı sesi ortalıyorsa lütfen kulaklığı, bağdaştırıcıyı, codec'i ve kare sayısını GitHub'da bildirin. Bu bildirimler otomatik düzeltme geliştirmemize yardımcı olur.
 

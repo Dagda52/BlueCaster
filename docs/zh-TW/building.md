@@ -80,6 +80,8 @@ cargo build --release -p bluecaster-core-exe -p bluecaster-hci-open
 ```bash
 cargo build --release -p bluecaster-emu-test
 target/release/bluecaster-emu-pipewire cargo test -p audio-capture -p audio-render --test pipewire -- --test-threads 1
+target/release/bluecaster-emu-pipewire cargo test -p audio-devices --test pipewire -- --test-threads 1
+target/release/bluecaster-emu-pipewire cargo test -p bluecaster-core --test pipewire_volume -- --test-threads 1
 ```
 
 請用 `target/release/bluecaster-core --cli` 啟動程式。如何設定介面卡的存取權限、如何選擇要傳送的聲音，請參閱 [安裝設定](setup#linux)。
@@ -139,7 +141,7 @@ BlueCaster/
 │   ├── bluecaster-usb/     USB driver for the Bluetooth adapter
 │   └── bluecaster-audio/   Virtual audio cable
 ├── installer/              Release script, Inno Setup script, updater notes (installer/README.md)
-├── packaging/              Linux: Debian package script, udev rule, scripts for adapter access; macOS: app bundle script
+├── packaging/              Linux: Debian package script, desktop and service files, udev rule, scripts for adapter access; macOS: app bundle script
 ├── compat/                 MSVC compatibility headers for the AOSP code
 ├── docs/                   Documentation (this site)
 ├── extern/                 Third-party C libraries (git submodules)
@@ -163,7 +165,8 @@ BlueCaster/
     ├── sign-update/        Signs the installer for in-app updates
     ├── ui-shot/            Takes screenshots of the window's screens
     ├── check_lang.py       Checks the language files
-    └── check_layers.py     Checks the dependencies between the crate layers
+    ├── check_layers.py     Checks the dependencies between the crate layers
+    └── check_lproj.py      Checks the permission texts of the macOS app
 ```
 
 ## 測試 {#tests}
@@ -174,6 +177,7 @@ cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 python tools/check_lang.py
 python tools/check_layers.py
+python tools/check_lproj.py
 ```
 
 `cargo test --workspace` 也會測試視窗。`ui-model` 包含各畫面的規則、翻譯與格式化，執行時不需要視窗。
@@ -247,7 +251,7 @@ flowchart LR
 - BlueCaster 與耳機協商出所要求的編解碼器。
 - `bluecaster_decode` 在兩端都沒有發現問題。
 - 耳機收到了每個封包，且實際傳送的長度至少達到要求的 90%。
-- 兩端解碼後的音訊完全相同，且與測試音一致。LDAC、LHDC V5 與 aptX Adaptive 沒有開放原始碼的解碼器，因此不比較其音訊。
+- 兩端解碼後的音訊完全相同，且與測試音一致。`bluecaster_decode` 無法解碼 LDAC、LHDC V5 與 aptX Adaptive，因此不比較其音訊。
 
 ### 選項 {#options}
 
@@ -290,6 +294,8 @@ Rust crate 由 Cargo 取得。版本固定在 `Cargo.lock`，`cargo deny check` 
 | libopenaptx | git 子模組 | 0.2.0（請勿更新） | LGPL-2.1+ |
 | fdk-aac | git 子模組 | v3.0.0 | FDK AAC License |
 | LHDC V5 編碼器 | git 子模組 | 依固定的版本 | Apache-2.0 |
+| LHDC V5 解碼器 | `crates/codecs/lhdcv5-dec-sys` 中的複本 | 依複製的版本 | Apache-2.0 |
+| LDAC 解碼器 (libldacdec) | git 子模組 | 依固定的版本 | MIT |
 | libopus | git 子模組 | v1.6.1 | BSD-3-Clause |
 | SSC 編碼器 | git 子模組 | 依固定的版本 | BSD-3-Clause |
 | GPUI、Rust crate | Cargo | `Cargo.lock` | MIT / Apache-2.0 等（發行版本中的 `licenses/third-party/rust-crates.txt`） |
