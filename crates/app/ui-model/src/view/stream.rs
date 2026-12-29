@@ -838,7 +838,7 @@ fn adapter_fix(snap: &Snapshot, key: &str) -> Option<FixAction> {
     // The stack found WinUSB not in effect yet while Device Manager shows
     // nothing (issue #81): the adapter on WinUSB gets the restart
     if key == "error.adapter_restart_pending"
-        && let Some(a) = adapters.iter().find(|a| a.driver.usable())
+        && let Some(a) = adapters.iter().find(|a| a.usable())
     {
         return Some(repair(a, RepairAction::Restart));
     }
@@ -878,7 +878,7 @@ const FIRMWARE_ERRORS: [&str; 4] = [
 /// Errors with a cause on the user's side (the device off or out of range,
 /// pairing, the adapter's setup, a choice the profile lacks): their fix is
 /// the answer, a bug report would only say "it does not connect"
-const USER_SIDE_ERRORS: [&str; 53] = [
+const USER_SIDE_ERRORS: [&str; 54] = [
     "error.pairings_locked",
     "error.le_audio_pairing_refused",
     "error.firmware_missing",
@@ -925,6 +925,7 @@ const USER_SIDE_ERRORS: [&str; 53] = [
     "error.adapter_in_use",
     "error.adapter_gone",
     "error.adapter_wrong_interface",
+    "error.adapter_not_bluetooth",
     "error.driver_winusb_missing",
     "error.driver_no_winusb_model",
     "error.driver_assign_unverified",
@@ -966,7 +967,7 @@ pub fn is_app_fault(key: &str, code: Option<&str>) -> bool {
 pub fn bug_report_for(snap: &Snapshot, info: &str, extra: BugReport) -> String {
     let profile = current_profile(snap);
     let adapters = &snap.adapter.adapters;
-    let adapter = adapters.iter().find(|a| a.driver.usable()).or(adapters.first());
+    let adapter = adapters.iter().find(|a| a.usable()).or(adapters.first());
     bug_report_url(&BugReport {
         version: snap.update.current_version.clone(),
         info: info.to_owned(),
@@ -994,7 +995,7 @@ pub fn device_report_for(snap: &Snapshot, windows: Option<String>) -> String {
         .adapters
         .iter()
         .find(|x| active.is_some_and(|id| x.instance_id.eq_ignore_ascii_case(id)))
-        .or_else(|| a.adapters.iter().find(|x| x.driver.usable()));
+        .or_else(|| a.adapters.iter().find(|x| x.usable()));
     device_report_url(&DeviceReport {
         version: snap.update.current_version.clone(),
         adapter: adapter.map(crate::links::adapter_field),

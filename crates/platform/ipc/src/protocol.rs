@@ -233,6 +233,20 @@ pub struct AdapterInfo {
     pub way: Option<AdapterWay>,
 }
 
+impl AdapterInfo {
+    /// BlueCaster can use it: bound to BlueCaster ([`DriverKind::usable`]) and
+    /// not another kind of device
+    pub fn usable(&self) -> bool {
+        self.driver.usable() && !self.not_bluetooth()
+    }
+
+    /// Another kind of device with a driver of BlueCaster's, listed for its
+    /// restore ([`AdapterIssue::NotBluetooth`])
+    pub fn not_bluetooth(&self) -> bool {
+        self.health.as_ref().is_some_and(|h| h.issue == AdapterIssue::NotBluetooth)
+    }
+}
+
 /// The way to an adapter ([`AdapterInfo::way`])
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
@@ -398,6 +412,9 @@ pub enum AdapterIssue {
     /// On BlueCaster's own driver, in an older version than this BlueCaster
     /// ships. The adapter may well work: the driver's handshake decides.
     OwnDriverOutdated,
+    /// Not a Bluetooth adapter but a network adapter with the USB ID of one,
+    /// bound to BlueCaster: no stack opens it, only its driver can be restored
+    NotBluetooth,
 }
 
 /// What adapter.repair does (administrator prompt)

@@ -221,6 +221,13 @@ fn network_adapter(d: &UsbDevice) -> bool {
             || d.winusb_bluetooth().is_some())
 }
 
+/// Known to be a [`network_adapter`]. A composite device on WinUSB shows no
+/// class until it is probed, so nothing is known of it before.
+pub fn not_bluetooth(d: &UsbDevice) -> bool {
+    let class_known = d.usb_class.is_some() || matches!(d.probe, Some(Ok(_)));
+    class_known && network_adapter(d)
+}
+
 /// A device the adapter list takes without the filter: on WinUSB, saying
 /// Bluetooth, a Realtek chip of the firmware tables, or a chip maker's VID
 /// unless its class says otherwise. No [`network_adapter`].
@@ -363,9 +370,7 @@ pub fn usable(a: &Adapter, own_driver: bool) -> bool {
     if matches!(a.way, Some(Way::Refused(_))) {
         return false;
     }
-    // A composite device on WinUSB shows no class until it is probed
-    let class_known = a.device.usb_class.is_some() || matches!(a.device.probe, Some(Ok(_)));
-    if class_known && network_adapter(&a.device) {
+    if not_bluetooth(&a.device) {
         return false;
     }
     match a.device.driver_kind {
@@ -1578,6 +1583,7 @@ mod tests {
                     let bound = on(kind, Some(c));
                     assert!(is_candidate(&bound, true, false));
                     assert!(hidden_by_filter(&bound, true).is_none());
+                    assert!(not_bluetooth(&bound));
                     assert!(!usable(&adapter(bound), true), "{pid:04X} {kind:?} {c}");
                 }
             }
@@ -1594,6 +1600,7 @@ mod tests {
             let read = UsbDevice { probe: probed(bluetooth), ..on(DriverKind::WinUsb, None) };
             for d in [whole, first, function, read] {
                 assert!(is_candidate(&d, true, false));
+                assert!(!not_bluetooth(&d));
                 assert!(usable(&adapter(UsbDevice { driver_kind: DriverKind::WinUsb, ..d }), false));
             }
             // A composite one on WinUSB: open until its interface 0 is read
