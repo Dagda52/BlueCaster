@@ -391,18 +391,18 @@ Com **Configurações > Geral > Iniciar com o Windows** ativado, o BlueCaster in
 
 ## Linux (experimental) {#linux}
 
-A janela do BlueCaster ainda não foi testada em uma área de trabalho Linux real nem com fones de ouvido reais. O pacote Debian não inclui a janela, então você precisa [compilá-la a partir do código-fonte](building#linux). Para preparar o adaptador, consulte [Instalação](setup#linux).
+A janela do BlueCaster ainda não foi testada em uma área de trabalho Linux real nem com fones de ouvido reais. Para instalar o BlueCaster e preparar o adaptador, consulte [Instalação](setup#linux).
 
 No Linux, há estas diferenças em relação ao Windows:
 
-- **Abrir a janela:** Execute `target/release/bluecaster` na pasta do código-fonte. A janela é compatível com Wayland e X11.
+- **Abrir a janela:** Abra o BlueCaster pelo menu de aplicativos. Se você não instalou os [pacotes Debian](setup#linux-package), execute `target/release/bluecaster` na pasta do código-fonte. A janela é compatível com Wayland e X11.
 - **Área de notificação:** Se o seu ambiente de trabalho tiver uma área de notificação, o BlueCaster mostra um ícone nela. No GNOME, esses ícones precisam de uma extensão. Clique no ícone para abrir a janela. No Linux, não há janela da área de notificação.
-- **Ao fechar a janela:** O áudio continua. Para encerrar o BlueCaster, escolha **Configurações > Sair do BlueCaster** ou execute `target/release/bluecaster-core --quit`. Se o seu ambiente de trabalho tiver uma área de notificação, você também pode desativar **Configurações > Geral > Minimizar para a área de notificação ao fechar**. Nesse caso, fechar a janela encerra o BlueCaster.
+- **Ao fechar a janela:** O áudio continua. Para encerrar o BlueCaster, escolha **Configurações > Sair do BlueCaster** ou execute `bluecaster-core --quit`. Se o seu ambiente de trabalho tiver uma área de notificação, você também pode desativar **Configurações > Geral > Minimizar para a área de notificação ao fechar**. Nesse caso, fechar a janela encerra o BlueCaster.
 - **Início automático:** Ative **Configurações > Geral > Abrir ao iniciar sessão**. A janela do BlueCaster é aberta sempre que você inicia sessão. Se o seu ambiente de trabalho tiver uma área de notificação, você também pode ativar **Iniciar na área de notificação** para mostrar somente o ícone.
 - **Fonte de saída:** Escolha **Padrão do sistema**, um dispositivo de som, um aplicativo ou o dispositivo virtual **BlueCaster**. Com o dispositivo virtual, você ouve o som somente nos fones de ouvido. Não é preciso ter um cabo virtual. A captura de som requer o [PipeWire](setup#linux-sound).
 - **Volume:** **Sincronização de volume do Windows** aparece como **Sincronização de volume do sistema**.
 - **Botões dos fones de ouvido:** Os botões controlam o player que está tocando ou o último que você usou. O player precisa ser compatível com os controles de mídia do seu ambiente de trabalho.
-- **Atualizações:** No Linux, o BlueCaster não verifica se há atualizações. Para atualizar, compile a nova versão a partir do código-fonte.
+- **Atualizações:** No Linux, o BlueCaster não verifica se há atualizações. Para atualizar, compile a nova versão e [instale os pacotes dela](setup#linux-package).
 - **Pasta de configurações:** O BlueCaster guarda suas configurações em `~/.config/bluecaster`.
 - **Drivers:** O Linux não precisa de driver. Por isso, o BlueCaster não mostra os botões de driver nem consegue importar pareamentos do Windows.
 - **Ainda não disponível:** Atalhos de teclado e o uso do microfone dos fones de ouvido pela janela. Para usar o microfone, inicie o BlueCaster pela [linha de comando](setup#linux-microphone).

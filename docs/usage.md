@@ -390,18 +390,18 @@ With **Settings > General > Start with Windows** on, BlueCaster starts when you 
 
 ## Linux (Experimental) {#linux}
 
-BlueCaster's window has not been tested on a real Linux desktop or with real headphones yet. The Debian package does not include the window, so you need to [build it from source](building#linux). To set up your adapter, see [Setup](setup#linux).
+BlueCaster's window has not been tested on a real Linux desktop or with real headphones yet. To install BlueCaster and set up your adapter, see [Setup](setup#linux).
 
 On Linux, the following is different from Windows:
 
-- **Opening the window:** Run `target/release/bluecaster` in the source folder. The window supports Wayland and X11.
+- **Opening the window:** Open BlueCaster from the app menu. If you did not install the [Debian packages](setup#linux-package), run `target/release/bluecaster` in the source folder. The window supports Wayland and X11.
 - **System tray:** If your desktop has a system tray, BlueCaster shows an icon there. On GNOME, tray icons need an extension. Click the icon to open the window. Linux has no tray flyout.
-- **Closing the window:** The audio continues. To stop BlueCaster, choose **Settings > Quit BlueCaster** or run `target/release/bluecaster-core --quit`. If your desktop has a system tray, you can also turn off **Settings > General > Close to System Tray**. Closing the window then quits BlueCaster.
+- **Closing the window:** The audio continues. To stop BlueCaster, choose **Settings > Quit BlueCaster** or run `bluecaster-core --quit`. If your desktop has a system tray, you can also turn off **Settings > General > Close to System Tray**. Closing the window then quits BlueCaster.
 - **Starting automatically:** Turn on **Settings > General > Start at sign-in**. The BlueCaster window opens each time you sign in. If your desktop has a system tray, you can also turn on **Start in the tray** to show only the icon.
 - **Output Source:** Choose **System default**, a sound device, an app or the virtual device **BlueCaster**. With the virtual device, you hear the sound only in your headphones. You do not need a virtual cable. Capturing sound requires [PipeWire](setup#linux-sound).
 - **Volume:** **Windows Volume Sync** is called **System Volume Sync**.
 - **Headphone buttons:** The buttons control the media player that is playing, or the one you used last. The player must support your desktop's media controls.
-- **Updates:** BlueCaster does not check for updates on Linux. To update, build the new version from source.
+- **Updates:** BlueCaster does not check for updates on Linux. To update, build the new version, then [install its packages](setup#linux-package).
 - **Settings folder:** BlueCaster keeps its settings in `~/.config/bluecaster`.
 - **Drivers:** Linux needs no driver, so BlueCaster has no driver buttons and cannot import pairings from Windows.
 - **Not available yet:** Shortcut keys, and using the headphones' microphone from the window. To use the microphone, run BlueCaster from the [command line](setup#linux-microphone).

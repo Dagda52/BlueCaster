@@ -309,9 +309,14 @@ Nenhuma das duas maneiras foi testada ainda com LE Audio em adaptadores reais.
 {: .warning }
 Enquanto o BlueCaster usa um adaptador, o Bluetooth do próprio sistema não pode usar esse adaptador. Teclados, mouses e outros dispositivos conectados por esse adaptador são desconectados.
 
-### Preparar tudo com um pacote Debian {#linux-package}
+### Instalar os pacotes Debian {#linux-package}
 
-No Debian e no Ubuntu, um pacote prepara as duas maneiras de uma só vez, e você pode pular as etapas manuais abaixo. Ainda não há um pacote para baixar, mas você pode criá-lo:
+No Debian e no Ubuntu, dois pacotes instalam o BlueCaster e preparam as duas maneiras de uma só vez, e você pode pular as etapas manuais abaixo.
+
+- **`bluecaster`:** A janela do BlueCaster.
+- **`bluecaster-core`:** O programa que reproduz o áudio, além da preparação do adaptador. A janela precisa deste pacote.
+
+Ainda não há pacotes para baixar, mas você pode criá-los:
 
 1. Instale os [requisitos de compilação](building#linux) e o cargo-about:
 
@@ -319,32 +324,34 @@ No Debian e no Ubuntu, um pacote prepara as duas maneiras de uma só vez, e voc�
    cargo install cargo-about --locked
    ```
 
-2. Compile o BlueCaster e depois crie o pacote:
+2. Compile o BlueCaster e depois crie os pacotes:
 
    ```bash
    cargo build --release --locked -p bluecaster-core-exe -p bluecaster-hci-open
+   cargo build --release --locked -p bluecaster-ui
    sh packaging/linux/build-deb.sh
    ```
 
-3. Instale o pacote:
+3. Instale os pacotes:
 
    ```bash
-   sudo apt install ./target/dist/bluecaster_*.deb
+   sudo apt install ./target/dist/bluecaster_*.deb ./target/dist/bluecaster-core_*.deb
    ```
 
 4. Se o adaptador já estava conectado, desconecte-o e conecte-o novamente.
 
-Agora você pode executar o `bluecaster-core` em qualquer pasta. O pacote ainda não inclui a janela do BlueCaster, por isso o BlueCaster não aparece no menu de aplicativos.
+Agora você pode abrir o BlueCaster pelo menu de aplicativos. Para usar a linha de comando, execute o `bluecaster-core` em qualquer pasta.
 
-- **Atualizações:** Crie e instale o novo pacote. Não é preciso executar nenhum script depois.
-- **Desinstalação:** Execute `sudo apt remove bluecaster`. Suas configurações e seus pareamentos são mantidos.
+- **Sem área de trabalho:** Instale apenas o pacote `bluecaster-core`. O BlueCaster é executado em segundo plano ou pela linha de comando.
+- **Atualizações:** Crie e instale os novos pacotes. Não é preciso executar nenhum script depois.
+- **Desinstalação:** Execute `sudo apt remove bluecaster bluecaster-core`. Suas configurações e seus pareamentos são mantidos.
 - **Preparação manual anterior:** Remova os arquivos antigos com `sudo rm -rf /usr/local/libexec/bluecaster /etc/udev/rules.d/60-bluecaster.rules`.
 
 ### Iniciar o BlueCaster ao entrar no sistema {#linux-autostart}
 
-Se você instalou o pacote, o BlueCaster pode ser executado em segundo plano desde o momento em que você entra no sistema. Escolha um destes métodos:
+Se você instalou os pacotes, o BlueCaster pode ser executado em segundo plano desde o momento em que você entra no sistema. Escolha um destes métodos:
 
-- **Pela janela do BlueCaster:** Se você compilou a janela, ative **Configurações > Geral > Abrir ao iniciar sessão**. Se **Iniciar na área de notificação** também estiver ativado, apenas o ícone na área de notificação aparece. Em um ambiente de trabalho sem área de notificação, a janela é aberta em vez disso.
+- **Pela janela do BlueCaster:** Ative **Configurações > Geral > Abrir ao iniciar sessão**. Se **Iniciar na área de notificação** também estiver ativado, apenas o ícone na área de notificação aparece. Em um ambiente de trabalho sem área de notificação, a janela é aberta em vez disso.
 
 - **Com o systemd:** O BlueCaster também reinicia automaticamente após uma falha.
 
@@ -354,11 +361,11 @@ Se você instalou o pacote, o BlueCaster pode ser executado em segundo plano des
 
   Para desativar, execute `systemctl --user disable --now bluecaster.service`.
 
-- **Com a inicialização automática da sua área de trabalho:** Use este método se o seu sistema não tiver o systemd.
+- **Com a inicialização automática da sua área de trabalho:** Use este método se você não instalou a janela e o seu sistema não tem o systemd.
 
   ```bash
   mkdir -p ~/.config/autostart
-  cp /usr/share/applications/io.github.seiyafunaokajp.bluecaster.desktop ~/.config/autostart/BlueCaster.desktop
+  cp /usr/share/doc/bluecaster-core/examples/BlueCaster.desktop ~/.config/autostart/
   ```
 
   Para desativar, exclua `BlueCaster.desktop` dessa pasta.

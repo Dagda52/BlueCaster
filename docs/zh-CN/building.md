@@ -89,6 +89,8 @@ target/release/bluecaster-emu-pipewire cargo test -p bluecaster-core --test pipe
 
 如果想在命令行中使用，请运行 `target/release/bluecaster-core --cli`。如何设置适配器的访问权限、如何选择要发送的声音，请参阅[安装与设置](setup#linux)。
 
+要让 BlueCaster 出现在应用菜单中，请构建并安装 [Debian 软件包](setup#linux-package)。
+
 ## 在 macOS 上构建 {#macos}
 
 应用需要 macOS 14.6 或更高版本。先安装 Xcode 命令行工具（`xcode-select --install`）和 Rust，再构建：

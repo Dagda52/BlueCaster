@@ -786,7 +786,7 @@ Tout est enregistré dans le dossier des paramètres : `%APPDATA%\BlueCaster` so
   - Seul l'outil de développement `tools/a2dp_decode` est compilé avec CMake.
 - **Types TypeScript** pour les outils tiers : `cargo test -p ipc export_bindings` génère les types TypeScript du protocole IPC à partir des types Rust dans `crates/platform/ipc/bindings`.
 - **Fichiers de langue** (`app/lang/*.json`) : utilisés par la fenêtre et par le menu de la zone de notification du cœur.
-- **Publication** : `installer/build-release.ps1` produit le programme d'installation (Inno Setup, `installer/BlueCaster.iss`), le zip portable, le zip des symboles et le manifeste de mise à jour. Sous macOS, `packaging/macos/build-bundle.sh` produit le bundle de l'application et le `.dmg`. Voir [Compilation](building).
+- **Publication** : `installer/build-release.ps1` produit le programme d'installation (Inno Setup, `installer/BlueCaster.iss`), le zip portable, le zip des symboles et le manifeste de mise à jour. Sous macOS, `packaging/macos/build-bundle.sh` produit le bundle de l'application et le `.dmg`. Sous Linux, `packaging/linux/build-deb.sh` produit deux paquets Debian : `bluecaster-core`, avec le cœur et son programme d'aide, et `bluecaster`, avec la fenêtre. Un ordinateur sans bureau n'a besoin que de `bluecaster-core`. Voir [Compilation](building).
 
 ## Points importants {#important-considerations}
 

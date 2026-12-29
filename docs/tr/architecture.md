@@ -786,7 +786,7 @@ Her şey ayarlar klasöründe saklanır: Windows'ta `%APPDATA%\BlueCaster`, Linu
   - CMake ile yalnızca geliştirici aracı `tools/a2dp_decode` derlenir.
 - Üçüncü taraf araçlar için **TypeScript türleri**: `cargo test -p ipc export_bindings`, IPC protokolünün TypeScript türlerini Rust türlerinden `crates/platform/ipc/bindings` içine üretir.
 - **Dil dosyalarını** (`app/lang/*.json`) hem pencere hem de çekirdeğin bildirim alanı menüsü kullanır.
-- **Sürüm**: `installer/build-release.ps1`, kurulum programını (Inno Setup, `installer/BlueCaster.iss`), taşınabilir zip dosyasını, sembol zip dosyasını ve güncelleştirici bildirimini oluşturur. macOS'ta `packaging/macos/build-bundle.sh` uygulama paketini ve `.dmg` dosyasını oluşturur. Bkz. [Derleme](building).
+- **Sürüm**: `installer/build-release.ps1`, kurulum programını (Inno Setup, `installer/BlueCaster.iss`), taşınabilir zip dosyasını, sembol zip dosyasını ve güncelleştirici bildirimini oluşturur. macOS'ta `packaging/macos/build-bundle.sh` uygulama paketini ve `.dmg` dosyasını oluşturur. Linux'ta `packaging/linux/build-deb.sh` iki Debian paketi oluşturur: çekirdeği ve yardımcı programını içeren `bluecaster-core` ile pencereyi içeren `bluecaster`. Masaüstü olmayan bir bilgisayarda yalnızca `bluecaster-core` gerekir. Bkz. [Derleme](building).
 
 ## Önemli noktalar {#important-considerations}
 

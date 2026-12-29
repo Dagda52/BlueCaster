@@ -786,7 +786,7 @@ AAC 與 SBC 使用 A2DP 規格中定義的標準 Codec ID。
   - 只有開發者工具 `tools/a2dp_decode` 以 CMake 建置。
 - **供第三方工具使用的 TypeScript 型別**：`cargo test -p ipc export_bindings` 會從 Rust 型別產生 IPC 通訊協定的 TypeScript 型別，輸出到 `crates/platform/ipc/bindings`。
 - **語言檔**（`app/lang/*.json`）：由視窗與核心的系統匣選單共同使用。
-- **發行**：`installer/build-release.ps1` 會產生安裝程式（Inno Setup，`installer/BlueCaster.iss`）、免安裝版 zip、符號 zip 與更新程式資訊清單。在 macOS 上，`packaging/macos/build-bundle.sh` 會產生應用程式套件與 `.dmg`。請參閱 [建置](building)。
+- **發行**：`installer/build-release.ps1` 會產生安裝程式（Inno Setup，`installer/BlueCaster.iss`）、免安裝版 zip、符號 zip 與更新程式資訊清單。在 macOS 上，`packaging/macos/build-bundle.sh` 會產生應用程式套件與 `.dmg`。在 Linux 上，`packaging/linux/build-deb.sh` 會產生兩個 Debian 套件：`bluecaster-core` 包含核心及其輔助程式，`bluecaster` 包含視窗。沒有桌面環境的電腦只需要 `bluecaster-core`。請參閱 [建置](building)。
 
 ## 重要注意事項 {#important-considerations}
 

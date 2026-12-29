@@ -787,7 +787,7 @@ Everything is stored in the settings folder: `%APPDATA%\BlueCaster` on Windows, 
   - Only the developer tool `tools/a2dp_decode` is built with CMake.
 - **TypeScript types** for third-party tools: `cargo test -p ipc export_bindings` generates TypeScript types of the IPC protocol from the Rust types into `crates/platform/ipc/bindings`.
 - **Language files** (`app/lang/*.json`): the window and the core's tray menu both use them.
-- **Release**: `installer/build-release.ps1` makes the installer (Inno Setup, `installer/BlueCaster.iss`), the portable zip, the symbols zip and the updater manifest. On macOS, `packaging/macos/build-bundle.sh` makes the app bundle and the `.dmg`. See [Building](building).
+- **Release**: `installer/build-release.ps1` makes the installer (Inno Setup, `installer/BlueCaster.iss`), the portable zip, the symbols zip and the updater manifest. On macOS, `packaging/macos/build-bundle.sh` makes the app bundle and the `.dmg`. On Linux, `packaging/linux/build-deb.sh` makes two Debian packages: `bluecaster-core` with the core and its helper, and `bluecaster` with the window. A computer without a desktop needs only `bluecaster-core`. See [Building](building).
 
 ## Important Considerations
 

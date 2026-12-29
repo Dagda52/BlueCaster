@@ -309,9 +309,14 @@ En çok bağdaştırıcıyla çalışan sistem sürücüsüyle başlayın. İki 
 {: .warning }
 BlueCaster bir bağdaştırıcıyı kullanırken sistemin kendi Bluetooth'u o bağdaştırıcıyı kullanamaz. O bağdaştırıcı üzerinden bağlı klavyelerin, farelerin ve diğer cihazların bağlantısı kesilir.
 
-### Debian paketiyle kurma {#linux-package}
+### Debian paketlerini yükleme {#linux-package}
 
-Debian ve Ubuntu'da bir paket iki yolu da tek seferde kurar. Böylece aşağıdaki elle kurulum adımlarını atlayabilirsiniz. Henüz indirilebilecek bir paket yok, ancak paketi kendiniz oluşturabilirsiniz:
+Debian ve Ubuntu'da iki paket BlueCaster'ı yükler ve iki yolu da tek seferde kurar. Böylece aşağıdaki elle kurulum adımlarını atlayabilirsiniz.
+
+- **`bluecaster`:** BlueCaster penceresi.
+- **`bluecaster-core`:** Sesi çalan program ve bağdaştırıcı kurulumu. Pencere için bu paket gereklidir.
+
+Henüz indirilebilecek paket yok, ancak paketleri kendiniz oluşturabilirsiniz:
 
 1. [Derleme gereksinimlerini](building#linux) ve cargo-about'u yükleyin:
 
@@ -319,32 +324,34 @@ Debian ve Ubuntu'da bir paket iki yolu da tek seferde kurar. Böylece aşağıda
    cargo install cargo-about --locked
    ```
 
-2. BlueCaster'ı derleyin, ardından paketi oluşturun:
+2. BlueCaster'ı derleyin, ardından paketleri oluşturun:
 
    ```bash
    cargo build --release --locked -p bluecaster-core-exe -p bluecaster-hci-open
+   cargo build --release --locked -p bluecaster-ui
    sh packaging/linux/build-deb.sh
    ```
 
-3. Paketi yükleyin:
+3. Paketleri yükleyin:
 
    ```bash
-   sudo apt install ./target/dist/bluecaster_*.deb
+   sudo apt install ./target/dist/bluecaster_*.deb ./target/dist/bluecaster-core_*.deb
    ```
 
 4. Bağdaştırıcınız zaten takılıysa çıkarıp yeniden takın.
 
-Artık `bluecaster-core` programını herhangi bir klasörden çalıştırabilirsiniz. Paket henüz BlueCaster penceresini içermediğinden BlueCaster uygulama menüsünde görünmez.
+Artık BlueCaster'ı uygulama menüsünden açabilirsiniz. Komut satırını kullanmak için `bluecaster-core` programını herhangi bir klasörden çalıştırın.
 
-- **Güncelleştirmeler:** Yeni paketi oluşturup yükleyin. Sonrasında betik çalıştırmanız gerekmez.
-- **Kaldırma:** `sudo apt remove bluecaster` komutunu çalıştırın. Ayarlarınız ve eşleştirmeleriniz korunur.
+- **Masaüstü olmadan:** Yalnızca `bluecaster-core` paketini yükleyin. BlueCaster bu durumda arka planda veya komut satırından çalışır.
+- **Güncelleştirmeler:** Yeni paketleri oluşturup yükleyin. Sonrasında betik çalıştırmanız gerekmez.
+- **Kaldırma:** `sudo apt remove bluecaster bluecaster-core` komutunu çalıştırın. Ayarlarınız ve eşleştirmeleriniz korunur.
 - **Daha önce elle kurduysanız:** Eski dosyaları `sudo rm -rf /usr/local/libexec/bluecaster /etc/udev/rules.d/60-bluecaster.rules` komutuyla kaldırın.
 
 ### BlueCaster'ı oturum açılınca başlatma {#linux-autostart}
 
-Paketi yüklediyseniz BlueCaster, oturum açtığınız andan itibaren arka planda çalışabilir. Şu yöntemlerden birini seçin:
+Paketleri yüklediyseniz BlueCaster, oturum açtığınız andan itibaren arka planda çalışabilir. Şu yöntemlerden birini seçin:
 
-- **BlueCaster penceresinden:** Pencereyi derlediyseniz **Ayarlar > Genel > Oturum açıldığında başlat** seçeneğini açın. **Bildirim alanında başlat** da açıksa yalnızca bildirim alanı simgesi görünür. Bildirim alanı olmayan bir masaüstünde bunun yerine pencere açılır.
+- **BlueCaster penceresinden:** **Ayarlar > Genel > Oturum açıldığında başlat** seçeneğini açın. **Bildirim alanında başlat** da açıksa yalnızca bildirim alanı simgesi görünür. Bildirim alanı olmayan bir masaüstünde bunun yerine pencere açılır.
 
 - **systemd ile:** BlueCaster kilitlenirse de otomatik olarak yeniden başlar.
 
@@ -354,11 +361,11 @@ Paketi yüklediyseniz BlueCaster, oturum açtığınız andan itibaren arka plan
 
   Kapatmak için `systemctl --user disable --now bluecaster.service` komutunu çalıştırın.
 
-- **Masaüstünüzün otomatik başlatma özelliğiyle:** Sisteminizde systemd yoksa bu yöntemi kullanın.
+- **Masaüstünüzün otomatik başlatma özelliğiyle:** Pencereyi yüklemediyseniz ve sisteminizde systemd yoksa bu yöntemi kullanın.
 
   ```bash
   mkdir -p ~/.config/autostart
-  cp /usr/share/applications/io.github.seiyafunaokajp.bluecaster.desktop ~/.config/autostart/BlueCaster.desktop
+  cp /usr/share/doc/bluecaster-core/examples/BlueCaster.desktop ~/.config/autostart/
   ```
 
   Kapatmak için bu klasördeki `BlueCaster.desktop` dosyasını silin.

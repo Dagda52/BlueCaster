@@ -309,9 +309,14 @@ Linux では、ドライバーをインストールする必要はありませ�
 {: .warning }
 BlueCaster がアダプターを使っている間、システムの Bluetooth はそのアダプターを使えません。そのアダプターで接続しているキーボードやマウスなどのデバイスは切断されます。
 
-### Debian パッケージで準備する {#linux-package}
+### Debian パッケージをインストールする {#linux-package}
 
-Debian と Ubuntu では、パッケージをインストールすると両方の方法をまとめて準備できます。この場合、この後の手動の手順は不要です。ダウンロードできるパッケージはまだありませんが、次の手順でビルドできます。
+Debian と Ubuntu では、2 つのパッケージで BlueCaster をインストールし、両方の方法をまとめて準備できます。この場合、この後の手動の手順は不要です。
+
+- **`bluecaster`:** BlueCaster のウィンドウです。
+- **`bluecaster-core`:** 音声を再生するプログラムです。アダプターの準備もこのパッケージが行います。ウィンドウを使うには、このパッケージが必要です。
+
+ダウンロードできるパッケージはまだありませんが、次の手順でビルドできます。
 
 1. [ビルドに必要なもの](building#linux)と cargo-about をインストールします。
 
@@ -323,28 +328,30 @@ Debian と Ubuntu では、パッケージをインストールすると両方�
 
    ```bash
    cargo build --release --locked -p bluecaster-core-exe -p bluecaster-hci-open
+   cargo build --release --locked -p bluecaster-ui
    sh packaging/linux/build-deb.sh
    ```
 
 3. パッケージをインストールします。
 
    ```bash
-   sudo apt install ./target/dist/bluecaster_*.deb
+   sudo apt install ./target/dist/bluecaster_*.deb ./target/dist/bluecaster-core_*.deb
    ```
 
 4. アダプターをすでに接続していた場合は、抜いて挿し直します。
 
-これで、どのフォルダーからでも `bluecaster-core` を実行できます。パッケージにはまだ BlueCaster のウィンドウが含まれていないため、アプリのメニューには表示されません。
+これで、アプリのメニューから BlueCaster を開けます。コマンドラインで使う場合は、どのフォルダーからでも `bluecaster-core` を実行できます。
 
+- **デスクトップのない環境:** `bluecaster-core` パッケージだけをインストールします。BlueCaster は、バックグラウンドかコマンドラインで動作します。
 - **更新:** 新しいパッケージをビルドしてインストールします。その後にスクリプトを実行する必要はありません。
-- **アンインストール:** `sudo apt remove bluecaster` を実行します。設定とペアリングは残ります。
+- **アンインストール:** `sudo apt remove bluecaster bluecaster-core` を実行します。設定とペアリングは残ります。
 - **以前に手動で準備した場合:** `sudo rm -rf /usr/local/libexec/bluecaster /etc/udev/rules.d/60-bluecaster.rules` で古いファイルを削除してください。
 
 ### サインイン時に BlueCaster を起動する {#linux-autostart}
 
 パッケージをインストールした場合は、サインインしたときから BlueCaster をバックグラウンドで実行できます。次のいずれかの方法を選んでください。
 
-- **BlueCaster のウィンドウを使う:** ウィンドウをビルドした場合は、**設定 > 全般 > ログイン時に起動** をオンにします。**トレイに最小化して起動** もオンにすると、トレイアイコンだけが表示されます。システムトレイのないデスクトップでは、代わりにウィンドウが開きます。
+- **BlueCaster のウィンドウを使う:** **設定 > 全般 > ログイン時に起動** をオンにします。**トレイに最小化して起動** もオンにすると、トレイアイコンだけが表示されます。システムトレイのないデスクトップでは、代わりにウィンドウが開きます。
 
 - **systemd を使う:** クラッシュしたときも、BlueCaster が自動的に再起動します。
 
@@ -354,11 +361,11 @@ Debian と Ubuntu では、パッケージをインストールすると両方�
 
   オフにするには、`systemctl --user disable --now bluecaster.service` を実行します。
 
-- **デスクトップの自動起動を使う:** システムに systemd がない場合は、この方法を使ってください。
+- **デスクトップの自動起動を使う:** ウィンドウをインストールしておらず、システムに systemd もない場合は、この方法を使ってください。
 
   ```bash
   mkdir -p ~/.config/autostart
-  cp /usr/share/applications/io.github.seiyafunaokajp.bluecaster.desktop ~/.config/autostart/BlueCaster.desktop
+  cp /usr/share/doc/bluecaster-core/examples/BlueCaster.desktop ~/.config/autostart/
   ```
 
   オフにするには、このフォルダーから `BlueCaster.desktop` を削除します。

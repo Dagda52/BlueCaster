@@ -375,6 +375,23 @@ jobs:
           --bluecaster target/debug/bluecaster-core
           --window window/bluecaster
           --out emu-out-window
+      - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
+        with:
+          tool: cargo-about@0.8.2
+      - name: Debian packages
+        # From the debug builds above: whether they can be built and installed,
+        # and the installed window finds the installed core
+        timeout-minutes: 15
+        run: |
+          sudo apt-get install -y desktop-file-utils appstream
+          desktop-file-validate packaging/linux/*.desktop
+          appstreamcli validate --no-net packaging/linux/*.metainfo.xml
+          cargo build --locked -p bluecaster-hci-open
+          sh packaging/linux/build-deb.sh --bin-dir target/debug
+          sudo apt-get install -y --no-install-recommends ./target/dist/*.deb
+          xvfb-run -a -s "-screen 0 1280x1024x24" \
+            target/debug/bluecaster-emu-test window/window-starts-core \
+            --bluecaster /usr/bin/bluecaster-core --window /usr/bin/bluecaster --out emu-out-window/installed
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:

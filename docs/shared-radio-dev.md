@@ -445,7 +445,7 @@ In the code, logs and traces of the broker, "Windows" means the operating system
   sudo sh packaging/linux/install-helper.sh --share
   ```
 
-  If you installed the Debian package, run this command instead. Run it again after each update.
+  If you installed the `bluecaster-core` Debian package, run this command instead. Run it again after each update.
 
   ```bash
   sudo sh /usr/libexec/bluecaster/allow-helper.sh --share

@@ -786,7 +786,7 @@ Alles liegt im Einstellungsordner: `%APPDATA%\BlueCaster` unter Windows, `~/.con
   - Nur das Entwicklerwerkzeug `tools/a2dp_decode` wird mit CMake gebaut.
 - **TypeScript-Typen** für Werkzeuge von Drittanbietern: `cargo test -p ipc export_bindings` generiert TypeScript-Typen des IPC-Protokolls aus den Rust-Typen nach `crates/platform/ipc/bindings`.
 - **Sprachdateien** (`app/lang/*.json`): Das Fenster und das Menü des Kerns im Infobereich verwenden sie beide.
-- **Release**: `installer/build-release.ps1` erstellt das Installationsprogramm (Inno Setup, `installer/BlueCaster.iss`), das portable ZIP, das Symbol-ZIP und das Updater-Manifest. Unter macOS erstellt `packaging/macos/build-bundle.sh` das App-Bundle und die `.dmg`-Datei. Siehe [Bauen](building).
+- **Release**: `installer/build-release.ps1` erstellt das Installationsprogramm (Inno Setup, `installer/BlueCaster.iss`), das portable ZIP, das Symbol-ZIP und das Updater-Manifest. Unter macOS erstellt `packaging/macos/build-bundle.sh` das App-Bundle und die `.dmg`-Datei. Unter Linux erstellt `packaging/linux/build-deb.sh` zwei Debian-Pakete: `bluecaster-core` mit dem Kern und seinem Hilfsprogramm sowie `bluecaster` mit dem Fenster. Ein Computer ohne Desktop braucht nur `bluecaster-core`. Siehe [Bauen](building).
 
 ## Wichtige Hinweise {#important-considerations}
 

@@ -89,6 +89,8 @@ target/release/bluecaster-emu-pipewire cargo test -p bluecaster-core --test pipe
 
 Wenn Sie BlueCaster stattdessen über die Befehlszeile verwenden möchten, starten Sie `target/release/bluecaster-core --cli`. Die [Einrichtung](setup#linux) erklärt, wie Sie den Zugriff auf den Adapter einrichten und auswählen, was gesendet wird.
 
+Damit BlueCaster im App-Menü erscheint, bauen und installieren Sie die [Debian-Pakete](setup#linux-package).
+
 ## Unter macOS bauen {#macos}
 
 Die App benötigt macOS 14.6 oder neuer. Installieren Sie die Befehlszeilenwerkzeuge von Xcode (`xcode-select --install`) und Rust und bauen Sie dann:

@@ -391,18 +391,18 @@ Windows her seferinde yönetici izni ister. Önce karar vermeniz gereken bir şe
 
 ## Linux (Deneysel) {#linux}
 
-BlueCaster penceresi henüz gerçek bir Linux masaüstünde veya gerçek kulaklıklarla test edilmedi. Debian paketi pencereyi içermez, bu nedenle pencereyi [kaynak koddan derlemeniz](building#linux) gerekir. Bağdaştırıcınızı hazırlamak için [Kurulum](setup#linux) sayfasına bakın.
+BlueCaster penceresi henüz gerçek bir Linux masaüstünde veya gerçek kulaklıklarla test edilmedi. BlueCaster'ı yüklemek ve bağdaştırıcınızı hazırlamak için [Kurulum](setup#linux) sayfasına bakın.
 
 Linux'ta Windows'a göre şunlar farklıdır:
 
-- **Pencereyi açma:** Kaynak kod klasöründe `target/release/bluecaster` komutunu çalıştırın. Pencere, Wayland ve X11'i destekler.
+- **Pencereyi açma:** BlueCaster'ı uygulama menüsünden açın. [Debian paketlerini](setup#linux-package) yüklemediyseniz kaynak kod klasöründe `target/release/bluecaster` komutunu çalıştırın. Pencere, Wayland ve X11'i destekler.
 - **Bildirim alanı:** Masaüstünüzde bildirim alanı varsa BlueCaster orada bir simge gösterir. GNOME'da bu simgeler için bir uzantı gerekir. Pencereyi açmak için simgeye tıklayın. Linux'ta bildirim alanı penceresi yoktur.
-- **Pencereyi kapatma:** Ses çalmaya devam eder. BlueCaster'ı durdurmak için **Ayarlar > BlueCaster'dan çık**'ı seçin veya `target/release/bluecaster-core --quit` komutunu çalıştırın. Masaüstünüzde bildirim alanı varsa **Ayarlar > Genel > Kapatıldığında bildirim alanına küçült** seçeneğini de kapatabilirsiniz. Bu durumda pencereyi kapattığınızda BlueCaster'dan da çıkılır.
+- **Pencereyi kapatma:** Ses çalmaya devam eder. BlueCaster'ı durdurmak için **Ayarlar > BlueCaster'dan çık**'ı seçin veya `bluecaster-core --quit` komutunu çalıştırın. Masaüstünüzde bildirim alanı varsa **Ayarlar > Genel > Kapatıldığında bildirim alanına küçült** seçeneğini de kapatabilirsiniz. Bu durumda pencereyi kapattığınızda BlueCaster'dan da çıkılır.
 - **Otomatik başlatma:** **Ayarlar > Genel > Oturum açıldığında başlat** seçeneğini açın. Her oturum açtığınızda BlueCaster penceresi açılır. Masaüstünüzde bildirim alanı varsa yalnızca simgenin görünmesi için **Bildirim alanında başlat** seçeneğini de açabilirsiniz.
 - **Çıkış kaynağı:** **Sistem varsayılanı**'nı, bir ses cihazını, bir uygulamayı veya **BlueCaster** sanal cihazını seçin. Sanal cihazı seçerseniz sesi yalnızca kulaklığınızdan duyarsınız. Sanal kablo gerekmez. Ses yakalamak için [PipeWire](setup#linux-sound) gerekir.
 - **Ses düzeyi:** **Windows ses düzeyi eşitleme** seçeneğinin adı **Sistem ses düzeyi eşitleme** olarak görünür.
 - **Kulaklık düğmeleri:** Düğmeler, o anda çalan medya oynatıcıyı veya en son kullandığınız oynatıcıyı denetler. Oynatıcının, masaüstünüzün medya denetimlerini desteklemesi gerekir.
-- **Güncelleştirmeler:** BlueCaster, Linux'ta güncelleştirmeleri denetlemez. Güncelleştirmek için yeni sürümü kaynak koddan derleyin.
+- **Güncelleştirmeler:** BlueCaster, Linux'ta güncelleştirmeleri denetlemez. Güncelleştirmek için yeni sürümü derleyin, ardından [paketlerini yükleyin](setup#linux-package).
 - **Ayarlar klasörü:** BlueCaster ayarlarını `~/.config/bluecaster` klasöründe saklar.
 - **Sürücüler:** Linux'ta sürücü gerekmez. Bu nedenle BlueCaster'da sürücü düğmeleri bulunmaz ve Windows'taki eşleştirmeler içe aktarılamaz.
 - **Henüz kullanılamayanlar:** Kısayol tuşları ve kulaklık mikrofonunun pencereden kullanılması. Mikrofonu kullanmak için BlueCaster'ı [komut satırından](setup#linux-microphone) çalıştırın.
