@@ -360,14 +360,14 @@ O **Assistente de configuração** abre na primeira inicialização, até você 
 - Durante a transmissão, o menu também pode mostrar **Silenciar microfone** (se houver um microfone de headset configurado) e **Redefinir atraso de áudio** (consulte [Atraso que aumenta](#growing-delay)).
 - No modo de desenvolvedor, ative **Desenvolvedor > Recursos > Mostrar o nível de bateria no ícone da área de notificação** para mostrar em número o nível de bateria do dispositivo que recebe a transmissão. Se o dispositivo não informar o nível de bateria, o ícone do BlueCaster continua.
 
-### Trocar o adaptador pela área de notificação {#tray-adapter}
+### Alternar o adaptador pelo menu da área de notificação {#tray-adapter}
 
 O menu da área de notificação permite passar o adaptador Bluetooth do BlueCaster para o Windows e vice-versa:
 
 - **Devolver o adaptador ao Windows** interrompe a transmissão e permite que o Windows volte a usar o adaptador.
-- **Usar o adaptador com o BlueCaster e conectar** retoma o adaptador e conecta o último dispositivo usado. Essa opção aparece quando o BlueCaster já usou o adaptador antes. Os dispositivos emparelhados com o Windows por esse adaptador param de funcionar até você devolvê-lo.
+- **Usar o adaptador com o BlueCaster e conectar** retoma o adaptador e conecta o último dispositivo usado. Essa opção aparece se o BlueCaster já tiver usado o adaptador. Os dispositivos emparelhados com o Windows por esse adaptador param de funcionar até você devolvê-lo.
 
-O Windows pede permissão de administrador todas as vezes. Se você precisar decidir algo antes, a tela **Adaptadores** é aberta. Isso acontece, por exemplo, quando é preciso remover um pacote de driver ou quando um mouse deixaria de funcionar no Windows.
+O Windows pede permissão de administrador todas as vezes. Se você precisar decidir algo antes, a tela **Adaptadores** é aberta em vez disso. Isso acontece, por exemplo, quando é preciso remover um pacote de driver ou quando um mouse deixaria de funcionar no Windows.
 
 ### Onde a janela da área de notificação abre {#flyout-position}
 

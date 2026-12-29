@@ -344,7 +344,7 @@ Un adaptateur que BlueCaster ne peut pas utiliser (certains modèles MediaTek, Q
 
 - Les raccourcis fonctionnent dans toutes les applications, y compris les jeux.
 - Pour définir un raccourci, sélectionnez son bouton et appuyez sur les touches : Ctrl, Alt, Maj ou Win avec une lettre, un chiffre, F1 à F24, Espace, une touche de direction, Inser, Suppr, Début, Fin, Page préc., Page suiv. ou une touche du pavé numérique autre qu’Entrée. Les chiffres et la touche décimale du pavé numérique ne fonctionnent que si Verr Num est activé.
-- Sous **Adaptateur Bluetooth**, il y a un raccourci pour chacune des deux [options de l'adaptateur du menu de la zone de notification](#tray-adapter).
+- Sous **Adaptateur Bluetooth**, il y a un raccourci pour chacune des deux [options de l'adaptateur dans le menu de la zone de notification](#tray-adapter).
 - Sous **Contrôle du bruit**, les écouteurs avec contrôle du bruit ont un raccourci pour chaque mode, ainsi que **Mode suivant** et **Désactivé**. Appuyez une fois sur le raccourci d'un mode pour l'activer, puis de nouveau pour désactiver le contrôle du bruit. **Mode suivant** passe au mode suivant pris en charge par les écouteurs. Ces raccourcis apparaissent en mode développeur ou quand les écouteurs connectés proposent le contrôle du bruit.
 
 **À propos** affiche la version, les licences et la fenêtre des câbles audio virtuels.
@@ -360,7 +360,7 @@ L'**Assistant de configuration** s'ouvre au premier démarrage, jusqu'à ce que 
 - Pendant la diffusion, le menu peut aussi proposer **Couper le micro** (si un micro de casque est configuré) et **Réinitialiser le retard audio** (voir [Délai qui augmente](#growing-delay)).
 - En mode développeur, activez **Développeur > Fonctionnalités > Afficher le niveau de batterie sur l'icône de la zone de notification** pour afficher sous forme de nombre le niveau de batterie de l'appareil vers lequel vous diffusez. Si l'appareil n'indique pas son niveau de batterie, l'icône BlueCaster reste affichée.
 
-### Changer l'adaptateur de mains depuis la zone de notification {#tray-adapter}
+### Basculer l'adaptateur depuis la zone de notification {#tray-adapter}
 
 Le menu de la zone de notification permet de passer l'adaptateur Bluetooth de BlueCaster à Windows, et inversement :
 

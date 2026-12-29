@@ -2003,7 +2003,7 @@
   "tray.disconnect": "Отключить",
   "tray.more_devices": "Другие устройства",
   "tray.mute_mic": "Выключить микрофон",
-  "tray.adapter_connect": "Передать адаптер BlueCaster и подключиться",
+  "tray.adapter_connect": "Переключить адаптер на BlueCaster и подключиться",
   "tray.adapter_returned": "Windows снова может использовать адаптер Bluetooth.",
   "error.profile_save": "Не удалось сохранить настройки",
   "error.core_priority": "Не удалось изменить приоритет службы.",

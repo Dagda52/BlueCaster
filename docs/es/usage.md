@@ -367,7 +367,7 @@ El menú de la bandeja permite pasar el adaptador Bluetooth de BlueCaster a Wind
 - **Devolver el adaptador a Windows** detiene la transmisión y permite que Windows vuelva a usar el adaptador.
 - **Usar el adaptador con BlueCaster y conectar** recupera el adaptador y conecta el último dispositivo que usó. Esta opción aparece si BlueCaster ya ha usado el adaptador antes. Los dispositivos emparejados con Windows a través del adaptador dejan de funcionar hasta que lo devuelva.
 
-Windows pide permiso de administrador cada vez. Si antes debe decidir algo, se abre la pantalla **Adaptador**. Por ejemplo, cuando hay que quitar un paquete de controladores o cuando un ratón dejaría de funcionar en Windows.
+Windows pide permiso de administrador cada vez. Si antes debe decidir algo, se abre en su lugar la pantalla **Adaptador**. Esto ocurre, por ejemplo, cuando hay que quitar un paquete de controladores o cuando un ratón dejaría de funcionar en Windows.
 
 ### Dónde se abre el panel desplegable {#flyout-position}
 

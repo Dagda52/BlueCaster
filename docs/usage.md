@@ -361,12 +361,12 @@ The **Setup Wizard** opens on the first start, until you finish or skip it once.
 
 ### Switching the adapter from the tray {#tray-adapter}
 
-The tray menu can hand the Bluetooth adapter over between BlueCaster and Windows:
+From the tray menu, you can switch the Bluetooth adapter between BlueCaster and Windows:
 
 - **Return the adapter to Windows** stops streaming, then lets Windows use the adapter again.
-- **Switch the adapter to BlueCaster and connect** takes the adapter back and connects the device you used last. This option appears once BlueCaster has used the adapter before. Devices paired with Windows through the adapter stop working until you return the adapter.
+- **Switch the adapter to BlueCaster and connect** takes the adapter back and connects the device you used last. This option appears only if BlueCaster has used the adapter before. Devices paired with Windows through the adapter stop working until you return the adapter to Windows.
 
-Windows asks for administrator permission each time. If you need to decide something first, the **Adapters** screen opens instead. Examples are a driver package to remove, or a mouse that would stop working in Windows.
+Windows asks for administrator permission each time. If you need to decide something first, the **Adapters** screen opens instead. This happens, for example, when a driver package must be removed or a mouse would stop working in Windows.
 
 ### Where the flyout opens {#flyout-position}
 
