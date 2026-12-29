@@ -29,6 +29,7 @@ bluecaster-emu-hearing-aid --transport tcp:HOST:PORT [options]
   --appears-after SECONDS    how long after READY it starts to advertise (not with --privacy)
   --privacy                  advertises with private addresses
   --new-address              takes a new private address when the PC's first scan ends (needs --control and --privacy)
+  --late-new-address         the same soon after the PC's second scan started, which heard the old address by then
   --drop-first N             the PC's first N links end while they are being encrypted (needs --control)
   --render-delay MS          how late it plays, as it says (default: 160)
   --out FILE                 writes the audio it gets, as G.722 without the sequence counters
@@ -38,6 +39,9 @@ Prints READY and its address once it can be connected to, then one line per even
 
 /// "Connection failed to be established": how a link ends that never worked
 const NEVER_WORKED: u8 = 0x3E;
+/// Longer than the 30 ms between two advertisements, and shorter than
+/// BlueCaster takes to look at what its scan heard (100 ms)
+const HEARD_ONCE: Duration = Duration::from_millis(40);
 /// The PC's adapter is the first one of `bluecaster-emu`
 const PC: u64 = 0;
 
@@ -47,6 +51,7 @@ struct Args {
     control: Option<String>,
     description: Description,
     new_address: bool,
+    late_new_address: bool,
     drop_first: u32,
     appears_after: Option<u64>,
     out: Option<PathBuf>,
@@ -61,6 +66,7 @@ fn parse(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, String>
         control: None,
         description,
         new_address: false,
+        late_new_address: false,
         drop_first: 0,
         appears_after: None,
         out: None,
@@ -86,6 +92,7 @@ fn parse(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, String>
             "--pair" => parsed.description.pair = true,
             "--privacy" => parsed.description.privacy = true,
             "--new-address" => parsed.new_address = true,
+            "--late-new-address" => parsed.late_new_address = true,
             "--drop-first" => parsed.drop_first = number(&value()?)?,
             "--appears-after" => parsed.appears_after = Some(number(&value()?)?),
             "--render-delay" => parsed.description.render_delay_ms = number(&value()?)?,
@@ -97,11 +104,12 @@ fn parse(mut args: impl Iterator<Item = String>) -> Result<Option<Args>, String>
     if parsed.transport.is_empty() {
         return Err("no --transport given".into());
     }
-    if (parsed.new_address || parsed.drop_first != 0) && parsed.control.is_none() {
-        return Err("--new-address and --drop-first need --control".into());
+    let moves = parsed.new_address || parsed.late_new_address;
+    if (moves || parsed.drop_first != 0) && parsed.control.is_none() {
+        return Err("--new-address, --late-new-address and --drop-first need --control".into());
     }
-    if parsed.new_address && !parsed.description.privacy {
-        return Err("--new-address needs --privacy".into());
+    if moves && !parsed.description.privacy {
+        return Err("--new-address and --late-new-address need --privacy".into());
     }
     if parsed.appears_after.is_some() && parsed.description.privacy {
         return Err("--appears-after: a private address is not known before".into());
@@ -125,12 +133,21 @@ fn run(args: Args) -> Result<(), String> {
     if let Some(address) = &args.control {
         let told = runtime.clone();
         let mut new_address = args.new_address;
+        let mut late_new_address = args.late_new_address;
+        let mut scans = 0;
         let control = Control::connect(address, move |event| match event["event"].as_str() {
             Some("fault") if event["kind"] == "le_encryption_fails" => told.with(|aid, _| aid.dropped()),
             Some("le_scanning")
                 if event["controller"] == PC && event["on"] == false && std::mem::take(&mut new_address) =>
             {
                 told.with(|aid, host| aid.take_new_address(host));
+            }
+            Some("le_scanning") if event["controller"] == PC && event["on"] == true => {
+                scans += 1;
+                if scans == 2 && std::mem::take(&mut late_new_address) {
+                    std::thread::sleep(HEARD_ONCE);
+                    told.with(|aid, host| aid.take_new_address(host));
+                }
             }
             _ => {}
         })?;
@@ -192,6 +209,7 @@ mod tests {
             "--transport tcp:x --side both",
             "--transport tcp:x --drop-first 1",
             "--transport tcp:x --control c --new-address",
+            "--transport tcp:x --control c --late-new-address",
             "--transport tcp:x --privacy --appears-after 1",
         ] {
             assert!(of(wrong).is_err(), "{wrong}");

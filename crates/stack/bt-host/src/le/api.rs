@@ -349,17 +349,19 @@ impl BtHost {
     /// `link`, the parameters a hearing aid streams with (one may drop a
     /// link that does not), and a link that fails to be established is not
     /// connected again here: the hearing aid may advertise with a new
-    /// address after it. Err: why, and the HCI status or reason that ended
-    /// the attempt (0: none).
+    /// address after it. For the same reason it gives up ([`LE_NO_LINK`])
+    /// when the link is not up after `within`. Err: why, and the HCI status
+    /// or reason that ended the attempt (0: none).
     pub fn le_connect_hearing_aid(
         &self,
         addr: LeAddr,
         name: &str,
+        within: Duration,
         timeout: Duration,
         link: LeLinkParams,
     ) -> Result<LeDeviceId, (String, u8)> {
         let options = ConnectOptions { bare: true, link: Some(link), no_retry: true, ..Default::default() };
-        self.le_connect_with_reason(addr, name, timeout, timeout, options)
+        self.le_connect_with_reason(addr, name, within, timeout, options)
     }
 
     fn le_connect_as(
