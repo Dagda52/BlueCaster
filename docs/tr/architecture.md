@@ -77,7 +77,7 @@ flowchart TB
   - Pencereyi kapatmak veya pencerenin çökmesi sesi durdurmaz.
   - Kapatma pencereyi yalnızca gizler, bu nedenle pencere bildirim alanından anında yeniden açılır.
 - **Linux ve macOS, Windows'tan farklıdır.**
-  - Linux'ta henüz pencere veya bildirim alanı simgesi yoktur.
+  - Linux'ta henüz bildirim alanı simgesi yoktur. Pencere henüz gerçek bir Linux masaüstünde test edilmedi.
   - macOS'ta bildirim alanı simgesi yerine menü çubuğunda bir simge vardır. Bu simgeyi kullanarak BlueCaster'dan çıktığınızda çekirdek de durur.
   - `bluecaster-core`, `--cli` olmadan başlatıldığında çalışmaya devam eder ve diğer programlar çekirdeği yuvası üzerinden denetler.
   - Yuvaya yalnızca tek bir çekirdek sahip olabilir. İkinci bir çekirdek başlatılırsa BlueCaster'ın zaten çalıştığını bildirir.

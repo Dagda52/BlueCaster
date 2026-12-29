@@ -788,9 +788,9 @@ LE 密钥的来源：
 
 | 组件 | Windows 10（x64 / ARM64） | Windows 11（x64 / ARM64） | Linux（Ubuntu） |
 |:----------|:----------------:|:----------------:|:--------------:|
-| **BlueCaster**（窗口、托盘） | ✅（尚未在真实硬件上试用） | ✅ | ❌ |
+| **BlueCaster**（窗口、托盘） | ✅（尚未在真实硬件上试用） | ✅ | 实验性，仅窗口 |
 | `bluecaster-core --cli`（命令行） | ✅（尚未在真实硬件上试用） | ✅ | 实验性，尚未发布（请参阅 [Linux](setup#linux)） |
-| [从源代码构建](building) | ✅（Rust、Visual Studio 2022+） | ✅（Rust、Visual Studio 2022+） | 仅命令行程序（请参阅[在 Linux 上构建](building#linux)） |
+| [从源代码构建](building) | ✅（Rust、Visual Studio 2022+） | ✅（Rust、Visual Studio 2022+） | ✅（请参阅[在 Linux 上构建](building#linux)） |
 | `bluecaster_decode`（媒体流检查工具） | ✅ | ✅ | ✅ |
 | 端到端测试 `tools/bluecaster-emu-test` | ✅ | ✅ | ✅（部分测试需要 Windows） |
 | 虚拟适配器 `bluecaster-emu --controller vhci` | ❌ | ❌ | ✅ |

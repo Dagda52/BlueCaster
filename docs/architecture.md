@@ -76,7 +76,7 @@ flowchart TB
   - Closing the window, or a window crash, does not stop the audio.
   - Closing only hides the window, so reopening it from the tray is instant.
 - **Linux and macOS differ from Windows.**
-  - Linux has no window or tray icon yet.
+  - Linux has no tray icon yet. The window has not been tested on a real Linux desktop.
   - On macOS, BlueCaster has a menu bar item instead of a tray icon. Quitting the app also stops the core.
   - `bluecaster-core` without `--cli` keeps running, and other programs control the core over its socket.
   - Only one core can own the socket. Starting a second core reports that BlueCaster is already running.

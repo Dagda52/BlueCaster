@@ -788,9 +788,9 @@ Wer diese Schlüssel hat, kann sich als das Gerät ausgeben. Geben Sie sie nicht
 
 | Komponente | Windows 10 (x64 / ARM64) | Windows 11 (x64 / ARM64) | Linux (Ubuntu) |
 |:-----------|:----------------:|:----------------:|:--------------:|
-| **BlueCaster** (Fenster, Infobereich) | ✅ (noch nicht auf echter Hardware ausprobiert) | ✅ | ❌ |
+| **BlueCaster** (Fenster, Infobereich) | ✅ (noch nicht auf echter Hardware ausprobiert) | ✅ | Experimentell, nur das Fenster |
 | `bluecaster-core --cli` (Befehlszeile) | ✅ (noch nicht auf echter Hardware ausprobiert) | ✅ | Experimentell, noch keine Veröffentlichung (siehe [Linux](setup#linux)) |
-| [Aus dem Quellcode bauen](building) | ✅ (Rust, Visual Studio 2022+) | ✅ (Rust, Visual Studio 2022+) | Nur Befehlszeile (siehe [Unter Linux bauen](building#linux)) |
+| [Aus dem Quellcode bauen](building) | ✅ (Rust, Visual Studio 2022+) | ✅ (Rust, Visual Studio 2022+) | ✅ (siehe [Unter Linux bauen](building#linux)) |
 | `bluecaster_decode` (Stream-Prüfer) | ✅ | ✅ | ✅ |
 | End-to-End-Test `tools/bluecaster-emu-test` | ✅ | ✅ | ✅ (einige Testfälle erfordern Windows) |
 | Virtueller Adapter `bluecaster-emu --controller vhci` | ❌ | ❌ | ✅ |

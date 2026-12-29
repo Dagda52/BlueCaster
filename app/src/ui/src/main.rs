@@ -62,6 +62,13 @@ use crate::core::{Core, Transport};
 actions!(bluecaster, [OpenDiagnostics]);
 
 fn main() {
+    #[cfg(not(windows))]
+    if !system::has_display() {
+        eprintln!(
+            "BlueCaster's window needs a Wayland or X11 display. To use BlueCaster without a window, run bluecaster-core."
+        );
+        std::process::exit(1);
+    }
     // The settings folder of 2.0.x is moved by whichever process comes
     // first, but not under a 2.0.x core or v1 that still writes to it (the
     // core stops them and moves it then)

@@ -788,9 +788,9 @@ Toute personne qui possède ces clés peut se faire passer pour l'appareil. Ne l
 
 | Composant | Windows 10 (x64 / ARM64) | Windows 11 (x64 / ARM64) | Linux (Ubuntu) |
 |:----------|:----------------:|:----------------:|:--------------:|
-| **BlueCaster** (fenêtre, zone de notification) | ✅ (pas encore essayé sur du vrai matériel) | ✅ | ❌ |
+| **BlueCaster** (fenêtre, zone de notification) | ✅ (pas encore essayé sur du vrai matériel) | ✅ | Expérimental, fenêtre uniquement |
 | `bluecaster-core --cli` (ligne de commande) | ✅ (pas encore essayé sur du vrai matériel) | ✅ | Expérimental, pas encore de version publiée (voir [Linux](setup#linux)) |
-| [Compilation depuis les sources](building) | ✅ (Rust, Visual Studio 2022+) | ✅ (Rust, Visual Studio 2022+) | Ligne de commande uniquement (voir [Compiler sous Linux](building#linux)) |
+| [Compilation depuis les sources](building) | ✅ (Rust, Visual Studio 2022+) | ✅ (Rust, Visual Studio 2022+) | ✅ (voir [Compiler sous Linux](building#linux)) |
 | `bluecaster_decode` (vérificateur de flux) | ✅ | ✅ | ✅ |
 | Test de bout en bout `tools/bluecaster-emu-test` | ✅ | ✅ | ✅ (certains cas nécessitent Windows) |
 | Adaptateur virtuel `bluecaster-emu --controller vhci` | ❌ | ❌ | ✅ |

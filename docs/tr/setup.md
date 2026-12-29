@@ -288,7 +288,7 @@ BlueCaster, bulduğu ilk WinUSB bağdaştırıcısını kullanır. Başka bir ba
 
 ## Linux (Deneysel) {#linux}
 
-Henüz bir Linux sürümü yok. BlueCaster'ın komut satırı programı `bluecaster-core`'u [kaynak koddan](building#linux) derleyebilirsiniz. BlueCaster, Linux'ta henüz gerçek USB bağdaştırıcılarıyla test edilmedi.
+Henüz bir Linux sürümü yok, ancak BlueCaster'ı [kaynak koddan](building#linux) derleyebilirsiniz. BlueCaster Linux'ta henüz gerçek USB bağdaştırıcılarıyla, penceresi de gerçek bir Linux masaüstünde test edilmedi. Bu kılavuzda BlueCaster'ın komut satırı programı `bluecaster-core` kullanılır.
 
 Linux'ta sürücü yüklemeniz gerekmez. BlueCaster bir bağdaştırıcıyı iki yolla kullanabilir ve birini otomatik olarak seçer:
 
@@ -334,7 +334,7 @@ Debian ve Ubuntu'da bir paket iki yolu da tek seferde kurar. Böylece aşağıda
 
 4. Bağdaştırıcınız zaten takılıysa çıkarıp yeniden takın.
 
-Artık `bluecaster-core` programını herhangi bir klasörden çalıştırabilirsiniz. BlueCaster'ın Linux'ta henüz penceresi olmadığından uygulama menüsünde görünmez.
+Artık `bluecaster-core` programını herhangi bir klasörden çalıştırabilirsiniz. Paket henüz BlueCaster penceresini içermediğinden BlueCaster uygulama menüsünde görünmez.
 
 - **Güncelleştirmeler:** Yeni paketi oluşturup yükleyin. Sonrasında betik çalıştırmanız gerekmez.
 - **Kaldırma:** `sudo apt remove bluecaster` komutunu çalıştırın. Ayarlarınız ve eşleştirmeleriniz korunur.

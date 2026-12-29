@@ -68,11 +68,12 @@ cargo build --release -p bluecaster-core-exe -p bluecaster-driver -p bluecaster-
 
 ## Compiler sous Linux {#linux}
 
-Sous Linux, vous pouvez compiler le programme en ligne de commande, `bluecaster-core`, et son programme d'aide `bluecaster-hci-open`. Il n'y a pas de fenêtre. Sous Ubuntu 24.04 ou Debian, installez les paquets requis, puis compilez :
+Sous Linux, vous pouvez compiler la fenêtre (`bluecaster`), le programme en ligne de commande (`bluecaster-core`) et son programme d'aide (`bluecaster-hci-open`). La fenêtre n'a pas encore été testée sur un vrai bureau Linux. Sous Ubuntu 24.04 ou Debian, installez les paquets requis, puis compilez :
 
 ```bash
-sudo apt install build-essential cmake pkg-config libpipewire-0.3-dev libclang-dev
-cargo build --release -p bluecaster-core-exe -p bluecaster-hci-open
+sudo apt install build-essential cmake pkg-config libpipewire-0.3-dev libclang-dev \
+    libwayland-dev libxkbcommon-x11-dev libfontconfig-dev fonts-dejavu-core
+cargo build --release -p bluecaster-ui -p bluecaster-core-exe -p bluecaster-hci-open
 ```
 
 Les tests qui capturent et lisent du son ont aussi besoin des paquets `pipewire`, `pipewire-bin` et `wireplumber`. Les tests s'exécutent dans leur propre session PipeWire, séparée de celle de votre bureau :
@@ -82,7 +83,9 @@ cargo build --release -p bluecaster-emu-test
 target/release/bluecaster-emu-pipewire cargo test -p audio-capture -p audio-render --test pipewire -- --test-threads 1
 ```
 
-Démarrez le programme avec `target/release/bluecaster-core --cli`. Le [guide d'installation](setup#linux) explique comment configurer l'accès à l'adaptateur et choisir ce qui est envoyé.
+Ouvrez la fenêtre avec `target/release/bluecaster`. Fermer la fenêtre n'arrête pas le son. Pour quitter BlueCaster, exécutez `target/release/bluecaster-core --quit`.
+
+Pour utiliser BlueCaster en ligne de commande, exécutez `target/release/bluecaster-core --cli`. Le [guide d'installation](setup#linux) explique comment configurer l'accès à l'adaptateur et choisir ce qui est envoyé.
 
 ## Compiler sous macOS {#macos}
 

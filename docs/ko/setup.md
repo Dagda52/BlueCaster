@@ -288,7 +288,7 @@ BlueCaster는 WinUSB가 설치된 어댑터 중 처음 찾은 어댑터를 사�
 
 ## Linux (실험적) {#linux}
 
-Linux용 릴리스는 아직 없습니다. BlueCaster의 명령줄 프로그램인 `bluecaster-core`는 [소스에서 빌드](building#linux)할 수 있습니다. Linux에서는 아직 실제 USB 어댑터로 BlueCaster를 테스트하지 않았습니다.
+Linux용 릴리스는 아직 없지만 BlueCaster를 [소스에서 빌드](building#linux)할 수 있습니다. Linux에서는 아직 실제 USB 어댑터로 BlueCaster를 테스트하지 않았고, 실제 Linux 데스크톱에서 창을 테스트하지도 않았습니다. 이 가이드에서는 BlueCaster의 명령줄 프로그램인 `bluecaster-core`를 사용합니다.
 
 Linux에서는 드라이버를 설치할 필요가 없습니다. BlueCaster는 두 가지 방법으로 어댑터를 사용할 수 있으며, 그중 하나를 자동으로 고릅니다.
 
@@ -334,7 +334,7 @@ Debian과 Ubuntu에서는 패키지 하나로 두 방법을 한 번에 설정할
 
 4. 어댑터가 이미 꽂혀 있었다면 뽑았다가 다시 꽂습니다.
 
-이제 어느 폴더에서나 `bluecaster-core`를 실행할 수 있습니다. Linux용 BlueCaster에는 아직 창이 없으므로 앱 메뉴에는 표시되지 않습니다.
+이제 어느 폴더에서나 `bluecaster-core`를 실행할 수 있습니다. 패키지에는 아직 BlueCaster 창이 들어 있지 않으므로 앱 메뉴에는 표시되지 않습니다.
 
 - **업데이트:** 새 패키지를 빌드해서 설치하세요. 그 뒤에 스크립트를 실행할 필요는 없습니다.
 - **제거:** `sudo apt remove bluecaster`를 실행하세요. 설정과 페어링은 그대로 남습니다.

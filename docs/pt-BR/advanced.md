@@ -788,9 +788,9 @@ Qualquer pessoa com essas chaves pode se passar pelo dispositivo. Não compartil
 
 | Componente | Windows 10 (x64 / ARM64) | Windows 11 (x64 / ARM64) | Linux (Ubuntu) |
 |:----------|:----------------:|:----------------:|:--------------:|
-| **BlueCaster** (janela, área de notificação) | ✅ (ainda não testado em hardware real) | ✅ | ❌ |
+| **BlueCaster** (janela, área de notificação) | ✅ (ainda não testado em hardware real) | ✅ | Experimental, somente a janela |
 | `bluecaster-core --cli` (linha de comando) | ✅ (ainda não testado em hardware real) | ✅ | Experimental, ainda sem versão lançada (consulte [Linux](setup#linux)) |
-| [Compilação a partir do código-fonte](building) | ✅ (Rust, Visual Studio 2022+) | ✅ (Rust, Visual Studio 2022+) | Somente a linha de comando (consulte [Compilar no Linux](building#linux)) |
+| [Compilação a partir do código-fonte](building) | ✅ (Rust, Visual Studio 2022+) | ✅ (Rust, Visual Studio 2022+) | ✅ (consulte [Compilar no Linux](building#linux)) |
 | `bluecaster_decode` (verificador da transmissão) | ✅ | ✅ | ✅ |
 | Teste de ponta a ponta `tools/bluecaster-emu-test` | ✅ | ✅ | ✅ (alguns casos exigem o Windows) |
 | Adaptador virtual `bluecaster-emu --controller vhci` | ❌ | ❌ | ✅ |

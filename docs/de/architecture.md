@@ -77,7 +77,7 @@ flowchart TB
   - Wird das Fenster geschlossen oder stürzt es ab, läuft der Ton weiter.
   - Beim Schließen wird das Fenster nur ausgeblendet, daher öffnet es sich über den Infobereich sofort wieder.
 - **Unter Linux und macOS ist einiges anders als unter Windows.**
-  - Unter Linux gibt es noch kein Fenster und kein Symbol im Infobereich.
+  - Unter Linux gibt es noch kein Symbol im Infobereich. Das Fenster wurde noch nicht auf einem echten Linux-Desktop getestet.
   - Unter macOS hat das Fenster ein Symbol in der Menüleiste statt im Infobereich. Wird BlueCaster dort beendet, endet auch der Kern.
   - `bluecaster-core` ohne `--cli` läuft dauerhaft, und andere Programme steuern den Kern über seinen Socket.
   - Nur ein Kern kann den Socket belegen. Wird ein zweiter Kern gestartet, meldet er, dass BlueCaster bereits läuft.

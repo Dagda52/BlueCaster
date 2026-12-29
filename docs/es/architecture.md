@@ -77,7 +77,7 @@ flowchart TB
   - Cerrar la ventana, o que la ventana se bloquee, no detiene el audio.
   - Cerrar la ventana solo la oculta, así que volver a abrirla desde la bandeja es instantáneo.
 - **Linux y macOS se diferencian de Windows.**
-  - En Linux todavía no hay ventana ni icono de la bandeja.
+  - En Linux todavía no hay icono de la bandeja. La ventana aún no se ha probado en un escritorio Linux real.
   - En macOS, la ventana tiene un icono en la barra de menús en lugar del icono de la bandeja. En ese sistema, al salir de BlueCaster también se detiene el núcleo.
   - `bluecaster-core` sin `--cli` sigue en ejecución, y otros programas controlan el núcleo a través de su socket.
   - Solo un núcleo puede usar el socket. Si se inicia un segundo núcleo, este indica que BlueCaster ya está en ejecución.

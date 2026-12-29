@@ -68,11 +68,12 @@ cargo build --release -p bluecaster-core-exe -p bluecaster-driver -p bluecaster-
 
 ## Linux でのビルド {#linux}
 
-Linux では、コマンドラインプログラムの `bluecaster-core` と、そのヘルパーの `bluecaster-hci-open` をビルドできます。ウィンドウはありません。Ubuntu 24.04 または Debian では、必要なパッケージをインストールしてからビルドします。
+Linux では、ウィンドウ（`bluecaster`）、コマンドラインプログラム（`bluecaster-core`）、そのヘルパー（`bluecaster-hci-open`）をビルドできます。実際の Linux デスクトップでのウィンドウの動作は、まだ確認していません。Ubuntu 24.04 または Debian では、必要なパッケージをインストールしてからビルドします。
 
 ```bash
-sudo apt install build-essential cmake pkg-config libpipewire-0.3-dev libclang-dev
-cargo build --release -p bluecaster-core-exe -p bluecaster-hci-open
+sudo apt install build-essential cmake pkg-config libpipewire-0.3-dev libclang-dev \
+    libwayland-dev libxkbcommon-x11-dev libfontconfig-dev fonts-dejavu-core
+cargo build --release -p bluecaster-ui -p bluecaster-core-exe -p bluecaster-hci-open
 ```
 
 音声の取り込みや再生のテストには、`pipewire`、`pipewire-bin`、`wireplumber` パッケージも必要です。テストは、デスクトップのセッションとは別の、専用の PipeWire セッションで実行されます。
@@ -82,7 +83,9 @@ cargo build --release -p bluecaster-emu-test
 target/release/bluecaster-emu-pipewire cargo test -p audio-capture -p audio-render --test pipewire -- --test-threads 1
 ```
 
-プログラムは `target/release/bluecaster-core --cli` で起動します。アダプターへのアクセスの設定と、送る音声の選び方は、[セットアップ](setup#linux)で説明しています。
+ウィンドウは `target/release/bluecaster` で開きます。ウィンドウを閉じても、音声は止まりません。BlueCaster を終了するには、`target/release/bluecaster-core --quit` を実行します。
+
+コマンドラインで使う場合は、`target/release/bluecaster-core --cli` を実行します。アダプターへのアクセスの設定と、送る音声の選び方は、[セットアップ](setup#linux)で説明しています。
 
 ## macOS でのビルド {#macos}
 

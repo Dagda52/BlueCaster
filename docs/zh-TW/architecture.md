@@ -77,7 +77,7 @@ flowchart TB
   - 關閉視窗或視窗當機，都不會停止音訊。
   - 關閉視窗只是將視窗隱藏，因此從系統匣重新開啟時會立即出現。
 - **Linux 和 macOS 與 Windows 有所不同。**
-  - Linux 上目前沒有視窗，也沒有系統匣圖示。
+  - Linux 上目前沒有系統匣圖示。視窗尚未在實際的 Linux 桌面上測試過。
   - 在 macOS 上，選單列圖示取代了系統匣圖示。從選單列圖示結束 BlueCaster 時，核心也會停止。
   - 不加 `--cli` 啟動的 `bluecaster-core` 會持續執行，其他程式可以透過核心的 socket 控制核心。
   - 只有一個核心能擁有這個 socket。啟動第二個核心時，會顯示 BlueCaster 已在執行。

@@ -288,7 +288,7 @@ BlueCaster 会使用找到的第一个使用 WinUSB 的适配器。要使用另�
 
 ## Linux（实验性） {#linux}
 
-目前还没有发布 Linux 版本。你可以[从源代码构建](building#linux) BlueCaster 的命令行程序 `bluecaster-core`。BlueCaster 尚未在 Linux 上用真实的 USB 适配器测试过。
+目前还没有发布 Linux 版本，但你可以[从源代码构建](building#linux) BlueCaster。BlueCaster 尚未在 Linux 上用真实的 USB 适配器测试过，窗口也尚未在真实的 Linux 桌面上测试过。本指南使用 BlueCaster 的命令行程序 `bluecaster-core`。
 
 在 Linux 上无需安装驱动程序。BlueCaster 可以通过两种方式使用适配器，并会自动选择其中一种：
 
@@ -334,7 +334,7 @@ BlueCaster 使用适配器期间，系统自带的蓝牙无法使用该适配器
 
 4. 如果适配器之前已经插入，请拔下后重新插入。
 
-现在可以在任意文件夹中运行 `bluecaster-core`。BlueCaster 在 Linux 上还没有窗口，因此不会出现在应用菜单中。
+现在可以在任意文件夹中运行 `bluecaster-core`。软件包中还不包含 BlueCaster 的窗口，因此 BlueCaster 不会出现在应用菜单中。
 
 - **更新**：构建并安装新的软件包。之后无需运行任何脚本。
 - **卸载**：运行 `sudo apt remove bluecaster`。你的设置和配对信息会保留。

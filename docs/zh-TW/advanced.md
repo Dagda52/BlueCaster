@@ -788,9 +788,9 @@ LE 金鑰的來源：
 
 | 元件 | Windows 10 (x64 / ARM64) | Windows 11 (x64 / ARM64) | Linux (Ubuntu) |
 |:----------|:----------------:|:----------------:|:--------------:|
-| **BlueCaster**（視窗、系統匣） | ✅（尚未在實機上試過） | ✅ | ❌ |
+| **BlueCaster**（視窗、系統匣） | ✅（尚未在實機上試過） | ✅ | 實驗性，僅視窗 |
 | `bluecaster-core --cli`（命令列） | ✅（尚未在實機上試過） | ✅ | 實驗性，尚未發行（請參閱 [Linux](setup#linux)） |
-| [從原始碼建置](building) | ✅（Rust、Visual Studio 2022 以上） | ✅（Rust、Visual Studio 2022 以上） | 僅命令列程式（請參閱 [在 Linux 上建置](building#linux)） |
+| [從原始碼建置](building) | ✅（Rust、Visual Studio 2022 以上） | ✅（Rust、Visual Studio 2022 以上） | ✅（請參閱 [在 Linux 上建置](building#linux)） |
 | `bluecaster_decode`（串流檢查工具） | ✅ | ✅ | ✅ |
 | 端對端測試 `tools/bluecaster-emu-test` | ✅ | ✅ | ✅（部分測試需要 Windows） |
 | 虛擬介面卡 `bluecaster-emu --controller vhci` | ❌ | ❌ | ✅ |

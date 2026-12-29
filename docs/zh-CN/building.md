@@ -68,11 +68,12 @@ cargo build --release -p bluecaster-core-exe -p bluecaster-driver -p bluecaster-
 
 ## 在 Linux 上构建 {#linux}
 
-在 Linux 上可以构建命令行程序 `bluecaster-core` 及其辅助程序 `bluecaster-hci-open`。Linux 上没有窗口。在 Ubuntu 24.04 或 Debian 上，先安装所需的软件包，再构建：
+在 Linux 上可以构建窗口（`bluecaster`）、命令行程序（`bluecaster-core`）及其辅助程序（`bluecaster-hci-open`）。窗口尚未在真实的 Linux 桌面上测试过。在 Ubuntu 24.04 或 Debian 上，先安装所需的软件包，再构建：
 
 ```bash
-sudo apt install build-essential cmake pkg-config libpipewire-0.3-dev libclang-dev
-cargo build --release -p bluecaster-core-exe -p bluecaster-hci-open
+sudo apt install build-essential cmake pkg-config libpipewire-0.3-dev libclang-dev \
+    libwayland-dev libxkbcommon-x11-dev libfontconfig-dev fonts-dejavu-core
+cargo build --release -p bluecaster-ui -p bluecaster-core-exe -p bluecaster-hci-open
 ```
 
 捕获和播放声音的测试还需要 `pipewire`、`pipewire-bin` 和 `wireplumber` 软件包。这些测试在自己的 PipeWire 会话中运行，与桌面的会话相互独立：
@@ -82,7 +83,9 @@ cargo build --release -p bluecaster-emu-test
 target/release/bluecaster-emu-pipewire cargo test -p audio-capture -p audio-render --test pipewire -- --test-threads 1
 ```
 
-使用 `target/release/bluecaster-core --cli` 启动程序。如何设置适配器的访问权限、如何选择要发送的声音，请参阅[安装与设置](setup#linux)。
+使用 `target/release/bluecaster` 打开窗口。关闭窗口后，声音不会停止。要退出 BlueCaster，请运行 `target/release/bluecaster-core --quit`。
+
+如果想在命令行中使用，请运行 `target/release/bluecaster-core --cli`。如何设置适配器的访问权限、如何选择要发送的声音，请参阅[安装与设置](setup#linux)。
 
 ## 在 macOS 上构建 {#macos}
 

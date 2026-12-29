@@ -68,11 +68,12 @@ cargo build --release -p bluecaster-core-exe -p bluecaster-driver -p bluecaster-
 
 ## Збирання в Linux {#linux}
 
-У Linux можна зібрати програму командного рядка `bluecaster-core` та її допоміжну програму `bluecaster-hci-open`. Версії з вікном для Linux немає. В Ubuntu 24.04 або Debian установіть потрібні пакети, потім запустіть збирання:
+У Linux можна зібрати вікно (`bluecaster`), програму командного рядка (`bluecaster-core`) та її допоміжну програму (`bluecaster-hci-open`). На справжньому робочому столі Linux вікно ще не перевіряли. В Ubuntu 24.04 або Debian установіть потрібні пакети, потім запустіть збирання:
 
 ```bash
-sudo apt install build-essential cmake pkg-config libpipewire-0.3-dev libclang-dev
-cargo build --release -p bluecaster-core-exe -p bluecaster-hci-open
+sudo apt install build-essential cmake pkg-config libpipewire-0.3-dev libclang-dev \
+    libwayland-dev libxkbcommon-x11-dev libfontconfig-dev fonts-dejavu-core
+cargo build --release -p bluecaster-ui -p bluecaster-core-exe -p bluecaster-hci-open
 ```
 
 Тестам, які захоплюють і відтворюють звук, потрібні також пакети `pipewire`, `pipewire-bin` і `wireplumber`. Тести працюють у власному сеансі PipeWire, окремому від сеансу робочого столу:
@@ -82,7 +83,9 @@ cargo build --release -p bluecaster-emu-test
 target/release/bluecaster-emu-pipewire cargo test -p audio-capture -p audio-render --test pipewire -- --test-threads 1
 ```
 
-Програма запускається командою `target/release/bluecaster-core --cli`. Як налаштувати доступ до адаптера й вибрати звук для передавання, пояснено в [посібнику з налаштування](setup#linux).
+Вікно відкривається командою `target/release/bluecaster`. Якщо закрити вікно, звук не перерветься. Щоб вийти з BlueCaster, виконайте `target/release/bluecaster-core --quit`.
+
+Щоб користуватися BlueCaster з командного рядка, виконайте `target/release/bluecaster-core --cli`. Як налаштувати доступ до адаптера й вибрати звук для передавання, пояснено в [посібнику з налаштування](setup#linux).
 
 ## Збирання в macOS {#macos}
 

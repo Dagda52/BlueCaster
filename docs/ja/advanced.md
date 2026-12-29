@@ -788,9 +788,9 @@ LE のキーの入手元:
 
 | コンポーネント | Windows 10 (x64 / ARM64) | Windows 11 (x64 / ARM64) | Linux (Ubuntu) |
 |:---------------|:----------------:|:----------------:|:--------------:|
-| **BlueCaster**（ウィンドウ、トレイ） | ✅（実機では未確認） | ✅ | ❌ |
+| **BlueCaster**（ウィンドウ、トレイ） | ✅（実機では未確認） | ✅ | 実験的、ウィンドウのみ |
 | `bluecaster-core --cli`（コマンドライン） | ✅（実機では未確認） | ✅ | 実験的、未リリース（[Linux](setup#linux)を参照） |
-| [ソースからのビルド](building) | ✅（Rust、Visual Studio 2022 以降） | ✅（Rust、Visual Studio 2022 以降） | コマンドラインのみ（[Linux でのビルド](building#linux)を参照） |
+| [ソースからのビルド](building) | ✅（Rust、Visual Studio 2022 以降） | ✅（Rust、Visual Studio 2022 以降） | ✅（[Linux でのビルド](building#linux)を参照） |
 | `bluecaster_decode`（ストリーム検査ツール） | ✅ | ✅ | ✅ |
 | エンドツーエンドテスト `tools/bluecaster-emu-test` | ✅ | ✅ | ✅（一部のテストは Windows が必要） |
 | 仮想アダプター `bluecaster-emu --controller vhci` | ❌ | ❌ | ✅ |
