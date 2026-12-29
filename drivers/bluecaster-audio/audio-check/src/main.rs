@@ -26,6 +26,7 @@ audio-check loop <as compare>
 audio-check both <as compare>
 audio-check record <as play>
 audio-check restarts exclusive event|timer <times> [<format> [<period in us>]]
+audio-check volume exclusive event|timer <seconds> [<format> [<period in us>]]
 audio-check protected copy|digital|both <as compare>
 audio-check misuse
 audio-check abandon
@@ -62,6 +63,10 @@ fn main() -> ExitCode {
         ["restarts", mode, wake, times, rest @ ..] => {
             let options = options(mode, wake, rest)?;
             compare::restarts(&options, times.parse().map_err(|_| USAGE)?)
+        }
+        ["volume", "exclusive", wake, seconds, rest @ ..] => {
+            let options = options("exclusive", wake, rest)?;
+            compare::volume(&options, seconds.parse().map_err(|_| USAGE)?)
         }
         ["protected", rights, mode, wake, seconds, rest @ ..] => {
             let options = options(mode, wake, rest)?;

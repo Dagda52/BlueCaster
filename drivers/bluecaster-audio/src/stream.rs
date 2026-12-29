@@ -204,6 +204,7 @@ impl StreamContext {
             flags: if state.protection.part(from, u64::from(bytes)).0 { FLAG_PROTECTED } else { 0 },
             format: self.format,
             bytes,
+            levels: self.cable().levels(),
         }
     }
 

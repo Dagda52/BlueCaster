@@ -19,7 +19,7 @@ use std::fmt;
 
 use audio_driver_proto::cable::{self, InstanceId};
 pub use audio_driver_proto::cable::{MAX_NAME, RATES};
-pub use audio_driver_proto::{Format, HARDWARE_ID, Status};
+pub use audio_driver_proto::{Format, HARDWARE_ID, Status, volume};
 
 use windows_devices::WindowsDevices;
 

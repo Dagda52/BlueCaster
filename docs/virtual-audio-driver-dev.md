@@ -30,6 +30,9 @@ Status:
 - **Windows 10, ARM64 and real PCs are untested.** Statements below about
   run-time behaviour come from Microsoft's documentation and samples, unless
   they say that we measured them.
+- **The speaker has its own volume and mute since version 2.0 of the private
+  interface.** This part is only built. It has never been loaded, and the test
+  results above come from the driver before it.
 - **BlueCaster can read a cable, but this has never run with the driver.** Only
   tests with a simulated cable have run so far. The source is a switch in developer
   mode, off by default. Loopback and the bundled cables stay as they are.
@@ -536,9 +539,33 @@ What the driver does for unchanged samples:
 - **Several rates.** The speaker offers 44.1, 48, 88.2 and 96 kHz, each with
   16-bit, 24-bit in 32-bit and 32-bit samples. In shared mode the user picks
   the rate in Windows' sound settings. We have not tried 32-bit float.
-- **Volume control (later).** Without a volume element in the driver, Windows
-  scales the samples itself. With one, the samples stay at full scale and
-  the app gets the volume as a number, which it can send to the headphones.
+- **Volume control in the driver** (built only). Without it, Windows would scale
+  the samples itself. See [Volume and mute](#volume-and-mute).
+
+### Volume and mute
+
+The speaker has a volume and a mute for each of its two channels. The volume goes
+from -96 to 0 dB in steps of 1/8 dB, and the lowest position is silent. At 0 dB,
+unmuted, nothing changes the samples.
+
+The two ways out of the cable treat the volume differently:
+
+| Way out | What it gets |
+|---|---|
+| Private device | The samples at full scale. Every packet's header says how loud the left and the right channel are meant to be |
+| Microphone | Samples that already have this volume. The driver scales them, as a recording program cannot know the volume |
+
+BlueCaster applies the volume from the header itself, in 32-bit float. It could
+send the volume to the headphones instead, which would keep the full resolution.
+That is [a decision for the owner](#open-questions-for-the-owner).
+
+Changes fade in both places: from silence to full volume takes 20 ms. The volume
+works on what leaves the cable. A recording follows the slider at once, while the
+private device tells a new volume with the next packet.
+
+A program written for version 1 of the interface would ignore the volume, and play
+at full level even while the speaker is muted. Version 2 therefore refuses such
+programs.
 
 ## Protected audio
 
@@ -693,8 +720,8 @@ that reads gets the audio, until it closes the device.
 
 **The contract** between driver and app is the crate `audio-driver-proto`,
 with a version handshake and a check for every request. Every completed read
-starts with a header: the stream, its format, the position in frames and the
-time the audio was written. A jump in the position shows the app that audio
+starts with a header: the stream, its format, the position in frames, the
+time the audio was written and the [volume](#volume-and-mute). A jump in the position shows the app that audio
 was lost because no read was pending.
 
 ### The source in BlueCaster
@@ -805,7 +832,7 @@ stays in developer mode until the release.
 7. **The page in BlueCaster**, and the same functions in a standalone app. The
    [helper's commands](#commands-of-bluecasters-helper) are done, but untested with
    the driver. The page is not built yet. It needs the status without elevation.
-8. **More formats** (done) **and a volume element** (open). Proves bit-perfect
+8. **More formats** (done) **and a volume element** (built, not loaded yet). Proves bit-perfect
    playback up to 96 kHz.
 9. **Short periods and rate correction**, together with shorter encoding
    rounds in the app. Proves the lower delay and hours of playback without
@@ -854,6 +881,23 @@ Run with Driver Verifier on, as in the
    On Windows 10, also set a volume on two cables, update the driver, and check that
    both volumes are still there.
 
+8. **Volume and mute.** With Driver Verifier on:
+   - `audio-check volume exclusive event 5`, then the same with `timer`, and with
+     `48000:16` and `96000:32`. Each run has to end with `PASS`. The first lines
+     have to show a range of -96 to 0 dB in steps of 0.125 dB. If the tool says that
+     Windows does not use the driver's volume, Windows did not find the elements.
+   - `compare` and `loop` in all 12 formats again. At full volume they still have to
+     be bit-perfect.
+   - With someone signed in: move the slider and press mute while music plays, and
+     record the microphone. The recording has to follow without clicks, and has to be
+     silent while muted.
+   - Set two cables to different volumes and mute one of them. Restart Windows, then
+     update the driver. Note whether `audio-cable status` still shows the same
+     volumes after each step. The driver itself does not store them, and we do not
+     know whether Windows sets them again.
+   - Read a cable with BlueCaster and mute its speaker. The headphones have to go
+     silent.
+
 In one early run with 8 cables, a recording could not be opened (0x88890008,
 unsupported format). The error did not happen again in 12 runs, and we do not know
 the cause.
@@ -861,7 +905,8 @@ the cause.
 **Repeat after every change to the driver:**
 
 1. `formats`, `cycle`, `misuse`, `abandon` and `pause`.
-2. `compare` and `loop` in all 12 formats, with `event` and `timer`.
+2. `compare` and `loop` in all 12 formats, with `event` and `timer`, and
+   `volume exclusive event 5`.
 3. `restarts exclusive event 50` and `restarts exclusive timer 50`.
 4. `loop` on two cables at the same time, while a third one is added, renamed,
    limited to one rate and removed.
@@ -892,9 +937,9 @@ the cause.
    service or administrator rights, and has no microphone end to fall back on.
 5. **Default format:** 48 kHz with 24-bit samples, as now? We suggest keeping it,
    as most apps use 48 kHz. Each cable can be limited to another rate.
-6. **Volume:** should the Windows volume of the speaker change the samples in the
-   cable? Today Windows does that. For BlueCaster, it could control the
-   headphones instead.
+6. **Volume:** should the Windows volume of the speaker control the headphones'
+   volume when BlueCaster reads the cable? Today BlueCaster scales the samples by
+   it. The driver already hands out what both ways need.
 7. **ASIO:** should BlueCaster get an [ASIO driver](asio-dev.md), under which
    licence?
 

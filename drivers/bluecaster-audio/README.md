@@ -44,7 +44,11 @@ to one rate, as described below.
 **Copy-protected audio is silent** at both ends, as Microsoft's rules require. No
 setting changes this.
 
-The driver has no volume control, and no installer contains it.
+**The speaker has its own volume and mute.** Recordings from the microphone have
+that volume. The private device gets the unchanged samples and the volume as a
+number. This part has only been built, never loaded.
+
+No installer contains the driver.
 
 ## Managing cables
 
@@ -58,7 +62,7 @@ Windows' driver store. Commands that change a cable need an elevated prompt.
 | `remove <number>` | Removes a cable |
 | `rename <number> <name>` | Renames a cable and restarts it |
 | `rate <number> <Hz>\|all` | Limits both ends to one sample rate, or offers all of them again. Restarts the cable and gives it new endpoints |
-| `status <number>` | Shows what plays and records, whether the audio is copy-protected, whether any was lost, and how long the cable waited for late programs |
+| `status <number>` | Shows what plays and records, whether the audio is copy-protected, whether any was lost, how loud the speaker is, and how long the cable waited for late programs |
 | `remove-all` | Removes all cables and what Windows recorded about them |
 
 A change to one cable does not interrupt the others. If a program is using the
@@ -158,6 +162,7 @@ need someone signed in to the guest, because Windows plays silence until then.
 | `both` with the options of `play` | `compare` and `loop` at the same time |
 | `record` with the options of `play` | Records without playing, and compares the length with the PC's clock |
 | `restarts exclusive event\|timer <times> [<format> [<period in us>]]` | Starts and stops playing many times during one recording, and compares every frame |
+| `volume exclusive event\|timer <seconds> [<format> [<period in us>]]` | Sets several volumes and the mute, and checks that both ways out follow them. Restores the volume afterwards |
 | `protected copy\|digital\|both` with the options of `play` | Plays a known pattern that is copy-protected in the middle, and checks that this part is silent at both ends. Up to half a second more may be silent. In shared mode, checks several players instead |
 | `misuse` | Sends requests the driver must refuse, tries a second reader, and cancels pending reads 200 times |
 | `abandon` | Exits with reads pending |
@@ -349,6 +354,7 @@ waiting works, and what waiting cannot fix.
 - **Sleep and wake-up on a real PC.** One attempt in the VM showed no crash, but the
   test programs gave up. The [checklist](../../docs/virtual-audio-driver-dev.md#vm-checklist)
   says why the VM is not suitable.
+- **The speaker's volume and mute.** They are newer than all the results above.
 - **Windows 10, ARM64 and a real PC.**
 
 ### Freezes of the guest
@@ -395,6 +401,7 @@ The driver's own memory (pool tag `BCau`) stayed at 8 blocks and 524,288 bytes w
 | `src/lib.rs` | `DriverEntry`: registers the driver with WDF and ACX |
 | `src/device.rs` | Device add, hardware prepare and release |
 | `src/endpoint.rs` | The speaker and the microphone: their ACX circuits, pins and formats |
+| `src/volume.rs` | The speaker's volume and mute |
 | `src/interface.rs` | The names under which Windows finds the speaker and the microphone, one pair per cable |
 | `src/stream.rs` | A playing stream: states, position and packet timer |
 | `src/capture.rs` | A recording stream |

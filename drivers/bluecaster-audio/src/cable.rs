@@ -10,6 +10,7 @@ use core::ptr::{null, null_mut};
 use core::slice;
 
 use audio_driver_proto::Status;
+use audio_driver_proto::volume::{self, Control};
 use packet_clock::cable::{self, Player, Recorder};
 use packet_clock::rights::Protection;
 use wdk_sys::{_POOL_TYPE, NTSTATUS, PVOID, WDFDEVICE, WDFMEMORY, WDFSPINLOCK, call_unsafe_wdf_function_binding};
@@ -189,6 +190,16 @@ impl Cable {
         })
     }
 
+    /// Runs `f` on the speaker's volume and mute.
+    pub fn volume<R>(&self, f: impl FnOnce(&mut Control) -> R) -> R {
+        self.locked(|state| f(&mut state.cable.volume))
+    }
+
+    /// How loud the audio is meant to be, as the reader is told it
+    pub fn levels(&self) -> [i32; volume::CHANNELS] {
+        self.volume(|control| control.levels())
+    }
+
     pub fn status(&self, reader: bool) -> Status {
         self.locked(|state| Status {
             speaker: state.cable.playing(),
@@ -198,6 +209,7 @@ impl Cable {
             missed: state.cable.missed,
             lost: state.cable.lost,
             held_ms: u32::try_from(state.cable.hold.held() / (packets::frequency() / 1000)).unwrap_or(u32::MAX),
+            levels: state.cable.volume.levels(),
         })
     }
 }

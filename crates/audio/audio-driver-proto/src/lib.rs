@@ -36,6 +36,7 @@ extern crate std;
 pub mod cable;
 pub mod check;
 mod status;
+pub mod volume;
 
 pub use status::Status;
 
@@ -57,14 +58,17 @@ pub const INTERFACE_GUID: (u32, u16, u16, [u8; 8]) =
 /// [`VersionInfo::magic`]: "BCAD"
 pub const MAGIC: u32 = u32::from_le_bytes(*b"BCAD");
 /// Changes when a layout or a meaning changes: app and driver must agree
-pub const PROTOCOL_MAJOR: u16 = 1;
-/// Grows when IOCTLs, capability bits or fields are added. 1.2 added
-/// [`Status::held_ms`], 1.3 [`Status::protected`].
-pub const PROTOCOL_MINOR: u16 = 3;
+///
+/// 2: the speaker has a volume. The audio of a read stays at full scale, and
+/// [`PacketHeader::levels`] says how loud it is meant to be. A program made
+/// for version 1 would play it too loud, even while the speaker is muted.
+pub const PROTOCOL_MAJOR: u16 = 2;
+/// Grows when IOCTLs, capability bits or fields are added
+pub const PROTOCOL_MINOR: u16 = 0;
 
 /// [`VersionInfo::capabilities`]: [`ioctl::READ`]
 pub const CAP_READ: u64 = 1 << 0;
-/// [`VersionInfo::capabilities`]: [`ioctl::GET_STATUS`] (protocol 1.1)
+/// [`VersionInfo::capabilities`]: [`ioctl::GET_STATUS`]
 pub const CAP_STATUS: u64 = 1 << 1;
 /// What this app needs
 pub const REQUIRED_CAPABILITIES: u64 = CAP_READ;
@@ -138,6 +142,10 @@ fn u16_at(b: &[u8], at: usize) -> u16 {
 
 fn u32_at(b: &[u8], at: usize) -> u32 {
     u32::from_le_bytes([b[at], b[at + 1], b[at + 2], b[at + 3]])
+}
+
+fn i32_at(b: &[u8], at: usize) -> i32 {
+    u32_at(b, at).cast_signed()
 }
 
 fn u64_at(b: &[u8], at: usize) -> u64 {
@@ -253,10 +261,14 @@ pub struct PacketHeader {
     pub format: Format,
     /// Bytes of audio behind the header, whole frames
     pub bytes: u32,
+    /// How loud the left and the right channel are meant to be, in
+    /// 1/65536 dB: 0 or less, or [`volume::SILENT`]. The audio itself is at
+    /// full scale.
+    pub levels: [i32; volume::CHANNELS],
 }
 
 impl PacketHeader {
-    pub const SIZE: usize = 40;
+    pub const SIZE: usize = 48;
 
     pub fn to_bytes(&self) -> [u8; Self::SIZE] {
         let mut b = [0; Self::SIZE];
@@ -270,6 +282,8 @@ impl PacketHeader {
         put(&mut b, 32, &self.format.valid_bits.to_le_bytes());
         // 34: reserved, 0
         put(&mut b, 36, &self.bytes.to_le_bytes());
+        put(&mut b, 40, &self.levels[0].to_le_bytes());
+        put(&mut b, 44, &self.levels[1].to_le_bytes());
         b
     }
 
@@ -290,6 +304,7 @@ impl PacketHeader {
                 valid_bits: u16_at(head, 32),
             },
             bytes: u32_at(head, 36),
+            levels: [i32_at(head, 40), i32_at(head, 44)],
         };
         let f = &header.format;
         let sound = header.stream != 0
@@ -317,6 +332,7 @@ mod tests {
             flags: FLAG_PROTECTED,
             format: Format { sample_rate: 48_000, channels: 2, container_bits: 32, valid_bits: 24 },
             bytes,
+            levels: [-2, volume::SILENT],
         }
     }
 
@@ -334,9 +350,10 @@ mod tests {
         let b = header(8).to_bytes();
         assert_eq!(b[..8], [8, 7, 6, 5, 4, 3, 2, 1]);
         assert_eq!(b[16..24], [0x24, 0x23, 0x22, 0x21, 2, 0, 0, 0]);
-        assert_eq!(b[24..], [0x80, 0xBB, 0, 0, 2, 0, 32, 0, 24, 0, 0, 0, 8, 0, 0, 0]);
+        assert_eq!(b[24..40], [0x80, 0xBB, 0, 0, 2, 0, 32, 0, 24, 0, 0, 0, 8, 0, 0, 0]);
+        assert_eq!(b[40..], [0xFE, 0xFF, 0xFF, 0xFF, 0, 0, 0, 0x80]);
         let v = VersionInfo::current([1, 2, 3, 0]).to_bytes();
-        assert_eq!(v[..16], [b'B', b'C', b'A', b'D', 1, 0, 3, 0, 1, 0, 2, 0, 3, 0, 0, 0]);
+        assert_eq!(v[..16], [b'B', b'C', b'A', b'D', 2, 0, 0, 0, 1, 0, 2, 0, 3, 0, 0, 0]);
     }
 
     #[test]
@@ -372,7 +389,7 @@ mod tests {
         assert_eq!(VersionInfo::decode(&v.to_bytes()[1..]), None);
         assert_eq!(v.compatible(), Ok(()));
         assert_eq!(VersionInfo { magic: 1, ..v }.compatible(), Err(Mismatch::NotOurs));
-        assert_eq!(VersionInfo { protocol_major: 2, ..v }.compatible(), Err(Mismatch::Major { driver: 2, app: 1 }));
+        assert_eq!(VersionInfo { protocol_major: 1, ..v }.compatible(), Err(Mismatch::Major { driver: 1, app: 2 }));
         assert_eq!(VersionInfo { protocol_minor: 9, ..v }.compatible(), Ok(()));
         assert_eq!(
             VersionInfo { capabilities: 0, ..v }.compatible(),

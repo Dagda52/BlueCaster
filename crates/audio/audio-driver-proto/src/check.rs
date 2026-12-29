@@ -57,9 +57,9 @@ mod tests {
         assert_eq!(request(ioctl::READ, 0, MIN_READ - 1), Err(Invalid::BufferTooSmall));
         assert_eq!(request(ioctl::READ, 0, MAX_READ + 1), Err(Invalid::Parameter));
         assert_eq!(request(ioctl::READ, 4, MIN_READ), Err(Invalid::Parameter));
-        assert_eq!(request(ioctl::GET_STATUS, 0, 48), Ok(()));
-        assert_eq!(request(ioctl::GET_STATUS, 0, 47), Err(Invalid::BufferTooSmall));
-        assert_eq!(request(ioctl::GET_STATUS, 1, 48), Err(Invalid::Parameter));
+        assert_eq!(request(ioctl::GET_STATUS, 0, 96), Ok(()));
+        assert_eq!(request(ioctl::GET_STATUS, 0, 95), Err(Invalid::BufferTooSmall));
+        assert_eq!(request(ioctl::GET_STATUS, 1, 96), Err(Invalid::Parameter));
         assert_eq!(request(ioctl::GET_STATUS + 4, 0, MIN_READ), Err(Invalid::Code));
     }
 

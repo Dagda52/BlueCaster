@@ -106,7 +106,7 @@ impl FakePort {
 }
 
 fn header(stream: u32, format: StreamFormat, position: u64, bytes: usize) -> PacketHeader {
-    PacketHeader { position, written: 0, stream, flags: 0, format, bytes: bytes as u32 }
+    PacketHeader { position, written: 0, stream, flags: 0, format, bytes: bytes as u32, levels: [0; 2] }
 }
 
 struct Closed(Arc<Removal>);
@@ -516,4 +516,32 @@ fn a_sink_that_panics_still_closes_the_device() {
     assert!(thread.join().is_err());
     assert_eq!(shared.end_reason.get(), Some(&EndReason::Panicked));
     assert_eq!(port.driver().handles, 0);
+}
+
+#[test]
+fn the_speakers_volume_reaches_the_samples() {
+    use audio_driver_proto::volume::{DECIBEL, SILENT};
+
+    let rig = Rig::start(48_000, false);
+    let full = f32::from(0x2020i16) / 32768.0;
+    let play = |position: u64, levels: [i32; 2]| {
+        let audio = vec![0x20; 4800 * S16.block()];
+        rig.port.complete(PacketHeader { levels, ..header(1, S16, position, audio.len()) }, &audio)
+    };
+    // 20 dB down on the right, then muted, then full again
+    assert!(play(0, [0, -20 * DECIBEL]) && play(4800, [SILENT; 2]) && play(9600, [0; 2]) && play(14_400, [0; 2]));
+    rig.heard_all();
+    let heard = lock(&rig.heard);
+    let frames = heard.samples.as_chunks::<2>().0;
+    assert_eq!(frames.len(), 4 * 4800);
+    // A stream starts at its volume
+    for [left, right] in &frames[..4800] {
+        assert_eq!(*left, full);
+        assert!((right - full / 10.0).abs() < 1e-6);
+    }
+    // The mute takes 20 ms and has no step in it
+    let steps = frames[4799..].windows(2).map(|w| (w[1][0] - w[0][0]).abs());
+    assert!(steps.fold(0.0, f32::max) <= full / 950.0);
+    assert!(frames[4800 + 961..9600].iter().all(|f| *f == [0.0; 2]));
+    assert!(frames[9600 + 961..].iter().all(|f| *f == [full; 2]));
 }

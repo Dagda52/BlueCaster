@@ -1,10 +1,12 @@
 //! From a cable's reads to the [`Sink`]: the format each stream has, lost
-//! audio, and silence while nothing plays.
+//! audio, and silence while nothing plays. The driver hands out full-scale
+//! samples and says how loud they are meant to be; they get that loud here.
 
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 
+use audio_driver_proto::volume::{self, Ramp, UNITY};
 use audio_driver_proto::{FLAG_END, FLAG_PROTECTED, Format as StreamFormat, PacketHeader};
 use resample::Resampler;
 
@@ -44,6 +46,8 @@ struct Place {
     /// The position the next audio of the stream has, in its frames
     next: u64,
     protected: bool,
+    /// The volume of the next frame
+    volume: Ramp,
 }
 
 pub(super) struct Feed {
@@ -113,7 +117,7 @@ impl Feed {
         }
         if !audio.is_empty() {
             self.pace(audio.len() / f.block(), f.sample_rate, now);
-            self.deliver(audio, f.container_bits);
+            self.deliver(audio, f.container_bits, header.levels.map(volume::gain));
         }
         Ok(())
     }
@@ -124,8 +128,11 @@ impl Feed {
     fn follow(&mut self, header: &PacketHeader, frames: u64) -> u64 {
         let before = self.place;
         let protected = header.flags & FLAG_PROTECTED != 0;
-        if before.is_none_or(|p| p.stream != header.stream || p.format != header.format) {
-            let f = header.format;
+        let f = header.format;
+        let same = before.filter(|p| p.stream == header.stream && p.format == header.format);
+        // A stream begins at the volume that is set, without a ramp
+        let volume = same.map_or_else(|| Ramp::new(f.sample_rate, header.levels), |p| p.volume);
+        if same.is_none() {
             tracing::debug!("cable: a stream of {} Hz, {} of {} bit", f.sample_rate, f.valid_bits, f.container_bits);
             let rate = self.format.sample_rate;
             self.resampler = (f.sample_rate != rate).then(|| Resampler::new(f.sample_rate, rate, CHANNELS, MAX_FRAMES));
@@ -137,7 +144,7 @@ impl Feed {
         // read that says so holds no audio and may be missing.
         let ended = header.flags & FLAG_END != 0;
         let next = if ended { 0 } else { header.position.saturating_add(frames) };
-        self.place = Some(Place { stream: header.stream, format: header.format, next, protected });
+        self.place = Some(Place { stream: header.stream, format: header.format, next, protected, volume });
         match before {
             _ if ended => 0,
             // It played before the source was there
@@ -167,7 +174,7 @@ impl Feed {
         }
     }
 
-    fn deliver(&mut self, audio: &[u8], container_bits: u16) {
+    fn deliver(&mut self, audio: &[u8], container_bits: u16, gains: [u32; CHANNELS]) {
         self.samples.clear();
         // Valid bits are at the top: every container reads as full scale
         const SCALE: f32 = 1.0 / (1u32 << 31) as f32;
@@ -176,6 +183,13 @@ impl Feed {
             16 => self.samples.extend(audio.as_chunks::<2>().0.iter().map(|&[a, b]| float([0, 0, a, b]))),
             24 => self.samples.extend(audio.as_chunks::<3>().0.iter().map(|&[a, b, c]| float([0, a, b, c]))),
             _ => self.samples.extend(audio.as_chunks::<4>().0.iter().map(|&s| float(s))),
+        }
+        // At full volume the samples stay as they are
+        if let Some(volume) = self.place.as_mut().map(|p| &mut p.volume).filter(|v| !v.passes(gains)) {
+            for frame in self.samples.as_chunks_mut::<CHANNELS>().0 {
+                let gains = volume.next(gains);
+                *frame = std::array::from_fn(|i| frame[i] * (gains[i] as f32 / UNITY as f32));
+            }
         }
         let samples = match &mut self.resampler {
             Some(r) => {
