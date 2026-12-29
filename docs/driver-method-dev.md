@@ -499,7 +499,6 @@ proven itself. This is a direction, not a plan with dates.
 
    The Rust stack does not support the following yet:
    - Sharing an adapter with Windows.
-   - The LE Audio sink tool, which makes the PC an LE Audio speaker for a phone.
    - The adapter check and the vendor command scripts. On Windows, both always
      run on BTstack. Other systems do not have them.
    - Firmware loading for a few Realtek chips, such as the RTL8822E. The Rust

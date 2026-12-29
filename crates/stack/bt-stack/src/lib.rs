@@ -47,7 +47,7 @@ pub use bt_engine::hci::{ControllerInfo, Fault, OPTIONAL_TIMEOUT};
 pub use bt_engine::hfp::{HfpEvent, NO_SCO_PATH, Refusal};
 pub use bt_engine::hid::HidEvent;
 pub use bt_engine::inquiry::{InquiryEvent, PagingHint};
-pub use bt_engine::iso::{Advertising, Event as IsoEvent, Iso};
+pub use bt_engine::iso::{Advertising, Connectable, Event as IsoEvent, Iso};
 pub use bt_engine::le::att::{Answer as GattAnswer, Characteristic, NO_ANSWER, Operation, Service, property};
 pub use bt_engine::le::coc::{Event as LeChannelEvent, OpenFailure};
 pub use bt_engine::le::link::ConnectFailure as LeConnectFailure;
@@ -60,7 +60,7 @@ pub use bt_engine::{Config, Event, Note, Role};
 pub use bt_proto::BdAddr;
 pub use bt_proto::att::Uuid;
 pub use bt_proto::avrcp::operation;
-pub use bt_proto::hci::iso::{BigParams, CigParams, CisEstablished, CisParams};
+pub use bt_proto::hci::iso::{BigParams, CigParams, CisEstablished, CisParams, CisRequest};
 pub use bt_proto::hci::status;
 pub use bt_proto::sdp;
 pub use channels::{Accept, ChannelEnd, ChannelError, ChannelEvent, ChannelSink, Done, next_channel_id};
@@ -86,6 +86,11 @@ pub trait KeyStore: Send {
     fn link_key(&mut self, addr: BdAddr) -> Option<[u8; 16]>;
     /// In place of the device's old one
     fn store(&mut self, addr: BdAddr, key: [u8; 16], key_type: u8);
+    /// The key of this name of an LE device that connected to this side
+    /// ([`Stack::le_accept`]) and was paired
+    fn le_key(&mut self, _peer: LeAddr, _ediv: u16, _rand: [u8; 8]) -> Option<[u8; 16]> {
+        None
+    }
 }
 
 /// Told of what happens, on the stack's thread: it must not wait, and must

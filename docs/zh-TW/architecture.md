@@ -143,7 +143,7 @@ BlueCaster 自有的協定堆疊（`bt-stack-host`）使用同一個 USB 傳輸�
 - **Linux**：傳輸層透過 usbfs 從 Linux 核心的藍牙驅動程式接手介面卡，關閉時再把介面卡交還給該驅動程式。耳機麥克風使用等時傳輸，BlueCaster 內附的 `nusb` 副本加入了對它的支援。
 - **韌體**：`bt-stack` 會在設定控制器之前執行 `bt-chips` 的晶片載入程式。`realtek_common` 涵蓋大多數 Realtek 晶片（RTL8761B 等）。`bt-stack` 會拒絕沒有載入程式的 Realtek 晶片。
 - **封包順序**：事件與 ACL 資料經由不同的 USB 端點送達，因此送達的順序可能顛倒。`bt-engine` 會先保留新連結的資料，等到宣告該連結的事件送達為止。
-- **LE Audio**：`bt-stack-host` 也支援播放 LE Audio、Auracast 廣播與助聽器（ASHA）音訊。這個部分目前只在模擬器上執行過。`bt-engine` 會依串流控制代碼辨識從 bulk 管道收到的 ISO 資料。
+- **LE Audio**：`bt-stack-host` 也支援播放 LE Audio、Auracast 廣播與助聽器（ASHA）音訊。LE Audio 接收器工具也能在這個堆疊上使用。這個部分目前只在模擬器上執行過。`bt-engine` 會依串流控制代碼辨識從 bulk 管道收到的 ISO 資料。
 
 ### 透過 Linux 核心的藍牙驅動程式執行 BlueCaster 自有的協定堆疊（Linux） {#bluecasters-own-stack-over-the-kernels-bluetooth-driver-linux}
 

@@ -143,7 +143,7 @@ BlueCaster 自有的协议栈（`bt-stack-host`）使用同一个 USB 传输层�
 - **Linux**：传输层通过 usbfs 从内核的蓝牙驱动程序手中接管适配器，关闭时再把适配器交还给该驱动程序。耳机麦克风使用等时传输，BlueCaster 自带的 `nusb` 副本增加了对它的支持。
 - **固件**：`bt-stack` 在设置控制器之前运行 `bt-chips` 中的芯片加载程序。`realtek_common` 涵盖大多数 Realtek 芯片（RTL8761B 等）。`bt-stack` 会拒绝没有加载程序的 Realtek 芯片。
 - **数据包顺序**：事件和 ACL 数据经由不同的 USB 端点到达，因此到达顺序可能错乱。`bt-engine` 会暂存新链路的数据，直到通告该链路的事件到达。
-- **LE Audio**：`bt-stack-host` 还支持播放 LE Audio、Auracast 广播和助听器（ASHA）音频。这部分目前只在模拟器上运行过。`bt-engine` 根据流句柄识别从 bulk 管道收到的 ISO 数据。
+- **LE Audio**：`bt-stack-host` 还支持播放 LE Audio、Auracast 广播和助听器（ASHA）音频。LE Audio 接收器工具也可以在此协议栈上使用。这部分目前只在模拟器上运行过。`bt-engine` 根据流句柄识别从 bulk 管道收到的 ISO 数据。
 
 ### 通过内核的蓝牙驱动程序运行 BlueCaster 自有的协议栈（Linux） {#bluecasters-own-stack-over-the-kernels-bluetooth-driver-linux}
 

@@ -143,7 +143,7 @@ A pilha própria do BlueCaster (`bt-stack-host`) usa o mesmo transporte USB. Ela
 - **Linux**: O transporte toma o adaptador do driver Bluetooth do kernel por meio do usbfs e devolve o adaptador a esse driver ao fechar. O microfone do headset usa transferências isócronas. A cópia do `nusb` incluída no BlueCaster acrescenta suporte a elas.
 - **Firmware**: O `bt-stack` executa os carregadores de chip do `bt-chips` antes de configurar o controlador. O `realtek_common` cobre a maioria dos chips Realtek (RTL8761B e outros). O `bt-stack` recusa chips Realtek que não têm carregador.
 - **Ordem dos pacotes**: Os eventos e os dados ACL chegam por endpoints USB diferentes, então podem chegar fora de ordem. O `bt-engine` retém os dados de uma nova conexão até chegar o evento que anuncia essa conexão.
-- **LE Audio**: O `bt-stack-host` também reproduz LE Audio, transmissões Auracast e áudio para aparelhos auditivos (ASHA). Por enquanto, essa parte só foi executada com o emulador. O `bt-engine` reconhece os dados ISO recebidos no pipe bulk pelo handle da transmissão.
+- **LE Audio**: O `bt-stack-host` também reproduz LE Audio, transmissões Auracast e áudio para aparelhos auditivos (ASHA). A ferramenta Receptor LE Audio também funciona nele. Por enquanto, essa parte só foi executada com o emulador. O `bt-engine` reconhece os dados ISO recebidos no pipe bulk pelo handle da transmissão.
 
 ### A pilha própria do BlueCaster sobre o driver Bluetooth do kernel (Linux) {#bluecasters-own-stack-over-the-kernels-bluetooth-driver-linux}
 

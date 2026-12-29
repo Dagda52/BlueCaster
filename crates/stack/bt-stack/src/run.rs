@@ -12,6 +12,7 @@ use bt_engine::avdtp::{Failure, SessionEvent, Step};
 use bt_engine::avrcp::AvrcpEvent;
 use bt_engine::hci::{ControllerInfo, Fault};
 use bt_engine::hfp::{HfpEvent, NO_SCO_PATH, ScoPath};
+use bt_engine::le::Event as LeEvent;
 use bt_engine::{Engine, Event, Time};
 use bt_hci::capture::{HciCapture, LOG_MESSAGE_PACKET};
 use bt_hci::consts::{
@@ -875,6 +876,11 @@ impl Runner {
             Event::KeyCreated { addr, key, key_type } => {
                 tracing::debug!("new link key (type {key_type})");
                 return self.keys.store(*addr, *key, *key_type);
+            }
+            Event::Le(LeEvent::KeyAsked { handle, peer, ediv, rand }) => {
+                let key = self.keys.le_key(*peer, *ediv, *rand);
+                tracing::debug!("LE key asked for: {}", if key.is_some() { "known" } else { "none" });
+                return self.engine.le_key_reply(now, *handle, key);
             }
             // Their owners' alone
             Event::Channel(event) => return self.channels.on_event(now, &mut self.engine, event),

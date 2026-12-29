@@ -94,7 +94,9 @@ pub use le::{
     HearingAidAdvert, LE_NO_ANSWER, LeAddr, LeAdvertType, LeDeviceId, LeDeviceInfo, LeGattChar, LeGattService, LeKeys,
     LeScanResult,
 };
-pub use le_sink::{LeSinkConfig, LeSinkEvent, LeSinkSetup, LeSinkShared, LeSinkState, LeSinkStream, LeSinkTool};
+pub use le_sink::{
+    LeSinkConfig, LeSinkEvent, LeSinkFeed, LeSinkSetup, LeSinkShared, LeSinkState, LeSinkStream, LeSinkTool,
+};
 pub use le_stream::{LeStreamRequest, LeStreamStarted, LeStreamStats, LeStreamStatus};
 pub use link::Links;
 pub use outputs::{MAX_OUTPUTS, OutputLink, OutputStream, Outputs};

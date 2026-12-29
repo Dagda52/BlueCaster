@@ -1,5 +1,6 @@
 //! An LE device behind the fake controller: it advertises, takes a link and
-//! a stored key (no pairing), and has one service
+//! a stored key (no pairing), and has one service. Or a phone, which connects
+//! to the PC.
 
 use bt_proto::hci::status;
 
@@ -33,6 +34,8 @@ pub struct Earbud {
     /// The PC's answers to its requests ([`World::earbud_asks`])
     pub answers: Vec<Vec<u8>>,
     pub pairings: u32,
+    /// The commands of a phone's link and streams, with their parameters
+    pub commands: Vec<(u16, Vec<u8>)>,
 }
 
 fn wire() -> Vec<u8> {
@@ -55,14 +58,50 @@ impl World {
         self.send_to(HANDLE, ATT, request);
     }
 
+    /// It connects to the PC, as a central
+    pub fn phone_connects(&mut self) {
+        self.earbud.link = true;
+        self.le(&[&[1, 0, HANDLE as u8, 0, 1, 1], &wire(), &[24, 0, 0, 0, 0xF4, 1, 0]]);
+    }
+
+    /// It encrypts the link with the key of its bond: the PC is asked for it
+    pub fn phone_encrypts(&mut self) {
+        self.le(&[&[5, HANDLE as u8, 0], &[0; 10]]);
+    }
+
+    /// It asks for a stream
+    pub fn phone_streams(&mut self, cis: u8, cig_id: u8, cis_id: u8) {
+        self.le(&[&[0x1A, HANDLE as u8, 0, cis, 0, cig_id, cis_id]]);
+    }
+
+    pub fn phone_sends(&mut self, cis: u8, sequence: u8, data: &[u8]) {
+        let (sdu, load) = (data.len() as u8, data.len() as u8 + 4);
+        self.pc().deliver(5, &[&[cis, 0x20, load, 0, sequence, 0, sdu, 0], data].concat());
+    }
+
     /// A command that is LE's own
     pub fn on_le_command(&mut self, opcode: u16, params: &[u8]) {
+        if self.how.phone {
+            self.earbud.commands.push((opcode, params.to_vec()));
+        }
         match opcode {
             0x2002 => self.complete(opcode, &[0, 251, 0, 4]),
             0x2003 => self.complete(opcode, &[0, 1, 0, 0, 0, 0, 0, 0, 0]),
             0x2060 => {
                 let iso = if self.how.iso_packets == 0 { 6 } else { self.how.iso_packets };
                 self.complete(opcode, &[0, 251, 0, 4, 0x78, 0, iso]);
+            }
+            // Long Term Key Request Reply
+            0x201A => {
+                self.complete(opcode, &[0, HANDLE as u8, 0]);
+                let key: Vec<u8> = params[2..].iter().rev().copied().collect();
+                assert_eq!(key, EARBUD_KEY);
+                self.event(0x08, &[0, HANDLE as u8, 0, 1]);
+            }
+            // Accept CIS Request: up at once
+            0x2066 => {
+                self.status(opcode);
+                self.le(&[&[0x19, 0], params, &[0; 25]]);
             }
             // Create BIG: up at once, its streams from 0x70 on
             0x2068 => {
@@ -149,7 +188,7 @@ impl World {
     /// ASCS with one characteristic: read, write, notify
     fn on_att(&mut self, p: &[u8]) {
         // Read Response, Write Response
-        if matches!(p[0], 0x0B | 0x13) {
+        if self.how.phone || matches!(p[0], 0x0B | 0x13) {
             return self.earbud.answers.push(p.to_vec());
         }
         let from = u16::from_le_bytes([p[1], *p.get(2).unwrap_or(&0)]);

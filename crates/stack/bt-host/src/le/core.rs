@@ -21,7 +21,7 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
 
 use bt_api::tuning::le_side_names;
-use bt_api::{LeSinkEvent, LeSinkShared};
+use bt_api::{LeSinkFeed, LeSinkShared};
 use btstack_sys::consts::*;
 use btstack_sys::{AttWriteRequest, CigParams, ConnectionType, Remote, Stack, events, set_ctkd_from_le};
 use le_audio::defs::{
@@ -567,8 +567,8 @@ pub struct LeCore {
 
 /// The LE Audio unicast sink tool's stack side
 pub(crate) struct SinkLink {
-    pub(crate) media: std::sync::mpsc::SyncSender<LeSinkEvent>,
-    pub(crate) shared: Arc<LeSinkShared>,
+    /// To the decoder and the code above
+    pub(crate) feed: LeSinkFeed,
     /// CIS handle -> stream index (ASE id - 1), None: being disconnected
     pub(crate) cis: Vec<(u16, Option<u8>)>,
     /// The ACL handle of the source connected now
@@ -1598,11 +1598,7 @@ impl<'a> LeCtx<'a> {
         self.stack.gatt_listen(handle);
         if let Some(link) = self.core.sink.as_mut() {
             link.acl = Some(handle);
-            link.shared.update(|s| {
-                s.connected = true;
-                s.remote = Some(addr.addr);
-                s.streaming = false;
-            });
+            link.feed.connected(addr.addr);
         }
         self.each_module(|m, ctx| m.on_sink_connected(ctx, dev));
         // The central initiates pairing / encryption: phones bond with an
@@ -2254,17 +2250,9 @@ impl<'a> LeCtx<'a> {
             self.each_module_for(id, |m, ctx| m.on_disconnected(ctx, id, reason));
             if self.device(id).is_some_and(|d| d.sink) {
                 self.each_module(|m, ctx| m.on_sink_disconnected(ctx, id));
-                if self.core.sink.as_ref().is_some_and(|l| l.acl == Some(handle)) {
-                    if let Some(link) = self.core.sink.as_mut() {
-                        link.acl = None;
-                    }
-                    if let Some(link) = self.core.sink.as_ref() {
-                        link.shared.update(|s| {
-                            s.connected = false;
-                            s.remote = None;
-                            s.streaming = false;
-                        });
-                    }
+                if let Some(link) = self.core.sink.as_mut().filter(|l| l.acl == Some(handle)) {
+                    link.acl = None;
+                    link.feed.disconnected();
                 }
                 if let Some(d) = self.device_mut(id) {
                     d.sink = false;
@@ -3207,15 +3195,6 @@ impl LeCore {
         }
     }
 
-    /// Sends an event to the sink tool's decoder (a full queue drops it and
-    /// counts it)
-    pub(crate) fn sink_send(&self, ev: LeSinkEvent) {
-        let Some(link) = &self.sink else { return };
-        if let Err(std::sync::mpsc::TrySendError::Full(_)) = link.media.try_send(ev) {
-            link.shared.dropped.fetch_add(1, Ordering::Relaxed);
-        }
-    }
-
     /// `cis` is a CIS of the sink tool, also one being disconnected
     pub(crate) fn sink_has_cis(&self, cis: u16) -> bool {
         self.sink.as_ref().is_some_and(|l| l.cis.iter().any(|&(h, _)| h == cis))
@@ -3262,13 +3241,10 @@ impl LeCore {
         // Page scan goes off too (HostApp::update_page_scan): a phone must not
         // take the Classic A2DP path instead
         // A LE Audio sink looks like an audio device over GAP too
-        self.server.set_appearance(0x0940);
-        let shared = Arc::new(LeSinkShared::default());
-        shared.update(|s| {
-            s.on = true;
-            s.visible = true;
-        });
-        self.sink = Some(SinkLink { media: setup.media, shared: shared.clone(), cis: Vec::new(), acl: None });
+        self.server.set_appearance(le_audio::sink_server::SINK_APPEARANCE);
+        let feed = LeSinkFeed::new(setup);
+        let shared = feed.shared();
+        self.sink = Some(SinkLink { feed, cis: Vec::new(), acl: None });
         self.run(stack, |ctx| ctx.each_module(|m, ctx| m.on_sink_enable(ctx)));
         Some(shared)
     }
@@ -3279,13 +3255,7 @@ impl LeCore {
         let Some(link) = self.sink.take() else { return };
         set_ctkd_from_le(true);
         self.server.set_appearance(0x0080);
-        link.shared.update(|s| {
-            s.on = false;
-            s.visible = false;
-            s.connected = false;
-            s.streaming = false;
-        });
-        let _ = link.media.try_send(LeSinkEvent::Stopped);
+        link.feed.end();
         self.run(stack, |ctx| ctx.each_module(|m, ctx| m.on_sink_disable(ctx)));
     }
 
@@ -3460,13 +3430,7 @@ impl LeCore {
         self.initialized = false;
         self.unicast = None;
         if let Some(link) = self.sink.take() {
-            link.shared.update(|s| {
-                s.on = false;
-                s.visible = false;
-                s.connected = false;
-                s.streaming = false;
-            });
-            let _ = link.media.try_send(LeSinkEvent::Stopped);
+            link.feed.end();
         }
         self.gatt.detach_all();
         // Callbacks of operations cut short are dropped: no BTstack calls
@@ -3571,12 +3535,7 @@ impl LeCore {
         let Some(link) = self.sink.as_ref() else { return };
         let Some(d) = super::iso_recv::parse_iso_data(packet) else { return };
         let Some(stream) = link.cis.iter().find_map(|&(h, s)| if h == d.handle { s } else { None }) else { return };
-        link.shared.packets.fetch_add(1, Ordering::Relaxed);
-        link.shared.bytes.fetch_add(d.sdu.len() as u64, Ordering::Relaxed);
-        let ev = LeSinkEvent::Sdu { stream, sequence: d.sequence, status: d.status, data: d.sdu.to_vec() };
-        if link.media.try_send(ev).is_err() {
-            link.shared.dropped.fetch_add(1, Ordering::Relaxed);
-        }
+        link.feed.sdu(stream, d.sequence, d.status, d.sdu.to_vec());
     }
 
     /// A stopping broadcast's last round is out: the stop goes on

@@ -51,9 +51,9 @@ const LE_META_EVENT: u64 = 1 << 61;
 /// Connections (0, 9), reports (1, 12), new parameters (2, 5), a device's
 /// request for a key (4)
 const LE_EVENT_MASK: u64 = 0x1237;
-/// ... and with isochronous channels: a stream is up (24), a broadcast is up
-/// or ended (26, 27)
-const ISO_EVENT_MASK: u64 = LE_EVENT_MASK | 0x0D00_0000;
+/// ... and with isochronous channels: a stream is up (24) or asked for (25),
+/// a broadcast is up or ended (26, 27)
+const ISO_EVENT_MASK: u64 = LE_EVENT_MASK | 0x0F00_0000;
 
 /// The last step: connectable, not discoverable
 const PAGE_SCAN: Command = Command::WriteScanEnable { scans: 0x02 };
