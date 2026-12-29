@@ -20,7 +20,7 @@ nav_order: 2
 
 从“开始”菜单启动 **BlueCaster**，或运行 `bluecaster.exe`。
 
-在 Mac 上，部分功能的使用方式有所不同，请参阅 [macOS](#macos)。
+本页介绍的是 Windows 版 BlueCaster。在 [Linux](#linux) 和 [macOS](#macos) 上，部分功能的使用方式有所不同。
 
 开发者模式下还有更多页面（请参阅[高级功能与开发者模式](advanced)）。
 
@@ -378,11 +378,29 @@ BlueCaster 无法使用的适配器（部分 MediaTek、Qualcomm 和 Realtek 型
 
 开启**设置 > 常规 > 随 Windows 启动**后，BlueCaster 会在登录时启动并打开主窗口。如果同时开启**在托盘中启动**，则只显示托盘图标。这两项默认关闭，[首次设置](setup#first-run)时会开启。
 
+## Linux（实验性） {#linux}
+
+BlueCaster 的窗口尚未在真实的 Linux 桌面上测试过，也未用真实的耳机测试过。Debian 软件包不包含窗口，因此需要[从源代码构建](building#linux)。如何设置适配器，请参阅[安装与设置](setup#linux)。
+
+与 Windows 相比，在 Linux 上有以下不同：
+
+- **打开窗口**：在源代码文件夹中运行 `target/release/bluecaster`。窗口支持 Wayland 和 X11。
+- **系统托盘**：如果桌面带有系统托盘，BlueCaster 会在其中显示图标。在 GNOME 上，显示托盘图标需要安装扩展。单击图标可打开窗口。Linux 上没有浮出窗口。
+- **关闭窗口**：声音会继续播放。要停止 BlueCaster，请选择**设置 > 退出 BlueCaster**，或运行 `target/release/bluecaster-core --quit`。如果桌面带有系统托盘，也可以关闭**设置 > 常规 > 关闭时最小化到系统托盘**，这样关闭窗口时就会退出 BlueCaster。
+- **自动启动**：开启**设置 > 常规 > 登录时启动**后，每次登录时都会打开 BlueCaster 窗口。如果桌面带有系统托盘，还可以开启**在托盘中启动**，这样只会显示图标。
+- **输出源**：可选择**系统默认**、声音设备、应用或虚拟设备 **BlueCaster**。选择虚拟设备后，只有耳机会发出声音。无需虚拟线缆。捕获声音需要 [PipeWire](setup#linux-sound)。
+- **音量**：**Windows 音量同步**显示为**系统音量同步**。
+- **耳机按键**：可以控制正在播放的媒体播放器，或你上次使用的播放器。播放器需要支持桌面的媒体控制。
+- **更新**：在 Linux 上，BlueCaster 无法自动更新。请从源代码构建新版本。
+- **设置文件夹**：BlueCaster 的设置保存在 `~/.config/bluecaster` 中。
+- **驱动程序**：Linux 不需要驱动程序，因此 BlueCaster 中没有驱动程序相关按钮，也无法从 Windows 导入配对信息。
+- **尚不支持**：快捷键，以及在窗口中使用耳机麦克风。要使用麦克风，请从[命令行](setup#linux-microphone)运行 BlueCaster。
+
 ## macOS（实验性） {#macos}
 
 macOS 版 BlueCaster 尚未用真实的蓝牙适配器或耳机测试过。如何开始使用，请参阅[安装与设置](setup#macos)。
 
-本页其余内容介绍的是 Windows 版 BlueCaster。在 Mac 上有以下不同：
+与 Windows 相比，在 Mac 上有以下不同：
 
 - **菜单栏**：BlueCaster 在菜单栏中显示图标，而不是托盘图标和浮出窗口。菜单中显示连接状态和电池电量。你还可以从菜单连接或断开设备、切换噪声控制模式，以及打开或退出 BlueCaster。
 - **关闭窗口**：声音会继续播放，BlueCaster 也会留在程序坞中。点按程序坞中的图标可重新打开窗口。要停止 BlueCaster，请选择**退出 BlueCaster** 或按 Cmd+Q。
