@@ -12,6 +12,8 @@ english_only: true
 - **Verified on real hardware**:
   - classic HFP: mSBC and Auto on the UB500 + WH-1000XM4 (2026-11-08), and the
     microphone on a Qualcomm FastConnect 7800 (2026-12-20, #979)
+  - Auto over six days on an ASUS USB-BT600 + OnePlus Bullets Wireless Z3 with
+    3.1.9 (#1212)
   - LE Audio: the microphone on several adapters (#498, #641, #686), and Auto on
     an MT7922 + WH-1000XM6 with 3.1.6 (2026-12-15, #674)
 - See [Verified](#verified) and the
@@ -1191,6 +1193,23 @@ How it was measured:
   same ~180-210 packets of status 2 and ~0.27 s of silence, 3 cycles each.
   They were tried with a temporary result-code call in the shim, not kept.
 
+### Auto in everyday use (user report, 3.1.9, issue #1212)
+
+ASUS USB-BT600 (RTL8761C, WinUSB) + OnePlus Bullets Wireless Z3, Windows 10.
+The figures come from six days of logs. The return to music was not checked by
+ear every time.
+
+- **Switching**: 291 of 291 recordings went from A2DP to mSBC and back to AAC
+  at 250 kbps. USB alt 1 was selected each time, and alt 0 at the end.
+  - Recording detected to eSCO up: median 72 ms, longest 819 ms.
+  - End of recording decided to A2DP resumed: median 72 ms, longest 946 ms.
+- **Packets**: 3,673,539 SCO packets received, 0 marked bad, 2,654 mSBC frames
+  concealed.
+- **Longest link**: 90 min 20 s. 333.3 packets/s received, 0 marked bad, 2,364
+  frames concealed (0.3 %).
+- **Not covered**: link loss while the microphone is on, the renderer's drift
+  control and the sound at CABLE Output.
+
 ## Not verified / hardware checklist
 
 Checked so far on the UB500 + WH-1000XM4 (mSBC, full speed, one link):
@@ -1201,6 +1220,12 @@ Checked so far on the UB500 + WH-1000XM4 (mSBC, full speed, one link):
 - 12 (accepted, no call UI)
 - 13 (one on/off cycle, and Auto's two record / stop cycles)
 - 14 (12 s, not an hour)
+
+Also checked on an ASUS USB-BT600 with mSBC (3.1.9, #1212):
+
+- 13 (291 on/off cycles in Auto, without a link loss)
+- 14 only in part: a 90-minute link, without the drift counters or a check of
+  the sound at CABLE Output
 
 Still open, in this order:
 
@@ -1293,10 +1318,10 @@ Still open, in this order:
 
 ## Open questions / risks
 
-- **WinUSB isochronous** is measured on one full speed adapter (RTL8761BU,
-  alt 1, one mSBC link). A FastConnect 7800 also carries voice (2026-12-20,
-  #979). Not verified: CVSD (alt 2 / 48-byte packets), two links, and the
-  Intel / MediaTek loaders with voice.
+- **WinUSB isochronous** is measured on one full speed adapter (RTL8761BU, alt
+  1, one mSBC link). A FastConnect 7800 also carries voice (2026-12-20, #979),
+  and so does an ASUS USB-BT600 (alt 1, mSBC, #1212). Not verified: CVSD (alt 2
+  / 48-byte packets), two links, and the Intel / MediaTek loaders with voice.
 - **No call state**: the AG opens HFP audio with
   `hfp_ag_establish_audio_connection` and no call state. The WH-1000XM4
   accepts it silently. Other headphones may refuse or show a call UI, and

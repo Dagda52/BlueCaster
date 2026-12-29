@@ -100,6 +100,28 @@ fn default_output_switching_can_be_turned_off_outside_developer_mode(cx: &mut Te
     assert_eq!(h.last_saved()["auto_switch_device"], json!(false));
 }
 
+/// The device's own switch: saved for its address, and greyed out while
+/// nothing connects automatically
+#[gpui_kit::test]
+fn a_device_can_be_left_out_of_automatic_connecting(cx: &mut TestAppContext) {
+    let (mut h, w) = open(cx, (900., 700.), 0);
+    h.on(cx, w, |window, cx| window.click("auto-connect", cx));
+    h.settle(cx);
+    let saved = h.calls("settings.set").last().expect("the settings were saved")["settings"].clone();
+    assert_eq!(saved["device_modes"][ADDR]["no_auto_connect"], json!(true));
+    assert_eq!(saved["auto_reconnect"], json!(true), "the setting for every device stays");
+
+    h.edit(cx, |s| {
+        s["settings"]["auto_reconnect"] = json!(false);
+        s["settings"]["connect_at_startup"] = json!(false);
+    });
+    h.settle(cx);
+    let before = h.calls("settings.set").len();
+    h.on(cx, w, |window, cx| window.click("auto-connect", cx));
+    h.settle(cx);
+    assert_eq!(h.calls("settings.set").len(), before, "nothing to turn off");
+}
+
 /// Which of the card's rows for every audio device the window shows
 fn shown(h: &mut Harness, cx: &mut TestAppContext, w: AnyWindowHandle, ids: &[&'static str]) -> Vec<bool> {
     let ids = ids.to_vec();

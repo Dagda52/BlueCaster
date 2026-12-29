@@ -837,6 +837,8 @@ pub(crate) struct Inner {
     tick: (Mutex<()>, Condvar),
     /// Counts the arrivals of adapters ([`Inner::adapter_arrived`])
     adapter_arrivals: AtomicU64,
+    /// When the last session ended ([`Inner::just_failed`])
+    session_ended: Mutex<Option<Instant>>,
     state: Mutex<StreamState>,
     /// What each device (address) offered at its last connection, also
     /// in device_codecs.json
@@ -1282,14 +1284,44 @@ impl Inner {
         let _ = self.events.lock().unwrap_or_else(|e| e.into_inner()).send(ServiceEvent::OtherDeviceBack(addr));
     }
 
-    pub(crate) fn on_device_connected(&self, addr: [u8; 6]) {
-        if should_emit_device_back(
-            self.auto_reconnect(),
-            self.running.load(Ordering::Acquire),
-            self.scanning.load(Ordering::Acquire),
-        ) {
+    pub(crate) fn on_device_connected(self: &Arc<Self>, addr: [u8; 6]) {
+        let running = self.running.load(Ordering::Acquire);
+        let scanning = self.scanning.load(Ordering::Acquire);
+        let wanted = self.auto_connects(addr) || self.just_failed(addr);
+        if should_emit_device_back(wanted && self.auto_reconnect(), running, scanning) {
             tracing::info!("a device connected to the PC while nothing streams");
             self.send_event(ServiceEvent::DeviceBack(addr));
+        } else if !running && !scanning && !wanted {
+            self.let_go(addr);
+        }
+    }
+
+    /// The session with the device failed a moment ago. Some headphones refuse
+    /// the PC's connect and then connect themselves (issue #671): that still
+    /// answers the user's Connect.
+    fn just_failed(&self, addr: [u8; 6]) -> bool {
+        let ended = *self.session_ended.lock().unwrap_or_else(|e| e.into_inner());
+        ended.is_some_and(|at| at.elapsed() < CONNECT_ANSWER)
+            && self.session_devices.lock().unwrap_or_else(|e| e.into_inner()).contains(&addr)
+            && self.state() == StreamState::Error
+    }
+
+    /// A device not connected automatically connected to the PC, whose stack
+    /// is up for the others: its link is closed, so that it is free for a
+    /// phone. On a thread of its own: closing waits for the controller.
+    fn let_go(self: &Arc<Self>, addr: [u8; 6]) {
+        let inner = self.clone();
+        let spawned = std::thread::Builder::new().name("let-go".into()).spawn(move || {
+            let host = inner.host.lock().unwrap_or_else(|e| e.into_inner()).clone();
+            // Connect was clicked meanwhile: the link is the session's
+            if let Some(h) = host.filter(|_| !inner.running.load(Ordering::Acquire))
+                && h.release_classic_link(addr)
+            {
+                tracing::info!("a device that is not connected automatically connected to the PC: let go");
+            }
+        });
+        if let Err(e) = spawned {
+            tracing::warn!("cannot spawn a thread to let a device go: {e}");
         }
     }
 
@@ -2271,6 +2303,18 @@ impl Inner {
         self.settings.lock().unwrap_or_else(|e| e.into_inner()).auto_reconnect
     }
 
+    /// The device may be connected without the user asking
+    /// ([`Settings::auto_connects`])
+    pub fn auto_connects(&self, addr: [u8; 6]) -> bool {
+        self.settings.lock().unwrap_or_else(|e| e.into_inner()).auto_connects(&bt_api::addr_str(&addr))
+    }
+
+    /// A session with the device connects it again after it went away:
+    /// reconnecting is on, for this device too
+    pub fn reconnects(&self, addr: [u8; 6]) -> bool {
+        self.auto_reconnect() && self.auto_connects(addr)
+    }
+
     /// The pages for headphones out of range ([`Settings::away_reconnect`])
     pub fn away_reconnect(&self) -> crate::settings::AwayReconnect {
         self.settings.lock().unwrap_or_else(|e| e.into_inner()).away_reconnect()
@@ -3162,6 +3206,7 @@ impl Service {
             power: PowerState::default(),
             tick: (Mutex::new(()), Condvar::new()),
             adapter_arrivals: AtomicU64::new(0),
+            session_ended: Mutex::new(None),
             state: Mutex::new(StreamState::Idle),
             codecs: Mutex::new(codecs),
             reload: AtomicBool::new(false),
@@ -4496,6 +4541,7 @@ impl Service {
                 }
                 stream::restore_unclaimed_default();
                 crate::mute_output::unmute_unclaimed();
+                *inner.session_ended.lock().unwrap_or_else(|e| e.into_inner()) = Some(Instant::now());
                 inner.running.store(false, Ordering::Release);
             })
             .expect("spawning the session thread");
@@ -4965,6 +5011,10 @@ fn reconnect_after_restart(stopping: bool, turned_off: bool, last: Option<Stream
 fn should_emit_device_back(auto_reconnect: bool, running: bool, scanning: bool) -> bool {
     auto_reconnect && !running && !scanning
 }
+
+/// How long after a failed connect the device's own connection still answers
+/// it ([`Inner::just_failed`])
+const CONNECT_ANSWER: Duration = Duration::from_secs(15);
 
 /// Marks a scan while it runs (also when it returns early)
 struct ScanningGuard<'a>(&'a AtomicBool);
@@ -6365,6 +6415,31 @@ mod tests {
         s.set_settings(settings);
         s.inner.on_device_connected(addr);
         assert_eq!(rx.try_recv().unwrap(), ServiceEvent::DeviceBack(addr));
+
+        // Connect automatically off for this device only
+        let mut settings = s.settings();
+        settings.device_modes.entry(bt_api::addr_str(&addr)).or_default().no_auto_connect = true;
+        s.set_settings(settings);
+        let other = [0xAC, 0x80, 0x0A, 0, 0, 1];
+        assert!(!s.inner.reconnects(addr) && s.inner.reconnects(other));
+        s.inner.on_device_connected(addr);
+        assert!(rx.try_recv().is_err());
+        s.inner.on_device_connected(other);
+        assert_eq!(rx.try_recv().unwrap(), ServiceEvent::DeviceBack(other));
+
+        // It connects itself right after the user's Connect failed (issue
+        // #671): the answer to that Connect
+        *s.inner.session_devices.lock().unwrap() = vec![addr];
+        *s.inner.session_ended.lock().unwrap() = Some(Instant::now());
+        s.inner.notify(StreamState::Error, Msg::new("error.btstack_crash_stream"));
+        while rx.try_recv().is_ok() {}
+        s.inner.on_device_connected(addr);
+        assert_eq!(rx.try_recv().unwrap(), ServiceEvent::DeviceBack(addr));
+        // Not after a session that ended well
+        s.inner.notify(StreamState::Idle, Msg::new("status.ready"));
+        while rx.try_recv().is_ok() {}
+        s.inner.on_device_connected(addr);
+        assert!(rx.try_recv().is_err());
         let _ = std::fs::remove_dir_all(&dir);
     }
 
