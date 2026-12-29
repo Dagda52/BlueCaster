@@ -784,6 +784,7 @@ capability discovery complete (LDAC=false aptX HD=false aptX LL=false aptX=true 
 | 手動，例如 `6,11` | 這些 Wi-Fi 通道（1 到 14） |
 
 - 對於電腦只是收得到訊號的網路，「自動」會交由介面卡本身的 AFH 處理。避開鄰居的通道會讓跳頻範圍少掉 22 MHz，反而可能使連線變差。若仍想避開這類通道，請使用「手動」。
+- 在 Linux 上，「自動」需要 NetworkManager。大多數桌面環境都使用 NetworkManager。
 - 一律會保留至少 20 個藍牙通道。
 - 避開通道是否有幫助，取決於您的環境。請使用 [對端接收器測試](advanced#receiver) 來測量。
 

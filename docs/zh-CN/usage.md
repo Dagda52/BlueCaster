@@ -784,6 +784,7 @@ capability discovery complete (LDAC=false aptX HD=false aptX LL=false aptX=true 
 | 手动，例如 `6,11` | 指定的 Wi-Fi 信道（1 到 14） |
 
 - 对于电脑只是能接收到的网络，“自动”会交给适配器自身的 AFH 处理。避开邻居的信道会让跳频范围少掉 22 MHz，反而可能让链路变差。如果仍想避开这样的信道，请使用“手动”。
+- 在 Linux 上，“自动”需要 NetworkManager。大多数桌面环境都使用 NetworkManager。
 - 始终至少有 20 个蓝牙信道保持使用。
 - 避开信道是否有帮助取决于你的环境。请用[对端接收器测试](advanced#receiver)进行测量。
 

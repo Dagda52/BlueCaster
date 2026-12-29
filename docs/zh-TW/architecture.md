@@ -268,7 +268,7 @@ flowchart LR
 | `crates/transport` | `driver-info` | 以純資料表示 Windows 中有關 USB 介面卡及其驅動程式的資訊：裝置的 ID 和狀態、驅動程式套件的 INF、Zadig 等工具產生的套件、已安裝的驅動程式。由 `win-sys` 讀取，供 `bt-chips` 和核心使用 |
 | `crates/platform` | `win-sys` | 沒有 Rust 程式庫的 Win32 API：MMCSS、預設音訊裝置（IPolicyConfig）、WLAN API（AFH）、電源通知、Run 機碼、媒體鍵、管道的 DACL、提高權限、WinUSB 驅動程式指派（SetupAPI），以及 Windows 本身的藍牙（其無線電、已配對的裝置與連結金鑰） |
 | `crates/platform` | `mac-sys` | 沒有安全 Rust 程式庫的 macOS API：音訊執行緒的排程、音訊裝置的連接方式與音量、預設裝置、裝置變更通知、共用時鐘、睡眠與喚醒、電源來源、macOS 版本、處理程序的 CPU 時間與執行緒、為處理程序停用 App Nap、Wi-Fi 頻道，以及選單列中的圖示。在其他系統上為空 |
-| `crates/platform` | `linux-sys` | 在 Linux 上提高音訊執行緒的優先順序：透過 D-Bus 使用 RealtimeKit，或直接呼叫 Linux 核心。在其他系統上為空 |
+| `crates/platform` | `linux-sys` | 在 Linux 上提高音訊執行緒的優先順序：透過 D-Bus 使用 RealtimeKit，或直接呼叫 Linux 核心。也會從 NetworkManager 讀取 Wi-Fi 頻率。在其他系統上為空 |
 | `crates/platform` | `os-api` | 核心需要作業系統提供的功能：每種角色一個 trait（加密檔案、USB 介面卡、Windows 本身的藍牙、Wi-Fi、電源、系統資訊、處理程序、輸入、名稱）及其資料型別 |
 | `crates/platform` | `os-host` | 實作 `os-api` 的 trait：在 Windows 上使用 `win-sys`，在 macOS 上使用 `mac-sys`，在 Linux 上使用 `linux-sys`、Linux 核心與 D-Bus |
 | `crates/platform` | `ipc` | 核心與視窗共用的通訊協定型別（serde；TypeScript 型別以 `ts-rs` 產生）、訊息的訊框處理，以及供 Linux 與 macOS 使用的 Unix 網域 socket |

@@ -765,7 +765,8 @@ pub fn gather(ctx: &Context) -> Report {
                 .map(|i| WifiIn { description: i.description, connected: i.connected, channel: i.channel })
                 .collect()
         })
-        .map_err(|e| format!("0x{:08X}", e.code));
+        // Linux' services have no error codes
+        .map_err(|e| if e.code == 0 { e.text } else { format!("0x{:08X}", e.code) });
     let running: Vec<String> = os.running_programs();
     let folder = |var: &str| std::env::var_os(var).map(std::path::PathBuf::from);
     let (local, roaming) = (folder("LOCALAPPDATA"), folder("APPDATA"));

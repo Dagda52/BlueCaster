@@ -784,6 +784,7 @@ Bluetooth meidet belegte Kanäle automatisch (AFH), erfährt von WLAN aber nur �
 | Manuell, z. B. `6,11` | Diese WLAN-Kanäle (1 bis 14) |
 
 - Netze, die der PC nur empfängt, überlässt Automatisch dem eigenen AFH des Adapters. Den Kanal eines Nachbarn zu meiden, nimmt dem Frequenzsprungverfahren 22 MHz weg und kann die Verbindung verschlechtern. Um einen solchen Kanal trotzdem zu meiden, verwenden Sie Manuell.
+- Unter Linux setzt Automatisch den NetworkManager voraus, den die meisten Desktops verwenden.
 - Mindestens 20 Bluetooth-Kanäle bleiben immer in Gebrauch.
 - Ob das Meiden von Kanälen hilft, hängt von Ihrer Umgebung ab. Messen Sie es mit dem [Peer-Empfängertest](advanced#receiver).
 

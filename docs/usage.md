@@ -783,6 +783,7 @@ Bluetooth avoids busy channels automatically (AFH), but it learns about Wi-Fi on
 | Manual, e.g. `6,11` | These Wi-Fi channels (1 to 14) |
 
 - For networks the PC only hears, Auto relies on the adapter's own AFH. Avoiding a neighbour's channel removes 22 MHz from the hopping, and can make the link worse. To avoid such a channel anyway, use Manual.
+- On Linux, Auto needs NetworkManager, which most desktops use.
 - At least 20 Bluetooth channels always stay in use.
 - Whether avoiding channels helps depends on your environment. To measure it, use the [peer receiver test](advanced#receiver).
 
