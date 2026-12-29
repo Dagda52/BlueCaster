@@ -278,7 +278,7 @@ No modo de desenvolvedor, **Todos os dispositivos de áudio** também tem uma gu
 | **Iniciar captura HCI** | Grava o tráfego Bluetooth (consulte [Verificar o fluxo de mídia](advanced#verify-stream)) |
 | **Copiar diagnóstico** | Um resumo para um relatório de bug: versão, sistema operacional, adaptador, dispositivo de áudio, fluxo, avisos e o registro recente |
 
-**Ocultar endereços Bluetooth** (ativado por padrão) substitui os endereços e os nomes dos dispositivos por `<addr-1>`, `<device-1>` e assim por diante. Essa opção também oculta números de série USB, caminhos de arquivo e sua conta do Windows. Os relatórios de falha e os textos de erro copiados têm os dados ocultados da mesma forma.
+**Ocultar endereços Bluetooth** (ativado por padrão) substitui os endereços e os nomes dos dispositivos por `<addr-1>`, `<device-1>` e assim por diante. Essa opção também oculta números de série USB, caminhos de arquivo e seu nome de usuário. Os relatórios de falha e os textos de erro copiados têm os dados ocultados da mesma forma.
 
 #### Relatar um problema {#report-a-problem}
 
@@ -416,7 +416,7 @@ Não execute o BlueCaster em duas instalações com a mesma pasta ao mesmo tempo
 
 **Configurações > Avançado > Backup** salva suas configurações, perfis, dispositivos salvos e arquivos de firmware em um único arquivo .zip.
 
-- **Fazer backup**: ative **Incluir pareamentos** para guardar também os pareamentos dos seus fones. As chaves de pareamento continuam criptografadas, então só a mesma conta do Windows pode restaurá-las.
+- **Fazer backup**: ative **Incluir pareamentos** para guardar também os pareamentos dos seus fones. As chaves de pareamento continuam criptografadas, então só a mesma conta de usuário pode restaurá-las.
 - **Restaurar** substitui suas configurações e dispositivos salvos atuais e, se o backup tiver pareamentos, também os pareamentos. Os pareamentos que não estão no backup são mantidos. Não é possível restaurar um backup de uma versão mais recente do BlueCaster.
 - **Redefinir todas as configurações** remove suas configurações, perfis, dispositivos salvos e pareamentos. Será necessário parear seus fones novamente. Os arquivos de firmware, os logs e o driver do adaptador são mantidos.
 

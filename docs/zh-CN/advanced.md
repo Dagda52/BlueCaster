@@ -825,10 +825,10 @@ LE 密钥的来源：
 
 | 选项 | 说明 |
 |:-------|:------------|
-| `-d <addr>` | 耳机 / 接收器的蓝牙地址（`AA:BB:CC:DD:EE:FF`；默认：与 Windows 配对的第一台音频设备） |
+| `-d <addr>` | 耳机 / 接收器的蓝牙地址（`AA:BB:CC:DD:EE:FF`；默认：与 Windows 或 Linux 配对的第一台音频设备） |
 | `--device-name <name>` | 设备名称，与 `-d` 一起使用，作用与已保存设备的名称相同 |
 | `--noise-control <mode>` | 支持噪声控制的耳塞：耳塞支持此噪声控制模式（`off`、`anc`、`transparency`、`adaptive`）后即切换到该模式 |
-| `-l` | 列出与 Windows 配对的蓝牙设备并退出 |
+| `-l` | 列出与 Windows 或 Linux 配对的蓝牙设备并退出 |
 | `-u <adapter>` | 有多个使用 WinUSB 的适配器时要使用的 USB 适配器：实例 ID、设备路径或 `VID:PID`（例如 `0bda:8771`）。在 Linux 上，也可以使用适配器在系统中的名称，如 `hci0` |
 | `-c <codec>` | `ldac`、`aptxhd`、`aptxll`、`aptx`、`aptxad`、`aac`、`sbcxq`、`sbc`、`lhdcv5`、`opus`、`opus05`、`ssc`、`faststream`、`auto`（默认：`auto`） |
 | `-q <mode>` | 音质：`hq`（高，默认）；LDAC 和 LHDC V5 另有 `sq`（中）和 `mq`（低），LHDC V5 另有 `mhq`（中高）；aptX Adaptive 另有 `ll`（低延迟）。其他编解码器的任何级别都以 `hq` 运行 |
@@ -836,7 +836,7 @@ LE 密钥的来源：
 | `--fallback` | 耳机不提供 `-c` 指定的编解码器时，像应用那样回退到耳机提供的最佳编解码器，而不是报错停止 |
 | `-m <mode>` | 捕获模式：`loopback`（默认）、`virtual`、`app`、`bluetooth`（与 `--a2dp-sink` 一起使用）、`pc_link`（请参阅[电脑音频互联](#pc-audio-link)） |
 | `--audio-device <id>` | 用于 `-m virtual` 的渲染设备 |
-| `--app <exe>` | 用于 `-m app` 的可执行文件（如 `spotify.exe`） |
+| `--app <exe>` | 用于 `-m app` 的应用可执行文件，例如 Windows 上的 `spotify.exe` 或 Linux 上的 `firefox`。macOS 上暂不可用 |
 | `--headset-mic` | 耳机麦克风（请参阅[输入源](usage#input-source)）：把耳机的麦克风播放到 `--mic-output`；在此期间经典设备以通话音质播放。与 `--le-audio` 一起使用时，采用同时传输麦克风的 LE Audio 配置 |
 | `--mic-output <name>` | 播放麦克风的输出设备，按其名称的一部分指定（如 `"CABLE Input"`；默认：Windows 的默认输出），或要写入的 `.wav` 文件。在 Linux 上，默认是名为 [BlueCaster Microphone](setup#linux-microphone) 的输入设备 |
 | `--voice-codec <cvsd\|msbc\|lc3_swb>` | 与 `--headset-mic` 一起用于经典设备：要使用的最佳通话编解码器（耳机不支持时使用低一级的编解码器；默认：双方都支持的最佳编解码器） |

@@ -398,7 +398,7 @@ Available when `welcome.features` contains `"media_button"`. Every client receiv
 | `le_audio` | `true` when the event came from LE Audio headphones |
 
 - Headphones send `play` or `pause` depending on whether they think audio is playing. That guess can be out of date. To toggle playback, treat both the same.
-- BlueCaster still passes play/pause, next, previous and stop to Windows as media keys. If your tool handles the buttons itself, ask the user to turn off **Audio Devices > Control playback with the audio device's buttons**. The events still arrive when that setting is off.
+- BlueCaster still passes play/pause, next, previous and stop to Windows as media keys. On Linux, these buttons control the media player directly. On macOS, BlueCaster does not pass them on yet. If your tool handles the buttons itself, ask the user to turn off **Audio Devices > Control playback with the audio device's buttons**. The events still arrive when that setting is off.
 
 ## Quick controls
 

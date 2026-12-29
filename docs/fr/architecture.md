@@ -606,6 +606,7 @@ Il arrive que le codec choisi soit remplacé par un codec de repli alors que le 
 - Les fichiers de clés de `pairing\` (clés de liaison, liaisons LE, ensembles coordonnés, clés LE reprises de Windows, clés de Windows remplacées) sont chiffrés avec DPAPI pour l'utilisateur Windows (`win-sys::dpapi`).
 - Les autres utilisateurs ne peuvent pas les lire, pas plus qu'un autre PC si les fichiers y sont copiés.
 - Les fichiers en clair des versions précédentes sont lus puis réécrits chiffrés.
+- Sous Linux et macOS, BlueCaster chiffre ces fichiers avec une clé conservée dans le trousseau du bureau ou dans celui de macOS (`os-host::secret_store`). Si le système Linux n'a pas de trousseau, les fichiers restent en clair, mais seul l'utilisateur peut les lire.
 - Un fichier impossible à déchiffrer est conservé sous `<name>.undecryptable`, et ses appareils sont associés de nouveau.
 - BlueCaster gère lui-même le TLV LE de BTstack (le `TlvFile` de `bt-store`, avec le contenu qu'écrivait `btstack_tlv_windows`).
 - `keys_for_windows.json`, que le programme d'aide lancé en administrateur lit pendant une restauration, reste en clair, car ce programme peut s'exécuter sous un autre compte administrateur. Le fichier est supprimé quand le programme d'aide se termine.

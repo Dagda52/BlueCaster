@@ -606,6 +606,7 @@ Alguns fones são compatíveis com LE Audio, mas não anunciam isso. Se o paream
 - Os arquivos de chaves em `pairing\` (chaves de conexão, vínculos LE, conjuntos coordenados, chaves LE obtidas do Windows, chaves do Windows substituídas) são criptografados com DPAPI para o usuário do Windows (`win-sys::dpapi`).
 - Outros usuários não conseguem lê-los, nem outro PC para o qual os arquivos sejam copiados.
 - Os arquivos em texto simples de versões anteriores são lidos e regravados criptografados.
+- No Linux e no macOS, o BlueCaster criptografa esses arquivos com uma chave guardada no chaveiro da área de trabalho ou nas Chaves do macOS (`os-host::secret_store`). Se o sistema Linux não tiver um chaveiro, os arquivos ficam em texto simples, mas só o usuário pode lê-los.
 - Um arquivo que não pode ser descriptografado é mantido como `<name>.undecryptable`, e os dispositivos dele são pareados novamente.
 - O próprio BlueCaster guarda o TLV LE da BTstack (o `TlvFile` de `bt-store`, com o conteúdo que o `btstack_tlv_windows` gravava).
 - O `keys_for_windows.json`, que o auxiliar elevado lê durante uma restauração, continua em texto simples, porque o auxiliar pode ser executado como outro administrador. O arquivo é excluído quando o auxiliar é encerrado.

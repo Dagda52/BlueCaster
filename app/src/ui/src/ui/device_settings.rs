@@ -67,7 +67,8 @@ pub fn streaming_here(snap: &Snapshot, address: &str) -> bool {
 /// the Default switch): one group that wraps under the list as a whole, so
 /// the output's and the input's lines wrap alike
 pub fn trailing() -> Div {
-    div().flex_none().flex().items_center().gap(theme::S2)
+    // In a place narrower than itself it wraps too
+    div().flex_none().max_w_full().flex().flex_wrap().items_center().gap(theme::S2)
 }
 
 fn switch_tipped(

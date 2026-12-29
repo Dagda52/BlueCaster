@@ -2140,6 +2140,9 @@ uint8_t bluecaster_big_create(uint8_t big_handle, uint8_t num_bis, uint32_t sdu_
     p->framing = framing;
     p->encryption = code != NULL;
     if (code != NULL) memcpy(p->broadcast_code, code, 16);
+    /* gap_big_create keeps the request of the BIG this storage held before:
+     * the new BIG would give can-send-now nobody asked for (issue #1211) */
+    s->big.can_send_now_requested = false;
     uint8_t status = gap_big_create(&s->big, p);
     if (status == ERROR_CODE_SUCCESS) s->big_in_use = 1;
     return status;

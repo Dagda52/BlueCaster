@@ -399,7 +399,7 @@ Disponible quand `welcome.features` contient `"media_button"`. Chaque fois qu'un
 | `le_audio` | `true` quand l'événement vient d'un casque LE Audio |
 
 - Les casques envoient `play` ou `pause` selon qu'ils pensent ou non qu'une lecture est en cours. Cette information peut être périmée. Pour basculer la lecture, traitez les deux de la même façon.
-- BlueCaster continue de transmettre lecture/pause, suivant, précédent et arrêt à Windows sous forme de touches multimédias. Si votre outil gère lui-même les boutons, demandez à l'utilisateur de désactiver **Périphériques audio > Contrôler la lecture avec les boutons de l'appareil audio**. Les événements arrivent aussi quand ce réglage est désactivé.
+- BlueCaster continue de transmettre lecture/pause, suivant, précédent et arrêt à Windows sous forme de touches multimédias. Sous Linux, ces boutons contrôlent directement le lecteur multimédia. Sous macOS, BlueCaster ne les transmet pas encore. Si votre outil gère lui-même les boutons, demandez à l'utilisateur de désactiver **Périphériques audio > Contrôler la lecture avec les boutons de l'appareil audio**. Les événements arrivent aussi quand ce réglage est désactivé.
 
 ## Commandes rapides {#quick-controls}
 

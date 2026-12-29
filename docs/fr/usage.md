@@ -278,7 +278,7 @@ En mode développeur, **Tous les appareils audio** comporte aussi un onglet **D�
 | **Démarrer la capture HCI** | Enregistre le trafic Bluetooth (voir [Vérifier le flux média](advanced#verify-stream)) |
 | **Copier le diagnostic** | Un résumé pour un rapport de bogue : version, système, adaptateur, appareil audio, déroulement, avertissements et journal récent |
 
-**Masquer les adresses Bluetooth** (activé par défaut) remplace les adresses et les noms d'appareils par `<addr-1>`, `<device-1>`, etc. Le masquage cache aussi les numéros de série USB, les chemins de fichiers et votre compte Windows. Les rapports de plantage et les textes d'erreur copiés sont masqués de la même façon.
+**Masquer les adresses Bluetooth** (activé par défaut) remplace les adresses et les noms d'appareils par `<addr-1>`, `<device-1>`, etc. Le masquage cache aussi les numéros de série USB, les chemins de fichiers et votre nom d'utilisateur. Les rapports de plantage et les textes d'erreur copiés sont masqués de la même façon.
 
 #### Signaler un problème {#report-a-problem}
 
@@ -416,7 +416,7 @@ N'exécutez pas BlueCaster dans deux installations avec le même dossier en mêm
 
 **Paramètres > Avancé > Sauvegarde** enregistre vos paramètres, profils, appareils enregistrés et fichiers de firmware dans un seul fichier .zip.
 
-- **Sauvegarder** : activez **Inclure les associations** pour conserver aussi les associations de votre casque. Les clés d'association restent chiffrées : seul le même compte Windows peut les restaurer.
+- **Sauvegarder** : activez **Inclure les associations** pour conserver aussi les associations de votre casque. Les clés d'association restent chiffrées : seul le même compte d'utilisateur peut les restaurer.
 - **Restaurer** remplace vos paramètres et appareils enregistrés actuels, ainsi que les associations si la sauvegarde en contient. Les associations absentes de la sauvegarde sont conservées. Une sauvegarde d'une version plus récente de BlueCaster ne peut pas être restaurée.
 - **Réinitialiser tous les paramètres** supprime vos paramètres, profils, appareils enregistrés et associations. Vous devrez associer de nouveau votre casque. Les fichiers de firmware, les journaux et le pilote de l'adaptateur sont conservés.
 

@@ -344,6 +344,12 @@ pub fn package_line(a: &AdapterInfo, name: &str) -> String {
     }
 }
 
+/// What restoring the original driver means for the device. BlueCaster never
+/// streams through one that is no Bluetooth adapter, before or after.
+pub fn restore_explain(a: &AdapterInfo) -> &'static str {
+    if a.not_bluetooth() { "error.adapter_not_bluetooth" } else { "ui.adapter.restore_explain" }
+}
+
 /// Why "Restore original driver" will leave the adapter on WinUSB although
 /// nothing in the dialog removes the cause: a generated package another
 /// present adapter uses (the message to show), None otherwise
@@ -869,6 +875,9 @@ mod tests {
         assert!(line.text.contains("not a Bluetooth adapter"), "{}", line.text);
         assert_eq!(line.fix, None);
         assert!(network.driver.usable() && !network.usable());
+        // The restore dialog promises no streaming through it either
+        assert_eq!(restore_explain(&network), "error.adapter_not_bluetooth");
+        assert_eq!(restore_explain(&winusb("A", 1, 2)), "ui.adapter.restore_explain");
         // No button on it, nor on a real one for its sake
         let real = winusb("A", 1, 2);
         assert_eq!(adapter_use_button(&network, "", None, None), None);

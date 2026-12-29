@@ -825,10 +825,10 @@ Bu anahtarlara sahip olan herkes cihazın kimliğine bürünebilir. Anahtarları
 
 | Seçenek | Açıklama |
 |:--------|:---------|
-| `-d <addr>` | Kulaklığın / alıcının Bluetooth adresi (`AA:BB:CC:DD:EE:FF`; varsayılan: Windows ile eşleştirilmiş ilk ses cihazı) |
+| `-d <addr>` | Kulaklığın / alıcının Bluetooth adresi (`AA:BB:CC:DD:EE:FF`; varsayılan: Windows veya Linux ile eşleştirilmiş ilk ses cihazı) |
 | `--device-name <name>` | `-d` ile birlikte, kayıtlı bir cihazdaki gibi cihazın adı |
 | `--noise-control <mode>` | Gürültü denetimi olan kulak içi kulaklıklar: Kulaklıklar desteklediği anda bu gürültü denetimi moduna geçer (`off`, `anc`, `transparency`, `adaptive`) |
-| `-l` | Windows ile eşleştirilmiş Bluetooth cihazlarını listeler ve çıkar |
+| `-l` | Windows veya Linux ile eşleştirilmiş Bluetooth cihazlarını listeler ve çıkar |
 | `-u <adapter>` | Birden çok bağdaştırıcıda WinUSB varsa kullanılacak USB bağdaştırıcısı: örnek kimliği, cihaz yolu veya `VID:PID` (örneğin `0bda:8771`). Linux'ta bağdaştırıcının `hci0` gibi sistemdeki adını da kullanabilirsiniz |
 | `-c <codec>` | `ldac`, `aptxhd`, `aptxll`, `aptx`, `aptxad`, `aac`, `sbcxq`, `sbc`, `lhdcv5`, `opus`, `opus05`, `ssc`, `faststream`, `auto` (varsayılan: `auto`) |
 | `-q <mode>` | Kalite: `hq` (Yüksek, varsayılan); LDAC ve LHDC V5 için ayrıca `sq` (Orta) ve `mq` (Düşük), LHDC V5 için ayrıca `mhq` (Orta-yüksek); aptX Adaptive için ayrıca `ll` (Düşük gecikme). Diğer codec'ler her düzeyi `hq` olarak çalıştırır |
@@ -836,7 +836,7 @@ Bu anahtarlara sahip olan herkes cihazın kimliğine bürünebilir. Anahtarları
 | `--fallback` | Kulaklık `-c` ile belirtilen codec'i sunmuyorsa hatayla durmak yerine, uygulamanın yaptığı gibi kulaklığın sunduğu en iyi codec'e geçer |
 | `-m <mode>` | Yakalama modu: `loopback` (varsayılan), `virtual`, `app`, `bluetooth` (`--a2dp-sink` ile), `pc_link` (bkz. [Bilgisayarlar arası ses bağlantısı](#pc-audio-link)) |
 | `--audio-device <id>` | `-m virtual` için kayıttan yürütme cihazı |
-| `--app <exe>` | `-m app` için yürütülebilir dosya (örneğin `spotify.exe`) |
+| `--app <exe>` | `-m app` için uygulamanın program dosyası; örneğin Windows'ta `spotify.exe`, Linux'ta `firefox`. macOS'ta henüz kullanılamaz |
 | `--headset-mic` | Kulaklık seti mikrofonu (bkz. [Giriş kaynağı](usage#input-source)): Kulaklığın mikrofonunu `--mic-output` çıkışına çalar; klasik bir cihaz bu sırada arama kalitesinde çalar. `--le-audio` ile birlikte, mikrofonu da taşıyan LE Audio yapılandırmasını kullanır |
 | `--mic-output <name>` | Mikrofon sesinin gönderildiği çıkış cihazı, adının bir bölümüyle (örneğin `"CABLE Input"`; varsayılan: Windows'un varsayılan çıkışı) veya yazılacak bir `.wav` dosyası. Linux'ta varsayılan, [BlueCaster Microphone](setup#linux-microphone) adlı giriş cihazıdır |
 | `--voice-codec <cvsd\|msbc\|lc3_swb>` | `--headset-mic` ile, klasik bir cihazda: kullanılacak en iyi arama codec'i (kulaklık desteklemiyorsa bir alttaki; varsayılan: iki tarafın da desteklediği en iyisi) |

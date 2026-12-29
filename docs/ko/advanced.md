@@ -825,10 +825,10 @@ LE 키를 얻는 방법:
 
 | 옵션 | 설명 |
 |:-----|:-----|
-| `-d <addr>` | 헤드폰 / 수신기의 Bluetooth 주소 (`AA:BB:CC:DD:EE:FF`. 기본값: Windows와 페어링된 첫 번째 오디오 장치) |
+| `-d <addr>` | 헤드폰 / 수신기의 Bluetooth 주소 (`AA:BB:CC:DD:EE:FF`. 기본값: Windows 또는 Linux와 페어링된 첫 번째 오디오 장치) |
 | `--device-name <name>` | `-d`와 함께 쓰는 장치 이름. 저장된 장치의 이름과 같은 역할 |
 | `--noise-control <mode>` | 소음 제어를 지원하는 이어폰: 이어폰이 지원하면 이 소음 제어 모드(`off`, `anc`, `transparency`, `adaptive`)로 전환 |
-| `-l` | Windows와 페어링된 Bluetooth 장치 목록을 표시하고 종료 |
+| `-l` | Windows 또는 Linux와 페어링된 Bluetooth 장치 목록을 표시하고 종료 |
 | `-u <adapter>` | 여러 어댑터에 WinUSB가 있을 때 사용할 USB 어댑터: 인스턴스 ID, 장치 경로 또는 `VID:PID` (예: `0bda:8771`). Linux에서는 `hci0` 같은 시스템의 어댑터 이름도 쓸 수 있습니다 |
 | `-c <codec>` | `ldac`, `aptxhd`, `aptxll`, `aptx`, `aptxad`, `aac`, `sbcxq`, `sbc`, `lhdcv5`, `opus`, `opus05`, `ssc`, `faststream`, `auto` (기본값: `auto`) |
 | `-q <mode>` | 음질: `hq` (높음, 기본값). LDAC와 LHDC V5는 `sq` (중간)와 `mq` (낮음)도, LHDC V5는 `mhq` (중상)도, aptX Adaptive는 `ll` (저지연)도 가능. 다른 코덱은 모든 단계를 `hq`로 처리 |
@@ -836,7 +836,7 @@ LE 키를 얻는 방법:
 | `--fallback` | 헤드폰이 `-c` 코덱을 제공하지 않으면 오류로 중지하는 대신, 앱처럼 헤드폰이 제공하는 가장 좋은 코덱으로 대체 |
 | `-m <mode>` | 캡처 모드: `loopback` (기본값), `virtual`, `app`, `bluetooth` (`--a2dp-sink`와 함께), `pc_link` ([PC 오디오 연결](#pc-audio-link) 참조) |
 | `--audio-device <id>` | `-m virtual`에 사용할 렌더링 장치 |
-| `--app <exe>` | `-m app`에 사용할 실행 파일 (예: `spotify.exe`) |
+| `--app <exe>` | `-m app`으로 소리를 보낼 앱의 프로그램 파일 (예: Windows에서는 `spotify.exe`, Linux에서는 `firefox`). macOS에서는 아직 사용할 수 없음 |
 | `--headset-mic` | 헤드셋 마이크([입력 소스](usage#input-source) 참조): 헤드폰의 마이크를 `--mic-output`으로 재생합니다. 그동안 클래식 장치는 통화 음질로 재생합니다. `--le-audio`와 함께 쓰면 마이크도 전달하는 LE Audio 구성을 사용합니다 |
 | `--mic-output <name>` | 마이크를 재생할 출력 장치. 이름의 일부로 지정 (예: `"CABLE Input"`. 기본값: Windows 기본 출력), 또는 기록할 `.wav` 파일. Linux에서 기본값은 [BlueCaster Microphone](setup#linux-microphone)이라는 입력 장치 |
 | `--voice-codec <cvsd\|msbc\|lc3_swb>` | `--headset-mic`와 함께, 클래식 장치: 사용할 가장 좋은 통화 코덱 (헤드폰이 지원하지 않으면 한 단계 낮은 코덱. 기본값: 양쪽이 지원하는 가장 좋은 코덱) |

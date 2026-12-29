@@ -606,6 +606,7 @@ flowchart TD
 - `pairing\` 中的金鑰檔案（連結金鑰、LE 綁定資訊、協調集、從 Windows 匯入的 LE 金鑰、被取代的 Windows 金鑰）會以 DPAPI 依 Windows 使用者加密（`win-sys::dpapi`）。
 - 其他使用者無法讀取這些檔案，複製到其他電腦後也無法讀取。
 - 舊版本的明文檔案會被讀取，並以加密形式重新寫入。
+- 在 Linux 和 macOS 上，BlueCaster 會使用儲存在桌面金鑰圈或 macOS 鑰匙圈中的金鑰加密這些檔案（`os-host::secret_store`）。如果 Linux 系統沒有金鑰圈，這些檔案會維持明文，但只有該使用者可以讀取。
 - 無法解密的檔案會保留為 `<name>.undecryptable`，對應的裝置則需重新配對。
 - BTstack 的 LE TLV 由 BlueCaster 自行保存（`bt-store` 的 `TlvFile`，內容與 `btstack_tlv_windows` 寫入的相同）。
 - 還原時由提高權限的輔助程式讀取的 `keys_for_windows.json` 仍為明文，因為輔助程式可能以另一位系統管理員的身分執行。輔助程式結束後，這個檔案會被刪除。

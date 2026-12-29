@@ -399,7 +399,7 @@ Disponible cuando `welcome.features` contiene `"media_button"`. Cada vez que se 
 | `le_audio` | `true` si el evento llegó de unos auriculares LE Audio |
 
 - Los auriculares envían `play` o `pause` según crean que hay algo en reproducción. Esa suposición puede estar desactualizada. Para alternar la reproducción, trate ambos igual.
-- BlueCaster sigue pasando a Windows reproducir/pausa, siguiente, anterior y detener como teclas multimedia. Si su herramienta gestiona los botones por su cuenta, pida al usuario que desactive **Dispositivos de audio > Controlar la reproducción con los botones del dispositivo de audio**. Los eventos siguen llegando con esa opción desactivada.
+- BlueCaster sigue pasando a Windows reproducir/pausa, siguiente, anterior y detener como teclas multimedia. En Linux, estos botones controlan directamente el reproductor multimedia. En macOS, BlueCaster aún no los transmite. Si su herramienta gestiona los botones por su cuenta, pida al usuario que desactive **Dispositivos de audio > Controlar la reproducción con los botones del dispositivo de audio**. Los eventos siguen llegando con esa opción desactivada.
 
 ## Controles rápidos {#quick-controls}
 
