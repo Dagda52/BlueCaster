@@ -14,12 +14,12 @@ use std::time::{Duration, Instant};
 
 use bt_api::{RemoteSeps, SetConfiguration};
 use bt_config::loader_failure;
-use bt_hci::HciBackend;
+use bt_hci::{Controller, HciBackend};
 use btstack_sys::consts::*;
 use btstack_sys::{AclState, App, AvdtpState, HciState, Source, Stack};
 
 use crate::bringup::{self, ChipLoader};
-use crate::chip_setup::{Controller, FirmwareLoader};
+use crate::chip_setup::FirmwareLoader;
 use crate::esco_watch::{EscoWatch, Verdict};
 use crate::events::{addr_at, addr_str, event_type, hci_error_string, le16, le24, subevent, u8_at};
 use crate::l2cap::L2cap;
