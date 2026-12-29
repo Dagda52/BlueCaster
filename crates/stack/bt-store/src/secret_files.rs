@@ -46,12 +46,20 @@ fn get() -> io::Result<SecretFiles> {
 
 /// What a file holds or is about to ([`crate::saver`])
 pub(crate) fn read(path: &Path) -> io::Result<Vec<u8>> {
-    crate::saver::read(path, |path| (get()?.read)(path))
+    crate::saver::read(path, |path| {
+        let files = get()?;
+        // A plain file of an older version is encrypted as it is read: not
+        // over a newer one
+        crate::saver::alone(path, || (files.read)(path))
+    })
 }
 
-/// Here and now. Of a file that [`crate::saver`] may save too, only from
-/// there or after [`crate::saver::settle`].
+/// Here and now
 pub(crate) fn write(path: &Path, data: &[u8]) -> io::Result<()> {
-    crate::saver::changed(path);
-    (get()?.write)(path, data).inspect(|()| crate::saver::changed(path))
+    crate::saver::write(path, data, to_disk)
+}
+
+/// For [`crate::saver`], which has one writer of a file at a time
+pub(crate) fn to_disk(path: &Path, data: &[u8]) -> io::Result<()> {
+    (get()?.write)(path, data)
 }

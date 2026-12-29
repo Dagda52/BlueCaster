@@ -70,7 +70,7 @@ flowchart TB
   - Un mutex por sesión permite una sola instancia. Si se vuelve a iniciar el núcleo, se abre la ventana.
   - La excepción es el [servicio de BlueCaster](integration#the-service-pipe), un prototipo del modo de desarrollador para usar teclados y ratones Bluetooth en la pantalla de inicio de sesión. El servicio ejecuta el núcleo, y un agente en la sesión del usuario captura y reproduce el audio.
 - **La bandeja pertenece al núcleo.**
-  - El menú contextual del icono de la bandeja (abrir, los 10 primeros dispositivos, desconectar, salir) se abre al instante, sin iniciar la ventana.
+  - El menú contextual del icono de la bandeja (abrir, dispositivos, acciones de la transmisión y del adaptador, salir) se abre al instante, sin iniciar la ventana.
   - Un clic izquierdo abre el panel desplegable o la ventana principal, según la Configuración.
 - **La ventana solo muestra el estado.**
   - La ventana recibe una instantánea del estado del núcleo y después cada cambio.

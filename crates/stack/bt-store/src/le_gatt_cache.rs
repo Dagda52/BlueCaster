@@ -253,6 +253,10 @@ pub fn store(file: &Path, db: CachedDb, saver: Option<&Arc<Saver>>) -> bool {
 pub fn remove(file: &Path, address: &str, saver: Option<&Arc<Saver>>) -> bool {
     // Dropped after the lock: a running stack never waits there for the disk
     let running = saver.map_or_else(Saver::running, |_| None);
+    if running.is_some() {
+        // Into memory: the lock is not held for that
+        prepare(file);
+    }
     let saver = saver.or(running.as_ref());
     let _one = lock(&CHANGE_LOCK);
     let mut dbs = read_all(file);
@@ -391,6 +395,32 @@ mod tests {
         assert!(remove(&file, "00:A2:D0:00:00:12", None));
         assert!(!remove(&file, "00:A2:D0:00:00:12", None));
         assert_eq!(load(&file, "00:A2:D0:00:00:12"), None);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A device's services are kept when it connects, and again as soon as
+    /// it told their hash
+    #[test]
+    fn a_change_right_after_a_write_waits_for_no_disk() {
+        let dir = std::env::temp_dir().join(format!("bc-gatt-cache-twice-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join(FILE_NAME);
+        let saver = Arc::new(Saver::start().unwrap());
+        prepare(&file);
+        assert!(store(&file, CachedDb { hash: None, ..sample() }, Some(&saver)));
+        saver.wait();
+        let (done, is_done) = std::sync::mpsc::channel();
+        // Nobody reads or writes the file meanwhile
+        let disk = lock(&DISK_LOCK);
+        std::thread::scope(|s| {
+            s.spawn(|| done.send(store(&file, sample(), Some(&saver))));
+            let stored = is_done.recv_timeout(std::time::Duration::from_secs(5));
+            drop(disk);
+            assert_eq!(stored, Ok(true));
+        });
+        saver.wait();
+        assert_eq!(load(&file, &sample().address), Some(sample()));
         let _ = std::fs::remove_dir_all(&dir);
     }
 

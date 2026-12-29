@@ -18,6 +18,8 @@ pub fn choose(action: MenuAction, cx: &mut App) {
         MenuAction::Open => windows::show_main(None, true, cx),
         MenuAction::Connect(profile) => app::send(Method::StreamStart { profile }, cx),
         MenuAction::Noise(mode) => app::send(Method::StreamSetNoiseControl { mode }, cx),
+        MenuAction::MuteMic(muted) => app::send(Method::ProfileSetMicMuted { name: None, muted }, cx),
+        MenuAction::Resync => app::send(Method::StreamResync, cx),
         MenuAction::Disconnect => app::send(Method::StreamStop, cx),
         MenuAction::Quit => app_menu::quit(cx),
     }
@@ -170,6 +172,35 @@ mod tests {
         assert_eq!(h.calls("stream.start")[0], json!({"profile": "p-xm5"}));
         assert_eq!(h.calls("stream.set_noise_control")[0], json!({"mode": "off"}));
         assert_eq!(h.calls("stream.stop").len(), 1);
+    }
+
+    /// The microphone and the delay, while the stream has them
+    #[gpui_kit::test]
+    fn the_stream_adds_its_own_rows(cx: &mut TestAppContext) {
+        let mut h = Harness::start(cx, two_devices());
+        h.edit(cx, |s| {
+            connect(s);
+            s["profiles"][1]["mic_device_id"] = "{cable}".into();
+            s["profiles"][1]["headset_mic"] = "auto".into();
+            s["profiles"][1]["mic_muted"] = true.into();
+            s["stream"]["info"] = json!({
+                "codec": "AAC", "bitrate_kbps": 256, "sample_rate": 44100, "channels": 2, "bits": 16,
+                "source_sample_rate": 48000, "source_channels": 2, "source_bits": 32, "requested_codec": null,
+                "requested_in_use": false, "abr": false, "bitrate_capped": false, "hi_res_set": false
+            });
+        });
+        let rows = shown(cx);
+        assert!(rows.ends_with(
+            &["[x] Mute microphone", "Reset audio delay", "Disconnect", "-", "Quit BlueCaster"].map(str::to_owned)
+        ));
+        for method in ["profile.set_mic_muted", "stream.resync"] {
+            h.answer(method, Answer::Ok(Value::Null));
+        }
+        click("Mute microphone", cx);
+        click("Reset audio delay", cx);
+        h.settle(cx);
+        assert_eq!(h.calls("profile.set_mic_muted")[0]["muted"], json!(false));
+        assert_eq!(h.calls("stream.resync").len(), 1);
     }
 
     #[gpui_kit::test]

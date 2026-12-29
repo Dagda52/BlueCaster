@@ -173,7 +173,8 @@ impl Drop for Running {
 /// open.
 fn shown(model: &TrayModel, window: bool) -> View {
     let (title, text) = model.tooltip.split_once('\n').unwrap_or((&model.tooltip, ""));
-    let mut menu: Vec<Entry> = model.items.iter().map(entry).collect();
+    let mut menu = Vec::new();
+    add_entries(&model.items, &mut menu);
     if !window {
         // With the line below it
         let open = menu.iter().position(|e| matches!(e, Entry::Item { id, .. } if id == "open"));
@@ -184,15 +185,22 @@ fn shown(model: &TrayModel, window: bool) -> View {
     View { title: title.to_owned(), text: text.to_owned(), menu }
 }
 
-fn entry(item: &TrayItem) -> Entry {
-    match item {
-        TrayItem::Separator => Entry::Separator,
-        TrayItem::Item { id, label, enabled } => {
-            Entry::Item { id: id.clone(), label: label.clone(), enabled: *enabled, checked: None }
-        }
-        TrayItem::Check { id, label, enabled, checked } => {
-            Entry::Item { id: id.clone(), label: label.clone(), enabled: *enabled, checked: Some(*checked) }
-        }
+/// The desktop's menu has one level: a submenu's items follow in its place
+fn add_entries(items: &[TrayItem], menu: &mut Vec<Entry>) {
+    for item in items {
+        menu.push(match item {
+            TrayItem::Separator => Entry::Separator,
+            TrayItem::Item { id, label, enabled } => {
+                Entry::Item { id: id.clone(), label: label.clone(), enabled: *enabled, checked: None }
+            }
+            TrayItem::Check { id, label, enabled, checked } => {
+                Entry::Item { id: id.clone(), label: label.clone(), enabled: *enabled, checked: Some(*checked) }
+            }
+            TrayItem::Submenu { items, .. } => {
+                add_entries(items, menu);
+                continue;
+            }
+        });
     }
 }
 
@@ -234,24 +242,8 @@ impl Core {
 }
 
 impl TrayCore for Core {
-    fn start_profile(&self, name: &str) {
-        self.with(|s| {
-            if let Err(e) = s.start_profile(name) {
-                tracing::warn!("tray: the profile did not start: {}", e.code);
-            }
-        });
-    }
-
-    fn stop(&self) {
-        self.with(|s| s.stop());
-    }
-
-    fn set_noise_control(&self, mode: ipc::NoiseMode) {
-        self.with(|s| {
-            if !s.service.set_noise_control(mode) {
-                tracing::info!("tray: the earbuds take no {mode:?} now");
-            }
-        });
+    fn state(&self) -> Option<Arc<CoreState>> {
+        self.state.upgrade()
     }
 
     fn quit(&self) {

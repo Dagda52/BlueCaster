@@ -497,13 +497,15 @@ proven itself. This is a direction, not a plan with dates.
    `BLUECASTER_STACK=rust` selects the Rust stack for development. The
    [architecture page](architecture.md) describes the Rust stack.
 
-   The Rust stack does not support the following yet:
-   - Sharing an adapter with Windows.
-   - Firmware loading for the RTL8723A, RTL8723F, RTL8725A, RTL8821D, RTL8822E
-     and RTL8851A. The Rust stack refuses these adapters (`NOT_SERVED` in
-     `bt-chips/src/realtek_common/table.rs`). On Linux, BlueCaster can
-     still use them through the system's driver, which loads the firmware itself.
-     The RTL8922D is refused too, because neither stack has a loader for it.
+   The Rust stack does not yet support firmware loading for the RTL8723A, RTL8723F,
+   RTL8725A, RTL8821D, RTL8822E and RTL8851A. The Rust stack refuses these
+   adapters (`NOT_SERVED` in `bt-chips/src/realtek_common/table.rs`). On Linux,
+   BlueCaster can still use them through the system's driver, which loads the
+   firmware itself. The RTL8922D is refused too, because neither stack has a
+   loader for it.
+
+   [Share with Windows](shared-radio-dev.md#bluetooth-stacks) works with both
+   stacks. With the Rust stack, sharing has only been tested in the emulator.
 
    Both stacks tune streams on Realtek controllers in the same way. To turn off
    a tuning for tests, set its environment variable to `0`:

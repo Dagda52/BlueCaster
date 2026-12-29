@@ -66,7 +66,7 @@ use std::time::{Duration, Instant};
 use bt_api::{HostEvent, InitFailure};
 use bt_chips::probe::ProbeReport;
 use bt_chips::{broadcom_voice, mtk_command, quirks};
-use bt_hci::{TransportKind, TransportSource};
+use bt_hci::{Controller, TransportKind, TransportSource};
 use bt_stack::{Canceller, Fault, LocalEndpoint, Refusal, Setup, Stack, StartError, Tuning, VoiceError};
 use bt_store::saver::Saver;
 use hid_types::HidCounters;
@@ -246,13 +246,12 @@ impl StackHost {
         let loader = firmware::setup(firmware);
         let over_usb = transport.kind() == TransportKind::Usb;
         // An adapter that got no firmware from here
-        let bare = over_usb && loader.is_none();
+        let bare = Controller::of(&*transport).is_adapter() && loader.is_none();
         let shares_radio = transport.kind() == TransportKind::SharedRadio;
         // The other host may have voice links while this one wants none
         let voice_over_usb = over_usb && voice || shares_radio && transport.carries_sco();
         let (events, events_out) = mpsc::channel();
         let shared = Arc::new(Shared::new(events.clone(), stats.clone()));
-        // Before any thread with a raised priority starts
         let saver = Saver::start()
             .map_err(|e| {
                 tracing::warn!("no thread to save the pairing files ({e}), audio may stop while they are saved")
@@ -425,7 +424,7 @@ impl StackHost {
         }
         // The threads that change files are gone
         if let Some(saver) = &self.saver {
-            saver.wait();
+            saver.finish();
         }
         self.shared.update(|s| s.end_stream());
         *lock(&self.last) = None;

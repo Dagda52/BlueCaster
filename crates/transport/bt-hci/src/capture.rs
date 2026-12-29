@@ -526,6 +526,7 @@ impl HciCapture {
             entries(&recent).count()
         );
         put(&mut out, &record(clock.now(), 0xFC, head.as_bytes()))?;
+        put(&mut out, &record(clock.now(), 0xFC, clock.note().as_bytes()))?;
         if !setup.is_empty() {
             let note = format!("BlueCaster: {} connection setup packets recorded earlier follow", setup.len());
             put(&mut out, &record(clock.now(), 0xFC, note.as_bytes()))?;
@@ -633,6 +634,7 @@ impl HciCapture {
         file.write_all(&rec)?;
         self.bytes.store(rec.len() as u64, Ordering::Relaxed);
         let f = Writer::start(file, self.bytes.clone())?;
+        f.push(record(clock.now(), 0xFC, clock.note().as_bytes()));
         let mut s = self.lock();
         if !s.setup.is_empty() {
             let note = format!(
@@ -742,17 +744,20 @@ mod tests {
             }
             found
         };
-        let by_hand = times(&std::fs::read(&path).unwrap());
+        let file = std::fs::read(&path).unwrap();
+        let by_hand = times(&file);
+        // What to add for the wall clock's time
+        assert!(String::from_utf8_lossy(&file).contains("BlueCaster: add "));
         cap.write_recent(&path, "test").unwrap();
         let recorder = times(&std::fs::read(&path).unwrap());
         let _ = std::fs::remove_file(&path);
         // Notes and packets, by the same clock
-        assert_eq!((by_hand.len(), recorder.len()), (6, 4));
+        assert_eq!((by_hand.len(), recorder.len()), (7, 5));
         let of_run = Duration::from_secs(1_000)..Duration::from_secs(1_060);
         assert!(by_hand.iter().chain(&recorder).all(|t| of_run.contains(t)), "{by_hand:?} {recorder:?}");
         // The command and the last note: after the pause
-        assert!(by_hand[4] - by_hand[3] >= Duration::from_millis(20) && by_hand[5] >= by_hand[4], "{by_hand:?}");
-        assert_eq!((recorder[2], recorder[3]), (by_hand[2], by_hand[4]));
+        assert!(by_hand[5] - by_hand[4] >= Duration::from_millis(20) && by_hand[6] >= by_hand[5], "{by_hand:?}");
+        assert_eq!((recorder[3], recorder[4]), (by_hand[3], by_hand[5]));
         // The next run reads the wall clock again
         cap.reset_tracking();
         let seconds = |time: Stamp| u32::from_be_bytes([time[0], time[1], time[2], time[3]]);
@@ -774,7 +779,7 @@ mod tests {
         let masked_file = HciCapture::is_masked_file(&path);
         std::fs::remove_file(&path).unwrap();
         assert!(masked_file);
-        // masked note, note, Connection Complete, note, command, note
+        // masked note, the clock, note, Connection Complete, note, command, note
         let mut types = Vec::new();
         let mut off = 0;
         while off + 13 <= data.len() {
@@ -782,7 +787,7 @@ mod tests {
             types.push(data[off + 12]);
             off += 4 + len;
         }
-        assert_eq!(types, vec![0xFC, 0xFC, 0x01, 0xFC, 0x00, 0xFC]);
+        assert_eq!(types, vec![0xFC, 0xFC, 0xFC, 0x01, 0xFC, 0x00, 0xFC]);
         assert_eq!(off, data.len());
     }
 
@@ -829,11 +834,11 @@ mod tests {
         let data = std::fs::read(&path).unwrap();
         let _ = std::fs::remove_dir_all(&dir);
         let recs = records(&data);
-        // 2 notes, Connection Complete, 4 L2CAP signaling, media (cut), event
-        assert_eq!(recs.len(), 9, "{recs:?}");
+        // 3 notes, Connection Complete, 4 L2CAP signaling, media (cut), event
+        assert_eq!(recs.len(), 10, "{recs:?}");
         assert_eq!((recs[0].0, recs[1].0), (0xFC, 0xFC));
-        assert_eq!(recs[7], (0x02, RECORDER_PAYLOAD));
-        assert_eq!(recs[8], (0x01, 6));
+        assert_eq!(recs[8], (0x02, RECORDER_PAYLOAD));
+        assert_eq!(recs[9], (0x01, 6));
     }
 
     #[test]
@@ -857,7 +862,7 @@ mod tests {
         let _ = std::fs::remove_file(&path);
         let recs = records(&data);
         // 3 notes, the Connection Complete again, note, ...
-        assert_eq!((recs[2].0, recs[3], recs[4].0), (0xFC, (0x01, 13), 0xFC));
+        assert_eq!((recs[3].0, recs[4], recs[5].0), (0xFC, (0x01, 13), 0xFC));
     }
 
     /// The file against the ring read byte by byte, once it has wrapped
@@ -892,7 +897,7 @@ mod tests {
         let _ = std::fs::remove_file(&path);
         assert_eq!(written, data.len() as u64);
         assert!(data.ends_with(&expected));
-        assert_eq!(records(&data).len(), 2 + packets);
+        assert_eq!(records(&data).len(), 3 + packets);
         let head = format!("(test): the last {packets} packets;");
         assert!(data.windows(head.len()).any(|w| w == head.as_bytes()));
     }

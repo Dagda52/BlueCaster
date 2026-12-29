@@ -38,7 +38,7 @@ pub fn forget_descriptors(dir: &Path, addr: &[u8; 6]) {
     for e in entries.flatten() {
         let file = e.file_name().to_string_lossy().into_owned();
         if kept_file_of(&file, &name).is_some() {
-            let _ = std::fs::remove_file(e.path());
+            let _ = saver::delete(&e.path());
         }
     }
 }
@@ -72,8 +72,7 @@ pub fn move_kept_files_later(dir: &Path, from: &[u8; 6], to: &[u8; 6], saver: &A
     let descriptors = (0..INSTANCES_MAX).map(|i| [from, to].map(|a| descriptor_file(dir, a, i)));
     for [old, new] in descriptors.chain([[from, to].map(|a| reports_file(dir, a))]) {
         if let Ok(data) = read(&old) {
-            saver::save(Some(saver), &new, data, |path, data| log_kept(write(path, data)));
-            saver.remove(&old);
+            saver.rename(&old, &new, data, |path, data| log_kept(to_disk(path, data)));
         }
     }
 }
@@ -141,11 +140,8 @@ fn read(file: &Path) -> std::io::Result<Vec<u8>> {
 }
 
 /// Writes the file; its folder is made if needed
-fn write(file: &Path, data: &[u8]) -> std::io::Result<()> {
-    saver::changed(file);
-    let written = file.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| std::fs::write(file, data));
-    saver::changed(file);
-    written
+fn to_disk(file: &Path, data: &[u8]) -> std::io::Result<()> {
+    file.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| std::fs::write(file, data))
 }
 
 fn log_kept(written: std::io::Result<()>) -> Result<(), ()> {
@@ -156,14 +152,14 @@ fn log_kept(written: std::io::Result<()>) -> Result<(), ()> {
 
 /// Keeps a device's report descriptor in `dir`, which is made if needed
 pub fn write_descriptor(dir: &Path, addr: &[u8; 6], instance: usize, descriptor: &[u8]) -> std::io::Result<()> {
-    write(&descriptor_file(dir, addr, instance), descriptor)
+    saver::write(&descriptor_file(dir, addr, instance), descriptor, to_disk)
 }
 
 /// [`write_descriptor`] on the thread of `saver` (None: here); a failure is
 /// logged
 pub fn save_descriptor(dir: &Path, addr: &[u8; 6], instance: usize, descriptor: &[u8], saver: Option<&Arc<Saver>>) {
     let file = descriptor_file(dir, addr, instance);
-    saver::save(saver, &file, descriptor.to_vec(), |file, data| log_kept(write(file, data)));
+    saver::save(saver, &file, descriptor.to_vec(), |file, data| log_kept(to_disk(file, data)));
 }
 
 /// The report handles kept of a device in `dir`; empty when none are
@@ -174,14 +170,14 @@ pub fn read_reports(dir: &Path, addr: &[u8; 6]) -> Vec<KeptReport> {
 
 /// Keeps a device's report handles in `dir`, which is made if needed
 pub fn write_reports(dir: &Path, addr: &[u8; 6], reports: &[KeptReport]) -> std::io::Result<()> {
-    write(&reports_file(dir, addr), format_reports(reports).as_bytes())
+    saver::write(&reports_file(dir, addr), format_reports(reports).as_bytes(), to_disk)
 }
 
 /// [`write_reports`] on the thread of `saver` (None: here); a failure is
 /// logged
 pub fn save_reports(dir: &Path, addr: &[u8; 6], reports: &[KeptReport], saver: Option<&Arc<Saver>>) {
     let data = format_reports(reports).into_bytes();
-    saver::save(saver, &reports_file(dir, addr), data, |file, data| log_kept(write(file, data)));
+    saver::save(saver, &reports_file(dir, addr), data, |file, data| log_kept(to_disk(file, data)));
 }
 
 #[cfg(test)]

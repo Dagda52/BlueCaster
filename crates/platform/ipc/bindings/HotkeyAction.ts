@@ -4,4 +4,4 @@
  * What a system-wide shortcut key does (Settings > Shortcut keys). Saved
  * by [`HotkeyAction::as_str`] in Settings.hotkeys.
  */
-export type HotkeyAction = "connect_toggle" | "next_device" | "mic_mute" | "resync" | "noise_cancellation" | "noise_transparency" | "noise_adaptive" | "noise_cycle" | "noise_off";
+export type HotkeyAction = "connect_toggle" | "disconnect" | "next_device" | "mic_mute" | "resync" | "eq_toggle" | "mute_output" | "open_window" | "open_flyout" | "adapter_connect" | "adapter_to_windows" | "noise_cancellation" | "noise_transparency" | "noise_adaptive" | "noise_cycle" | "noise_off";
