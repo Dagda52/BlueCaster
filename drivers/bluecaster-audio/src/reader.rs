@@ -27,6 +27,7 @@ use wdk_sys::{
     WDFQUEUE, WDFREQUEST, WDFSPINLOCK, call_unsafe_wdf_function_binding,
 };
 
+use crate::cable::Cable;
 use crate::device;
 use crate::wdf::{attributes_parent, attributes_with, check, context, locked, status, utf16};
 
@@ -95,6 +96,11 @@ impl Reader {
         }
     }
 
+    /// Whether `file` is the reader
+    fn owned_by(&self, file: WDFFILEOBJECT) -> bool {
+        self.has_owner() && self.owner.load(Ordering::Acquire) == file.cast()
+    }
+
     /// Whether `file` is the reader, which it becomes if there is none
     fn claim(&self, file: WDFFILEOBJECT) -> bool {
         let file = file.cast();
@@ -104,10 +110,9 @@ impl Reader {
         }
     }
 
-    /// `file` was closed
-    fn release(&self, file: WDFFILEOBJECT) {
-        // Fails if another handle is the reader
-        let _ = self.owner.compare_exchange(file.cast(), null_mut(), Ordering::AcqRel, Ordering::Acquire);
+    /// `file` was closed. Whether it was the reader
+    fn release(&self, file: WDFFILEOBJECT) -> bool {
+        self.owner.compare_exchange(file.cast(), null_mut(), Ordering::AcqRel, Ordering::Acquire).is_ok()
     }
 
     fn has_owner(&self) -> bool {
@@ -335,6 +340,15 @@ unsafe fn reader_of<'a>(child: WDFDEVICE) -> &'a Reader {
     unsafe { device::reader(call_unsafe_wdf_function_binding!(WdfPdoGetParent, child)) }
 }
 
+/// The cable in the context of the child's parent.
+///
+/// # Safety
+/// As [`reader_of`].
+unsafe fn cable_of<'a>(child: WDFDEVICE) -> &'a Cable {
+    // SAFETY: guaranteed by the caller.
+    unsafe { device::cable(call_unsafe_wdf_function_binding!(WdfPdoGetParent, child)) }
+}
+
 unsafe extern "C" fn evt_prepare_hardware(child: WDFDEVICE, _raw: WDFCMRESLIST, _translated: WDFCMRESLIST) -> NTSTATUS {
     // SAFETY: set_up_child() filled in the child's context.
     unsafe { reader_of(child).set_queue((*child_context(child.cast())).pending) };
@@ -350,7 +364,13 @@ unsafe extern "C" fn evt_release_hardware(child: WDFDEVICE, _translated: WDFCMRE
 /// The last handle of a file closed. WDF cancels the reads it left behind.
 unsafe extern "C" fn evt_file_cleanup(file: WDFFILEOBJECT) {
     // SAFETY: the file belongs to the child, which is live.
-    unsafe { reader_of(call_unsafe_wdf_function_binding!(WdfFileObjectGetDevice, file)).release(file) };
+    unsafe {
+        let child = call_unsafe_wdf_function_binding!(WdfFileObjectGetDevice, file);
+        if reader_of(child).release(file) {
+            // The clock it kept up with is gone
+            cable_of(child).set_rate(0);
+        }
+    }
 }
 
 unsafe extern "C" fn evt_ioctl(queue: WDFQUEUE, request: WDFREQUEST, output: usize, input: usize, code: ULONG) {
@@ -368,13 +388,19 @@ unsafe extern "C" fn evt_ioctl(queue: WDFQUEUE, request: WDFREQUEST, output: usi
                 }
             })
         }
+        Ok(()) if code == ioctl::SET_RATE => {
+            // SAFETY: the queue's device is the child, and the request is the
+            // driver's.
+            let result = unsafe { set_rate(queue, request) };
+            return complete(request, status(result), 0);
+        }
         Ok(()) if code == ioctl::GET_STATUS => {
             // SAFETY: the queue's device is the child, whose parent has its
             // context filled in and outlives it.
             let answer = unsafe {
                 let child = call_unsafe_wdf_function_binding!(WdfIoQueueGetDevice, queue);
                 let reader = reader_of(child).has_owner();
-                device::cable(call_unsafe_wdf_function_binding!(WdfPdoGetParent, child)).status(reader)
+                cable_of(child).status(reader)
             };
             return reply(request, &answer.to_bytes());
         }
@@ -386,6 +412,33 @@ unsafe extern "C" fn evt_ioctl(queue: WDFQUEUE, request: WDFREQUEST, output: usi
     if refused < 0 {
         complete(request, refused, 0);
     }
+}
+
+/// Only the program that reads knows the clock the cable has to follow.
+///
+/// # Safety
+/// `queue` belongs to the child; `request` is the driver's, a SET_RATE whose
+/// lengths were checked.
+unsafe fn set_rate(queue: WDFQUEUE, request: WDFREQUEST) -> Result<(), NTSTATUS> {
+    let mut input: PVOID = null_mut();
+    // SAFETY: guaranteed by the caller; WDF checks that the buffer holds the
+    // four bytes.
+    unsafe {
+        check(call_unsafe_wdf_function_binding!(
+            WdfRequestRetrieveInputBuffer,
+            request,
+            size_of::<i32>(),
+            &mut input,
+            null_mut()
+        ))?;
+        let ppb = check::rate(input.cast::<[u8; 4]>().read()).map_err(|_| STATUS_INVALID_PARAMETER)?;
+        let child = call_unsafe_wdf_function_binding!(WdfIoQueueGetDevice, queue);
+        if !reader_of(child).owned_by(call_unsafe_wdf_function_binding!(WdfRequestGetFileObject, request)) {
+            return Err(STATUS_SHARING_VIOLATION);
+        }
+        cable_of(child).set_rate(ppb);
+    }
+    Ok(())
 }
 
 /// Completes a buffered request with its answer

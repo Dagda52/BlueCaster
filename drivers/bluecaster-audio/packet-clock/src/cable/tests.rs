@@ -729,6 +729,28 @@ fn a_smooth_pc_never_waits() {
     assert_all(&pc.sim.heard(5, DEFAULT), 48 * 19_900);
 }
 
+/// A correction that changes all the time, up to its limits, loses nothing
+/// and is no reason to wait
+#[test]
+fn another_rate_loses_nothing() {
+    let mut pc = Pc::new(DEFAULT, DEFAULT, 480);
+    let max = audio_driver_proto::rate::MAX_PPB;
+    for i in 0..200 {
+        let ppb = pc.random(2 * max as u64 + 1) as i32 - max;
+        pc.sim.cable.hold.set_rate(pc.counter, if i % 10 == 0 { ppb.signum() * max } else { ppb });
+        pc.run(100, |pc| [pc.random(6 * MS), pc.random(6 * MS)]);
+    }
+    assert_eq!((pc.sim.cable.missed, pc.sim.cable.lost, pc.sim.cable.hold.held()), (0, 0, 0));
+    assert_all(&pc.sim.heard(5, DEFAULT), 48 * 19_850);
+    // At the limit, 100 s are 100 ms longer
+    let written = |pc: &Pc| pc.sim.play.as_ref().unwrap().written;
+    let before = written(&pc);
+    pc.sim.cable.hold.set_rate(pc.counter, max);
+    pc.run(100_000, |_| [MS / 5; 2]);
+    let more = (written(&pc) - before).cast_signed() - 48 * 100_000;
+    assert!((4_800 - 480..=4_800 + 480).contains(&more), "{more}");
+}
+
 /// If the whole PC stood still, the recording is as long as the playback:
 /// that is no loss of the cable
 #[test]

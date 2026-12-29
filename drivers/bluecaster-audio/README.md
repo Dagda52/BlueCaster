@@ -29,7 +29,8 @@ What the driver has today:
 - any number of cables, each with a stereo speaker and a stereo microphone
 - 44.1, 48, 88.2 and 96 kHz at both ends, each with 16-bit, 24-bit in 32-bit
   and 32-bit samples
-- streams that run on the PC's clock. If a program is late, the cable waits
+- streams that run on the PC's clock. The program that reads the private device can
+  make them up to 0.1 % faster or slower, to follow the clock of headphones. If a program is late, the cable waits
   for it. The microphone delivers silence while nothing plays
 - a private device per cable that hands the audio to one program directly. The
   contract is in the crate
@@ -62,7 +63,7 @@ Windows' driver store. Commands that change a cable need an elevated prompt.
 | `remove <number>` | Removes a cable |
 | `rename <number> <name>` | Renames a cable and restarts it |
 | `rate <number> <Hz>\|all` | Limits both ends to one sample rate, or offers all of them again. Restarts the cable and gives it new endpoints |
-| `status <number>` | Shows what plays and records, whether the audio is copy-protected, whether any was lost, how loud the speaker is, and how long the cable waited for late programs |
+| `status <number>` | Shows what plays and records, whether the audio is copy-protected, whether any was lost, how loud the speaker is, how fast the cable runs, and how long the cable waited for late programs |
 | `remove-all` | Removes all cables and what Windows recorded about them |
 
 A change to one cable does not interrupt the others. If a program is using the
@@ -164,7 +165,8 @@ need someone signed in to the guest, because Windows plays silence until then.
 | `restarts exclusive event\|timer <times> [<format> [<period in us>]]` | Starts and stops playing many times during one recording, and compares every frame |
 | `volume exclusive event\|timer <seconds> [<format> [<period in us>]]` | Sets several volumes and the mute, and checks that both ways out follow them. Restores the volume afterwards |
 | `protected copy\|digital\|both` with the options of `play` | Plays a known pattern that is copy-protected in the middle, and checks that this part is silent at both ends. Up to half a second more may be silent. In shared mode, checks several players instead |
-| `misuse` | Sends requests the driver must refuse, tries a second reader, and cancels pending reads 200 times |
+| `rate exclusive\|shared event\|timer <seconds> <ppm>` | As `play`, while a reader makes the cable faster by this many ppm (at most 1000, slower if negative) |
+| `misuse` | Sends requests the driver must refuse, tries a second reader and a rate from another program, and cancels pending reads 200 times |
 | `abandon` | Exits with reads pending |
 | `meter <seconds>` | Shows the loudest sample any program plays |
 | `cycle <times>` | Opens, starts, stops, resets and closes streams of every kind |
@@ -354,7 +356,8 @@ waiting works, and what waiting cannot fix.
 - **Sleep and wake-up on a real PC.** One attempt in the VM showed no crash, but the
   test programs gave up. The [checklist](../../docs/virtual-audio-driver-dev.md#vm-checklist)
   says why the VM is not suitable.
-- **The speaker's volume and mute.** They are newer than all the results above.
+- **The speaker's volume and mute, and the rate correction.** They are newer than all
+  the results above.
 - **Windows 10, ARM64 and a real PC.**
 
 ### Freezes of the guest
@@ -410,7 +413,7 @@ The driver's own memory (pool tag `BCau`) stayed at 8 blocks and 524,288 bytes w
 | `src/reader.rs` | The private device and its pending reads |
 | `src/format.rs` | The audio formats and the kernel streaming GUIDs |
 | `src/acx.rs`, `src/wdf.rs` | ACX and WDF helpers for Rust |
-| `packet-clock/` | Clock and packet arithmetic, a cable's internals, cable time (`hold.rs`) and protected audio (`rights.rs`); needs no WDK |
+| `packet-clock/` | Clock and packet arithmetic, a cable's internals, cable time (`hold.rs`), the rate correction (`pace.rs`) and protected audio (`rights.rs`); needs no WDK |
 | `cables/` | The library `audio-cables` and the tool `audio-cable`. The module `package` has the rules for installers |
 | `audio-check/` | The test tool for the VM; an ordinary Windows program |
 | `build.rs`, `acx-bindings.h` | The bindings described below |

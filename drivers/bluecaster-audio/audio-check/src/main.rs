@@ -28,6 +28,7 @@ audio-check record <as play>
 audio-check restarts exclusive event|timer <times> [<format> [<period in us>]]
 audio-check volume exclusive event|timer <seconds> [<format> [<period in us>]]
 audio-check protected copy|digital|both <as compare>
+audio-check rate exclusive|shared event|timer <seconds> <ppm>
 audio-check misuse
 audio-check abandon
 audio-check meter <seconds>
@@ -82,6 +83,10 @@ fn main() -> ExitCode {
             } else {
                 compare::protected_players(&options, rights)
             }
+        }
+        ["rate", mode, wake, seconds, ppm] => {
+            let options = options(mode, wake, &[])?;
+            rate(&options, seconds.parse().map_err(|_| USAGE)?, ppm.parse().map_err(|_| USAGE)?)
         }
         ["misuse"] => reader::misuse(),
         ["abandon"] => reader::abandon(),
@@ -207,6 +212,21 @@ fn drift(points: &[(f64, u64)]) -> (f64, f64) {
 /// Plays silence for `seconds` and compares the stream's clock with the
 /// performance counter
 fn play(options: &Options, seconds: u64) -> Outcome {
+    play_at(options, seconds, 0.0)
+}
+
+/// As play(), while a reader makes the cable `ppm` faster
+fn rate(options: &Options, seconds: u64, ppm: f64) -> Outcome {
+    let reader = reader::Recorder::start(16)?;
+    reader.set_rate((ppm * 1000.0) as i32)?;
+    let result = play_at(options, seconds, ppm);
+    reader.finish()?;
+    result
+}
+
+/// `expected`: how much faster than the performance counter the stream has to
+/// run, in ppm
+fn play_at(options: &Options, seconds: u64, expected: f64) -> Outcome {
     let device = wasapi::speaker()?;
     let stream = at("opening the stream", Render::open(&device, options))?;
     println!(
@@ -253,7 +273,8 @@ fn play(options: &Options, seconds: u64) -> Outcome {
     println!("position after {took:.3} s: {:.3} s; the cable waited {waited:.3} s", last.0);
     if waited > 0.0 {
         // A device that plays, started within the first 50 ms
-        return if (took - waited - last.0).abs() < 0.05 {
+        let faster = took * expected / 1e6;
+        return if (took + faster - waited - last.0).abs() < 0.05 {
             println!("PASS: the stream is behind only by the time the cable waited");
             Ok(())
         } else {
@@ -270,7 +291,8 @@ fn play(options: &Options, seconds: u64) -> Outcome {
          glitches: {glitches}",
         (run[run.len() - 1].1 - run[0].1) as f64 / 1e7
     );
-    if ppm.abs() > 100.0 {
+    // Seconds are too short to tell small differences in a VM
+    if (ppm - expected).abs() > 100.0 {
         return Err("the stream runs at the wrong speed".into());
     }
     println!("PASS");

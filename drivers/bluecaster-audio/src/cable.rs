@@ -15,7 +15,7 @@ use packet_clock::cable::{self, Player, Recorder};
 use packet_clock::rights::Protection;
 use wdk_sys::{_POOL_TYPE, NTSTATUS, PVOID, WDFDEVICE, WDFMEMORY, WDFSPINLOCK, call_unsafe_wdf_function_binding};
 
-use crate::packets::{self, POOL_TAG, now};
+use crate::packets::{self, POOL_TAG, WAITING_EVERY, now};
 use crate::wdf::{attributes_parent, check, locked};
 
 /// The audio on its way through the cable: 85 ms of the largest format. The
@@ -107,14 +107,21 @@ impl Cable {
         self.locked(|state| state.cable.hold.time(now()))
     }
 
-    /// Whether the time stands still for a late program
-    pub fn waits(&self) -> bool {
-        self.locked(|state| state.cable.hold.waits())
+    /// How long a stream's timer has to wait for `span` of the cable's time to
+    /// pass, both in 100 ns units
+    pub fn wait_for(&self, span: u64) -> u64 {
+        self.locked(|state| if state.cable.hold.waits() { WAITING_EVERY } else { state.cable.hold.pace().real(span) })
+    }
+
+    /// Makes the cable faster than the PC's clock, in parts per billion
+    pub fn set_rate(&self, ppb: i32) {
+        // The counter is read under the lock, as in time()
+        self.locked(|state| state.cable.hold.set_rate(now(), ppb));
     }
 
     /// The performance counter at a time of the cable that is not long ago
     pub fn counter(&self, time: u64) -> u64 {
-        time + self.locked(|state| state.cable.hold.held())
+        self.locked(|state| state.cable.hold.counter(time))
     }
 
     /// A stream plays from now on; its packets stay valid until stop().
@@ -186,7 +193,7 @@ impl Cable {
     pub fn complete(&self, recorder: &mut Recorder, now: u64) -> Option<(u64, u64)> {
         self.locked(|state| {
             let (packet, time) = recorder.complete(now, &mut state.cable)?;
-            Some((packet, time + state.cable.hold.held()))
+            Some((packet, state.cable.hold.counter(time)))
         })
     }
 
@@ -210,6 +217,7 @@ impl Cable {
             lost: state.cable.lost,
             held_ms: u32::try_from(state.cable.hold.held() / (packets::frequency() / 1000)).unwrap_or(u32::MAX),
             levels: state.cable.volume.levels(),
+            rate_ppb: state.cable.hold.pace().ppb(),
         })
     }
 }

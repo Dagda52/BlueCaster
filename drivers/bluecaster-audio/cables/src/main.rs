@@ -98,6 +98,7 @@ fn status(cables: &Cables, number: u32) -> Result<(), Error> {
     println!("Volume:    left {}, right {}", level(s.levels[0]), level(s.levels[1]));
     println!("Read directly by a program: {}", if s.reader { "yes" } else { "no" });
     println!("Frames written too late: {}, lost: {}", s.missed, s.lost);
+    println!("Speed:     {:+.1} ppm against the PC's clock", f64::from(s.rate_ppb) / 1000.0);
     println!("Waited for late programs: {:.1} s", f64::from(s.held_ms) / 1000.0);
     Ok(())
 }

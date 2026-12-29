@@ -25,17 +25,17 @@
 //! le-decode thread -> the output [`crate::voice`] resolves: the voice
 //! link's renderer at the source rate, or a WAV file).
 
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
 use crate::le_request::LeRequest;
-use audio_capture::{Format, Running};
+use audio_capture::{ClockRate, Format, Running};
 use bt_api::{GattClient, Host, LeAddr, LeCentral, LeDeviceId, LeStreamRequest, LeStreamStarted};
 use le_audio::broadcast::{self, BroadcastConfig};
 use le_audio::defs::{LOCATION_FRONT_LEFT, LOCATION_FRONT_RIGHT};
 use le_audio::plan::StreamPlan;
 use le_audio::sdu_queue::SduSet;
-use media_queue::{LeRxHandle, LinkStats};
+use media_queue::{LeRxHandle, LeSduSink, LinkStats};
 use pipeline::BufferPreset;
 use pipeline::le::{LePipeline, LePipelineConfig};
 use pipeline::le_rx::{LeRxPipeline, MicCounters, PcmOut};
@@ -302,6 +302,29 @@ pub enum LeAudioTo {
     Broadcast,
 }
 
+/// The stream's queue, whose clock BlueCaster's own cable follows. The
+/// encode thread then has nothing to correct, and no sample is resampled.
+struct PacedSink {
+    sink: LeSduSink,
+    /// Known once the capture runs
+    clock: Arc<OnceLock<ClockRate>>,
+}
+
+impl pipeline::le::SduSink for PacedSink {
+    fn pacing_ppm(&self) -> i32 {
+        let ppm = self.sink.pacing_ppm();
+        if self.clock.get().is_some_and(|c| c.follow(ppm)) { 0 } else { ppm }
+    }
+
+    fn push(&self, set: SduSet) {
+        self.sink.push(set);
+    }
+
+    fn spare(&self) -> Option<SduSet> {
+        self.sink.spare()
+    }
+}
+
 impl LeAudioPath {
     /// Starts capture and encoding for the stream `started` (`to`: a
     /// device or a broadcast; `mix`: the matrix mixer, else the fixed
@@ -319,6 +342,8 @@ impl LeAudioPath {
     ) -> Result<LeAudioPath, String> {
         let plan = &started.status.plan;
         let rate = plan.top_sampling_hz();
+        let clock = Arc::new(OnceLock::new());
+        let sink = PacedSink { sink: started.sink.clone(), clock: clock.clone() };
         let path = CapturePath::start(source, rate, &Overrides, |format, channel_mask| {
             tracing::info!(
                 "LE Audio: capture {} Hz, {} channel(s), {:?} -> LC3 at {rate} Hz",
@@ -343,11 +368,14 @@ impl LeAudioPath {
                     gain,
                     channels,
                 },
-                started.sink.clone(),
+                sink,
                 stats,
             )
             .map(|e| encode(e, LePipeline::stop))
         })?;
+        if let Some(running) = path.running() {
+            let _ = clock.set(running.clock());
+        }
         Ok(LeAudioPath { path, rate })
     }
 

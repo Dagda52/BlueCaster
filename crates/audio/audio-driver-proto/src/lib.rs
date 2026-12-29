@@ -23,6 +23,9 @@
 //! reads are the only buffer: audio that finds none is dropped, and the gap
 //! shows in the next [`PacketHeader::position`].
 //!
+//! The speaker runs on the PC's clock. A reader that plays on another one can
+//! make it a little faster or slower ([`rate`]).
+//!
 //! Every read says which stream its audio belongs to and in which format, so
 //! a reader needs no other request to follow format changes. When a stream
 //! closes, a read without audio carries [`FLAG_END`] (if one is pending).
@@ -35,6 +38,7 @@ extern crate std;
 
 pub mod cable;
 pub mod check;
+pub mod rate;
 mod status;
 pub mod volume;
 
@@ -63,17 +67,20 @@ pub const MAGIC: u32 = u32::from_le_bytes(*b"BCAD");
 /// [`PacketHeader::levels`] says how loud it is meant to be. A program made
 /// for version 1 would play it too loud, even while the speaker is muted.
 pub const PROTOCOL_MAJOR: u16 = 2;
-/// Grows when IOCTLs, capability bits or fields are added
-pub const PROTOCOL_MINOR: u16 = 0;
+/// Grows when IOCTLs, capability bits or fields are added. 2.1 added
+/// [`ioctl::SET_RATE`] and [`Status::rate_ppb`].
+pub const PROTOCOL_MINOR: u16 = 1;
 
 /// [`VersionInfo::capabilities`]: [`ioctl::READ`]
 pub const CAP_READ: u64 = 1 << 0;
 /// [`VersionInfo::capabilities`]: [`ioctl::GET_STATUS`]
 pub const CAP_STATUS: u64 = 1 << 1;
+/// [`VersionInfo::capabilities`]: [`ioctl::SET_RATE`]
+pub const CAP_RATE: u64 = 1 << 2;
 /// What this app needs
 pub const REQUIRED_CAPABILITIES: u64 = CAP_READ;
 /// Everything a driver of this protocol version offers
-pub const ALL_CAPABILITIES: u64 = CAP_READ | CAP_STATUS;
+pub const ALL_CAPABILITIES: u64 = CAP_READ | CAP_STATUS | CAP_RATE;
 
 /// Why the app refuses a driver
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -109,13 +116,14 @@ const METHOD_BUFFERED: u32 = 0;
 const METHOD_OUT_DIRECT: u32 = 2;
 const FILE_ANY_ACCESS: u32 = 0;
 const FILE_READ_ACCESS: u32 = 1;
+const FILE_WRITE_ACCESS: u32 = 2;
 
 /// CTL_CODE of winioctl.h
 const fn ctl_code(function: u32, method: u32, access: u32) -> u32 {
     (DEVICE_TYPE << 16) | (access << 14) | (function << 2) | method
 }
 
-/// The IOCTLs. None takes input.
+/// The IOCTLs. Only [`SET_RATE`](ioctl::SET_RATE) takes input.
 pub mod ioctl {
     use super::*;
 
@@ -127,6 +135,10 @@ pub mod ioctl {
     pub const READ: u32 = ctl_code(0x801, METHOD_OUT_DIRECT, FILE_READ_ACCESS);
     /// out [`Status`]
     pub const GET_STATUS: u32 = ctl_code(0x802, METHOD_BUFFERED, FILE_READ_ACCESS);
+    /// in: how much faster than the PC's clock the cable is to run, an `i32`
+    /// in parts per billion, at most [`rate::MAX_PPB`] either way. Only for the
+    /// handle that reads; the correction ends when that is closed.
+    pub const SET_RATE: u32 = ctl_code(0x803, METHOD_BUFFERED, FILE_WRITE_ACCESS);
 }
 
 /// Smallest buffer of a read: the header and 4 KB of audio
@@ -346,14 +358,14 @@ mod tests {
     #[test]
     fn codes_and_layouts_are_fixed() {
         assert_eq!((ioctl::GET_VERSION, ioctl::READ), (0xB1C1_2000, 0xB1C1_6006));
-        assert_eq!(ioctl::GET_STATUS, 0xB1C1_6008);
+        assert_eq!((ioctl::GET_STATUS, ioctl::SET_RATE), (0xB1C1_6008, 0xB1C1_A00C));
         let b = header(8).to_bytes();
         assert_eq!(b[..8], [8, 7, 6, 5, 4, 3, 2, 1]);
         assert_eq!(b[16..24], [0x24, 0x23, 0x22, 0x21, 2, 0, 0, 0]);
         assert_eq!(b[24..40], [0x80, 0xBB, 0, 0, 2, 0, 32, 0, 24, 0, 0, 0, 8, 0, 0, 0]);
         assert_eq!(b[40..], [0xFE, 0xFF, 0xFF, 0xFF, 0, 0, 0, 0x80]);
         let v = VersionInfo::current([1, 2, 3, 0]).to_bytes();
-        assert_eq!(v[..16], [b'B', b'C', b'A', b'D', 2, 0, 0, 0, 1, 0, 2, 0, 3, 0, 0, 0]);
+        assert_eq!(v[..16], [b'B', b'C', b'A', b'D', 2, 0, 1, 0, 1, 0, 2, 0, 3, 0, 0, 0]);
     }
 
     #[test]

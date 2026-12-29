@@ -71,7 +71,7 @@ mod target;
 mod thread_priority;
 mod tone;
 
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU64, Ordering};
 use std::sync::{Arc, OnceLock};
 use std::thread::{self, JoinHandle};
 
@@ -231,6 +231,9 @@ pub(crate) struct Shared {
     packet_gap_us: AtomicU64,
     /// The audio one packet of the source holds (µs; 0 = not known yet)
     period_us: AtomicU64,
+    /// [`ClockRate`]: the correction wanted, and whether the source does it
+    clock_ppm: AtomicI32,
+    clock_follows: AtomicBool,
 }
 
 impl Shared {
@@ -435,6 +438,21 @@ impl std::fmt::Debug for Capture {
     }
 }
 
+/// Makes a source run as fast as its audio is played, where it can: only
+/// BlueCaster's own cable, while an app plays to it. The others run on the
+/// clock of their device, and their audio has to be resampled.
+#[derive(Debug, Clone)]
+pub struct ClockRate(Arc<Shared>);
+
+impl ClockRate {
+    /// The source is to run `ppm` faster than the PC's clock. False: it does
+    /// not, and the caller has to correct the audio itself.
+    pub fn follow(&self, ppm: i32) -> bool {
+        self.0.clock_ppm.store(ppm, Ordering::Relaxed);
+        self.0.clock_follows.load(Ordering::Relaxed)
+    }
+}
+
 /// A started source: the capture thread is delivering to the sink.
 /// Dropping it (or [`Running::stop`]) stops the thread and joins it.
 #[derive(Debug)]
@@ -463,6 +481,11 @@ impl Running {
 
     pub fn format(&self) -> Format {
         self.format
+    }
+
+    /// The source's clock, for whoever plays its audio on another one
+    pub fn clock(&self) -> ClockRate {
+        ClockRate(self.shared.clone())
     }
 
     /// Captured frames delivered through [`Sink::audio`] so far

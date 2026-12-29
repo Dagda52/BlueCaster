@@ -76,6 +76,16 @@ pub(crate) struct SystemDevice {
 }
 
 impl SystemDevice {
+    /// One request that answers at once, and its answer
+    fn call(&self, request: u32, input: &[u8], room: usize) -> Result<Vec<u8>, Code> {
+        let mut io = self.file.start(request, input, vec![0; room])?;
+        wait_any(&[io.wait_handle()], ANSWER);
+        let length = io.poll().unwrap_or(Err(ERROR_SEM_TIMEOUT))?;
+        let mut answer = io.take_buffer();
+        answer.truncate(length as usize);
+        Ok(answer)
+    }
+
     fn send(&mut self, buffer: Vec<u8>) -> Result<(), Code> {
         self.reads.push_back(self.file.start(ioctl::READ, &[], buffer)?);
         Ok(())
@@ -84,12 +94,11 @@ impl SystemDevice {
 
 impl Device for SystemDevice {
     fn ask(&self, request: u32, room: usize) -> Result<Vec<u8>, Code> {
-        let mut io = self.file.start(request, &[], vec![0; room])?;
-        wait_any(&[io.wait_handle()], ANSWER);
-        let length = io.poll().unwrap_or(Err(ERROR_SEM_TIMEOUT))?;
-        let mut answer = io.take_buffer();
-        answer.truncate(length as usize);
-        Ok(answer)
+        self.call(request, &[], room)
+    }
+
+    fn set_rate(&self, ppb: i32) -> Result<(), Code> {
+        self.call(ioctl::SET_RATE, &ppb.to_le_bytes(), 0).map(|_| ())
     }
 
     fn begin(&mut self) -> Result<(), Code> {

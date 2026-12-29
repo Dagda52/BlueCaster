@@ -216,12 +216,11 @@ impl Feed {
         self.shared.frames.fetch_add(frames as u64, Ordering::Relaxed);
     }
 
-    /// Fills the silence that is due while nothing plays
-    pub fn fill(&mut self, now: Duration) {
-        let Some(fill) = &mut self.fill else { return };
-        let frames = fill.poll(now);
+    /// Fills the silence that is due while nothing plays; whether some was
+    pub fn fill(&mut self, now: Duration) -> bool {
+        let frames = self.fill.as_mut().map_or(0, |fill| fill.poll(now));
         if frames == 0 {
-            return;
+            return false;
         }
         self.sink.silence(frames, self.format);
         self.shared.silence_frames.fetch_add(frames as u64, Ordering::Relaxed);
@@ -231,5 +230,6 @@ impl Feed {
         if let Some(r) = &mut self.resampler {
             r.reset();
         }
+        true
     }
 }

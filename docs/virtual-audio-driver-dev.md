@@ -33,6 +33,9 @@ Status:
 - **The speaker has its own volume and mute since version 2.0 of the private
   interface.** This part is only built. It has never been loaded, and the test
   results above come from the driver before it.
+- **The reading program can correct the cable's speed since version 2.1**
+  (see [Clock](#clock)). This part is only built too. The arithmetic is tested with
+  simulated clocks, over six hours each.
 - **BlueCaster can read a cable, but this has never run with the driver.** Only
   tests with a simulated cable have run so far. The source is a switch in developer
   mode, off by default. Loopback and the bundled cables stay as they are.
@@ -51,7 +54,7 @@ Status:
 | Driver model | ACX on KMDF, not PortCls | Plain C interface that Rust can call; same framework as the USB driver |
 | Language | Rust only | The skeleton shows that no C++ is needed |
 | Samples to the app | Pending reads on a private device interface | No second audio engine in the path; Windows cleans up if the app dies |
-| Clock | The driver, from the PC's performance counter; later adjusted by the app | A stalled app cannot stall Windows audio |
+| Clock | The driver, from the PC's performance counter, adjusted by the app | A stalled app cannot stall Windows audio |
 | Effects | Raw mode only | Nothing for Windows to attach an effect to |
 | Device | One persistent root-enumerated device per cable | Stays selected as the default device across restarts; a change to one cable leaves the others alone |
 | Speaker to microphone | Inside the driver, on one clock, without resampling | Unchanged samples, and the two ends never drift apart |
@@ -179,8 +182,8 @@ measured that yet.
 
 ### Cable time
 
-Both ends count cable time: the performance counter, minus the time the cable
-has waited. The code is in `packet-clock`, module `hold`.
+Both ends count cable time: the performance counter, with the
+[correction](#clock) if there is one, minus the time the cable has waited. The code is in `packet-clock`, module `hold`.
 
 | When | What cable time does |
 |---|---|
@@ -762,21 +765,40 @@ To test it in the VM, run `bluecaster-core` from an elevated prompt with `-m cab
 Windows audio has no clock of its own. The audio engine follows the packet
 events and positions the driver reports, so **the driver is the clock.**
 
-- **Today:** the position comes from the performance counter at the nominal
+- **Without a correction:** the position comes from the performance counter at the nominal
   rate, minus the time the cable has waited (see [Cable time](#cable-time)). The
   timer only triggers the packet events. Before the cable could wait, the
   stream's clock stayed within 0.01 ppm of the performance counter for a
   minute in the VM.
 - **The problem:** Bluetooth headphones and voice links run on their own
-  clocks. Over time the app would have too many or too few samples.
-- **The plan:** the app sends a rate correction in parts per million, and the
-  driver accepts it within a small range. The speaker then runs exactly as
+  clocks. Over time the app would have too many or too few samples. A
+  difference of 100 ppm adds up to 360 ms in an hour.
+- **The correction** (built, not loaded yet): the app tells the driver how much
+  faster or slower than the PC's clock the cable has to run (`SET_RATE`). The
+  driver accepts up to 1000 ppm either way. The speaker then runs exactly as
   fast as the headphones play, and nothing has to be resampled.
 - **Not chosen:** letting the app trigger every packet. If the app stopped,
   every program playing to the device would hang.
 
+The correction changes the [cable's time](#cable-time), so both ends of the cable
+follow it. A change causes no jump, and rounding errors do not add up. Only the
+program that reads the cable can set the correction. When the program closes the
+cable, the cable returns to the PC's clock.
+
+**Who knows the difference?**
+
+- **LE Audio:** BlueCaster already measures it, and corrects it by resampling. When
+  BlueCaster reads a cable, the cable follows this measurement and the resampler
+  stays off. While nothing plays, the resampler does the work as before.
+- **Classic Bluetooth:** BlueCaster does not correct anything. A2DP has no report of
+  how fast the headphones play, so BlueCaster has nothing to send to the driver.
+- **Other programs** can find the difference from how full their own buffer is. The
+  crate `audio-driver-proto` has a controller for this (`rate::Control`). BlueCaster
+  does not use this controller yet.
+
 The arithmetic is in its own crate, `packet-clock`. Its tests run without the
-WDK.
+WDK. They play for six hours with clocks that are up to 900 ppm off or drift as they
+warm up. A buffer of 40 ms stays within 10 ms of its target.
 
 ## Installation
 
@@ -834,7 +856,7 @@ stays in developer mode until the release.
    the driver. The page is not built yet. It needs the status without elevation.
 8. **More formats** (done) **and a volume element** (built, not loaded yet). Proves bit-perfect
    playback up to 96 kHz.
-9. **Short periods and rate correction**, together with shorter encoding
+9. **Short periods** (open) **and rate correction** (built, not loaded yet), together with shorter encoding
    rounds in the app. Proves the lower delay and hours of playback without
    drift.
 10. **A microphone that BlueCaster feeds.**
@@ -897,6 +919,16 @@ Run with Driver Verifier on, as in the
      know whether Windows sets them again.
    - Read a cable with BlueCaster and mute its speaker. The headphones have to go
      silent.
+9. **Rate correction.** With Driver Verifier on:
+   - `audio-check misuse`. The tool now also checks who may set a rate, and that the
+     rate ends with the reader.
+   - `audio-check rate exclusive event 60 1000`, then with `-1000`, `100` and `0`, and
+     once with `timer`. The clock line has to show the same number of ppm.
+   - `loop exclusive event 60` in one window, while `rate shared event 90 500` runs on
+     another cable. The first cable has to stay bit-perfect.
+   - An hour of LE Audio from a cable. The log has to show
+     `cable: runs ... ppm against the PC's clock` after each `CIS pacing` line, and
+     the number of underruns must not grow.
 
 In one early run with 8 cables, a recording could not be opened (0x88890008,
 unsupported format). The error did not happen again in 12 runs, and we do not know
