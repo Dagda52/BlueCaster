@@ -6,8 +6,9 @@
 //!
 //! A stream that takes most of the radio time ([`bt_api::BusyStart`]) also
 //! needs what bt-host does for it on Realtek controllers: its first start
-//! waits until the link hops over the channels chosen (stream.rs), and the
-//! controller then keeps them ([`MapHold`]).
+//! waits until the link hops over the channels chosen (stream.rs), the
+//! controller then keeps them ([`MapHold`]), and page scan is off while it
+//! plays (bt-engine).
 
 use std::sync::{Arc, Condvar, Mutex};
 use std::thread::JoinHandle;

@@ -232,6 +232,11 @@ cargo build --release -p bt-stack-host --example host_smoke
 target/release/bluecaster-emu-test "stack/*"
 ```
 
+In the `stack-busy` case, the PC's virtual adapter reports Realtek as its
+manufacturer, and the stream is set up as one that needs most of the radio time. The case checks
+that page scan is off only while the stream plays, and that the stack asks for a
+short poll interval.
+
 ## Sound from PipeWire
 
 On Linux, the cases `sbc-system-sound` and `sbc-own-device` play the test tone

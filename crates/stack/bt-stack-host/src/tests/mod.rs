@@ -769,6 +769,78 @@ fn another_makers_controller_is_not_waited_for() {
     assert!(fake.world().assessments.is_empty());
 }
 
+/// Connects and starts a stream as [`BusyStart`] has it, without a wait
+fn play_busy(host: &dyn Host) {
+    host.set_busy_start(Some(BusyStart { afh_wait: Duration::ZERO, hold_map: false }));
+    play(host);
+}
+
+#[test]
+fn no_device_can_connect_while_a_busy_stream_plays() {
+    let (fake, host) = start(paired());
+    let scans = || fake.world().scans.clone();
+    play_busy(&*host);
+    until("page scan off", || scans() == [2, 0]);
+    host.stop_stream();
+    until("page scan on", || scans() == [2, 0, 2]);
+    assert!(host.start_stream());
+    until("page scan off again", || scans() == [2, 0, 2, 0]);
+    host.disconnect();
+    until("page scan on at the end", || scans() == [2, 0, 2, 0, 2]);
+    // They can come back after a loss, and the next stream is a light one
+    play_busy(&*host);
+    until("page scan off", || scans().len() == 6);
+    fake.world().link_down(status::CONNECTION_TIMEOUT);
+    until("page scan on after the loss", || scans() == [2, 0, 2, 0, 2, 0, 2]);
+    host.set_busy_start(None);
+    play(&*host);
+    host.disconnect();
+    assert_eq!(scans().len(), 7);
+}
+
+#[test]
+fn devices_can_connect_beside_other_streams() {
+    // A light one, and one on a CSR controller
+    let (fake, host) = start(paired());
+    play(&*host);
+    host.disconnect();
+    assert_eq!(fake.world().scans, [2]);
+    let (fake, host) = start(Behaviour { company: 0x0A, ..paired() });
+    play_busy(&*host);
+    host.disconnect();
+    assert_eq!(fake.world().scans, [2]);
+}
+
+#[test]
+fn a_stream_asks_for_a_short_poll_interval() {
+    // Guaranteed, 20 kB/s twice, 7.5 ms, any variation
+    const ASKED: [u8; 18] = [0, 2, 0x20, 0x4E, 0, 0, 0x20, 0x4E, 0, 0, 0x4C, 0x1D, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF];
+    let (fake, host) = start(paired());
+    let asked = || fake.world().qos.clone();
+    play(&*host);
+    until("the poll interval", || asked() == [ASKED]);
+    host.stop_stream();
+    assert!(host.start_stream());
+    until("the poll interval again", || asked() == [ASKED; 2]);
+    // The headphones lead now: theirs to decide
+    fake.world().leads();
+    until("their role", || host.stats().link().central == Some(false));
+    host.stop_stream();
+    assert!(host.start_stream() && host.controller_responds(Duration::from_secs(2)));
+    assert_eq!(asked().len(), 2);
+    // Refused values change nothing
+    let (fake, host) = start(Behaviour { refuses_qos: 0x2D, ..paired() });
+    play(&*host);
+    until("the poll interval", || fake.world().qos.len() == 1);
+    assert!(host.controller_responds(Duration::from_secs(2)) && host.is_streaming());
+    for how in [Behaviour { company: 0x0A, ..paired() }, Behaviour { no_qos_setup: true, ..paired() }] {
+        let (fake, host) = start(how);
+        play(&*host);
+        assert!(host.controller_responds(Duration::from_secs(2)));
+        assert!(!fake.world().commands.contains(&0x0807));
+    }
+}
+
 /// A folder of the test's own
 struct Folder(PathBuf);
 
