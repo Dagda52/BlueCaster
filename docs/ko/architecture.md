@@ -606,6 +606,7 @@ Windows에서는 `audio-capture`가 Windows Audio Session API를 사용합니다
 - `pairing\`의 키 파일(링크 키, LE 본딩 정보, 조정 세트, Windows에서 가져온 LE 키, 교체된 Windows 키)은 DPAPI로 Windows 사용자별로 암호화됩니다(`win-sys::dpapi`).
 - 다른 사용자는 읽을 수 없고, 다른 PC에 복사해도 읽을 수 없습니다.
 - 이전 버전의 평문 파일은 읽은 뒤 암호화해서 다시 씁니다.
+- Linux와 macOS에서는 데스크톱의 키링이나 macOS 키체인에 저장된 키로 이 파일들을 암호화합니다(`os-host::secret_store`). 키링이 없는 Linux에서는 파일이 평문으로 남지만 해당 사용자만 읽을 수 있습니다.
 - 복호화할 수 없는 파일은 `<name>.undecryptable`로 남겨 두고, 해당 장치는 다시 페어링합니다.
 - BTstack의 LE TLV는 BlueCaster가 직접 보관합니다(`bt-store`의 `TlvFile`, 내용은 `btstack_tlv_windows`가 쓰던 것과 같음).
 - 복원할 때 관리자 권한 도우미가 읽는 `keys_for_windows.json`은 평문으로 남습니다. 도우미가 다른 관리자로 실행될 수 있기 때문입니다. 이 파일은 도우미가 끝나면 삭제됩니다.

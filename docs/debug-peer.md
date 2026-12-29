@@ -190,8 +190,9 @@ We don't know whether Windows sends any unsupported commands.
 
 ## Testing BlueCaster's own keyboard and mouse support
 
-In this setup, BlueCaster acts as the PC that uses the keyboard. This works on
-Windows only, because BlueCaster has no keyboard support on other systems yet.
+In this setup, BlueCaster acts as the PC that uses the keyboard. The test also works
+on Linux and macOS, because BlueCaster only decodes and counts the input here. Using
+a real keyboard or mouse still requires Windows.
 
 Start the virtual adapters and the device as in steps 1 and 2 above. The device
 prints `READY` and waits. Run a scenario in another terminal. The scenario waits

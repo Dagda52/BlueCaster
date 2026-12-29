@@ -825,10 +825,10 @@ LE のキーの入手元:
 
 | オプション | 説明 |
 |:-----------|:-----|
-| `-d <addr>` | ヘッドホン / 受信機の Bluetooth アドレス（`AA:BB:CC:DD:EE:FF`。既定: Windows でペアリングした最初のオーディオデバイス） |
+| `-d <addr>` | ヘッドホン / 受信機の Bluetooth アドレス（`AA:BB:CC:DD:EE:FF`。既定: Windows または Linux でペアリングした最初のオーディオデバイス） |
 | `--device-name <name>` | `-d` と一緒に使い、保存済みのデバイスと同じようにデバイスの名前を指定します |
 | `--noise-control <mode>` | ノイズコントロール対応のイヤホン: イヤホンが対応していれば、指定したノイズコントロールモード（`off`、`anc`、`transparency`、`adaptive`）に切り替えます |
-| `-l` | Windows でペアリングした Bluetooth デバイスを表示して終了 |
+| `-l` | Windows または Linux でペアリングした Bluetooth デバイスを表示して終了 |
 | `-u <adapter>` | WinUSB のアダプターが複数あるときに使う USB アダプター: インスタンス ID、デバイスパス、または `VID:PID`（例: `0bda:8771`）。Linux では、`hci0` のようなシステム上のアダプター名も指定できます |
 | `-c <codec>` | `ldac`、`aptxhd`、`aptxll`、`aptx`、`aptxad`、`aac`、`sbcxq`、`sbc`、`lhdcv5`、`opus`、`opus05`、`ssc`、`faststream`、`auto`（既定: `auto`） |
 | `-q <mode>` | 品質: `hq`（高音質、既定）。LDAC と LHDC V5 は `sq`（中音質）と `mq`（低音質）も可、LHDC V5 は `mhq`（中高音質）も可。aptX Adaptive は `ll`（低遅延）も可。ほかのコーデックはどの段階も `hq` として扱う |
@@ -836,7 +836,7 @@ LE のキーの入手元:
 | `--fallback` | `-c` のコーデックをヘッドホンが提示していなければ、エラーで止まらずに、アプリと同じく提示されている最良のコーデックを使う |
 | `-m <mode>` | キャプチャモード: `loopback`（既定）、`virtual`、`app`、`bluetooth`（`--a2dp-sink` と併用）、`pc_link`（[PC オーディオリンク](#pc-audio-link)を参照） |
 | `--audio-device <id>` | `-m virtual` で使う再生デバイス |
-| `--app <exe>` | `-m app` で使う実行ファイル（例: `spotify.exe`） |
+| `--app <exe>` | `-m app` で音声を送るアプリのプログラムファイル（例: Windows では `spotify.exe`、Linux では `firefox`）。macOS ではまだ使えません |
 | `--headset-mic` | ヘッドセットマイク（[入力ソース](usage#input-source)を参照）: ヘッドホンのマイクを `--mic-output` に再生します。その間、クラシックのデバイスは通話品質で再生します。`--le-audio` と一緒に使うと、マイクも送れる LE Audio の構成を使います |
 | `--mic-output <名前>` | マイクを再生する出力デバイス。名前の一部で指定します（例: `"CABLE Input"`。既定: Windows の既定の出力）。`.wav` ファイルを指定するとそこに書き込みます。Linux での既定は、[BlueCaster Microphone](setup#linux-microphone) という名前の入力デバイスです |
 | `--voice-codec <cvsd\|msbc\|lc3_swb>` | `--headset-mic` と一緒に使います（クラシックのデバイス）: 使う通話コーデックの上限（ヘッドホンが対応していなければ 1 つ下のもの。既定: 双方が対応する最良のもの） |

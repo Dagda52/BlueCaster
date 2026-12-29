@@ -606,6 +606,7 @@ Bazı üreticilerin uygulamaları bir codec'i gizleyebilir (`vendor::APP_HINTS`)
 - `pairing\` içindeki anahtar dosyaları (bağlantı anahtarları, LE bağları, koordineli kümeler, Windows'tan alınan LE anahtarları, Windows'un değiştirilen anahtarları) Windows kullanıcısı için DPAPI ile şifrelenir (`win-sys::dpapi`).
 - Bu dosyaları diğer kullanıcılar okuyamaz; dosyalar başka bir bilgisayara kopyalanırsa o bilgisayar da okuyamaz.
 - Önceki sürümlerin düz metin dosyaları okunur ve şifrelenmiş olarak yeniden yazılır.
+- Linux ve macOS'ta BlueCaster bu dosyaları, masaüstünün anahtarlığında veya macOS anahtar zincirinde saklanan bir anahtarla şifreler (`os-host::secret_store`). Anahtarlığı olmayan bir Linux sisteminde dosyalar düz metin olarak kalır, ancak onları yalnızca kullanıcının kendisi okuyabilir.
 - Şifresi çözülemeyen bir dosya `<name>.undecryptable` olarak saklanır ve dosyadaki cihazlar yeniden eşleştirilir.
 - BlueCaster, BTstack'in LE TLV'sini kendisi saklar (`bt-store` içindeki `TlvFile`; içeriği `btstack_tlv_windows`'un yazdığıyla aynıdır).
 - Yönetici haklarıyla çalışan yardımcı programın geri yükleme sırasında okuduğu `keys_for_windows.json` düz metin olarak kalır, çünkü yardımcı program başka bir yönetici hesabıyla çalışabilir. Dosya, yardımcı program çıktığında silinir.

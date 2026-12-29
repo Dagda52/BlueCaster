@@ -399,7 +399,7 @@ Disponível quando `welcome.features` contém `"media_button"`. Todos os cliente
 | `le_audio` | `true` quando o evento veio de fones LE Audio |
 
 - Os fones enviam `play` ou `pause` conforme acreditam que há áudio tocando ou não. Essa suposição pode estar desatualizada. Para alternar a reprodução, trate os dois da mesma forma.
-- O BlueCaster continua enviando ao Windows os comandos reproduzir/pausar, próxima, anterior e parar como teclas de mídia. Se a sua ferramenta tratar os botões por conta própria, peça ao usuário que desative **Dispositivos de áudio > Controlar a reprodução pelos botões do dispositivo de áudio**. Os eventos continuam chegando com essa opção desativada.
+- O BlueCaster continua enviando ao Windows os comandos reproduzir/pausar, próxima, anterior e parar como teclas de mídia. No Linux, esses botões controlam diretamente o player de mídia. No macOS, o BlueCaster ainda não repassa esses comandos. Se a sua ferramenta tratar os botões por conta própria, peça ao usuário que desative **Dispositivos de áudio > Controlar a reprodução pelos botões do dispositivo de áudio**. Os eventos continuam chegando com essa opção desativada.
 
 ## Controles rápidos {#quick-controls}
 

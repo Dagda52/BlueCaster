@@ -825,10 +825,10 @@ Las opciones principales de `bluecaster-core.exe --cli` (uso básico: [Modo CLI]
 
 | Opción | Descripción |
 |:-------|:------------|
-| `-d <addr>` | Dirección Bluetooth de los auriculares / del receptor (`AA:BB:CC:DD:EE:FF`; predeterminado: el primer dispositivo de audio emparejado con Windows) |
+| `-d <addr>` | Dirección Bluetooth de los auriculares / del receptor (`AA:BB:CC:DD:EE:FF`; predeterminado: el primer dispositivo de audio emparejado con Windows o Linux) |
 | `--device-name <name>` | El nombre del dispositivo, con `-d`, como en un dispositivo guardado |
 | `--noise-control <mode>` | Auriculares con control de ruido: cambia a este modo de control de ruido (`off`, `anc`, `transparency`, `adaptive`) en cuanto los auriculares lo admitan |
-| `-l` | Mostrar los dispositivos Bluetooth emparejados con Windows y salir |
+| `-l` | Mostrar los dispositivos Bluetooth emparejados con Windows o Linux y salir |
 | `-u <adapter>` | El adaptador USB que se usa cuando varios tienen WinUSB: ID de instancia, ruta de dispositivo o `VID:PID` (p. ej. `0bda:8771`). En Linux también puede usar el nombre del adaptador en el sistema, como `hci0` |
 | `-c <codec>` | `ldac`, `aptxhd`, `aptxll`, `aptx`, `aptxad`, `aac`, `sbcxq`, `sbc`, `lhdcv5`, `opus`, `opus05`, `ssc`, `faststream`, `auto` (predeterminado: `auto`) |
 | `-q <mode>` | Calidad: `hq` (Alta, predeterminado); LDAC y LHDC V5 también `sq` (Media) y `mq` (Baja); LHDC V5 también `mhq` (Media-alta); aptX Adaptive también `ll` (Baja latencia). Los demás códecs funcionan como `hq` con cualquier nivel |
@@ -836,7 +836,7 @@ Las opciones principales de `bluecaster-core.exe --cli` (uso básico: [Modo CLI]
 | `--fallback` | Si los auriculares no ofrecen el códec de `-c`, pasar al mejor que ofrezcan, como hace la aplicación, en lugar de detenerse con un error |
 | `-m <mode>` | Modo de captura: `loopback` (predeterminado), `virtual`, `app`, `bluetooth` (con `--a2dp-sink`), `pc_link` (consulte [Enlace de audio entre PC](#pc-audio-link)) |
 | `--audio-device <id>` | Dispositivo de reproducción para `-m virtual` |
-| `--app <exe>` | Ejecutable para `-m app` (p. ej. `spotify.exe`) |
+| `--app <exe>` | Archivo del programa para `-m app`, como `spotify.exe` en Windows o `firefox` en Linux. Aún no disponible en macOS |
 | `--headset-mic` | Micrófono de los auriculares (consulte [Origen de entrada](usage#input-source)): reproduce el micrófono de los auriculares en `--mic-output`; mientras tanto, un dispositivo clásico suena con calidad de llamada. Con `--le-audio`, usa la configuración de LE Audio que también transporta el micrófono |
 | `--mic-output <name>` | El dispositivo de salida en el que se reproduce el micrófono, indicado por parte de su nombre (p. ej. `"CABLE Input"`; predeterminado: la salida predeterminada de Windows), o un archivo `.wav` en el que escribir. En Linux, el valor predeterminado es un dispositivo de entrada llamado [BlueCaster Microphone](setup#linux-microphone) |
 | `--voice-codec <cvsd\|msbc\|lc3_swb>` | Con `--headset-mic` y un dispositivo clásico: el mejor códec de llamada que se usará (el siguiente inferior si los auriculares no lo admiten; predeterminado: el mejor que admiten ambos lados) |

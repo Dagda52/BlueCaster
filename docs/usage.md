@@ -277,7 +277,7 @@ In developer mode, **All audio devices** also has a **Developer** tab, where you
 | **Start HCI Capture** | Records the Bluetooth traffic (see [Verifying the Media Stream](advanced#verify-stream)) |
 | **Copy Diagnostics** | A summary for a bug report: version, OS, adapter, audio device, flow, warnings and the recent log |
 
-**Mask Bluetooth addresses** (on by default) replaces addresses and device names with `<addr-1>`, `<device-1>` and so on. Masking also hides USB serial numbers, file paths and your Windows account. Crash reports and copied error texts are masked the same way.
+**Mask Bluetooth addresses** (on by default) replaces addresses and device names with `<addr-1>`, `<device-1>` and so on. Masking also hides USB serial numbers, file paths and your user name. Crash reports and copied error texts are masked the same way.
 
 #### Report a problem {#report-a-problem}
 
@@ -415,7 +415,7 @@ Don't run BlueCaster on two installations with the same folder at the same time.
 
 **Settings > Advanced > Backup** saves your settings, profiles, saved devices and firmware files to one .zip file.
 
-- **Back up**: turn on **Include pairings** to keep your headphones' pairings too. The pairing keys stay encrypted, so only the same Windows account can restore them.
+- **Back up**: turn on **Include pairings** to keep your headphones' pairings too. The pairing keys stay encrypted, so only the same user account can restore them.
 - **Restore** replaces your current settings and saved devices, and the pairings if the backup has them. Pairings that are not in the backup are kept. A backup from a newer version of BlueCaster can't be restored.
 - **Reset all settings** removes your settings, profiles, saved devices and pairings. You'll need to pair your headphones again. Firmware files, logs and the adapter's driver are kept.
 

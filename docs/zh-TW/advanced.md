@@ -825,10 +825,10 @@ LE 金鑰的來源：
 
 | 選項 | 說明 |
 |:-------|:------------|
-| `-d <addr>` | 耳機 / 接收器的藍牙位址（`AA:BB:CC:DD:EE:FF`；預設：第一個與 Windows 配對的音訊裝置） |
+| `-d <addr>` | 耳機 / 接收器的藍牙位址（`AA:BB:CC:DD:EE:FF`；預設：第一個與 Windows 或 Linux 配對的音訊裝置） |
 | `--device-name <name>` | 裝置名稱，搭配 `-d` 使用，作用與已儲存裝置的名稱相同 |
 | `--noise-control <mode>` | 支援噪音控制的耳機：耳機支援此噪音控制模式（`off`、`anc`、`transparency`、`adaptive`）後，即切換到該模式 |
-| `-l` | 列出與 Windows 配對的藍牙裝置後結束 |
+| `-l` | 列出與 Windows 或 Linux 配對的藍牙裝置後結束 |
 | `-u <adapter>` | 有多個介面卡使用 WinUSB 時，要使用的 USB 介面卡：執行個體 ID、裝置路徑或 `VID:PID`（例如 `0bda:8771`）。在 Linux 上，也可以使用介面卡在系統中的名稱，例如 `hci0` |
 | `-c <codec>` | `ldac`、`aptxhd`、`aptxll`、`aptx`、`aptxad`、`aac`、`sbcxq`、`sbc`、`lhdcv5`、`opus`、`opus05`、`ssc`、`faststream`、`auto`（預設：`auto`） |
 | `-q <mode>` | 品質：`hq`（高，預設）；LDAC 與 LHDC V5 另有 `sq`（中）與 `mq`（低），LHDC V5 另有 `mhq`（中高）；aptX Adaptive 另有 `ll`（低延遲）。其他編解碼器的任何等級都以 `hq` 執行 |
@@ -836,7 +836,7 @@ LE 金鑰的來源：
 | `--fallback` | 耳機不提供 `-c` 指定的編解碼器時，像應用程式一樣改用耳機提供的最佳編解碼器，而不是以錯誤停止 |
 | `-m <mode>` | 擷取模式：`loopback`（預設）、`virtual`、`app`、`bluetooth`（與 `--a2dp-sink` 搭配使用）、`pc_link`（請參閱 [電腦音訊連結](#pc-audio-link)） |
 | `--audio-device <id>` | `-m virtual` 使用的播放裝置 |
-| `--app <exe>` | `-m app` 使用的執行檔（例如 `spotify.exe`） |
+| `--app <exe>` | `-m app` 使用的應用程式執行檔，例如 Windows 上的 `spotify.exe` 或 Linux 上的 `firefox`。macOS 上尚無法使用 |
 | `--headset-mic` | 耳機麥克風（請參閱 [輸入來源](usage#input-source)）：將耳機的麥克風播放到 `--mic-output`；這段期間傳統裝置以通話音質播放。搭配 `--le-audio` 時，會使用同時傳輸麥克風的 LE Audio 設定 |
 | `--mic-output <name>` | 麥克風要播放到的輸出裝置，以其名稱的一部分指定（例如 `"CABLE Input"`；預設：Windows 預設輸出），或要寫入的 `.wav` 檔案。在 Linux 上，預設為名為 [BlueCaster Microphone](setup#linux-microphone) 的輸入裝置 |
 | `--voice-codec <cvsd\|msbc\|lc3_swb>` | 搭配 `--headset-mic`，傳統裝置：要使用的最佳通話編解碼器（耳機不支援時改用下一個較低的編解碼器；預設：雙方都支援的最佳編解碼器） |

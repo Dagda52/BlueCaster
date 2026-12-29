@@ -606,6 +606,7 @@ flowchart TD
 - `pairing\` 中的密钥文件（链接密钥、LE 绑定信息、协调集、从 Windows 接管的 LE 密钥、被替换的 Windows 密钥）使用 DPAPI 按 Windows 用户加密（`win-sys::dpapi`）。
 - 其他用户无法读取这些文件，复制到其他电脑上也无法读取。
 - 旧版本的明文文件会被读取并以加密形式重写。
+- 在 Linux 和 macOS 上，BlueCaster 使用保存在桌面密钥环或 macOS 钥匙串中的密钥加密这些文件（`os-host::secret_store`）。如果 Linux 系统没有密钥环，这些文件会保持明文，但只有该用户可以读取。
 - 无法解密的文件保留为 `<name>.undecryptable`，其设备需要重新配对。
 - BTstack 的 LE TLV 由 BlueCaster 自己保存（`bt-store` 的 `TlvFile`，内容与 `btstack_tlv_windows` 写入的相同）。
 - 恢复时由管理员权限的辅助程序读取的 `keys_for_windows.json` 仍为明文，因为辅助程序可能以另一位管理员身份运行。辅助程序结束后即删除该文件。

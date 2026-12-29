@@ -825,10 +825,10 @@ Les principales options de `bluecaster-core.exe --cli` (utilisation de base : [M
 
 | Option | Description |
 |:-------|:------------|
-| `-d <addr>` | Adresse Bluetooth du casque / du récepteur (`AA:BB:CC:DD:EE:FF` ; par défaut : le premier appareil audio associé à Windows) |
+| `-d <addr>` | Adresse Bluetooth du casque / du récepteur (`AA:BB:CC:DD:EE:FF` ; par défaut : le premier appareil audio associé à Windows ou à Linux) |
 | `--device-name <name>` | Le nom de l'appareil, avec `-d`, comme pour un appareil enregistré |
 | `--noise-control <mode>` | Écouteurs avec contrôle du bruit : passe à ce mode de contrôle du bruit (`off`, `anc`, `transparency`, `adaptive`) dès que les écouteurs le prennent en charge |
-| `-l` | Lister les appareils Bluetooth associés à Windows et quitter |
+| `-l` | Lister les appareils Bluetooth associés à Windows ou à Linux et quitter |
 | `-u <adapter>` | L'adaptateur USB à utiliser lorsque plusieurs ont WinUSB : ID d'instance, chemin du périphérique ou `VID:PID` (p. ex. `0bda:8771`). Sous Linux, le nom de l'adaptateur dans le système, comme `hci0`, convient aussi |
 | `-c <codec>` | `ldac`, `aptxhd`, `aptxll`, `aptx`, `aptxad`, `aac`, `sbcxq`, `sbc`, `lhdcv5`, `opus`, `opus05`, `ssc`, `faststream`, `auto` (par défaut : `auto`) |
 | `-q <mode>` | Qualité : `hq` (Haute, par défaut) ; LDAC et LHDC V5 aussi `sq` (Moyenne) et `mq` (Basse), LHDC V5 aussi `mhq` (Moyenne-haute) ; aptX Adaptive aussi `ll` (Faible latence). Les autres codecs traitent tout niveau comme `hq` |
@@ -836,7 +836,7 @@ Les principales options de `bluecaster-core.exe --cli` (utilisation de base : [M
 | `--fallback` | Si le casque ne propose pas le codec `-c`, se replier sur le meilleur codec qu'il propose, comme l'application, au lieu de s'arrêter avec une erreur |
 | `-m <mode>` | Mode de capture : `loopback` (par défaut), `virtual`, `app`, `bluetooth` (avec `--a2dp-sink`), `pc_link` (voir [Liaison audio entre PC](#pc-audio-link)) |
 | `--audio-device <id>` | Périphérique de rendu pour `-m virtual` |
-| `--app <exe>` | Exécutable pour `-m app` (p. ex. `spotify.exe`) |
+| `--app <exe>` | Fichier du programme pour `-m app`, par exemple `spotify.exe` sous Windows ou `firefox` sous Linux. Pas encore disponible sous macOS |
 | `--headset-mic` | Micro du casque (voir [Source d'entrée](usage#input-source)) : joue le micro du casque dans `--mic-output` ; pendant ce temps, un appareil classique joue en qualité d'appel. Avec `--le-audio`, utilise la configuration LE Audio qui transporte aussi le micro |
 | `--mic-output <nom>` | Le périphérique de sortie dans lequel le micro est joué, par une partie de son nom (p. ex. `"CABLE Input"` ; par défaut : la sortie par défaut de Windows), ou un fichier `.wav` à écrire. Sous Linux, la valeur par défaut est un périphérique d'entrée nommé [BlueCaster Microphone](setup#linux-microphone) |
 | `--voice-codec <cvsd\|msbc\|lc3_swb>` | Avec `--headset-mic`, un appareil classique : le meilleur codec d'appel à utiliser (le suivant de moindre qualité si le casque ne le prend pas en charge ; par défaut : le meilleur pris en charge des deux côtés) |

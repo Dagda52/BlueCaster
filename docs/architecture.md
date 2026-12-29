@@ -606,6 +606,7 @@ When the chosen codec falls back and the Device ID or the maker's own service na
 - The key files in `pairing\` (link keys, LE bonds, coordinated sets, LE keys taken from Windows, Windows' replaced keys) are encrypted for the Windows user with DPAPI (`win-sys::dpapi`).
 - Other users cannot read them, and neither can another PC if the files are copied there.
 - Plain-text files from earlier versions are read and rewritten encrypted.
+- On Linux and macOS, BlueCaster encrypts these files with a key stored in the desktop keyring or the macOS Keychain (`os-host::secret_store`). On a Linux system without a keyring, the files stay in plain text, but only the user can read them.
 - A file that cannot be decrypted is kept as `<name>.undecryptable`, and its devices are paired again.
 - BlueCaster keeps BTstack's LE TLV itself (the `TlvFile` of `bt-store`, with the content `btstack_tlv_windows` wrote).
 - `keys_for_windows.json`, which the elevated helper reads during a restore, stays plain text, because the helper may run as another administrator. The file is deleted when the helper exits.
