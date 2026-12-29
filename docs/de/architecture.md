@@ -78,6 +78,7 @@ flowchart TB
   - Beim Schließen wird das Fenster nur ausgeblendet, daher öffnet es sich über den Infobereich sofort wieder.
 - **Unter Linux und macOS ist einiges anders als unter Windows.**
   - Unter Linux zeigt der Kern sein Symbol nur an, wenn der Desktop einen Infobereich hat. Ein Klick auf das Symbol öffnet das Fenster. Weder das Symbol noch das Fenster wurden bisher auf einem echten Linux-Desktop getestet.
+  - Unter Wayland entscheidet der Desktop, ob ein Fenster in den Vordergrund kommen darf. Beim Klick auf das Symbol gibt der Kern die Erlaubnis des Desktops (ein Aktivierungstoken) an das Fenster weiter. Stellt der Desktop kein Token bereit, bleibt das Fenster möglicherweise hinter anderen Fenstern.
   - Unter macOS hat das Fenster ein Symbol in der Menüleiste statt im Infobereich. Wird BlueCaster dort beendet, endet auch der Kern.
   - Unter macOS zeigt der Fensterprozess die Mitteilungen des Kerns an und registriert die Tastenkombinationen, weil macOS beides nur Apps erlaubt. Der Start bei der Anmeldung, die Mitteilungen und die Tastenkombinationen wurden noch nicht auf einem Mac getestet.
   - `bluecaster-core` ohne `--cli` läuft dauerhaft, und andere Programme steuern den Kern über seinen Socket.
@@ -257,7 +258,7 @@ Alle anderen Crates bekommen über einen Hook oder einen Trait, was sie vom Betr
 | `crates/stack` | `bt-api` | Die stackneutrale API für den Code über dem Stack: ein Trait pro Rolle (A2DP-Stream, Lautstärke und Tasten, Sprachverbindung, LE Audio, Broadcasts, Hörgeräte, Tastaturen und Mäuse, Kopplung, Gerätesuche, RFCOMM, L2CAP, GATT, SDP), die zugehörigen Datentypen und die A2DP-Stream-Endpunkte als rohe Codec-Informationen. `bt-host` (`BtHost`) und `bt-stack-host` (`StackHost`) implementieren die Traits |
 | `crates/stack` | `bt-store` | Die Kopplungsdateien: Link Keys, LE-Bonds, aus Windows übernommene LE-Schlüssel, koordinierte Sets, der GATT-Cache und HID-Deskriptoren. Der Stack nutzt sie, während er läuft. Der Kern ändert sie, während der Stack gestoppt ist |
 | `crates/stack` | `bt-stack-host` | BlueCasters eigener Stack hinter `bt-api`: die Verbindungsrichtlinie, Link Keys, Ereignisse und Protokollzeilen |
-| `crates/stack` | `bt-stack` | Führt `bt-engine` auf einem eigenen Thread aus, zusammen mit dem Transport, der HCI-Aufzeichnung, den Timern und der Medienwarteschlange. Vorher laufen die Chip-Loader aus `bt-chips` |
+| `crates/stack` | `bt-stack` | Führt `bt-engine` auf einem eigenen Thread aus, zusammen mit dem Transport, der HCI-Aufzeichnung, den Timern und der Medienwarteschlange. Vorher laufen die Chip-Loader aus `bt-chips`. Führt auch die Chip-Abfrage und Chip-Skripte aus |
 | `crates/stack` | `bt-engine` | Die Zustandsautomaten von BlueCasters eigenem Stack, ohne I/O, Threads oder Uhr: HCI, ACL-Verbindungen, L2CAP, SDP, AVDTP Source und Sink, AVRCP, RFCOMM, HFP, HID-Host sowie LE mit GATT-Client, Kopplung und ISO-Streams |
 | `crates/stack` | `bt-proto` | Kodiert und dekodiert die Bluetooth-Pakete für `bt-engine`: HCI, L2CAP, SDP, AVDTP, AVRCP, RFCOMM, HFP, ATT, SMP, RTP. Speichert keinen Zustand |
 | `crates/transport` | `bt-hci` | Der Vertrag zwischen dem Stack und seinen HCI-Transporten: Pakete, USB-Steuerungsanfragen, der Weg zurück in den Stack; die HCI-Aufzeichnung (`.pklg`) |

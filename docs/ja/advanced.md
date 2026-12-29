@@ -195,6 +195,7 @@ LE Audio 対応のスマートフォンや PC の音を、この PC で鳴らし
 - チップへの対応を追加する人向けのツールです（[チップ対応の追加](chip-support#chip-scripts)を参照）。
 - チップを変更するおそれのある行は、**実行を許可** を押したあとにだけ実行されます。
 - その間 Bluetooth は停止し、次に必要になったときに再起動します。
+- チップツールは Linux と macOS でも使えます。WinUSB は必要ありません。[Linux と macOS](chip-support#linux-macos)を参照してください。
 
 同じスイッチがオンのときは、**アダプター** 画面にも次のものが加わります:
 
@@ -791,7 +792,7 @@ LE のキーの入手元:
 
 | コンポーネント | Windows 10 (x64 / ARM64) | Windows 11 (x64 / ARM64) | Linux (Ubuntu) |
 |:---------------|:----------------:|:----------------:|:--------------:|
-| **BlueCaster**（ウィンドウ、トレイ） | ✅（実機では未確認） | ✅ | 実験的、ウィンドウのみ |
+| **BlueCaster**（ウィンドウ、トレイ） | ✅（実機では未確認） | ✅ | 実験的、未リリース（[Linux](usage#linux)を参照） |
 | `bluecaster-core --cli`（コマンドライン） | ✅（実機では未確認） | ✅ | 実験的、未リリース（[Linux](setup#linux)を参照） |
 | [ソースからのビルド](building) | ✅（Rust、Visual Studio 2022 以降） | ✅（Rust、Visual Studio 2022 以降） | ✅（[Linux でのビルド](building#linux)を参照） |
 | `bluecaster_decode`（ストリーム検査ツール） | ✅ | ✅ | ✅ |
@@ -891,6 +892,7 @@ LE のすべてのオプションは `bluecaster-core.exe --cli -h` で表示さ
 
 - `--cli` を付けない `bluecaster-core.exe` は、常駐プログラムとして動き、ウィンドウも起動します。
 - `--background` を付けると、トレイアイコンだけで起動します。**トレイに最小化して起動** がオンのとき、**Windows 起動時に開始** がこれを使います。
+- `--tray`（Linux）を付けると、トレイアイコンだけで起動します。20 秒以内にトレイアイコンが表示されない場合は、ウィンドウが開きます。Linux の **トレイに最小化して起動** は、`--background` ではなく `--tray` を使います。
 - `bluecaster-core.exe --quit` は、動作中の BlueCaster に配信を止めて終了するよう指示します。インストーラーがこれを使います。
 - `bluecaster-core.exe --resync` は、動作中の BlueCaster のストリームを再起動します。**音声の遅延をリセット** と同じ動作です。
 

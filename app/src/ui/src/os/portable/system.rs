@@ -93,6 +93,19 @@ pub fn to_front(_hwnd: isize, cx: &App) {
     cx.activate(true);
 }
 
+/// Brings the window to the front with a token of the desktop's. Only Wayland
+/// has them: on X11 `activate_window` is enough.
+#[cfg(target_os = "linux")]
+pub fn activate_with(window: &Window, token: &str) {
+    match linux_sys::wayland::activate(window, token) {
+        Ok(()) => tracing::debug!("the desktop was asked to show the window"),
+        Err(e) => tracing::debug!("the desktop was not asked to show the window: {e}"),
+    }
+}
+
+#[cfg(not(target_os = "linux"))]
+pub fn activate_with(_window: &Window, _token: &str) {}
+
 /// The system reports a wheel notch as one line
 pub fn wheel_scroll_lines() -> u32 {
     1

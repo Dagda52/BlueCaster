@@ -344,7 +344,7 @@ Ahora puede ejecutar `bluecaster-core` desde cualquier carpeta. El paquete todav
 
 Si instaló el paquete, BlueCaster puede ejecutarse en segundo plano desde que inicia sesión. Elija uno de estos métodos:
 
-- **Desde la ventana de BlueCaster:** Si compiló la ventana, active **Configuración > General > Abrir al iniciar sesión**.
+- **Desde la ventana de BlueCaster:** Si compiló la ventana, active **Configuración > General > Abrir al iniciar sesión**. Si también está activado **Iniciar en la bandeja**, solo aparece el icono de la bandeja. En un escritorio sin bandeja del sistema, se abre la ventana en su lugar.
 
 - **Con systemd:** BlueCaster también se reinicia automáticamente si se bloquea.
 
@@ -461,6 +461,14 @@ Mientras el micrófono está activado, el sistema tiene un dispositivo de entrad
 
 - `--headset-mic auto` todavía no funciona en Linux. Esta opción activa el micrófono solo mientras una aplicación está grabando.
 - El uso del micrófono con BlueCaster en Linux todavía no se ha probado con auriculares reales.
+
+### Desbloquear el depósito de claves {#linux-keyring}
+
+BlueCaster usa una clave para cifrar los emparejamientos guardados. Esa clave se guarda en el depósito de claves de su escritorio, como GNOME Keyring o KWallet.
+
+- **Si el escritorio le pide que desbloquee el depósito de claves**, escriba la contraseña del depósito. A menudo es la misma con la que inicia sesión.
+- **Si no lo desbloquea en un minuto**, BlueCaster no puede leer los emparejamientos guardados ni guardar otros nuevos. Para que se lo vuelva a pedir, reinicie BlueCaster.
+- **Si su sistema no tiene depósito de claves**, BlueCaster guarda los emparejamientos sin cifrar en `~/.config/bluecaster/pairing`. Solo su cuenta de usuario puede leer esos archivos.
 
 ### Botones multimedia, notificaciones y suspensión {#linux-desktop}
 

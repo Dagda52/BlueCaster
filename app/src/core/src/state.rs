@@ -2623,8 +2623,15 @@ fn autostart_fix(
     }
 }
 
+/// A Linux desktop may have no tray when the user signs in: the core started
+/// this way opens the window then
+#[cfg(target_os = "linux")]
+const MINIMIZED: &str = crate::start::TRAY;
+#[cfg(not(target_os = "linux"))]
+const MINIMIZED: &str = "--background";
+
 fn autostart_args(minimized: bool) -> &'static str {
-    if minimized { "--background" } else { "" }
+    if minimized { MINIMIZED } else { "" }
 }
 
 /// The Run value needs writing for this settings change
@@ -6621,12 +6628,6 @@ impl CoreState {
         self.publish(Event::Bye);
     }
 
-    /// "Start in the tray" as it can be done now: a Linux desktop without a
-    /// tray would show nothing at sign-in, so the window opens there
-    fn starts_in_tray(&self, minimized: bool) -> bool {
-        minimized && (cfg!(not(target_os = "linux")) || self.with_snapshot(|s| s.tray))
-    }
-
     /// Settings > Restore and Reset all: the core stops as for Exit (the
     /// stream ends, the adapter is released), `change` is applied to the
     /// folder, and the core starts again (resident.rs). No Bye: the
@@ -6639,7 +6640,7 @@ impl CoreState {
         after.start_with_windows = enabled;
         after.start_minimized = minimized;
         if autostart_changed(&base, &after)
-            && let Err(e) = apply_autostart(enabled, self.starts_in_tray(minimized))
+            && let Err(e) = apply_autostart(enabled, minimized)
         {
             tracing::warn!("start with Windows after the settings changed: {e}");
         }
@@ -6757,7 +6758,7 @@ impl CoreState {
             tracing::debug!("start with Windows entry kept: {}", current.as_deref().unwrap_or_default());
         } else {
             tracing::info!("start with Windows entry {:?}: was {}", plan.ours, current.as_deref().unwrap_or_default());
-            if let Err(e) = apply_autostart(plan.ours == AutostartFix::Write, self.starts_in_tray(s.start_minimized)) {
+            if let Err(e) = apply_autostart(plan.ours == AutostartFix::Write, s.start_minimized) {
                 tracing::warn!("cannot refresh the start with Windows entry: {e}");
                 // The old entry still starts the program: keep it
                 return;
@@ -8161,8 +8162,7 @@ impl CoreState {
                     let base = me.service.settings();
                     let merged = merge_settings(&base, &settings);
                     if autostart_changed(&base, &merged) {
-                        let minimized = me.starts_in_tray(merged.start_minimized);
-                        apply_autostart(merged.start_with_windows, minimized).map_err(|e| {
+                        apply_autostart(merged.start_with_windows, merged.start_minimized).map_err(|e| {
                             tracing::warn!("start with Windows: {e}");
                             err("settings.autostart_failed", "error.autostart")
                         })?;
@@ -11197,7 +11197,7 @@ mod tests {
         assert!(!autostart_changed(&on, &on));
         // Minimized alone does not matter while autostart is off
         assert!(!autostart_changed(&off, &CoreSettings { start_minimized: true, ..off.clone() }));
-        assert_eq!(autostart_args(true), "--background");
+        assert_eq!(autostart_args(true), if cfg!(target_os = "linux") { "--tray" } else { "--background" });
         assert_eq!(autostart_args(false), "");
     }
 

@@ -77,6 +77,7 @@ flowchart TB
   - Closing only hides the window, so reopening it from the tray is instant.
 - **Linux and macOS differ from Windows.**
   - On Linux, the core shows its tray icon only if the desktop has a system tray. Clicking the icon opens the window. Neither the icon nor the window has been tested on a real Linux desktop.
+  - On Wayland, the desktop decides whether a window may come to the front. When you click the tray icon, the core passes the desktop's permission (an activation token) to the window. If the desktop does not provide a token, the window may stay behind other windows.
   - On macOS, BlueCaster has a menu bar item instead of a tray icon. Quitting the app also stops the core.
   - On macOS, the window process shows the core's notifications and registers the shortcut keys, because macOS offers both only to apps. Start at sign-in, notifications and shortcut keys have not been tested on a Mac yet.
   - `bluecaster-core` without `--cli` keeps running, and other programs control the core over its socket.
@@ -257,7 +258,7 @@ Every other crate takes what it needs from the operating system through a hook o
 | `crates/stack` | `bt-api` | The stack-neutral API for code above the stack: one trait per role (the A2DP stream, volume and buttons, the voice link, LE Audio, broadcasts, hearing aids, keyboards and mice, pairing, device discovery, RFCOMM, L2CAP, GATT, SDP), their data types, and the A2DP stream endpoints as raw codec information. `bt-host` (`BtHost`) and `bt-stack-host` (`StackHost`) implement the traits |
 | `crates/stack` | `bt-store` | The pairing files: link keys, LE bonds, LE keys taken from Windows, coordinated sets, the GATT cache and HID descriptors. The stack uses them while it runs, and the core changes them while the stack is stopped |
 | `crates/stack` | `bt-stack-host` | BlueCaster's own stack behind `bt-api`: the connection policy, link keys, events and log lines |
-| `crates/stack` | `bt-stack` | Runs `bt-engine` on its own thread, with the transport, the HCI capture, the timers and the media queue. Runs the chip loaders of `bt-chips` first |
+| `crates/stack` | `bt-stack` | Runs `bt-engine` on its own thread, with the transport, the HCI capture, the timers and the media queue. Runs the chip loaders of `bt-chips` first. Also runs the chip probe and chip scripts |
 | `crates/stack` | `bt-engine` | The state machines of BlueCaster's own stack, without I/O, threads or a clock: HCI, ACL links, L2CAP, SDP, AVDTP source and sink, AVRCP, RFCOMM, HFP, HID host, and LE with a GATT client, pairing and ISO streams |
 | `crates/stack` | `bt-proto` | Encodes and parses the Bluetooth packets for `bt-engine`: HCI, L2CAP, SDP, AVDTP, AVRCP, RFCOMM, HFP, ATT, SMP, RTP. Holds no state |
 | `crates/transport` | `bt-hci` | The contract between the stack and its HCI transports: packets, USB control requests, the way back into the stack; the HCI capture (`.pklg`) |

@@ -54,6 +54,8 @@ mac-sys.workspace = true
 # picks one when it starts
 [target.'cfg(target_os = "linux")'.dependencies]
 gpui-kit = { version = "0.11", default-features = false, features = ["x11"] }
+# os/portable/system.rs: the window comes to the front on Wayland
+linux-sys = { workspace = true, features = ["wayland"] }
 
 [dev-dependencies]
 # Headless windows driven by pointer, keyboard and wheel input (src/testing.rs)

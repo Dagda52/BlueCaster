@@ -78,6 +78,7 @@ flowchart TB
   - 창을 닫으면 숨겨질 뿐이므로, 트레이에서 다시 열면 바로 표시됩니다.
 - **Linux와 macOS는 Windows와 다른 점이 있습니다.**
   - Linux에서는 데스크톱에 시스템 트레이가 있을 때만 코어가 트레이 아이콘을 표시합니다. 아이콘을 클릭하면 창이 열립니다. 아이콘과 창은 아직 실제 Linux 데스크톱에서 테스트하지 않았습니다.
+  - Wayland에서는 창을 맨 앞으로 가져올 수 있는지를 데스크톱이 결정합니다. 트레이 아이콘을 클릭하면 코어가 데스크톱의 허가(활성화 토큰)를 창에 전달합니다. 데스크톱이 토큰을 제공하지 않으면 창이 다른 창 뒤에 남아 있을 수 있습니다.
   - macOS에서는 트레이 아이콘 대신 메뉴 막대에 항목이 표시됩니다. 이 항목에서 BlueCaster를 종료하면 코어도 종료됩니다.
   - macOS에서는 창 프로세스가 코어의 알림을 표시하고 바로 가기 키를 등록합니다. macOS가 두 기능을 앱에만 허용하기 때문입니다. 로그인 시 실행, 알림, 바로 가기 키는 아직 Mac에서 테스트하지 않았습니다.
   - `bluecaster-core`를 `--cli` 없이 시작하면 계속 실행되며, 다른 프로그램이 소켓을 통해 코어를 제어합니다.
@@ -257,7 +258,7 @@ flowchart LR
 | `crates/stack` | `bt-api` | 스택 위의 코드가 사용하는, 스택에 의존하지 않는 API. 역할별 호출(A2DP 스트림, 볼륨과 버튼, 음성 링크, LE Audio, 브로드캐스트, 보청기, 키보드와 마우스, 페어링, 장치 검색, RFCOMM, L2CAP, GATT, SDP)의 트레이트와 그 데이터 타입. 원시 코덱 정보로 된 A2DP 스트림 엔드포인트. `bt-host`(`BtHost`)와 `bt-stack-host`(`StackHost`)가 이 트레이트를 구현함 |
 | `crates/stack` | `bt-store` | 페어링 파일: 링크 키, LE 본드, Windows에서 가져온 LE 키, 조정 세트, GATT 캐시, HID 디스크립터. 스택이 실행 중일 때는 스택이 사용하고, 중지되어 있을 때는 코어가 변경함 |
 | `crates/stack` | `bt-stack-host` | `bt-api`를 구현하는 BlueCaster 자체 스택: 연결 정책, 링크 키, 이벤트, 로그 |
-| `crates/stack` | `bt-stack` | `bt-engine`을 전용 스레드에서 실행하며 전송 계층, HCI 캡처, 타이머, 미디어 큐를 연결. 그 전에 `bt-chips`의 칩 로더를 먼저 실행 |
+| `crates/stack` | `bt-stack` | `bt-engine`을 전용 스레드에서 실행하며 전송 계층, HCI 캡처, 타이머, 미디어 큐를 연결. 그 전에 `bt-chips`의 칩 로더를 먼저 실행. 칩 프로브와 칩 스크립트도 실행 |
 | `crates/stack` | `bt-engine` | BlueCaster 자체 스택의 상태 머신. I/O, 스레드, 시계 없이 동작: HCI, ACL 링크, L2CAP, SDP, AVDTP 소스와 싱크, AVRCP, RFCOMM, HFP, HID 호스트, 그리고 GATT 클라이언트, 페어링, ISO 스트림을 포함한 LE |
 | `crates/stack` | `bt-proto` | `bt-engine`이 쓰는 Bluetooth 패킷의 인코딩과 해석: HCI, L2CAP, SDP, AVDTP, AVRCP, RFCOMM, HFP, ATT, SMP, RTP. 상태를 갖지 않음 |
 | `crates/transport` | `bt-hci` | 스택과 HCI 전송 계층 사이의 약속: 패킷, USB 제어 요청, 스택으로 돌아가는 경로, HCI 캡처(`.pklg`) |
