@@ -394,6 +394,9 @@ database is fixed once att_server runs.
 - **CCC values of bonded clients** persist in `le_audio_bonds.tlv` (BTstack's
   `BTC` tags). They are replayed when the link is encrypted again (emulator
   case `mcp-resume`).
+  - Headphones can subscribe during playback, and every subscription change is
+    saved. On BlueCaster's own stack, a separate thread (`saver.rs` in
+    bt-store) writes the file, so audio never waits for the disk.
 - **Database Hash**: the GATT service has Service Changed and a Database Hash
   (0x2B2A, AES-CMAC over the DB, `le_audio::db_hash`; `mcp-read` checks it).
   - When the stored hash (`BTDB`) differs, the stored CCC values are dropped.

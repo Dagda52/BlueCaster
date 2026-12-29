@@ -400,6 +400,7 @@ impl StackHost {
         if let Some(hid) = &self.hid {
             hid.join();
         }
+        self.bonds.wait_saved();
         self.shared.update(|s| s.end_stream());
         *lock(&self.last) = None;
     }

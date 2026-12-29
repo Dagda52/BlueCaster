@@ -275,7 +275,7 @@ jobs:
           target/release/bluecaster-emu-test "b2b/*" "receiver/*" "le-probe/*" --out emu-out-b2b
       - name: bluecaster-emu-test link, scan, voice, le-audio, le-pairing, asha, stack
         # BlueCaster's own Bluetooth stack: the Windows jobs run these suites
-        # on BTstack, except stack. The cases left out sometimes pass only
+        # on BTstack, except stack. The case left out sometimes passes only
         # when run again. So do some of codecs, multi and auracast, and some of
         # sink fail (docs/emu-test-dev.md)
         if: ${{ !cancelled() }}
@@ -283,7 +283,7 @@ jobs:
           cargo build --release --locked -p bluecaster-emu -p bluecaster-emu-headset -p bluecaster-emu-hearing-aid -p bluecaster-emu-le-headset -p bluecaster-emu-test
           cargo build --release --locked -p bt-stack-host --example host_smoke
           target/release/bluecaster-emu-test "link/*" "scan/*" "voice/*" "le-audio/*" "le-pairing/*" "asha/*" "stack/*" \
-            --except asha-new-address --except "le-audio/mcp-*" \
+            --except asha-new-address \
             --jobs 4 --decoder build/a2dp_decode/bluecaster_decode --out emu-out-roles
       - name: bluecaster-emu-test hid
         # Emulated keyboards and mice, one case at a time
