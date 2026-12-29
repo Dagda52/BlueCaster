@@ -13,7 +13,7 @@
 //! | `bap.rs` | a stream: ASCS and the connected streams |
 //! | `broadcast.rs` | a broadcast |
 //! | `iso_send.rs`, `iso_recv.rs` | the audio data |
-//! | `module.rs`, `modules/` | CSIP, VCP, MCP, CCP, TMAP, GMAP, BAS |
+//! | `module.rs`, `modules/` | CSIP, VCP, MCP, CCP, TMAP, GMAP, BAS, the PC as a speaker |
 
 mod bap;
 mod broadcast;
@@ -38,7 +38,7 @@ pub(crate) use bt_api::le::{LeAddr, LeDeviceId, LeDeviceInfo, LeScanResult};
 pub(crate) use bt_api::le_stream::{LeStreamRequest, LeStreamStarted, LeStreamStats, LeStreamStatus};
 use bt_chips::mtk_command;
 use bt_hci::capture::HciCapture;
-use bt_stack::{GattAnswer, IsoEvent, LeChannelEvent, Stack, ThreadPriority};
+use bt_stack::{Bond, GattAnswer, IsoEvent, LeChannelEvent, Stack, ThreadPriority};
 use media_queue::LinkStats;
 
 pub(crate) use self::core::LePoster;
@@ -68,6 +68,10 @@ pub(crate) enum Input {
 /// What the stack tells of a link
 pub(crate) enum LinkEvent {
     Encrypted(u16),
+    /// A device connected to the sink tool
+    Accepted(u16, LeAddr),
+    /// and paired
+    Bonded(u16, Box<Bond>),
     /// HCI reason
     Down(u16, u8),
     /// Handle and value

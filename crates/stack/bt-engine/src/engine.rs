@@ -23,7 +23,7 @@ use crate::hci::{self, ControllerInfo, Fault, Hci, Setup};
 use crate::hfp::{self, Hfp, HfpEvent, Refusal, ScoPath};
 use crate::hid::{self, Hid, HidEvent};
 use crate::inquiry::{Inquiry, InquiryEvent, PagingHint};
-use crate::iso::{self, Iso};
+use crate::iso::{self, Connectable, Iso};
 use crate::l2cap::{self, ChannelEvent, Client, L2cap};
 use crate::le::att::Operation;
 use crate::le::{self, ConnectionParams, CrossFailure, Le, LeAddr, ScanTiming};
@@ -255,6 +255,8 @@ pub struct Engine {
     playing: Option<BdAddr>,
     short_poll: bool,
     quiet_scan: bool,
+    /// See [`Engine::set_le_only`]
+    le_only: bool,
     /// Devices find this PC
     discoverable: bool,
     /// What the controller was last told to listen for
@@ -316,6 +318,7 @@ impl Engine {
             playing: None,
             short_poll: false,
             quiet_scan: false,
+            le_only: false,
             discoverable: false,
             scans: PAGE_SCAN,
             asked: Vec::new(),
@@ -471,12 +474,20 @@ impl Engine {
         self.update_scans();
     }
 
+    /// While this side is an LE device to others: page scan is off, whatever
+    /// needs it, so that they do not take the classic path instead
+    pub fn set_le_only(&mut self, on: bool) {
+        self.le_only = on;
+        self.update_scans();
+    }
+
     fn update_scans(&mut self) {
         let quiet = self.quiet_scan
             && self.playing.is_some()
             && !self.config.hid
             && !self.avrcp.has_beside()
-            && !self.sink.is_on();
+            && !self.sink.is_on()
+            || self.le_only;
         let scans = if quiet { 0 } else { PAGE_SCAN } | if self.discoverable { INQUIRY_SCAN } else { 0 };
         let before = std::mem::replace(&mut self.scans, scans);
         if before == scans {
@@ -800,6 +811,27 @@ impl Engine {
     /// The LE links there are
     pub fn le_links(&self) -> Vec<u16> {
         self.le.handles()
+    }
+
+    /// Advertises, so that one device may connect to this side:
+    /// [`le::Event::Accepted`] follows, or [`iso::Event::AdvertisingFailed`]
+    pub fn le_accept(&mut self, now: Time, a: Connectable) {
+        self.le.accept(Some(LeAddr { random: true, addr: a.addr }));
+        self.iso.advertise_connectable(a);
+        self.settle(now);
+    }
+
+    /// Ends [`Engine::le_accept`]; a link stays
+    pub fn le_stop_accept(&mut self, now: Time, set: u8) {
+        self.le.accept(None);
+        self.iso.stop_connectable(set);
+        self.settle(now);
+    }
+
+    /// Answers [`le::Event::KeyAsked`], see [`Le::reply_key`]
+    pub fn le_key_reply(&mut self, now: Time, handle: u16, key: Option<[u8; 16]>) {
+        self.le.reply_key(handle, key);
+        self.settle(now);
     }
 
     /// Encrypts a link with a stored key: [`le::Event::Encrypted`] follows

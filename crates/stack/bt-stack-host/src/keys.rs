@@ -4,8 +4,8 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use bt_api::addr_str;
 use bt_api::store::LinkKeyStore;
+use bt_api::{LeAddr, addr_str};
 use bt_stack::BdAddr;
 use bt_store::link_keys::{self, FileLinkKeyStore};
 
@@ -89,5 +89,11 @@ impl bt_stack::KeyStore for StackKeys {
         tracing::info!("new link key from pairing with {} (type {key_type})", addr_str(&addr.0));
         self.keys.with(|k| k.put(&addr.0, &key, key_type.into()));
         self.bonds.on_paired(addr.0);
+    }
+
+    fn le_key(&mut self, peer: bt_stack::LeAddr, ediv: u16, rand: [u8; 8]) -> Option<[u8; 16]> {
+        let peer = LeAddr { addr: peer.addr.0, addr_type: u8::from(peer.random) };
+        let bond = self.bonds.key_for(&self.bonds.resolve(&peer).unwrap_or(peer))?;
+        ((bond.ediv, bond.rand) == (ediv, rand)).then_some(bond.ltk)
     }
 }

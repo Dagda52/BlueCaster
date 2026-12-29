@@ -1,14 +1,12 @@
 //! The role `SinkTool`: this PC as a Bluetooth speaker. The media packets go
-//! to the caller as they came; nothing of a codec belongs here.
+//! to the caller as they came; nothing of a codec belongs here. The LE Audio
+//! speaker is `le_audio/modules/bap_sink.rs`.
 
 use std::sync::atomic::Ordering;
 use std::sync::mpsc::TrySendError;
 use std::sync::{Arc, Mutex};
 
-use bt_api::{
-    HostEvent, LeSinkSetup, LeSinkShared, LeSinkTool, SinkConfig, SinkPacket, SinkRadio, SinkSetup, SinkShared,
-    SinkState, SinkTool,
-};
+use bt_api::{HostEvent, SinkConfig, SinkPacket, SinkRadio, SinkSetup, SinkShared, SinkState, SinkTool};
 use bt_stack::{Detail, LocalEndpoint, SinkEvent};
 use media_queue::stats::RemoteFeatures;
 
@@ -70,15 +68,6 @@ impl SinkTool for StackHost {
         tool.shared.update(|s| *s = SinkState { generation: s.generation, ..SinkState::default() });
         self.shared.send(HostEvent::Sink);
     }
-}
-
-impl LeSinkTool for StackHost {
-    fn le_sink_enable(&self, _setup: LeSinkSetup) -> Option<Arc<LeSinkShared>> {
-        // Not implemented on the own stack yet
-        None
-    }
-
-    fn le_sink_disable(&self) {}
 }
 
 impl Tool {
