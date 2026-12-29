@@ -385,9 +385,12 @@ Quand BlueCaster s'exécute en arrière-plan, d'autres programmes peuvent le con
 
    Si vous avez aussi installé la règle udev et que la puce de votre adaptateur n'a pas besoin de firmware, ajoutez `--adapter-way system`.
 
+   Si votre casque est déjà associé dans les paramètres Bluetooth du système, vous pouvez omettre `-d` : BlueCaster se connecte au premier appareil audio associé. `target/release/bluecaster-core -l` affiche les appareils associés avec leurs adresses. Vous devez tout de même associer le casque à BlueCaster : mettez-le en mode d'association la première fois.
+
 - **Autorisations :** Le programme d'aide ouvre l'adaptateur pour BlueCaster. Vous pouvez donc exécuter BlueCaster sans `sudo`. Tous les utilisateurs de cet ordinateur peuvent utiliser le programme d'aide.
 - **Mises à jour :** Relancez le script d'installation après chaque mise à jour de BlueCaster.
 - **Adaptateur en cours d'utilisation :** Si BlueCaster indique que l'adaptateur est en cours d'utilisation, désactivez le Bluetooth dans les paramètres du système, puis réessayez.
+- **Bluetooth désactivé :** Si BlueCaster indique que le Bluetooth est désactivé, désactivez le mode avion ou activez le Bluetooth dans les paramètres du système, puis réessayez.
 - **Rendre l'adaptateur au système :** Quittez BlueCaster. Si le Bluetooth reste désactivé, activez-le dans les paramètres du système.
 
 ### Utiliser l'adaptateur directement {#linux-direct}
@@ -455,6 +458,15 @@ Tant que le micro est activé, votre système dispose d'un périphérique d'entr
 
 - `--headset-mic auto` ne fonctionne pas encore sous Linux. Cette option n'active le micro que lorsqu'une application enregistre.
 - L'utilisation du micro avec BlueCaster sous Linux n'a pas encore été testée avec un vrai casque.
+
+### Boutons multimédias, notifications et mise en veille {#linux-desktop}
+
+- **Boutons multimédias :** Les boutons de lecture, de pause, d'arrêt et de changement de piste du casque contrôlent le lecteur multimédia en cours de lecture, ou le dernier utilisé. Le lecteur doit prendre en charge les commandes multimédias de votre bureau.
+- **Informations sur la piste :** Les casques LE Audio peuvent aussi récupérer le titre, la durée et la position de la piste en cours.
+- **Notifications :** Quand BlueCaster [s'exécute en arrière-plan](integration#socket), votre bureau affiche une notification lorsque le casque se connecte ou que sa batterie est faible.
+- **Mise en veille :** BlueCaster se reconnecte au casque quand votre ordinateur sort de veille. Cette fonction nécessite systemd ou elogind.
+
+Ces fonctions n'ont pas encore été testées avec un vrai casque ni sur un vrai bureau.
 
 ## macOS (expérimental) {#macos}
 
