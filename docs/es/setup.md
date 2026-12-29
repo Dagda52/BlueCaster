@@ -487,6 +487,7 @@ Es posible que macOS le pida los siguientes permisos:
 | Micrófono | Enviar el sonido de un micrófono u otra entrada de audio |
 | Red local | Compartir el sonido con otros equipos de la red |
 | Llavero | Proteger los emparejamientos guardados |
+| Notificaciones | Avisarle cuando se conecta un dispositivo o le queda poca batería |
 
 - **Si no oye nada en los auriculares**, compruebe en **Ajustes del Sistema > Privacidad y seguridad** que BlueCaster tiene permiso para grabar el audio del sistema.
 - **Después de una actualización**, macOS vuelve a pedir acceso al llavero. Haga clic en **Permitir siempre**. Es posible que macOS también vuelva a pedir permiso para el audio del sistema y el micrófono.
@@ -500,7 +501,7 @@ Al desactivar el Bluetooth, se desconectan del Mac todos los dispositivos Blueto
 
 ### Diferencias con Windows {#macos-differences}
 
-- **Barra de menús:** BlueCaster tiene un icono en la barra de menús en lugar del icono de la bandeja. El menú muestra el estado de la conexión, **Abrir BlueCaster** y **Salir de BlueCaster**.
+- **Barra de menús:** BlueCaster tiene un icono en la barra de menús en lugar del icono de la bandeja. El menú muestra el estado de la conexión y el nivel de batería. Desde el menú también puede conectar o desconectar un dispositivo, cambiar el control de ruido, abrir BlueCaster o salir de la aplicación.
 - **Al cerrar la ventana:** El audio continúa y BlueCaster permanece en el Dock. Para detener BlueCaster, elija **Salir de BlueCaster** o pulse Cmd+Q.
 - **Actualizaciones:** En macOS, BlueCaster no puede actualizarse solo. Sustituya la aplicación por la nueva versión.
-- **Aún no disponible:** El envío del sonido de una sola aplicación, el inicio automático al iniciar sesión, los atajos de teclado y los botones de reproducción/pausa y de cambio de pista de los auriculares.
+- **Aún no disponible:** El envío del sonido de una sola aplicación y los botones de reproducción/pausa y de cambio de pista de los auriculares.

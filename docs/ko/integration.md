@@ -193,11 +193,13 @@ sequenceDiagram
 - 상태 이벤트에는 항상 다음 리비전(`rev` + 1)이 붙습니다.
 - 번호가 건너뛰었다면 이벤트를 놓친 것입니다. `state.snapshot`을 보내 새 스냅샷을 받으세요.
 - 클라이언트가 너무 느리게 읽으면 코어가 요청 없이도 새 `snapshot`을 보냅니다.
-- 상태 이벤트가 아닌 이벤트(`link`, `log`, `receiver`, `rfcomm_data`, `rfcomm_closed`, `gatt_notification`, `gatt_closed`, `media_button`, `ui_close`)에는 현재 리비전이 붙으며, 리비전을 올리지 않습니다.
+- 상태 이벤트가 아닌 이벤트(`link`, `log`, `receiver`, `rfcomm_data`, `rfcomm_closed`, `gatt_notification`, `gatt_closed`, `media_button`, `notification`, `ui_close`)에는 현재 리비전이 붙으며, 리비전을 올리지 않습니다.
 
 코어는 종료할 때 `bye` 이벤트를 보내고 파이프를 닫습니다.
 
 `ui_close`는 코어가 서비스로 계속 실행되는 동안 BlueCaster 창만 닫도록 요청하는 이벤트입니다. 도구는 이 이벤트를 무시해도 됩니다.
+
+`notification`은 BlueCaster 창이 macOS 알림으로 표시할 메시지를 담은 이벤트입니다. 도구는 이 이벤트를 무시해도 됩니다.
 
 ## 요청 {#requests}
 

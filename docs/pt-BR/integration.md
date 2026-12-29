@@ -193,11 +193,13 @@ O cliente não precisa manter um estado próprio. Basta guardar o último snapsh
 - Cada evento de estado traz a revisão seguinte (`rev` + 1).
 - Um salto na numeração significa que um evento foi perdido: envie `state.snapshot` para receber um snapshot novo.
 - Se um cliente ler devagar demais, o núcleo também envia a esse cliente um novo `snapshot` por conta própria.
-- Eventos que não são de estado (`link`, `log`, `receiver`, `rfcomm_data`, `rfcomm_closed`, `gatt_notification`, `gatt_closed`, `media_button`, `ui_close`) trazem a revisão atual e não a avançam.
+- Eventos que não são de estado (`link`, `log`, `receiver`, `rfcomm_data`, `rfcomm_closed`, `gatt_notification`, `gatt_closed`, `media_button`, `notification`, `ui_close`) trazem a revisão atual e não a avançam.
 
 Ao ser encerrado, o núcleo envia o evento `bye` e fecha o pipe.
 
 `ui_close` pede que a janela do BlueCaster seja fechada enquanto o núcleo continua em execução como serviço. As ferramentas podem ignorar esse evento.
+
+`notification` traz uma mensagem que a janela do BlueCaster mostra como notificação do macOS. As ferramentas podem ignorar esse evento.
 
 ## Solicitações {#requests}
 

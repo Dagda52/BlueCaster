@@ -383,15 +383,18 @@ BlueCaster for macOS has not been tested with real Bluetooth adapters or headpho
 
 The rest of this page describes BlueCaster on Windows. On a Mac, the following is different:
 
-- **Menu bar:** BlueCaster has a menu bar item instead of a tray icon and flyout. The menu shows the connection status, **Open BlueCaster** and **Quit BlueCaster**.
+- **Menu bar:** BlueCaster has a menu bar item instead of a tray icon and flyout. The menu shows the connection status and the battery level. From the menu you can also connect or disconnect a device, change noise control, open BlueCaster and quit.
 - **Closing the window:** The audio continues and BlueCaster stays in the Dock. Click the Dock icon to open the window again. To stop BlueCaster, choose **Quit BlueCaster** or press Cmd+Q.
+- **Starting automatically:** Turn on **Settings > General > Start at sign-in**. The BlueCaster window opens each time you sign in to your Mac.
 - **Settings:** You can also choose **BlueCaster > Settings…** in the menu bar or press Cmd+, (comma).
+- **Shortcut keys:** Use Control, Option and Command instead of Ctrl, Alt and Win.
+- **Notifications:** macOS asks for your permission the first time BlueCaster needs to show a notification. If you do not allow notifications, the notification options do not appear in **Settings**. You can change your choice in **System Settings > Notifications**.
 - **Output Source:** Choose **System default**, a sound device or a virtual device. BlueCaster cannot send the sound of a single app, or of an output device that also has a microphone, such as a USB headset.
 - **Volume:** **Windows Volume Sync** is called **System Volume Sync**.
 - **Updates:** BlueCaster cannot update itself on macOS. Replace the app with the new version.
 - **Settings folder:** BlueCaster keeps its settings in `~/Library/Application Support/BlueCaster`.
 - **Drivers:** macOS needs no driver, so BlueCaster has no driver buttons and cannot import pairings from Windows.
-- **Not available yet:** Starting automatically when you sign in, shortcut keys, notifications, and the headphones' play/pause and track buttons.
+- **Not available yet:** Sending the sound of a single app, and the headphones' play/pause and track buttons.
 
 ## Settings Folder {#settings-folder}
 

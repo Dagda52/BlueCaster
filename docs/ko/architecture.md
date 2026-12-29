@@ -79,6 +79,7 @@ flowchart TB
 - **Linux와 macOS는 Windows와 다른 점이 있습니다.**
   - Linux에는 아직 창과 트레이 아이콘이 없습니다.
   - macOS에서는 트레이 아이콘 대신 메뉴 막대에 항목이 표시됩니다. 이 항목에서 BlueCaster를 종료하면 코어도 종료됩니다.
+  - macOS에서는 창 프로세스가 코어의 알림을 표시하고 바로 가기 키를 등록합니다. macOS가 두 기능을 앱에만 허용하기 때문입니다. 로그인 시 실행, 알림, 바로 가기 키는 아직 Mac에서 테스트하지 않았습니다.
   - `bluecaster-core`를 `--cli` 없이 시작하면 계속 실행되며, 다른 프로그램이 소켓을 통해 코어를 제어합니다.
   - 소켓은 코어 하나만 가질 수 있습니다. 코어를 하나 더 시작하면 BlueCaster가 이미 실행 중이라고 표시됩니다.
   - `bluecaster-core --quit`, Ctrl+C, `SIGTERM`은 스트림을 중지하고 어댑터를 반환한 뒤 소켓을 삭제합니다.
@@ -267,7 +268,7 @@ flowchart LR
 | `crates/transport` | `driver-logic` | BlueCaster 자체 USB 드라이버가 Windows를 호출하지 않고 내리는 판단. 드라이버 키트 없이 테스트할 수 있음. 드라이버만 사용 |
 | `crates/transport` | `driver-info` | USB 어댑터와 드라이버에 대해 Windows가 가진 정보를 담은 데이터: 장치의 ID와 상태, 드라이버 패키지의 INF, Zadig 같은 도구가 생성한 패키지, 설치된 드라이버. `win-sys`가 읽고 `bt-chips`와 코어가 사용 |
 | `crates/platform` | `win-sys` | Rust 라이브러리가 없는 Win32 API: MMCSS, 기본 오디오 장치(IPolicyConfig), WLAN API(AFH), 전원 알림, Run 키, 미디어 키, 파이프의 DACL, 권한 상승, WinUSB 드라이버 할당(SetupAPI), 그리고 Windows 자체 Bluetooth(무선 장치, 페어링된 장치, 링크 키) |
-| `crates/platform` | `mac-sys` | 안전한 Rust 라이브러리가 없는 macOS API: 오디오 스레드의 스케줄링, 오디오 장치의 연결 방식과 볼륨, 기본 장치, 장치 변경 알림, 공유 클록, 잠자기와 깨우기, 전원 공급원, macOS 버전, 프로세스의 CPU 시간과 스레드, App Nap 사용 안 함 설정, Wi-Fi 채널, 메뉴 막대 항목. 다른 시스템에서는 비어 있음 |
+| `crates/platform` | `mac-sys` | 안전한 Rust 라이브러리가 없는 macOS API: 오디오 스레드의 스케줄링, 오디오 장치의 연결 방식과 볼륨, 기본 장치, 장치 변경 알림, 공유 클록, 잠자기와 깨우기, 전원 공급원, macOS 버전, 프로세스의 CPU 시간과 스레드, App Nap 사용 안 함 설정, Wi-Fi 채널, 메뉴 막대 항목, 앱의 알림, 모든 앱에서 작동하는 바로 가기 키. 다른 시스템에서는 비어 있음 |
 | `crates/platform` | `linux-sys` | Linux에서 오디오 스레드의 우선순위를 높임. D-Bus를 통해 RealtimeKit을 사용하거나 커널을 직접 호출. 다른 시스템에서는 비어 있음 |
 | `crates/platform` | `os-api` | 코어가 운영 체제에서 필요로 하는 기능: 역할별 트레이트(암호화된 파일, USB 어댑터, Windows 자체 Bluetooth, Wi-Fi, 전원, 시스템 정보, 프로세스, 입력, 이름)와 그 데이터 타입 |
 | `crates/platform` | `os-host` | `os-api`의 트레이트를 구현: Windows에서는 `win-sys`, macOS에서는 `mac-sys`, Linux에서는 `linux-sys`, 커널, D-Bus 사용 |

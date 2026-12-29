@@ -193,11 +193,13 @@ sequenceDiagram
 - 状態のイベントは、どれも次のリビジョン（`rev` + 1）を持ちます。
 - 番号が飛んだ場合はイベントを取りこぼしています。`state.snapshot` を送って新しいスナップショットを取得してください。
 - クライアントの読み取りが遅すぎる場合も、コアは要求を待たずに新しい `snapshot` を送ります。
-- 状態以外のイベント（`link`、`log`、`receiver`、`rfcomm_data`、`rfcomm_closed`、`gatt_notification`、`gatt_closed`、`media_button`、`ui_close`）は現在のリビジョンを持ち、リビジョンを進めません。
+- 状態以外のイベント（`link`、`log`、`receiver`、`rfcomm_data`、`rfcomm_closed`、`gatt_notification`、`gatt_closed`、`media_button`、`notification`、`ui_close`）は現在のリビジョンを持ち、リビジョンを進めません。
 
 コアは終了時にイベント `bye` を送り、パイプを閉じます。
 
 `ui_close` は、BlueCaster のウィンドウに閉じるよう求めるイベントです。コアはサービスとして動き続けます。ツールはこのイベントを無視して構いません。
+
+`notification` は、BlueCaster のウィンドウが macOS の通知として表示するメッセージを伝えるイベントです。ツールはこのイベントを無視して構いません。
 
 ## リクエスト {#requests}
 

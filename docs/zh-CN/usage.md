@@ -384,15 +384,18 @@ macOS 版 BlueCaster 尚未用真实的蓝牙适配器或耳机测试过。如�
 
 本页其余内容介绍的是 Windows 版 BlueCaster。在 Mac 上有以下不同：
 
-- **菜单栏**：BlueCaster 在菜单栏中显示图标，而不是托盘图标和浮出窗口。菜单中有连接状态、**打开 BlueCaster** 和**退出 BlueCaster**。
+- **菜单栏**：BlueCaster 在菜单栏中显示图标，而不是托盘图标和浮出窗口。菜单中显示连接状态和电池电量。你还可以从菜单连接或断开设备、切换噪声控制模式，以及打开或退出 BlueCaster。
 - **关闭窗口**：声音会继续播放，BlueCaster 也会留在程序坞中。点按程序坞中的图标可重新打开窗口。要停止 BlueCaster，请选择**退出 BlueCaster** 或按 Cmd+Q。
+- **自动启动**：开启**设置 > 常规 > 登录时启动**后，每次登录 Mac 时都会打开 BlueCaster 窗口。
 - **设置**：也可以在菜单栏中选择 **BlueCaster > 设置…**，或按 Cmd+,（逗号）。
+- **快捷键**：用 Control、Option 和 Command 代替 Ctrl、Alt 和 Win。
+- **通知**：BlueCaster 首次需要显示通知时，macOS 会询问你是否允许。如果不允许，**设置**中不会显示通知选项。你可以随时在**系统设置 > 通知**中更改。
 - **输出源**：可选择**系统默认**、声音设备或虚拟设备。BlueCaster 无法发送单个应用的声音，也无法发送同时带有麦克风的输出设备（例如 USB 头戴式耳机）的声音。
 - **音量**：**Windows 音量同步**显示为**系统音量同步**。
 - **更新**：在 macOS 上，BlueCaster 无法自动更新。请用新版本替换应用。
 - **设置文件夹**：BlueCaster 的设置保存在 `~/Library/Application Support/BlueCaster` 中。
 - **驱动程序**：macOS 不需要驱动程序，因此 BlueCaster 中没有驱动程序相关按钮，也无法从 Windows 导入配对信息。
-- **尚不支持**：登录时自动启动、快捷键、通知，以及耳机的播放/暂停键和切歌键。
+- **尚不支持**：发送单个应用的声音，以及耳机的播放/暂停键和切歌键。
 
 ## 设置文件夹 {#settings-folder}
 
