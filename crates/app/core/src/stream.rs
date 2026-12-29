@@ -1318,12 +1318,12 @@ fn wait_for_device(
     let mut restart_failures = 0u32;
     let back = loop {
         inner.wait_tick(Duration::from_millis(200));
-        if inner.stop_requested() || !inner.auto_reconnect() {
+        if inner.stop_requested() || !inner.reconnects(device) {
             break false;
         }
         let restart_why = if inner.power.suspending() {
             inner.shutdown_host_for_sleep();
-            if !inner.wait_for_resume() || !inner.auto_reconnect() {
+            if !inner.wait_for_resume() || !inner.reconnects(device) {
                 break false;
             }
             Some(if inner.power.stale() { RESUMED } else { ADAPTER_STOPPED })
@@ -1366,7 +1366,7 @@ fn wait_for_device(
             Some(a) if a == device => break true,
             Some(a) if is_saved(inner, a) => {
                 tracing::info!("device off: {} connected to the PC instead", bt_api::addr_str(&a));
-                inner.other_device_back(a);
+                other_device_up(inner, &**host, a);
             }
             Some(a) => tracing::debug!("device off: {} connected, not a saved device", bt_api::addr_str(&a)),
             None => {}
@@ -1375,6 +1375,17 @@ fn wait_for_device(
     tracing::debug!("device off: waited {} s, back {back}", t.elapsed().as_secs());
     inner.done_waiting_for_device(back);
     back
+}
+
+/// Another saved device connected to the PC while the session waits for its
+/// own: its session starts instead. One not connected automatically is let
+/// go, free for a phone, and the wait goes on.
+fn other_device_up(inner: &Inner, host: &dyn Host, addr: [u8; 6]) {
+    if inner.auto_connects(addr) {
+        inner.other_device_back(addr);
+    } else if host.release_classic_link(addr) {
+        tracing::info!("the other device is not connected automatically: let go");
+    }
 }
 
 /// A device saved on Audio Devices (classic)
@@ -3917,7 +3928,7 @@ fn session(inner: &Arc<Inner>, req: StreamRequest, again: &std::cell::Cell<bool>
                 Err(m) => tracing::warn!("voice: the capture does not open again: {}", m.english()),
             }
         }
-        if needs_auto_reconnect(check) && !inner.auto_reconnect() {
+        if needs_auto_reconnect(check) && !inner.reconnects(req.device) {
             tracing::info!("link check {check:?}: reconnecting is off, the session ends");
             if check == LinkCheck::SleepThrough {
                 if let Some(p) = pipeline.take() {
@@ -4048,13 +4059,13 @@ fn session(inner: &Arc<Inner>, req: StreamRequest, again: &std::cell::Cell<bool>
                     break;
                 }
                 if away {
-                    if !inner.auto_reconnect() || inner.power.suspending() {
+                    if !inner.reconnects(req.device) || inner.power.suspending() {
                         break;
                     }
                     match host.link_came_up() {
                         // Back in range and connected by themselves
                         Some(a) if a == req.device => break,
-                        Some(a) if is_saved(inner, a) => inner.other_device_back(a),
+                        Some(a) if is_saved(inner, a) => other_device_up(inner, &*host, a),
                         _ => {}
                     }
                 }
@@ -4063,7 +4074,7 @@ fn session(inner: &Arc<Inner>, req: StreamRequest, again: &std::cell::Cell<bool>
             if stopped() {
                 break;
             }
-            if away && !inner.auto_reconnect() {
+            if away && !inner.reconnects(req.device) {
                 tracing::info!("reconnecting was turned off: the headphones are not tried again");
                 break;
             }
@@ -4350,7 +4361,7 @@ fn session(inner: &Arc<Inner>, req: StreamRequest, again: &std::cell::Cell<bool>
     drop(default_guard);
     if !lost_for_good {
         inner.notify(StreamState::Idle, Msg::new("status.ready"));
-    } else if !inner.auto_reconnect() {
+    } else if !inner.reconnects(req.device) {
         // A stack left running would accept the headphones when they are
         // turned on, which they may mean for a phone
         inner.shutdown_host();

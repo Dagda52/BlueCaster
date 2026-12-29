@@ -42,6 +42,7 @@
   "device.tag_le_audio_set": "LE Audio セット",
   "device.tag_hearing_aid": "補聴器",
   "device.name_unknown": "不明",
+  "device.auto_connect": "自動で接続する",
   "device.edit_name": "名前を編集",
   "device.edit_name_title": "デバイス名の編集",
   "device.enter_name": "名前を入力",
