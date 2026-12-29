@@ -42,6 +42,7 @@
   "device.tag_le_audio_set": "LE Audio set",
   "device.tag_hearing_aid": "Hearing aid",
   "device.name_unknown": "Unknown",
+  "device.auto_connect": "Connect automatically",
   "device.edit_name": "Edit Name",
   "device.edit_name_title": "Edit Device Name",
   "device.enter_name": "Enter name",

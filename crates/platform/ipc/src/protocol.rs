@@ -2439,6 +2439,9 @@ pub struct DeviceModes {
     /// All of the device's equalizers off (both sides', the call codecs'
     /// own), their settings kept
     pub eq_off: bool,
+    /// BlueCaster never connects the device by itself (at startup, after a
+    /// lost connection or sleep, when it comes back); Connect still works
+    pub no_auto_connect: bool,
 }
 
 /// Developer mode's override of one vendor's protocol
