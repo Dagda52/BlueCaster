@@ -451,6 +451,18 @@ impl Settings {
                 cx,
             ))
             .child(battery_low_choice(s, cx))
+            .child(ui::toggle(
+                "ask-device-report",
+                t("ui.settings.ask_report"),
+                Some(t("ui.settings.ask_report_hint").into()),
+                s.ask_device_report,
+                false,
+                |v, _, cx| {
+                    let v = *v;
+                    app::save_settings(move |s| s.ask_device_report = v, cx);
+                },
+                cx,
+            ))
     }
 
     /// Shortcut keys: a row per action, those of the earbuds' noise control

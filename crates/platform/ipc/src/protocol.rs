@@ -2849,6 +2849,11 @@ pub struct Settings {
     /// runs with, the battery (on by default)
     #[serde(default = "yes")]
     pub notify_connected: bool,
+    /// Home asks for a device report once headphones have worked without
+    /// trouble for a while (Snapshot.works_report; on by default). Off:
+    /// no playing time is recorded either
+    #[serde(default = "yes")]
+    pub ask_device_report: bool,
     /// The low-battery notification: below this level (percent), 0: never
     #[serde(default = "battery_low")]
     pub battery_low_percent: u8,
@@ -3134,6 +3139,11 @@ pub struct Snapshot {
     /// yet (diag.crashes_seen), newest first
     #[serde(default)]
     pub crashes: Vec<CrashReport>,
+    /// The headphones that play have worked without trouble for a while and
+    /// were not reported yet: Home asks for a device report
+    /// (report.works_answered, Settings.ask_device_report)
+    #[serde(default)]
+    pub works_report: Option<WorksReport>,
     /// Counts the changes to Windows' audio devices since the core started
     /// (one came, went, or a default changed): the UI reads its lists again
     #[serde(default)]
@@ -3204,6 +3214,29 @@ pub struct Snapshot {
     /// Empty: a core before the catalogue.
     #[serde(default)]
     pub codec_catalogue: Vec<CodecCard>,
+}
+
+/// Headphones that have worked without trouble (Snapshot.works_report)
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+
+pub struct WorksReport {
+    /// The headphones' name, to show only: often the owner's, so it never
+    /// goes into a report
+    pub device: String,
+    /// The codecs that proved themselves, the one that plays first
+    pub codecs: Vec<WorksCodec>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+
+pub struct WorksCodec {
+    /// As StreamInfo.codec: "LDAC"
+    pub codec: String,
+    /// Over LE Audio
+    #[serde(default)]
+    pub le_audio: bool,
+    /// Played without trouble
+    pub minutes: u32,
 }
 
 /// A crash report (logs\crash\<process>-<stamp>.txt): a panic or a crash
@@ -3921,6 +3954,9 @@ pub enum Event {
     Verbose(Option<VerboseState>),
     /// Crash reports appeared or were dismissed (state, crashes)
     Crashes(Vec<CrashReport>),
+    /// Home's question for a device report came or went (state,
+    /// works_report)
+    WorksReport(Option<WorksReport>),
     /// Windows' audio devices changed (state, audio_endpoints)
     AudioEndpoints(u32),
     /// Subscription (diag.subscribe receiver): the receiver test, once a
@@ -4856,6 +4892,10 @@ pub enum Method {
     /// shown again, newer ones are -> null
     #[serde(rename = "diag.crashes_seen")]
     DiagCrashesSeen,
+    /// The question for a device report (state, works_report) was answered
+    /// or dismissed: not asked again for these headphones and codecs -> null
+    #[serde(rename = "report.works_answered")]
+    ReportWorksAnswered,
     /// A marker line in the log ("===== MARK n: note =====", info), to find
     /// a moment again (the stutter starts now) -> number (n)
     #[serde(rename = "diag.mark")]
@@ -7019,6 +7059,7 @@ mod tests {
             v1_running: false,
             verbose: None,
             crashes: Vec::new(),
+            works_report: None,
             audio_endpoints: 0,
             vendors: Vec::new(),
             hid_devices: Vec::new(),

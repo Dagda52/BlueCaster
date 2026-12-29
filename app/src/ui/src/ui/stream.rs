@@ -41,8 +41,9 @@ use ui_model::view::stream::{self as model, BatteryTone, FixAction, QualityStatu
 pub use ui_model::view::stream::{
     FALLBACK_NOTE_MS, LinkQuality, MIC_NOTES, QUALITY_AIRTIME_MAX, QUALITY_QUEUE_BACKLOG_MS, QualityCause, abr_label,
     abr_tooltip_key, adapter_drivers, adapter_needing_driver, bitpool_text, bug_report_for, codec_details, codec_name,
-    codec_stop_text, current_profile, entry_state, error_copy_text, fallback_note_key, hidden_by_hung, is_app_fault,
-    link_quality, mic_shown, quality_label, shows_battery, state_label, status_text, voice_codec_name,
+    codec_stop_text, current_profile, device_report_for, entry_state, error_copy_text, fallback_note_key,
+    hidden_by_hung, is_app_fault, link_quality, mic_shown, quality_label, shows_battery, state_label, status_text,
+    voice_codec_name,
 };
 
 use crate::app::{self, AdapterSection, NoticeKind, Route, RouteName};
@@ -1413,6 +1414,42 @@ pub fn open_report(head: String, details: String, cx: &App) {
             host::open_url(&url, cx);
             host::copy_text(report.text, cx);
             app::notify(t("ui.error.report_opened"), NoticeKind::Info, cx);
+        });
+    })
+    .detach();
+}
+
+/// Opens a device report prefilled with what the core knows; Home's
+/// question for one is answered with it
+pub fn open_device_report(cx: &mut App) {
+    // As it is now: the answer takes the question away
+    let Some(snap) = snap(cx) else { return };
+    let info = diag_info(cx);
+    if snap.works_report.is_some() {
+        works_answered(cx);
+    }
+    cx.spawn(async move |cx: &mut AsyncApp| {
+        let (_, facts) = info.await;
+        let url = device_report_for(&snap, facts.and_then(|f| f.windows));
+        cx.update(|cx| host::open_url(&url, cx));
+    })
+    .detach();
+}
+
+/// Home's question for a device report goes away for good
+pub fn works_answered(cx: &mut App) {
+    drop(app::request::<serde_json::Value>(Method::ReportWorksAnswered, cx));
+}
+
+/// Opens a bug report prefilled with the diagnostic info
+pub fn open_bug_report(cx: &App) {
+    let info = diag_info(cx);
+    cx.spawn(async move |cx: &mut AsyncApp| {
+        let (info, facts) = info.await;
+        cx.update(|cx| {
+            let Some(snap) = snap(cx) else { return };
+            let extra = BugReport::default().with_facts(facts.as_ref());
+            host::open_url(&bug_report_for(&snap, &info, extra), cx);
         });
     })
     .detach();

@@ -415,6 +415,11 @@ pub fn device_services_file(config: &Path) -> PathBuf {
     devices_dir(config).join("device_services.json")
 }
 
+/// How long each device played without trouble, for the device report
+pub fn play_record_file(config: &Path) -> PathBuf {
+    devices_dir(config).join("play_record.json")
+}
+
 // ---- pairing\ ----------------------------------------------------------
 
 /// The secrets (link keys, LE bonds, CSIP sets): never in a bundle. The

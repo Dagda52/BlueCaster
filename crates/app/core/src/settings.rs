@@ -236,6 +236,11 @@ pub struct Settings {
     /// what the codec runs with and the battery. On by default.
     #[serde(default = "default_true")]
     pub notify_connected: bool,
+    /// Home asks for a device report once headphones have worked without
+    /// trouble for a while. Off: nothing is asked, and no playing time is
+    /// recorded. On by default.
+    #[serde(default = "default_true")]
+    pub ask_device_report: bool,
     /// The low-battery notification: below this level (percent; 20, 10
     /// or 5), 0: never (issue #86)
     #[serde(default = "default_battery_low")]
@@ -699,6 +704,7 @@ impl Default for Settings {
             flyout_with_quick_settings: false,
             device_order: default_device_order(),
             notify_connected: true,
+            ask_device_report: true,
             battery_low_percent: default_battery_low(),
             resync_hotkey: String::new(),
             hotkeys: BTreeMap::new(),
@@ -1414,6 +1420,7 @@ mod tests {
         assert!(!s.media_keys);
         assert!(s.minimize_to_tray);
         assert!(s.notify_connected);
+        assert!(s.ask_device_report);
         assert_eq!(s.battery_low_percent, 20);
         assert_eq!(s.legacy_max_media_payload(), 1500);
         assert!(s.le_audio_experimental);

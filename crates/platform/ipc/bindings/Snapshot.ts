@@ -21,6 +21,7 @@ import type { StreamStatus } from "./StreamStatus";
 import type { UpdateState } from "./UpdateState";
 import type { VendorInfo } from "./VendorInfo";
 import type { VerboseState } from "./VerboseState";
+import type { WorksReport } from "./WorksReport";
 
 /**
  * The whole state
@@ -63,6 +64,12 @@ verbose?: VerboseState | null,
  * yet (diag.crashes_seen), newest first
  */
 crashes: Array<CrashReport>, 
+/**
+ * The headphones that play have worked without trouble for a while and
+ * were not reported yet: Home asks for a device report
+ * (report.works_answered, Settings.ask_device_report)
+ */
+works_report: WorksReport | null, 
 /**
  * Counts the changes to Windows' audio devices since the core started
  * (one came, went, or a default changed): the UI reads its lists again
