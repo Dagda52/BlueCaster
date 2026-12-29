@@ -68,11 +68,12 @@ cargo build --release -p bluecaster-core-exe -p bluecaster-driver -p bluecaster-
 
 ## Unter Linux bauen {#linux}
 
-Unter Linux können Sie das Befehlszeilenprogramm `bluecaster-core` und sein Hilfsprogramm `bluecaster-hci-open` bauen. Ein Fenster gibt es dort nicht. Unter Ubuntu 24.04 oder Debian installieren Sie die nötigen Pakete und bauen dann:
+Unter Linux können Sie das Fenster (`bluecaster`), das Befehlszeilenprogramm (`bluecaster-core`) und sein Hilfsprogramm (`bluecaster-hci-open`) bauen. Das Fenster wurde noch nicht auf einem echten Linux-Desktop getestet. Unter Ubuntu 24.04 oder Debian installieren Sie die nötigen Pakete und bauen dann:
 
 ```bash
-sudo apt install build-essential cmake pkg-config libpipewire-0.3-dev libclang-dev
-cargo build --release -p bluecaster-core-exe -p bluecaster-hci-open
+sudo apt install build-essential cmake pkg-config libpipewire-0.3-dev libclang-dev \
+    libwayland-dev libxkbcommon-x11-dev libfontconfig-dev fonts-dejavu-core
+cargo build --release -p bluecaster-ui -p bluecaster-core-exe -p bluecaster-hci-open
 ```
 
 Die Tests, die Ton aufnehmen und wiedergeben, brauchen zusätzlich die Pakete `pipewire`, `pipewire-bin` und `wireplumber`. Die Tests laufen in einer eigenen PipeWire-Sitzung, getrennt von der Sitzung Ihres Desktops:
@@ -84,7 +85,9 @@ target/release/bluecaster-emu-pipewire cargo test -p audio-devices --test pipewi
 target/release/bluecaster-emu-pipewire cargo test -p bluecaster-core --test pipewire_volume -- --test-threads 1
 ```
 
-Starten Sie das Programm mit `target/release/bluecaster-core --cli`. Die [Einrichtung](setup#linux) erklärt, wie Sie den Zugriff auf den Adapter einrichten und auswählen, was gesendet wird.
+Öffnen Sie das Fenster mit `target/release/bluecaster`. Wenn Sie das Fenster schließen, läuft der Ton weiter. Mit `target/release/bluecaster-core --quit` beenden Sie BlueCaster.
+
+Wenn Sie BlueCaster stattdessen über die Befehlszeile verwenden möchten, starten Sie `target/release/bluecaster-core --cli`. Die [Einrichtung](setup#linux) erklärt, wie Sie den Zugriff auf den Adapter einrichten und auswählen, was gesendet wird.
 
 ## Unter macOS bauen {#macos}
 

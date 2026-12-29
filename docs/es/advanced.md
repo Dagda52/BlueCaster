@@ -791,9 +791,9 @@ Cualquiera que tenga estas claves puede hacerse pasar por el dispositivo. No las
 
 | Componente | Windows 10 (x64 / ARM64) | Windows 11 (x64 / ARM64) | Linux (Ubuntu) |
 |:----------|:----------------:|:----------------:|:--------------:|
-| **BlueCaster** (ventana, bandeja) | ✅ (aún no probado en hardware real) | ✅ | ❌ |
+| **BlueCaster** (ventana, bandeja) | ✅ (aún no probado en hardware real) | ✅ | Experimental, solo la ventana |
 | `bluecaster-core --cli` (línea de comandos) | ✅ (aún no probado en hardware real) | ✅ | Experimental, aún sin versión publicada (consulte [Linux](setup#linux)) |
-| [Compilación desde el código fuente](building) | ✅ (Rust, Visual Studio 2022+) | ✅ (Rust, Visual Studio 2022+) | Solo la línea de comandos (consulte [Compilar en Linux](building#linux)) |
+| [Compilación desde el código fuente](building) | ✅ (Rust, Visual Studio 2022+) | ✅ (Rust, Visual Studio 2022+) | ✅ (consulte [Compilar en Linux](building#linux)) |
 | `bluecaster_decode` (comprobador del flujo) | ✅ | ✅ | ✅ |
 | Prueba de extremo a extremo `tools/bluecaster-emu-test` | ✅ | ✅ | ✅ (algunos casos necesitan Windows) |
 | Adaptador virtual `bluecaster-emu --controller vhci` | ❌ | ❌ | ✅ |

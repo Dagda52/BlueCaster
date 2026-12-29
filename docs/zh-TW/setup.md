@@ -288,7 +288,7 @@ BlueCaster 會使用找到的第一張使用 WinUSB 的介面卡。若要使用�
 
 ## Linux（實驗性） {#linux}
 
-目前還沒有 Linux 版的發行檔。您可以 [從原始碼建置](building#linux) BlueCaster 的命令列程式 `bluecaster-core`。BlueCaster 尚未在 Linux 上以實際的 USB 介面卡測試過。
+目前還沒有 Linux 版的發行檔，但您可以 [從原始碼建置](building#linux) BlueCaster。BlueCaster 尚未在 Linux 上以實際的 USB 介面卡測試過，視窗也尚未在實際的 Linux 桌面上測試過。本指南使用 BlueCaster 的命令列程式 `bluecaster-core`。
 
 在 Linux 上不需要安裝驅動程式。BlueCaster 可以用兩種方式使用介面卡，並會自動選擇其中一種：
 
@@ -334,7 +334,7 @@ BlueCaster 使用介面卡期間，系統本身的藍牙無法使用這張介面
 
 4. 如果介面卡原本就已插入，請拔下再重新插入。
 
-現在您可以在任何資料夾中執行 `bluecaster-core`。BlueCaster 在 Linux 上還沒有視窗，因此不會出現在應用程式選單中。
+現在您可以在任何資料夾中執行 `bluecaster-core`。套件中還不包含 BlueCaster 的視窗，因此 BlueCaster 不會出現在應用程式選單中。
 
 - **更新**：建置並安裝新的套件。之後不需要執行任何指令碼。
 - **解除安裝**：執行 `sudo apt remove bluecaster`。您的設定與配對資訊會保留。

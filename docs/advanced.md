@@ -790,9 +790,9 @@ Anyone with these keys can impersonate the device. Do not share them.
 
 | Component | Windows 10 (x64 / ARM64) | Windows 11 (x64 / ARM64) | Linux (Ubuntu) |
 |:----------|:----------------:|:----------------:|:--------------:|
-| **BlueCaster** (window, tray) | ✅ (not yet tried on real hardware) | ✅ | ❌ |
+| **BlueCaster** (window, tray) | ✅ (not yet tried on real hardware) | ✅ | Experimental, window only |
 | `bluecaster-core --cli` (command line) | ✅ (not yet tried on real hardware) | ✅ | Experimental, no release yet (see [Linux](setup#linux)) |
-| [Building from source](building) | ✅ (Rust, Visual Studio 2022+) | ✅ (Rust, Visual Studio 2022+) | Command line only (see [Building on Linux](building#linux)) |
+| [Building from source](building) | ✅ (Rust, Visual Studio 2022+) | ✅ (Rust, Visual Studio 2022+) | ✅ (see [Building on Linux](building#linux)) |
 | `bluecaster_decode` (stream checker) | ✅ | ✅ | ✅ |
 | End-to-end test `tools/bluecaster-emu-test` | ✅ | ✅ | ✅ (some cases need Windows) |
 | Virtual adapter `bluecaster-emu --controller vhci` | ❌ | ❌ | ✅ |

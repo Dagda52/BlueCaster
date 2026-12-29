@@ -67,11 +67,12 @@ cargo build --release -p bluecaster-core-exe -p bluecaster-driver -p bluecaster-
 
 ## Building on Linux {#linux}
 
-On Linux, you can build the command-line program, `bluecaster-core`, and its helper `bluecaster-hci-open`. There is no window. On Ubuntu 24.04 or Debian, install the required packages, then build:
+On Linux, you can build the window (`bluecaster`), the command-line program (`bluecaster-core`) and its helper (`bluecaster-hci-open`). The window has not been tested on a real Linux desktop yet. On Ubuntu 24.04 or Debian, install the required packages, then build:
 
 ```bash
-sudo apt install build-essential cmake pkg-config libpipewire-0.3-dev libclang-dev
-cargo build --release -p bluecaster-core-exe -p bluecaster-hci-open
+sudo apt install build-essential cmake pkg-config libpipewire-0.3-dev libclang-dev \
+    libwayland-dev libxkbcommon-x11-dev libfontconfig-dev fonts-dejavu-core
+cargo build --release -p bluecaster-ui -p bluecaster-core-exe -p bluecaster-hci-open
 ```
 
 The tests that capture and play sound also need the `pipewire`, `pipewire-bin` and `wireplumber` packages. The tests run in their own PipeWire session, separate from your desktop's:
@@ -83,7 +84,9 @@ target/release/bluecaster-emu-pipewire cargo test -p audio-devices --test pipewi
 target/release/bluecaster-emu-pipewire cargo test -p bluecaster-core --test pipewire_volume -- --test-threads 1
 ```
 
-Start the program with `target/release/bluecaster-core --cli`. The [setup guide](setup#linux) explains how to set up adapter access and choose what to send.
+Open the window with `target/release/bluecaster`. Closing the window does not stop the audio. To quit BlueCaster, run `target/release/bluecaster-core --quit`.
+
+To use BlueCaster from the command line instead, run `target/release/bluecaster-core --cli`. The [setup guide](setup#linux) explains how to set up adapter access and choose what to send.
 
 ## Building on macOS {#macos}
 

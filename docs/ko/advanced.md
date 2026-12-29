@@ -791,9 +791,9 @@ LE 키를 얻는 방법:
 
 | 구성 요소 | Windows 10 (x64 / ARM64) | Windows 11 (x64 / ARM64) | Linux (Ubuntu) |
 |:----------|:----------------:|:----------------:|:--------------:|
-| **BlueCaster** (창, 트레이) | ✅ (실제 하드웨어에서는 아직 미확인) | ✅ | ❌ |
+| **BlueCaster** (창, 트레이) | ✅ (실제 하드웨어에서는 아직 미확인) | ✅ | 실험적, 창만 지원 |
 | `bluecaster-core --cli` (명령줄) | ✅ (실제 하드웨어에서는 아직 미확인) | ✅ | 실험적, 아직 릴리스 없음([Linux](setup#linux) 참조) |
-| [소스에서 빌드](building) | ✅ (Rust, Visual Studio 2022 이상) | ✅ (Rust, Visual Studio 2022 이상) | 명령줄 프로그램만([Linux에서 빌드하기](building#linux) 참조) |
+| [소스에서 빌드](building) | ✅ (Rust, Visual Studio 2022 이상) | ✅ (Rust, Visual Studio 2022 이상) | ✅ ([Linux에서 빌드하기](building#linux) 참조) |
 | `bluecaster_decode` (스트림 검사 도구) | ✅ | ✅ | ✅ |
 | 엔드투엔드 테스트 `tools/bluecaster-emu-test` | ✅ | ✅ | ✅ (일부 테스트에는 Windows 필요) |
 | 가상 어댑터 `bluecaster-emu --controller vhci` | ❌ | ❌ | ✅ |

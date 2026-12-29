@@ -68,11 +68,12 @@ cargo build --release -p bluecaster-core-exe -p bluecaster-driver -p bluecaster-
 
 ## Linux'ta derleme {#linux}
 
-Linux'ta komut satırı programı `bluecaster-core`'u ve yardımcı programı `bluecaster-hci-open`'ı derleyebilirsiniz. Pencere yoktur. Ubuntu 24.04 veya Debian'da gerekli paketleri yükleyin, ardından derleyin:
+Linux'ta pencereyi (`bluecaster`), komut satırı programını (`bluecaster-core`) ve onun yardımcı programını (`bluecaster-hci-open`) derleyebilirsiniz. Pencere henüz gerçek bir Linux masaüstünde test edilmedi. Ubuntu 24.04 veya Debian'da gerekli paketleri yükleyin, ardından derleyin:
 
 ```bash
-sudo apt install build-essential cmake pkg-config libpipewire-0.3-dev libclang-dev
-cargo build --release -p bluecaster-core-exe -p bluecaster-hci-open
+sudo apt install build-essential cmake pkg-config libpipewire-0.3-dev libclang-dev \
+    libwayland-dev libxkbcommon-x11-dev libfontconfig-dev fonts-dejavu-core
+cargo build --release -p bluecaster-ui -p bluecaster-core-exe -p bluecaster-hci-open
 ```
 
 Ses yakalayan ve çalan testler için `pipewire`, `pipewire-bin` ve `wireplumber` paketleri de gerekir. Testler, masaüstünüzün oturumundan ayrı, kendi PipeWire oturumlarında çalışır:
@@ -84,7 +85,9 @@ target/release/bluecaster-emu-pipewire cargo test -p audio-devices --test pipewi
 target/release/bluecaster-emu-pipewire cargo test -p bluecaster-core --test pipewire_volume -- --test-threads 1
 ```
 
-Programı `target/release/bluecaster-core --cli` komutuyla başlatın. Bağdaştırıcı erişiminin nasıl ayarlanacağı ve gönderilecek sesin nasıl seçileceği [kurulum kılavuzunda](setup#linux) açıklanır.
+Pencereyi `target/release/bluecaster` komutuyla açın. Pencereyi kapattığınızda ses kesilmez. BlueCaster'dan çıkmak için `target/release/bluecaster-core --quit` komutunu çalıştırın.
+
+BlueCaster'ı komut satırından kullanmak için `target/release/bluecaster-core --cli` komutunu çalıştırın. Bağdaştırıcı erişiminin nasıl ayarlanacağı ve gönderilecek sesin nasıl seçileceği [kurulum kılavuzunda](setup#linux) açıklanır.
 
 ## macOS'ta derleme {#macos}
 

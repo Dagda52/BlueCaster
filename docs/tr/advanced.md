@@ -791,9 +791,9 @@ Bu anahtarlara sahip olan herkes cihazın kimliğine bürünebilir. Anahtarları
 
 | Bileşen | Windows 10 (x64 / ARM64) | Windows 11 (x64 / ARM64) | Linux (Ubuntu) |
 |:----------|:----------------:|:----------------:|:--------------:|
-| **BlueCaster** (pencere, bildirim alanı) | ✅ (gerçek donanımda henüz denenmedi) | ✅ | ❌ |
+| **BlueCaster** (pencere, bildirim alanı) | ✅ (gerçek donanımda henüz denenmedi) | ✅ | Deneysel, yalnızca pencere |
 | `bluecaster-core --cli` (komut satırı) | ✅ (gerçek donanımda henüz denenmedi) | ✅ | Deneysel, henüz sürüm yok (bkz. [Linux](setup#linux)) |
-| [Kaynaktan derleme](building) | ✅ (Rust, Visual Studio 2022+) | ✅ (Rust, Visual Studio 2022+) | Yalnızca komut satırı (bkz. [Linux'ta derleme](building#linux)) |
+| [Kaynaktan derleme](building) | ✅ (Rust, Visual Studio 2022+) | ✅ (Rust, Visual Studio 2022+) | ✅ (bkz. [Linux'ta derleme](building#linux)) |
 | `bluecaster_decode` (akış denetleyicisi) | ✅ | ✅ | ✅ |
 | Uçtan uca test `tools/bluecaster-emu-test` | ✅ | ✅ | ✅ (bazı testler Windows gerektirir) |
 | Sanal bağdaştırıcı `bluecaster-emu --controller vhci` | ❌ | ❌ | ✅ |

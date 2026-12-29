@@ -77,7 +77,7 @@ flowchart TB
   - La fermeture de la fenêtre, ou son plantage, n'arrête pas l'audio.
   - Fermer la fenêtre ne fait que la masquer : la rouvrir depuis la zone de notification est donc instantané.
 - **Linux et macOS diffèrent de Windows.**
-  - Sous Linux, il n'y a encore ni fenêtre ni icône de zone de notification.
+  - Sous Linux, il n'y a pas encore d'icône de zone de notification. La fenêtre n'a pas encore été testée sur un vrai bureau Linux.
   - Sous macOS, la fenêtre a une icône dans la barre des menus au lieu de l'icône de zone de notification. Sur ce système, quitter BlueCaster arrête aussi le cœur.
   - Sans `--cli`, `bluecaster-core` reste en cours d'exécution, et d'autres programmes le contrôlent par son socket.
   - Un seul cœur peut détenir le socket. Si vous démarrez un second cœur, il signale que BlueCaster est déjà en cours d'exécution.

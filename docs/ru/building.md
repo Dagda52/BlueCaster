@@ -68,11 +68,12 @@ cargo build --release -p bluecaster-core-exe -p bluecaster-driver -p bluecaster-
 
 ## Сборка в Linux {#linux}
 
-В Linux можно собрать программу командной строки `bluecaster-core` и её вспомогательную программу `bluecaster-hci-open`. Окна нет. В Ubuntu 24.04 или Debian установите нужные пакеты, затем запустите сборку:
+В Linux можно собрать окно (`bluecaster`), программу командной строки (`bluecaster-core`) и её вспомогательную программу (`bluecaster-hci-open`). На реальном рабочем столе Linux окно ещё не проверялось. В Ubuntu 24.04 или Debian установите нужные пакеты, затем запустите сборку:
 
 ```bash
-sudo apt install build-essential cmake pkg-config libpipewire-0.3-dev libclang-dev
-cargo build --release -p bluecaster-core-exe -p bluecaster-hci-open
+sudo apt install build-essential cmake pkg-config libpipewire-0.3-dev libclang-dev \
+    libwayland-dev libxkbcommon-x11-dev libfontconfig-dev fonts-dejavu-core
+cargo build --release -p bluecaster-ui -p bluecaster-core-exe -p bluecaster-hci-open
 ```
 
 Тестам, которые захватывают и воспроизводят звук, нужны ещё пакеты `pipewire`, `pipewire-bin` и `wireplumber`. Тесты работают в собственном сеансе PipeWire, отдельном от сеанса рабочего стола:
@@ -84,7 +85,9 @@ target/release/bluecaster-emu-pipewire cargo test -p audio-devices --test pipewi
 target/release/bluecaster-emu-pipewire cargo test -p bluecaster-core --test pipewire_volume -- --test-threads 1
 ```
 
-Программа запускается командой `target/release/bluecaster-core --cli`. Как настроить доступ к адаптеру и выбрать звук для передачи, описано в [руководстве по настройке](setup#linux).
+Окно открывается командой `target/release/bluecaster`. Если закрыть окно, звук не прервётся. Чтобы выйти из BlueCaster, выполните `target/release/bluecaster-core --quit`.
+
+Чтобы работать с BlueCaster из командной строки, выполните `target/release/bluecaster-core --cli`. Как настроить доступ к адаптеру и выбрать звук для передачи, описано в [руководстве по настройке](setup#linux).
 
 ## Сборка в macOS {#macos}
 

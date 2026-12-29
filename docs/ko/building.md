@@ -68,11 +68,12 @@ cargo build --release -p bluecaster-core-exe -p bluecaster-driver -p bluecaster-
 
 ## Linux에서 빌드하기 {#linux}
 
-Linux에서는 명령줄 프로그램 `bluecaster-core`와 그 도우미 `bluecaster-hci-open`을 빌드할 수 있습니다. 창은 없습니다. Ubuntu 24.04나 Debian에서는 필요한 패키지를 설치한 다음 빌드하세요.
+Linux에서는 창(`bluecaster`), 명령줄 프로그램(`bluecaster-core`), 그 도우미(`bluecaster-hci-open`)를 빌드할 수 있습니다. 창은 아직 실제 Linux 데스크톱에서 테스트하지 않았습니다. Ubuntu 24.04나 Debian에서는 필요한 패키지를 설치한 다음 빌드하세요.
 
 ```bash
-sudo apt install build-essential cmake pkg-config libpipewire-0.3-dev libclang-dev
-cargo build --release -p bluecaster-core-exe -p bluecaster-hci-open
+sudo apt install build-essential cmake pkg-config libpipewire-0.3-dev libclang-dev \
+    libwayland-dev libxkbcommon-x11-dev libfontconfig-dev fonts-dejavu-core
+cargo build --release -p bluecaster-ui -p bluecaster-core-exe -p bluecaster-hci-open
 ```
 
 소리를 캡처하고 재생하는 테스트에는 `pipewire`, `pipewire-bin`, `wireplumber` 패키지도 필요합니다. 이 테스트는 데스크톱의 PipeWire 세션과 분리된 자체 세션에서 실행됩니다.
@@ -84,7 +85,9 @@ target/release/bluecaster-emu-pipewire cargo test -p audio-devices --test pipewi
 target/release/bluecaster-emu-pipewire cargo test -p bluecaster-core --test pipewire_volume -- --test-threads 1
 ```
 
-`target/release/bluecaster-core --cli`로 프로그램을 시작하세요. 어댑터 접근 설정과 보낼 소리 선택은 [설치 가이드](setup#linux)에서 설명합니다.
+창을 열려면 `target/release/bluecaster`를 실행하세요. 창을 닫아도 소리는 멈추지 않습니다. BlueCaster를 종료하려면 `target/release/bluecaster-core --quit`을 실행하세요.
+
+명령줄에서 사용하려면 `target/release/bluecaster-core --cli`를 실행하세요. 어댑터 접근 설정과 보낼 소리 선택은 [설치 가이드](setup#linux)에서 설명합니다.
 
 ## macOS에서 빌드하기 {#macos}
 

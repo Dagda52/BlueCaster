@@ -288,7 +288,7 @@ BlueCaster usa el primer adaptador con WinUSB que encuentra. Para usar otro, pul
 
 ## Linux (experimental) {#linux}
 
-Todavía no hay una versión para Linux. Puede compilar `bluecaster-core`, el programa de línea de comandos de BlueCaster, [desde el código fuente](building#linux). BlueCaster aún no se ha probado en Linux con adaptadores USB reales.
+Todavía no hay una versión para Linux, pero puede compilar BlueCaster [desde el código fuente](building#linux). BlueCaster aún no se ha probado en Linux con adaptadores USB reales, ni su ventana en un escritorio Linux real. Esta guía usa `bluecaster-core`, el programa de línea de comandos de BlueCaster.
 
 En Linux no hace falta instalar ningún controlador. BlueCaster puede usar un adaptador de dos formas y elige una automáticamente:
 
@@ -334,7 +334,7 @@ En Debian y Ubuntu, un paquete prepara las dos formas a la vez, así que puede o
 
 4. Si el adaptador ya estaba conectado, desconéctelo y vuelva a conectarlo.
 
-Ahora puede ejecutar `bluecaster-core` desde cualquier carpeta. BlueCaster no aparece en el menú de aplicaciones, porque en Linux todavía no tiene ventana.
+Ahora puede ejecutar `bluecaster-core` desde cualquier carpeta. El paquete todavía no incluye la ventana de BlueCaster, por lo que BlueCaster no aparece en el menú de aplicaciones.
 
 - **Actualizaciones:** Cree e instale el paquete nuevo. Después no hace falta ejecutar ningún script.
 - **Desinstalación:** Ejecute `sudo apt remove bluecaster`. Su configuración y sus emparejamientos se conservan.

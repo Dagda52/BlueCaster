@@ -68,11 +68,12 @@ cargo build --release -p bluecaster-core-exe -p bluecaster-driver -p bluecaster-
 
 ## Compilar no Linux {#linux}
 
-No Linux, você pode compilar o programa de linha de comando, `bluecaster-core`, e o programa auxiliar dele, `bluecaster-hci-open`. Não há janela. No Ubuntu 24.04 ou no Debian, instale os pacotes necessários e depois compile:
+No Linux, você pode compilar a janela (`bluecaster`), o programa de linha de comando (`bluecaster-core`) e o programa auxiliar dele (`bluecaster-hci-open`). A janela ainda não foi testada em uma área de trabalho Linux real. No Ubuntu 24.04 ou no Debian, instale os pacotes necessários e depois compile:
 
 ```bash
-sudo apt install build-essential cmake pkg-config libpipewire-0.3-dev libclang-dev
-cargo build --release -p bluecaster-core-exe -p bluecaster-hci-open
+sudo apt install build-essential cmake pkg-config libpipewire-0.3-dev libclang-dev \
+    libwayland-dev libxkbcommon-x11-dev libfontconfig-dev fonts-dejavu-core
+cargo build --release -p bluecaster-ui -p bluecaster-core-exe -p bluecaster-hci-open
 ```
 
 Os testes que capturam e reproduzem som também precisam dos pacotes `pipewire`, `pipewire-bin` e `wireplumber`. Os testes são executados em uma sessão própria do PipeWire, separada da sessão da sua área de trabalho:
@@ -84,7 +85,9 @@ target/release/bluecaster-emu-pipewire cargo test -p audio-devices --test pipewi
 target/release/bluecaster-emu-pipewire cargo test -p bluecaster-core --test pipewire_volume -- --test-threads 1
 ```
 
-Inicie o programa com `target/release/bluecaster-core --cli`. O [guia de instalação](setup#linux) explica como configurar o acesso ao adaptador e escolher o que enviar.
+Abra a janela com `target/release/bluecaster`. Fechar a janela não interrompe o áudio. Para sair do BlueCaster, execute `target/release/bluecaster-core --quit`.
+
+Para usar o BlueCaster pela linha de comando, execute `target/release/bluecaster-core --cli`. O [guia de instalação](setup#linux) explica como configurar o acesso ao adaptador e escolher o que enviar.
 
 ## Compilar no macOS {#macos}
 

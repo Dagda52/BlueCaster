@@ -77,7 +77,7 @@ flowchart TB
   - Fechar a janela, ou uma falha da janela, não interrompe o áudio.
   - Fechar a janela apenas a oculta, por isso reabri-la pela área de notificação é instantâneo.
 - **O Linux e o macOS são diferentes do Windows.**
-  - No Linux, ainda não há janela nem ícone na área de notificação.
+  - No Linux, ainda não há ícone na área de notificação. A janela ainda não foi testada em uma área de trabalho Linux real.
   - No macOS, a janela tem um ícone na barra de menus em vez do ícone na área de notificação. Nesse sistema, encerrar o BlueCaster também encerra o núcleo.
   - O `bluecaster-core` sem `--cli` permanece em execução, e outros programas controlam o núcleo pelo socket dele.
   - Somente um núcleo pode usar o socket. Um segundo núcleo apenas informa que o BlueCaster já está em execução.
