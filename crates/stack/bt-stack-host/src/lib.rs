@@ -64,6 +64,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use bt_api::{HostEvent, InitFailure};
+use bt_chips::probe::ProbeReport;
 use bt_chips::{broadcom_voice, mtk_command, quirks};
 use bt_hci::{TransportKind, TransportSource};
 use bt_stack::{Canceller, Fault, LocalEndpoint, Refusal, Setup, Stack, StartError, Tuning, VoiceError};
@@ -72,6 +73,7 @@ use media_queue::LinkStats;
 
 pub use afh::{ChannelChoice, ChannelChooser};
 pub use bonds::BondFiles;
+pub use bt_stack::ToolSetup;
 pub use config::{HostConfig, LeAudio, LeSetup};
 pub use firmware::{ChipFirmware, Firmware, firmware_failure};
 /// Adapters > Developer: SDUs queued per CIS on a MediaTek controller for the
@@ -203,6 +205,14 @@ fn prepare_broadcom(stack: &Stack, voice_over_usb: bool, voice: bool) {
 /// A command packet: opcode, length, parameters
 fn send_packet(stack: &Stack, packet: &[u8]) {
     stack.send_command(u16::from_le_bytes([packet[0], packet[1]]), packet[3..].to_vec());
+}
+
+/// A chip tool (the probe, a script) on the adapter the transport opens, in
+/// place of a stack. What went wrong is in the report.
+pub fn run_tool(setup: ToolSetup) -> ProbeReport {
+    // What an earlier start read is out of date
+    firmware::forget();
+    bt_stack::run_tool(setup)
 }
 
 impl StackHost {

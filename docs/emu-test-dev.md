@@ -266,6 +266,10 @@ manufacturer, and the stream is set up as one that needs most of the radio time.
 that page scan is off only while the stream plays, and that the stack asks for a
 short poll interval.
 
+The `chip-probe` and `chip-script` cases run `bluecaster-core` with `--probe` and
+`--script`. They use the stack the core runs on: BTstack on Windows, unless
+`BLUECASTER_STACK=rust` is set, and BlueCaster's own stack elsewhere.
+
 ## Sound from PipeWire
 
 On Linux, the cases `sbc-system-sound` and `sbc-own-device` play the test tone

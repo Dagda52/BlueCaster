@@ -182,7 +182,7 @@ mod tests {
             ("auracast", 16),
             ("le-pairing", 6),
             ("asha", 7),
-            ("stack", 10),
+            ("stack", 13),
             ("window", 3),
             ("usb", 9),
             ("hci-socket", 21),

@@ -33,6 +33,7 @@ use crate::rfcomm::{Rfcomm, TIMER_RFCOMM};
 use crate::sdp_services::SdpServices;
 use crate::shared::{CLOSING_AVRCP, CLOSING_HFP, CLOSING_SUSPEND, Shared};
 use crate::stats::LinkStats;
+use crate::tool::{self, Tool};
 use crate::{AfhClassification, Button, ConnectFailure, Controls, DiscoveredDevice, HostEvent, InitFailure, MediaKey};
 use crate::{atheros, broadcom, intel, mediatek, qualcomm, realtek_btnic};
 
@@ -105,7 +106,7 @@ pub(crate) struct Setup {
     pub voice: bool,
     /// Told where a loader is (HostConfig::on_loader)
     pub on_loader: Option<crate::bringup::LoaderHook>,
-    /// Run the chip probe instead of HCI init (BtHost::probe): its report
+    /// Run a chip tool instead of HCI init (BtHost::run_tool): its report
     pub probe: Option<mpsc::Sender<ProbeReport>>,
     /// HostConfig::local_name
     pub local_name: String,
@@ -613,8 +614,8 @@ impl HostApp {
 
     /// A tool (the chip probe, a chip script) on the transport installed
     /// already, in place of HCI init: its report goes to `setup.probe`
-    pub fn start_tool(&mut self, stack: &Stack, make: crate::ToolLoader) {
-        let loader = make(&self.setup.firmware_dir);
+    pub fn start_tool(&mut self, stack: &Stack, tool: Tool) {
+        let loader = tool.loader(&self.setup.firmware_dir);
         self.start_loader(stack, loader);
     }
 
@@ -627,8 +628,7 @@ impl HostApp {
         if !stack.raw_begin() {
             tracing::error!("could not open the Bluetooth adapter");
             if let Some(tx) = self.setup.probe.take() {
-                let error = Some("could not open the Bluetooth adapter".to_owned());
-                let _ = tx.send(ProbeReport { error, ..ProbeReport::default() });
+                let _ = tx.send(tool::failed(tool::NOT_OPENED));
             }
             self.init_failed(InitFailure::Failed);
             return;

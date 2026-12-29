@@ -89,12 +89,17 @@ impl Firmware {
     }
 }
 
-/// What the stack is started with. Forgets what an earlier start read.
-pub fn setup(firmware: Option<Firmware>) -> Option<LoaderSetup> {
+/// Forgets what an earlier start read, and why it failed
+pub fn forget() {
     driver_files::reset_loaded();
     *lock(&FAILURE) = None;
+}
+
+/// What the stack is started with. Forgets what an earlier start read.
+pub fn setup(firmware: Option<Firmware>) -> Option<LoaderSetup> {
+    forget();
     let Firmware { chip, dir, adapter, progress } = firmware?;
-    Some(LoaderSetup { make: Box::new(move || Firmware::loader(chip, dir, adapter)), progress })
+    Some(LoaderSetup::new(Box::new(move || Firmware::loader(chip, dir, adapter)), progress))
 }
 
 /// The loader failed (told in the log already)

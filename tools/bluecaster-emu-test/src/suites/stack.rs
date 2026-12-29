@@ -1,13 +1,19 @@
 //! BlueCaster's own Bluetooth stack against emulated headphones: the example
 //! `host_smoke` of `bt-stack-host` streams the test tone as SBC through
 //! `bt_api::Host`, in the order the core makes its calls.
+//!
+//! Also the chip tools, which `bluecaster-core` runs in place of the stack
+//! it has on this system.
 
 use std::time::Duration;
 
 use super::codecs::{config, strings};
 use super::{Needs, Suite};
 use crate::args::Options;
-use crate::case::{Case, Count, Headset, LogCheck, Steps, StreamCheck};
+use crate::case::{
+    After, Case, Check, Core, Count, Counterpart, ExitCheck, Headset, LogCheck, PatternCheck, Plan, Steps, StreamCheck,
+    Until,
+};
 use crate::headphones::describe;
 use crate::process::{Command, Running};
 use crate::stage::{Outcome, Stage};
@@ -77,9 +83,77 @@ pub fn suite(options: &Options) -> Suite {
         name: "stack",
         title: "cases of the own Bluetooth stack",
         one_at_a_time: false,
-        needs: Needs { controllers: there, headset: there, decoder: there, ..Needs::default() },
-        cases: ROWS.iter().map(case).collect(),
+        needs: Needs { controllers: true, headset: there, decoder: there, ..Needs::default() },
+        cases: ROWS.iter().map(case).chain(chip_tools()).collect(),
     }
+}
+
+const CORE_LOG: &str = "bluecaster.log";
+
+/// Reads, waits for an event that does not come, and never gets to its last
+/// line
+const SCRIPT: &str = "# a chip script\nhci 1001\nwait 20\nhci 0c14\nexpect ff timeout=300\nhci 1009\n";
+
+/// A virtual adapter answers the HCI commands and has no USB side
+fn chip_tools() -> [Case; 2] {
+    let has = |pattern| Check::Pattern(PatternCheck { file: CORE_LOG, pattern, present: true });
+    let hasnt = |pattern| Check::Pattern(PatternCheck { file: CORE_LOG, pattern, present: false });
+    let probe = vec![
+        has(r"Read Local Version Information +\d+ ms  0e0c01011000"),
+        has(r"LE Read Buffer Size +\d+ ms  0e0401022001"),
+        has("USB device descriptor +\\d+ ms  failed: not a USB transport"),
+        has("8 of 9 requests answered"),
+        // Nothing else was sent: no stack came up
+        hasnt("HCI ready"),
+    ];
+    let script = vec![
+        has(r"line 2: hci 1001  \d+ ms  0e0c01011000"),
+        has(r"line 3: wait 20  \d+ ms  ok"),
+        has(r"line 4: hci 0c14  \d+ ms  0efc01140c00"),
+        has("Stopped at line 5: "),
+        hasnt("line 6: "),
+        hasnt("HCI ready"),
+    ];
+    [
+        chip_tool("chip-probe", &["--probe"], Vec::new(), ExitCheck::Success, probe),
+        chip_tool(
+            "chip-script",
+            &["--script", "{out}/script.txt"],
+            vec![("script.txt", SCRIPT.to_string())],
+            ExitCheck::Failure,
+            script,
+        ),
+    ]
+}
+
+fn chip_tool(
+    name: &'static str,
+    args: &[&str],
+    files: Vec<(&'static str, String)>,
+    exit: ExitCheck,
+    checks: Vec<Check>,
+) -> Case {
+    let core = Core {
+        name: "bluecaster",
+        title: "BlueCaster",
+        args: ["--cli", "--hci-tcp", "127.0.0.1:{port}"].iter().chain(args).map(|a| a.to_string()).collect(),
+        config: "config",
+        own_instance: false,
+        debug_log: true,
+        client: None,
+        until: Until::Ends(Duration::from_secs(40)),
+        after: After::Stopped,
+        exit,
+    };
+    let plan = Plan {
+        counterpart: Counterpart::Controllers(&[crate::BLUECASTER_ADDRESS]),
+        files,
+        cores: vec![core],
+        agent_kill: None,
+        system_sound: false,
+        checks,
+    };
+    Case { name, folder: name.to_string(), skip: None, steps: Steps::Plan(Box::new(plan)) }
 }
 
 pub fn run(stage: &Stage, row: &Row) -> Result<Outcome, String> {

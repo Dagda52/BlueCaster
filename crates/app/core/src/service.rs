@@ -11,6 +11,7 @@ use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use bt_api::{DiscoveredDevice, HeadsetMic, Host, HostEvent, InitFailure, LeDeviceId, LeScanResult};
+use bt_chips::tool::Tool;
 use bt_config::{HostConfig, LeConfig};
 use bt_hci::capture::HciCapture;
 use hci_transport::{Transport, TransportConfig, UsbSelector};
@@ -2231,7 +2232,7 @@ impl Inner {
     /// [`Service::probe_adapter`]: holds the stack slot meanwhile, so no
     /// stack starts on the adapter during the probe
     fn probe(&self, instance_id: Option<String>) -> Result<bt_chips::probe::ProbeReport, Msg> {
-        self.tool(instance_id, "chip probe", crate::stack::probe)
+        self.tool(instance_id, "chip probe", Tool::probe())
     }
 
     /// [`Service::run_script`], as [`Inner::probe`]
@@ -2240,17 +2241,12 @@ impl Inner {
         instance_id: Option<String>,
         script: bt_chips::script::Script,
     ) -> Result<bt_chips::probe::ProbeReport, Msg> {
-        self.tool(instance_id, "chip script", move |c| crate::stack::run_script(c, script))
+        self.tool(instance_id, "chip script", Tool::script(script))
     }
 
     /// A tool in place of a stack on the adapter `instance_id` (None: the one
     /// a stack would open), holding the stack slot meanwhile
-    fn tool(
-        &self,
-        instance_id: Option<String>,
-        what: &str,
-        run: impl FnOnce(StackConfig) -> Result<bt_chips::probe::ProbeReport, InitFailure>,
-    ) -> Result<bt_chips::probe::ProbeReport, Msg> {
+    fn tool(&self, instance_id: Option<String>, what: &str, tool: Tool) -> Result<bt_chips::probe::ProbeReport, Msg> {
         let mut slot = self.host.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(h) = slot.take() {
             let _until_closed = self.take_adapter_claim();
@@ -2273,7 +2269,7 @@ impl Inner {
             sel.preferred = None;
         }
         tracing::info!("{what}: transport {:?}", c.transport);
-        run(c).map_err(|f| {
+        crate::stack::run_tool(c, tool).map_err(|f| {
             tracing::error!("{what}: no stack could run ({f:?})");
             start_failure_message(f, None)
         })
