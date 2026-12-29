@@ -7,6 +7,8 @@
 //! [`MediaSink`], which never waits. The [`Observer`] is told of everything
 //! that happens, asked for or not.
 //!
+//! [`run_tool`] runs a chip tool in place of a stack.
+//!
 //! What to do about a failure (try again, drop a key, connect to somebody
 //! else) is not decided here: that is bt-stack-host's part.
 
@@ -24,6 +26,7 @@ mod run;
 mod sco;
 #[cfg(test)]
 mod tests;
+mod tool;
 mod voice;
 
 use std::fmt;
@@ -66,6 +69,7 @@ pub use bt_proto::sdp;
 pub use channels::{Accept, ChannelEnd, ChannelError, ChannelEvent, ChannelSink, Done, next_channel_id};
 pub use le::LeError;
 pub use loader::{LoadFailure, LoaderSetup};
+pub use tool::{ToolSetup, run_tool};
 pub use voice::{VoiceData, VoiceError, codec_name, volume_of};
 
 /// Random bytes from the operating system, for [`Config::random`]. Keys made

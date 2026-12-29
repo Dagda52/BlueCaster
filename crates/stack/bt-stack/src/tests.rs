@@ -5,6 +5,8 @@ use std::sync::atomic::AtomicU32;
 use std::time::Instant;
 
 use bt_chips::bringup::{Action, ChipLoader, LoadError, LoaderProgress, Outcome};
+use bt_chips::probe::ProbeReport;
+use bt_chips::tool::Tool;
 use bt_hci::{ControlRequest, HciBackend, TransportKind, Upstream, UsbDescriptors, UsbNeeds};
 
 use super::*;
@@ -272,11 +274,8 @@ impl ChipLoader for Steps {
 fn loader(last: u8) -> (LoaderSetup, Arc<Mutex<Vec<LoaderProgress>>>) {
     let shown = Arc::new(Mutex::new(Vec::new()));
     let hook = shown.clone();
-    let setup = LoaderSetup {
-        make: Box::new(move || Box::new(Steps { last, answers: 0 })),
-        progress: Some(Arc::new(move |p| lock(&hook).push(p.clone()))),
-    };
-    (setup, shown)
+    let make = Box::new(move || Box::new(Steps { last, answers: 0 }) as Box<dyn ChipLoader>);
+    (LoaderSetup::new(make, Some(Arc::new(move |p| lock(&hook).push(p.clone())))), shown)
 }
 
 #[test]
@@ -427,4 +426,71 @@ fn both_directions_are_captured() {
         at += 4 + len;
     }
     assert_eq!((commands, events), (13, 13));
+}
+
+fn tool(fake: &Fake, tool: Tool) -> ProbeReport {
+    run_tool(ToolSetup {
+        tool,
+        transport: Box::new(fake.clone()),
+        usb: UsbNeeds::default(),
+        capture: HciCapture::new(),
+        firmware_dir: std::env::temp_dir(),
+    })
+}
+
+fn script(text: &str) -> Tool {
+    Tool::script(bt_chips::script::parse(text).unwrap())
+}
+
+#[test]
+fn the_chip_probe_reads_and_sets_nothing_up() {
+    for is_async in [false, true] {
+        let fake = Fake { is_async, usb: Some((0x0BDA, 0xE822)), ..Fake::default() };
+        let report = tool(&fake, Tool::probe());
+        assert_eq!(report.error, None);
+        assert_eq!(report.steps.len(), 9);
+        assert!(report.steps.iter().all(|s| s.answer.is_some()), "{report:?}");
+        assert_eq!(report.summary().address.as_deref(), Some("06:05:04:03:02:01"));
+        assert_eq!(report.usb.unwrap().device[8..12], [0xDA, 0x0B, 0x22, 0xE8]);
+        // The 8 reads and no more, and closed without a reset
+        assert_eq!((fake.sent.load(Ordering::Relaxed), fake.overrun.load(Ordering::Relaxed)), (8, 0));
+        assert_eq!(*lock(&fake.log), ["bootloader true", "control 06"]);
+        assert!(fake.closed.load(Ordering::Acquire));
+    }
+}
+
+#[test]
+fn a_chip_script_uploads_its_file_and_stops_at_a_failure() {
+    let file = format!("bt-stack-script-{}.bin", std::process::id());
+    let path = std::env::temp_dir().join(&file);
+    std::fs::write(&path, [7; 5]).unwrap();
+    for is_async in [false, true] {
+        let fake = Fake { is_async, ..Fake::default() };
+        let text = format!("bootloader off\nbulk fc02\nupload {file} fc03 01 chunk=2\nusb in vendor device 63 0 0 1");
+        let report = tool(&fake, script(&text));
+        assert_eq!((report.error, report.steps.len()), (None, 4));
+        let steps = ["bootloader true", "bootloader false", "2: 02", "1: 03", "1: 03", "1: 03", "control 63"];
+        assert_eq!(*lock(&fake.log), steps);
+        assert_eq!(fake.overrun.load(Ordering::Relaxed), 0);
+
+        let fake = Fake { is_async, ..Fake::default() };
+        let report = tool(&fake, script("hci fc01\nexpect ff timeout=20\nhci fc02"));
+        assert!(report.error.unwrap().starts_with("line 2: "));
+        assert_eq!(report.steps.len(), 2);
+        assert_eq!(*lock(&fake.log), ["bootloader true", "1: 01"]);
+    }
+    std::fs::remove_file(path).unwrap();
+}
+
+#[test]
+fn a_chip_tool_tells_what_went_wrong_with_the_adapter() {
+    let fake = Fake { refuses_to_open: true, ..Fake::default() };
+    let report = tool(&fake, Tool::probe());
+    assert_eq!(report, bt_chips::tool::failed(bt_chips::tool::NOT_OPENED));
+    assert!(fake.closed.load(Ordering::Acquire));
+    // Unplugged: what was read until then is there
+    let fake = Fake { breaks: true, ..Fake::default() };
+    let report = tool(&fake, script("hci 1009\nhci 0405"));
+    assert_eq!(report.error.as_deref(), Some("unplugged"));
+    assert_eq!(report.steps.iter().map(|s| s.answer.is_some()).collect::<Vec<_>>(), [true, false]);
 }
