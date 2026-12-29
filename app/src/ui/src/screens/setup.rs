@@ -860,18 +860,20 @@ impl Setup {
                         .child(battery_low_choice(s, cx)),
                 )
             })
-            .child(ui::toggle(
-                "setup-check-updates",
-                t("settings.check_updates_on_startup"),
-                None,
-                s.check_updates_on_startup,
-                false,
-                |v, _, cx| {
-                    let v = *v;
-                    app::save_settings(move |s| s.check_updates_on_startup = v, cx);
-                },
-                cx,
-            ))
+            .when(offers.updates, |d| {
+                d.child(ui::toggle(
+                    "setup-check-updates",
+                    t("settings.check_updates_on_startup"),
+                    None,
+                    s.check_updates_on_startup,
+                    false,
+                    |v, _, cx| {
+                        let v = *v;
+                        app::save_settings(move |s| s.check_updates_on_startup = v, cx);
+                    },
+                    cx,
+                ))
+            })
     }
 
     // ---- The frame ------------------------------------------------------------------
@@ -1147,6 +1149,22 @@ mod tests {
         let linux = Offers { autostart: true, desktop_tray: true, ..Offers::PORTABLE };
         assert_eq!(last_step(cx, linux), (true, false, 0));
         assert_eq!(last_step_with(cx, linux, true), (true, true, 1));
+    }
+
+    /// Without a release for the system, a check would find nothing
+    #[gpui_kit::test]
+    fn the_update_check_is_asked_about_where_releases_are(cx: &mut TestAppContext) {
+        for (offers, there) in
+            [(Offers::WINDOWS, true), (Offers::PORTABLE, false), (Offers { updates: true, ..Offers::PORTABLE }, true)]
+        {
+            let mut h = Harness::start(cx, snapshot());
+            cx.update(|cx| host::set_offers(offers, cx));
+            let (w, view) = h.open_sized(cx, (1000., 2400.), |window, cx| cx.new(|cx| Setup::new(window, cx)));
+            h.on(cx, w, |window, cx| view.update(cx, |v, cx| v.go(LAST, window, cx)));
+            h.settle(cx);
+            let shown = h.on(cx, w, |window, _| window.try_find("setup-check-updates").is_some());
+            assert_eq!(shown, there);
+        }
     }
 
     /// macOS: a window at every sign-in is the user's choice
