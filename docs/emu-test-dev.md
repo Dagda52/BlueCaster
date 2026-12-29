@@ -211,8 +211,10 @@ A case fails if BlueCaster sends audio data too late for its interval. Heavy
 load on the PC can cause this. If a case fails only for this reason and
 `--jobs` is 1, the runner retries it once.
 
-A busy hard disk can also cause late audio data, because every program in a case
-writes logs and captures. Put the `--out` folder on an SSD.
+A busy disk can hold up a single write for a second or more. BlueCaster does not
+wait for the disk while it streams: the runner writes BlueCaster's log file, and
+separate threads write the captures and the trace of the shared adapter. The
+emulated devices still write their own files, so put the `--out` folder on an SSD.
 
 ## The emulated Auracast receiver
 

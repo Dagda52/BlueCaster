@@ -7,7 +7,7 @@ use std::fs::File;
 use std::io::{self, BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ExitStatus, Stdio};
-use std::sync::mpsc::{RecvTimeoutError, channel};
+use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
 use std::time::{Duration, Instant};
 
 use crate::os;
@@ -16,6 +16,8 @@ use crate::os;
 const STOP_LIMIT: Duration = Duration::from_secs(10);
 /// How long what a program started may take to end after it
 const LEFT_LIMIT: Duration = Duration::from_secs(5);
+/// How long the last output of a program that ended may take to reach its file
+const LOG_LIMIT: Duration = Duration::from_secs(5);
 const POLL: Duration = Duration::from_millis(20);
 
 /// A program to start: its file, arguments, and variables beside the
@@ -158,10 +160,12 @@ impl Programs {
 
     /// The same with an open file
     pub fn start_in(&self, command: &Command, log: File) -> Result<Running, String> {
-        let copy = log.try_clone().map_err(|e| command.failed(e))?;
+        let (reader, writer) = os::log_pipe().map_err(|e| command.failed(e))?;
+        let copy = writer.try_clone().map_err(|e| command.failed(e))?;
         let mut std = command.std();
-        let child = self.group.spawn(std.stdout(log).stderr(copy), Priority::Normal).map_err(|e| command.failed(e))?;
-        Ok(Running { child })
+        let child =
+            self.group.spawn(std.stdout(writer).stderr(copy), Priority::Normal).map_err(|e| command.failed(e))?;
+        Ok(Running { child, log: Some(write_log(reader, log)) })
     }
 
     /// Starts a program on a terminal
@@ -171,21 +175,21 @@ impl Programs {
         let mut std = command.std();
         std.stdin(copy()?).stdout(copy()?).stderr(copy()?);
         let child = self.group.spawn(&mut std, Priority::Normal).map_err(|e| command.failed(e))?;
-        Ok(Running { child })
+        Ok(Running { child, log: None })
     }
 
     /// Starts an emulated device with its output in a file, and waits for the
     /// line with which it says that it can be used
     pub fn start_ready(&self, command: &Command, log: &Path, limit: Duration) -> Result<(Running, String), String> {
         let mut file = File::create(log).map_err(|e| format!("{}: {e}", log.display()))?;
-        let (reader, writer) = io::pipe().map_err(|e| command.failed(e))?;
+        let (reader, writer) = os::log_pipe().map_err(|e| command.failed(e))?;
         let copy = writer.try_clone().map_err(|e| command.failed(e))?;
         let mut std = command.std();
         let child =
             self.group.spawn(std.stdout(writer).stderr(copy), Priority::Device).map_err(|e| command.failed(e))?;
         // Its copies of the pipe's end go, or the pipe would never end
         drop(std);
-        let mut running = Running { child };
+        let mut running = Running { child, log: None };
         let (lines, ready) = channel();
         std::thread::spawn(move || {
             let mut reader = BufReader::new(reader);
@@ -242,6 +246,19 @@ impl Programs {
     }
 }
 
+/// Writes a program's output to its file. The program itself never waits for
+/// the disk, which can hold up a single write for hundreds of milliseconds:
+/// BlueCaster would send its audio late. The answer ends once the file has
+/// everything
+fn write_log(mut output: impl io::Read + Send + 'static, mut log: impl Write + Send + 'static) -> Receiver<()> {
+    let (writing, written) = channel();
+    std::thread::spawn(move || {
+        let _writing = writing;
+        let _ = io::copy(&mut output, &mut log);
+    });
+    written
+}
+
 fn name_of(command: &Command) -> String {
     let path = &command.program;
     path.file_name().unwrap_or(path.as_os_str()).to_string_lossy().into_owned()
@@ -250,6 +267,8 @@ fn name_of(command: &Command) -> String {
 /// A program that was started
 pub struct Running {
     child: Child,
+    /// Ends once its log file has everything
+    log: Option<Receiver<()>>,
 }
 
 impl Running {
@@ -257,9 +276,19 @@ impl Running {
         self.child.id()
     }
 
-    /// How it ended, or None while it runs
+    /// How it ended, or None while it runs. Once it has ended, its log file
+    /// is complete
     pub fn ended(&mut self) -> Option<Exit> {
-        self.child.try_wait().ok().flatten().map(Exit::of)
+        let exit = self.child.try_wait().ok().flatten().map(Exit::of)?;
+        self.wait_for_log();
+        Some(exit)
+    }
+
+    /// Only for a while: a program that it started may still have the pipe
+    fn wait_for_log(&mut self) {
+        if let Some(log) = self.log.take() {
+            let _ = log.recv_timeout(LOG_LIMIT);
+        }
     }
 
     /// Waits for its end; None after `limit`
@@ -285,6 +314,7 @@ impl Running {
     pub fn kill(&mut self) {
         let _ = self.child.kill();
         let _ = self.child.wait();
+        self.wait_for_log();
     }
 
     /// Asks it to end, and kills it if it does not
@@ -310,5 +340,41 @@ pub fn wait_for<T>(limit: Duration, mut found: impl FnMut() -> Option<T>) -> Opt
             return value;
         }
         std::thread::sleep(POLL);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A disk that is stuck until the sender is dropped
+    struct Stuck(Receiver<()>, std::sync::Arc<std::sync::Mutex<Vec<u8>>>);
+
+    impl Write for Stuck {
+        fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+            let _ = self.0.recv();
+            self.1.lock().unwrap().write(bytes)
+        }
+
+        fn flush(&mut self) -> io::Result<()> {
+            Ok(())
+        }
+    }
+
+    /// The test would hang if the program waited for the disk
+    #[test]
+    fn a_stuck_disk_does_not_hold_up_a_program() {
+        // What every system's pipe has room for
+        const OUTPUT: usize = 16 * 1024;
+        let (let_go, stuck) = channel();
+        let file = std::sync::Arc::<std::sync::Mutex<Vec<u8>>>::default();
+        let (reader, mut writer) = os::log_pipe().unwrap();
+        let written = write_log(reader, Stuck(stuck, file.clone()));
+        writer.write_all(&[b'x'; OUTPUT]).unwrap();
+        drop(writer);
+        assert!(file.lock().unwrap().is_empty());
+        drop(let_go);
+        assert_eq!(written.recv(), Err(std::sync::mpsc::RecvError));
+        assert_eq!(file.lock().unwrap().len(), OUTPUT);
     }
 }

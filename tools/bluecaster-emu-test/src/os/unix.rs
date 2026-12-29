@@ -35,6 +35,12 @@ fn signal(process: i32, signal: i32) -> io::Result<()> {
     if unsafe { send_signal(process, signal) } == 0 { Ok(()) } else { Err(io::Error::last_os_error()) }
 }
 
+/// A pipe for a program's output. The system gives it room for 64 KiB (less
+/// on macOS)
+pub fn log_pipe() -> io::Result<(io::PipeReader, io::PipeWriter)> {
+    io::pipe()
+}
+
 /// The processes of a case, with those they start themselves: a process
 /// group for each program, and those that its children made for themselves
 pub struct Group {
