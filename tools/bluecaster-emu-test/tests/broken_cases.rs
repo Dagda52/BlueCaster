@@ -64,7 +64,7 @@ fn options(folder: &Folder) -> Options {
 }
 
 fn find(options: &Options, name: &str) -> Case {
-    let chosen = suites::choose(suites::all(options), &[name.to_string()]).expect("a case");
+    let chosen = suites::choose(suites::all(options), &[name.to_string()], &[]).expect("a case");
     chosen[0].cases[0].clone()
 }
 

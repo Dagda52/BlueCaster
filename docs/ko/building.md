@@ -169,7 +169,8 @@ BlueCaster/
     ├── ui-shot/            Takes screenshots of the window's screens
     ├── check_lang.py       Checks the language files
     ├── check_layers.py     Checks the dependencies between the crate layers
-    └── check_lproj.py      Checks the permission texts of the macOS app
+    ├── check_lproj.py      Checks the permission texts of the macOS app
+    └── check_macos.sh      Checks the macOS code on Linux
 ```
 
 ## 테스트 {#tests}
@@ -184,6 +185,8 @@ python tools/check_lproj.py
 ```
 
 `cargo test --workspace`는 창도 테스트합니다. 각 화면의 규칙, 번역, 서식은 `ui-model`에 있어 창 없이 테스트할 수 있습니다.
+
+Linux나 WSL에서 `sh tools/check_macos.sh`를 실행하면 Mac 없이도 macOS용 코드를 Clippy로 검사할 수 있습니다. CI도 풀 리퀘스트마다 이 스크립트를 실행합니다.
 
 ### 코어나 어댑터 없이 화면 확인하기 {#screens-without-a-core-or-an-adapter}
 

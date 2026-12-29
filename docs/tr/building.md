@@ -169,7 +169,8 @@ BlueCaster/
     ├── ui-shot/            Takes screenshots of the window's screens
     ├── check_lang.py       Checks the language files
     ├── check_layers.py     Checks the dependencies between the crate layers
-    └── check_lproj.py      Checks the permission texts of the macOS app
+    ├── check_lproj.py      Checks the permission texts of the macOS app
+    └── check_macos.sh      Checks the macOS code on Linux
 ```
 
 ## Testler {#tests}
@@ -184,6 +185,8 @@ python tools/check_lproj.py
 ```
 
 `cargo test --workspace` pencereyi de test eder. Ekranların kuralları, çeviriler ve biçimlendirme `ui-model` içindedir ve bu kodun testleri için pencere gerekmez.
+
+Linux'ta veya WSL'de `sh tools/check_macos.sh`, macOS kodunu Clippy ile denetler. Bunun için Mac gerekmez. CI bu betiği her pull request'te çalıştırır.
 
 ### Çekirdek veya bağdaştırıcı olmadan ekranlar {#screens-without-a-core-or-an-adapter}
 

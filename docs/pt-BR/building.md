@@ -169,7 +169,8 @@ BlueCaster/
     ├── ui-shot/            Faz capturas das telas da janela
     ├── check_lang.py       Verifica os arquivos de idioma
     ├── check_layers.py     Verifica as dependências entre as camadas de crates
-    └── check_lproj.py      Verifica os textos de permissão do aplicativo para macOS
+    ├── check_lproj.py      Verifica os textos de permissão do aplicativo para macOS
+    └── check_macos.sh      Verifica o código do macOS no Linux
 ```
 
 ## Testes {#tests}
@@ -184,6 +185,8 @@ python tools/check_lproj.py
 ```
 
 O `cargo test --workspace` também testa a janela. O `ui-model` contém as regras das telas, as traduções e a formatação, e não precisa de uma janela para ser executado.
+
+No Linux ou no WSL, o `sh tools/check_macos.sh` verifica o código do macOS com o Clippy, sem precisar de um Mac. A CI executa esse script em cada pull request.
 
 ### Telas sem núcleo nem adaptador {#screens-without-a-core-or-an-adapter}
 

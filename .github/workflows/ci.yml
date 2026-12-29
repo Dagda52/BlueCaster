@@ -5,17 +5,26 @@ name: ci
 
 on:
   pull_request:
-    paths:
+    paths: &paths
       - "app/**"
       - "crates/**"
       # Built into bluecaster-driver.exe
       - "drivers/bluecaster-audio/cables/**"
+      # Tests read what the app shares with these: the drivers' hardware IDs
+      # and versions, the installer's list of programs, the app bundle's texts
+      - "drivers/bluecaster-*/*.inx"
+      - "installer/BlueCaster.iss"
+      - "installer/build-release.ps1"
+      - "packaging/macos/**"
       # The udev rule, which a test compares with the chip tables
       - "packaging/linux/**"
       - "Cargo.toml"
       - "Cargo.lock"
       - "deny.toml"
+      - ".cargo/config.toml"
       - ".config/nextest.toml"
+      - "rust-toolchain.toml"
+      - "rustfmt.toml"
       - "extern/**"
       - "compat/**"
       - "tools/emu/**"
@@ -24,33 +33,12 @@ on:
       - "tools/bluecaster-lea-probe/**"
       - "tools/bluecaster-sink/**"
       - "tools/a2dp_decode/**"
-      - "tools/check_lang.py"
-      - "tools/check_layers.py"
+      - "tools/sign-update/**"
+      - "tools/check_*"
       - ".github/workflows/ci.yml"
   push:
     branches: [develop-v2.x, develop-v3.x, main]
-    paths:
-      - "app/**"
-      - "crates/**"
-      # Built into bluecaster-driver.exe
-      - "drivers/bluecaster-audio/cables/**"
-      # The udev rule, which a test compares with the chip tables
-      - "packaging/linux/**"
-      - "Cargo.toml"
-      - "Cargo.lock"
-      - "deny.toml"
-      - ".config/nextest.toml"
-      - "extern/**"
-      - "compat/**"
-      - "tools/emu/**"
-      - "tools/bt-virtual-controller/**"
-      - "tools/bluecaster-emu*/**"
-      - "tools/bluecaster-lea-probe/**"
-      - "tools/bluecaster-sink/**"
-      - "tools/a2dp_decode/**"
-      - "tools/check_lang.py"
-      - "tools/check_layers.py"
-      - ".github/workflows/ci.yml"
+    paths: *paths
   schedule:
     - cron: "0 18 * * *" # 03:00 JST
   workflow_dispatch:
@@ -218,8 +206,9 @@ jobs:
   linux:
     name: Check (Linux)
     runs-on: ubuntu-24.04
-    # Installing PipeWire alone has taken 19 minutes on a slow runner
-    timeout-minutes: 60
+    # About 45 minutes; installing PipeWire alone has taken 19 more on a slow
+    # runner
+    timeout-minutes: 75
     env:
       CARGO_PROFILE_DEV_DEBUG: line-tables-only
       NOT_ON_LINUX: >-
@@ -284,6 +273,24 @@ jobs:
           sudo apt-get install -y libsbc1 libfreeaptx0 libopus0
           cargo build --release --locked -p bluecaster-emu -p bluecaster-sink -p bluecaster-lea-probe -p bluecaster-emu-test
           target/release/bluecaster-emu-test "b2b/*" "receiver/*" "le-probe/*" --out emu-out-b2b
+      - name: bluecaster-emu-test link, scan, voice, le-audio, le-pairing, asha, stack
+        # BlueCaster's own Bluetooth stack: the Windows jobs run these suites
+        # on BTstack, except stack. The cases left out sometimes pass only
+        # when run again. So do some of codecs, multi and auracast, and some of
+        # sink fail (docs/emu-test-dev.md)
+        if: ${{ !cancelled() }}
+        run: |
+          cargo build --release --locked -p bluecaster-emu -p bluecaster-emu-headset -p bluecaster-emu-hearing-aid -p bluecaster-emu-le-headset -p bluecaster-emu-test
+          cargo build --release --locked -p bt-stack-host --example host_smoke
+          target/release/bluecaster-emu-test "link/*" "scan/*" "voice/*" "le-audio/*" "le-pairing/*" "asha/*" "stack/*" \
+            --except asha-new-address --except "le-audio/mcp-*" \
+            --jobs 4 --decoder build/a2dp_decode/bluecaster_decode --out emu-out-roles
+      - name: bluecaster-emu-test hid
+        # Emulated keyboards and mice, one case at a time
+        if: ${{ !cancelled() }}
+        run: |
+          cargo build --release --locked -p bluecaster-emu -p bluecaster-emu-peer -p bluecaster-emu-test
+          target/release/bluecaster-emu-test "hid/*" --out emu-out-hid
       # The emulated Share with Windows exists in debug builds only. The unit
       # tests left most of this one behind
       - name: bluecaster-core (debug)
@@ -300,6 +307,22 @@ jobs:
         with:
           name: emu-out-linux
           path: emu-out-*
+
+  # The macOS code, the window included, on Linux: hosted macOS runners are
+  # scarce, and macos.yml is started by hand. Clippy only, nothing is linked
+  # and no test runs. tools/check_macos.sh says what stands in for a Mac's
+  # tools; the submodules are not needed
+  macos-lint:
+    name: Clippy for macOS
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Rust
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Clippy
+        run: sh tools/check_macos.sh
 
   # The window (GPUI) and its process, which the job above leaves out: tested
   # without a screen, then opened on a virtual X11 screen, drawn by the CPU

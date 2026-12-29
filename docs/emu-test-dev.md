@@ -26,6 +26,7 @@ target/release/bluecaster-emu-test --list              # every case, by suite
 target/release/bluecaster-emu-test "b2b/*"
 target/release/bluecaster-emu-test sbc aac "huawei-*"
 target/release/bluecaster-emu-test "codecs/*" --jobs 8
+target/release/bluecaster-emu-test "le-audio/*" --except "le-audio/mcp-*"
 target/release/bluecaster-emu-test "peer/*" --bluecaster target/debug/bluecaster-core
 ```
 
@@ -61,6 +62,29 @@ With `--jobs` above 1, a failed case is retried once on its own, because the
 load from other cases can cause failures. Files from the first attempt are kept
 in a folder ending in `-try1`. The summary names the cases that needed
 a second attempt.
+
+## What CI runs {#ci}
+
+The workflow `ci` runs these suites:
+
+| Job | When | Suites |
+|---|---|---|
+| Emulator short set (Windows) | Pull requests | Some cases of `codecs` and `voice`, all of `b2b`, `hid` and `peer` |
+| Emulator end to end (Windows) | Pushes to the main branches, nightly, manual runs | Every suite that runs on Windows |
+| Check (Linux) | Pull requests, pushes to the main branches, nightly, manual runs | Four cases of `codecs`, all of `b2b`, `receiver`, `le-probe`, `link`, `scan`, `voice`, `le-pairing`, `stack`, `hid` and `peer`, most of `le-audio` and `asha` |
+
+On Windows, all suites except `stack` use BTstack. On Linux, all suites use
+BlueCaster's own Bluetooth stack.
+
+The Linux job leaves out the rest of `codecs`, all of `multi`, `sink` and
+`auracast`, the `mcp-*` cases of `le-audio`, and `asha-new-address`.
+Some of these cases fail on Linux, or pass only when they run again. CI does not
+run the suites `usb`, `hci-socket` and `share-linux`, which need a virtual
+machine.
+
+The `macos` workflow runs `codecs/sbc` and the `window` suite on a Mac. This
+workflow only runs when you start it manually. For pull requests, `ci` checks
+the macOS code with Clippy on Linux (see [Building](building.md#tests)).
 
 ## Processes
 

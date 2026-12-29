@@ -12,6 +12,7 @@ and played. Without a CASE, all cases run. CASE is a case name; * matches
 any text (\"huawei-*\"). SUITE/CASE selects from one suite only (\"b2b/*\").
 
   --list               list the cases by suite and exit
+  --except CASE        leave out a case (\"le-audio/mcp-*\"). Can be given more than once
   --bluecaster FILE    the bluecaster-core to test (default: this program's folder, then target/release)
   --controllers FILE   bluecaster-emu, the virtual adapters (default: this program's folder, then target/release)
   --peer FILE          bluecaster-emu-peer, the debug peer (default: this program's folder, then target/release)
@@ -65,6 +66,8 @@ pub struct Options {
     pub out: PathBuf,
     /// Cases were asked for by name, not only with `*`
     pub by_name: bool,
+    /// Cases to leave out, named like those to run
+    pub except: Vec<String>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -121,6 +124,7 @@ impl Default for Options {
             max_packet: None,
             jobs: 1,
             by_name: false,
+            except: Vec::new(),
         }
     }
 }
@@ -139,6 +143,7 @@ pub fn parse(args: impl Iterator<Item = String>) -> Result<Request, String> {
         match name.as_str() {
             "--help" | "-h" => return Ok(Request::Help),
             "--list" => return Ok(Request::List),
+            "--except" => options.except.push(value()?),
             "--bluecaster" => options.bluecaster = path(&value()?)?,
             "--controllers" => options.controllers = path(&value()?)?,
             "--peer" => options.peer = path(&value()?)?,
@@ -185,11 +190,14 @@ mod tests {
 
     #[test]
     fn options_and_names_are_told_apart() {
-        let Ok(Request::Run(options, names)) = parsed(&["sbc", "--jobs", "4", "--duration=7", "b2b/*"]) else {
+        let Ok(Request::Run(options, names)) =
+            parsed(&["sbc", "--jobs", "4", "--duration=7", "b2b/*", "--except", "b2b-ldac"])
+        else {
             panic!("not a run");
         };
         assert_eq!((options.jobs, options.duration), (4, 7));
         assert_eq!(names, ["sbc", "b2b/*"]);
+        assert_eq!(options.except, ["b2b-ldac"]);
         assert_eq!(parsed(&["--list"]), Ok(Request::List));
         assert_eq!(parsed(&["--jobs"]), Err("--jobs: a value is missing".into()));
         assert_eq!(parsed(&["--jobs", "x"]), Err("--jobs: x is not a number it takes".into()));
