@@ -44,6 +44,8 @@ struct Traits {
     silent: bool,
     /// Endpoints listed
     seps: u8,
+    /// No keyboards and mice
+    no_hid: bool,
 }
 
 struct Channel {
@@ -61,6 +63,8 @@ struct Sim {
     events: Vec<Event>,
     links: Vec<Event>,
     commands: Vec<u16>,
+    /// The scans turned on, each time that is set after bring-up
+    scans: Vec<u8>,
     encrypted: bool,
     up: bool,
     channels: Vec<Channel>,
@@ -95,7 +99,7 @@ impl Sim {
                 le: true,
                 battery: false,
                 voice: false,
-                hid: true,
+                hid: !t.no_hid,
                 random: |b| b.fill(0x5A),
             }),
             now: Time::ZERO,
@@ -103,6 +107,7 @@ impl Sim {
             events: Vec::new(),
             links: Vec::new(),
             commands: Vec::new(),
+            scans: Vec::new(),
             encrypted: false,
             up: false,
             channels: Vec::new(),
@@ -120,6 +125,7 @@ impl Sim {
         };
         s.e.start();
         s.run();
+        s.scans.clear();
         assert!(matches!(s.take()[..], [Event::Ready(_)]));
         s
     }
@@ -227,13 +233,16 @@ impl Sim {
                 self.event(0x08, &[0, h[0], h[1], 1]);
             }
             0x0409 => self.status(opcode, 0),
+            0x0C1A => {
+                self.scans.push(params[0]);
+                self.event(0x0E, &[1, a, b, 0]);
+            }
             _ => {
                 let mut p = vec![1, a, b];
                 p.extend(answer(opcode));
                 self.event(0x0E, &p);
             }
         }
-        let _ = params;
     }
 
     fn link_up(&mut self, code: u8) {
@@ -575,6 +584,107 @@ fn a_chip_makers_command_is_sent_and_its_end_told() {
     s.e.probe();
     s.run();
     assert_eq!(s.take(), [Event::Probed]);
+}
+
+const OTHER: BdAddr = BdAddr([0, 0xA2, 0xD0, 0, 0, 3]);
+
+/// A stream that needs the time of page scan, and what was sent for it since
+fn quiet(t: Traits) -> Sim {
+    let mut s = Sim::streaming(Traits { no_hid: true, ..t });
+    s.e.set_quiet_scan(true);
+    s.run();
+    s
+}
+
+fn page_scans(s: &mut Sim) -> Vec<bool> {
+    let on = |e| match e {
+        Event::PageScan { on } => Some(on),
+        _ => None,
+    };
+    s.take().into_iter().filter_map(on).collect()
+}
+
+#[test]
+fn page_scan_is_off_while_a_busy_stream_plays() {
+    let s = Sim::streaming(Traits { no_hid: true, ..Traits::default() });
+    assert_eq!(s.scans, []);
+    let mut s = quiet(s.t.clone());
+    assert_eq!((page_scans(&mut s), std::mem::take(&mut s.scans)), (vec![false], vec![0]));
+    s.e.suspend_stream(s.now, A);
+    s.run();
+    assert_eq!((page_scans(&mut s), std::mem::take(&mut s.scans)), (vec![true], vec![2]));
+    s.e.start_stream(s.now, A);
+    s.run();
+    assert_eq!((page_scans(&mut s), std::mem::take(&mut s.scans)), (vec![false], vec![0]));
+    // A light stream comes next
+    s.e.set_quiet_scan(false);
+    s.run();
+    assert_eq!((page_scans(&mut s), std::mem::take(&mut s.scans)), (vec![true], vec![2]));
+    s.e.set_quiet_scan(true);
+    s.run();
+    s.take();
+    // The headphones have to be able to come back
+    s.link_down(status::CONNECTION_TIMEOUT);
+    s.run();
+    assert_eq!((page_scans(&mut s), std::mem::take(&mut s.scans)), (vec![true], vec![0, 2]));
+}
+
+#[test]
+fn page_scan_stays_on_for_what_needs_it() {
+    // Keyboards and mice
+    let mut s = Sim::streaming(Traits::default());
+    s.e.set_quiet_scan(true);
+    s.run();
+    assert_eq!(s.scans, []);
+    // Headphones beside the stream's
+    let mut s = quiet(Traits::default());
+    s.e.set_beside(OTHER, Some(false));
+    s.run();
+    assert_eq!(s.scans, [0, 2]);
+    s.e.set_beside(OTHER, None);
+    s.run();
+    assert_eq!(std::mem::take(&mut s.scans), [0, 2, 0]);
+    // This PC as a speaker, which devices find for a while
+    page_scans(&mut s);
+    s.e.sink_on(s.now, vec![], 0x240414, 1000 * MS);
+    s.run();
+    assert_eq!((page_scans(&mut s), std::mem::take(&mut s.scans)), (vec![true], vec![3]));
+    s.now += 1001 * MS;
+    s.e.handle_timeout(s.now);
+    s.run();
+    assert_eq!(std::mem::take(&mut s.scans), [2]);
+    s.e.sink_off(s.now);
+    s.run();
+    assert_eq!((page_scans(&mut s), std::mem::take(&mut s.scans)), (vec![false], vec![0]));
+}
+
+#[test]
+fn each_start_asks_for_a_short_poll_interval() {
+    let asked = |s: &mut Sim| std::mem::take(&mut s.commands).iter().filter(|&&c| c == 0x0807).count();
+    let again = |s: &mut Sim| {
+        s.e.suspend_stream(s.now, A);
+        s.run();
+        s.e.start_stream(s.now, A);
+        s.run();
+        asked(s)
+    };
+    let mut s = Sim::streaming(Traits::default());
+    assert_eq!((asked(&mut s), again(&mut s)), (0, 0));
+    s.e.set_short_poll(true);
+    assert_eq!(again(&mut s), 1);
+    s.take();
+    s.event(0x0D, &[&[0, H as u8, 0][..], &[0; 18]].concat());
+    s.run();
+    s.take();
+    assert_eq!(s.links.last(), Some(&Event::Detail { addr: A, detail: Detail::ShortPoll(0) }));
+    // Headphones beside the stream's
+    s.e.set_beside(A, Some(false));
+    assert_eq!(again(&mut s), 0);
+    s.e.set_beside(A, None);
+    assert_eq!(again(&mut s), 1);
+    // They are the central now: theirs to decide
+    s.with_addr(0x12, &[0], &[1]);
+    assert_eq!(again(&mut s), 0);
 }
 
 #[test]

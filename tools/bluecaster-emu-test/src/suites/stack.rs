@@ -26,10 +26,13 @@ pub struct Row {
     forget: bool,
     /// How often the stack finds its link key refused
     refused: Option<LogCheck>,
+    /// The PC's adapter is a Realtek one, and the streams are ones that take
+    /// most of the radio time
+    busy: bool,
 }
 
 const fn row(name: &'static str, headphones: &'static [&'static str]) -> Row {
-    Row { name, headphones, rounds: 1, forget: false, refused: None }
+    Row { name, headphones, rounds: 1, forget: false, refused: None, busy: false }
 }
 
 const fn said(text: &'static str, times: usize) -> Option<LogCheck> {
@@ -59,7 +62,11 @@ const ROWS: &[Row] = &[
         refused: said("authentication failed, dropping the stored link key", 1),
         ..row("stack-stale-key", &[])
     },
+    Row { rounds: 2, busy: true, ..row("stack-busy", &[]) },
 ];
+
+/// What each busy stream says in the log, once
+const BUSY: [&str; 3] = ["page scan off", "page scan on again", "poll interval of 7.5 ms accepted"];
 
 pub fn suite(options: &Options) -> Suite {
     let there = options.stack_example.exists();
@@ -78,12 +85,17 @@ pub fn suite(options: &Options) -> Suite {
 pub fn run(stage: &Stage, row: &Row) -> Result<Outcome, String> {
     let mut what = describe(&strings(&[row.headphones]))?;
     what.links.forgets_the_pc = row.forget;
-    let (mut devices, ports) = stage.headphones(&Headset::new(what))?;
+    let mut headset = Headset::new(what);
+    if row.busy {
+        headset.adapter = "--company 0x005D";
+    }
+    let (mut devices, ports) = stage.headphones(&headset)?;
     let duration = stage.options.duration;
     let command = Command::new(&stage.options.stack_example)
         .args([format!("127.0.0.1:{}", ports[0]), SINK_ADDRESS.to_string()])
         .args([stage.out.join("bluecaster.pklg")])
         .args([duration.to_string(), row.rounds.to_string()])
+        .args(row.busy.then_some("busy"))
         .env("NO_COLOR", "1");
     let limit = Duration::from_secs(u64::from(60 + 2 * row.rounds * duration));
     let exit = stage.programs.start(&command, &stage.out.join(LOG))?.finish(limit);
@@ -93,6 +105,11 @@ pub fn run(stage: &Stage, row: &Row) -> Result<Outcome, String> {
         outcome.failures.push(format!("the example exited with {exit} (see {LOG})"));
     }
     outcome.failures.extend(row.refused.and_then(|check| checks::log(&stage.out, &check)));
+    if row.busy {
+        let times = Count::Times(row.rounds as usize);
+        let said = |&text: &&'static str| checks::log(&stage.out, &LogCheck { file: LOG, text, count: times });
+        outcome.failures.extend(BUSY.iter().filter_map(said));
+    }
     let check = StreamCheck { streams: row.rounds as usize, ..StreamCheck::of(config("sbc")) };
     checks::stream(stage, &check, &mut outcome);
     Ok(outcome)

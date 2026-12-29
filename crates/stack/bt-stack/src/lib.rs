@@ -233,6 +233,8 @@ enum Message {
     /// Opcode and parameters
     Command(u16, Vec<u8>),
     AfhChannels([u8; 10]),
+    ShortPoll(bool),
+    QuietScan(bool),
     ReadChannels(BdAddr),
     FollowClock(BdAddr),
     Inquire(u8),
@@ -478,6 +480,18 @@ impl Stack {
     /// Which of the 79 channels the controller may use (bit n: channel n)
     pub fn set_afh_channels(&self, map: [u8; 10]) {
         let _ = self.messages.send(Message::AfhChannels(map));
+    }
+
+    /// Whether each start of the stream asks for a short poll interval
+    /// ([`Detail::ShortPoll`])
+    pub fn set_short_poll(&self, on: bool) {
+        let _ = self.messages.send(Message::ShortPoll(on));
+    }
+
+    /// Whether page scan is off while the stream plays, unless something
+    /// needs it ([`Event::PageScan`])
+    pub fn set_quiet_scan(&self, on: bool) {
+        let _ = self.messages.send(Message::QuietScan(on));
     }
 
     /// Asks which channels the link to `addr` hops over now, beside the
