@@ -154,7 +154,7 @@ fn keep_services(config: &Path, addr: &[u8; 6], services: &[DeviceService]) {
 /// GATT services too)
 pub fn forget_services(config: &Path, address: &str, le_audio: bool) {
     if le_audio {
-        bt_store::le_gatt_cache::remove(&le_cache_file(config), address);
+        bt_store::le_gatt_cache::remove(&le_cache_file(config), address, None);
         return;
     }
     bluecaster_core::devices::forget_services(config, address);

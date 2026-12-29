@@ -20,6 +20,7 @@ use bt_api::LeAddr;
 use bt_api::asha::UUID_SERVICE_ASHA;
 use bt_stack::{CigParams, IsoEvent, LeEvent};
 use bt_store::le_gatt_cache as gatt_cache;
+use bt_store::saver::Saver;
 use le_audio::defs::UUID_SERVICE_ASCS;
 use le_audio::pacs_ascs::{Ase, PacRecord};
 use le_audio::plan::{IsoLimits, PlanDevice, StreamPlan, plan_stream};
@@ -296,6 +297,8 @@ pub struct LeCore {
     /// `<bond_dir>\le_gatt_cache.txt` (bt_store::le_gatt_cache); None: no
     /// bond folder, every connection discovers
     gatt_cache_file: Option<PathBuf>,
+    /// Writes it
+    saver: Option<Arc<Saver>>,
     /// Sink PAC records per characteristic (con, value handle): a device may
     /// have several
     pub(crate) sink_pacs_by_char: BTreeMap<(u16, u16), Vec<PacRecord>>,
@@ -676,7 +679,7 @@ impl<'a> LeCtx<'a> {
         let (Some(file), Some((addr, _))) = (self.core.gatt_cache_file.clone(), d_identity(self, id)) else {
             return;
         };
-        if gatt_cache::remove(&file, &addr) {
+        if gatt_cache::remove(&file, &addr, self.core.saver.as_ref()) {
             tracing::info!("LE Audio: device {id}: kept services dropped ({why})");
         }
     }
@@ -753,19 +756,20 @@ impl<'a> LeCtx<'a> {
             } else {
                 "discovered on every connection"
             };
-            if !gatt_cache::store(&file, db.clone()) && !services.iter().any(|s| s.primary) {
+            if !gatt_cache::store(&file, db.clone(), self.core.saver.as_ref()) && !services.iter().any(|s| s.primary) {
                 tracing::info!("LE Audio: device {}: discovery found no service, the kept ones stay", id.0);
             }
             match gatt_cache::hash_handle(&services) {
                 Some(handle) => self.core.gatt.read(
                     con,
                     handle,
-                    Box::new(move |_, status, value| {
+                    Box::new(move |ctx, status, value| {
                         let hash = <[u8; 16]>::try_from(value).ok().filter(|_| status == 0);
                         match hash {
                             Some(_) => {
                                 tracing::info!("LE Audio: device {}: services kept with their Database Hash", id);
-                                gatt_cache::store(&file, gatt_cache::CachedDb { hash, ..db });
+                                let db = gatt_cache::CachedDb { hash, ..db };
+                                gatt_cache::store(&file, db, ctx.core.saver.as_ref());
                             }
                             None => tracing::info!(
                                 "LE Audio: device {}: no usable Database Hash (0x{status:02x}, {} bytes): {kept_without}",
@@ -1442,6 +1446,7 @@ impl LeCore {
             timers: Vec::new(),
             next_timer: 1,
             gatt_cache_file: None,
+            saver: None,
             sink_pacs_by_char: BTreeMap::new(),
             source_pacs_by_char: BTreeMap::new(),
             rx_producer: None,
@@ -1457,6 +1462,10 @@ impl LeCore {
         let mut core = LeCore::new(setup.shared, setup.media_keys, setup.link_stats);
         let mut modules = setup.modules;
         core.gatt_cache_file = modules.bond_dir.as_ref().map(|d| d.join(gatt_cache::FILE_NAME));
+        core.saver = modules.saver.clone();
+        if let Some(file) = &core.gatt_cache_file {
+            gatt_cache::prepare(file);
+        }
         let (mut hooks, mut names) = (Vec::new(), Vec::new());
         for e in super::modules::create_all(&mut modules) {
             names.push(e.module.name());

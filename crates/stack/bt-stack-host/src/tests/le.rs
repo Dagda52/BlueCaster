@@ -123,6 +123,27 @@ fn subscribing_does_not_wait_for_the_disk() {
     assert!(is_saved());
 }
 
+/// The services of a device are kept on the LE Audio thread as it connects,
+/// while others may play
+#[test]
+fn keeping_services_does_not_wait_for_the_disk() {
+    use_plain_files();
+    let folder = Folder::new("services-busy-disk");
+    let fake = Fake::new(Behaviour { le: true, ..paired() });
+    let audio = Some(LeAudio { bond_dir: Some(folder.0.clone()), ..LeAudio::default() });
+    let le = Some(LeSetup { files: BondFiles::default(), audio, asha: false, cross_keys: false });
+    let host = try_start(&fake, HostConfig { le, ..config() }).unwrap();
+    assert_eq!(host.add_le_bond(HEADPHONES, bond(EARBUD_KEY)), Some(LeBondAdded::Added));
+    let file = folder.0.join(bt_store::le_gatt_cache::FILE_NAME);
+    let kept = || bt_store::le_gatt_cache::service_uuids(&file, &bt_api::addr_str(&EARBUD));
+    let busy = BusyDisk::new(&folder);
+    host.le_connect_with_keys(ADDR, WAIT).unwrap();
+    assert!(kept().is_some_and(|k| !k.is_empty()) && !file.exists());
+    drop(busy);
+    drop(host);
+    assert!(file.exists() && kept().is_some());
+}
+
 /// Without LE Audio
 #[test]
 fn a_hearing_aid_is_connected_once_and_told_why_not() {

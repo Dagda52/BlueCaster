@@ -39,6 +39,7 @@ pub(crate) use bt_api::le_stream::{LeStreamRequest, LeStreamStarted, LeStreamSta
 use bt_chips::mtk_command;
 use bt_hci::capture::HciCapture;
 use bt_stack::{Bond, GattAnswer, IsoEvent, LeChannelEvent, Stack, ThreadPriority};
+use bt_store::saver::Saver;
 use media_queue::LinkStats;
 
 pub(crate) use self::core::LePoster;
@@ -86,6 +87,8 @@ pub(crate) enum LinkEvent {
 pub(crate) struct Start {
     pub stack: Arc<Stack>,
     pub bonds: Bonds,
+    /// Writes the coordinated sets and the devices' GATT services
+    pub saver: Option<Arc<Saver>>,
     pub capture: HciCapture,
     pub local_name: String,
     pub media_keys: Arc<AtomicBool>,
@@ -122,6 +125,7 @@ impl Profiles {
             link_stats: s.link_stats,
             modules: module::LeModuleSetup {
                 bond_dir: setup.bond_dir,
+                saver: s.saver,
                 media: setup.media,
                 ccp_sim: setup.ccp_sim,
                 ccp_console: setup.ccp_console,
