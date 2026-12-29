@@ -606,6 +606,7 @@ Manchmal weicht BlueCaster vom gewählten Codec aus, und die Device ID oder der 
 - Die Schlüsseldateien in `pairing\` (Link Keys, LE-Bonds, koordinierte Sets, von Windows übernommene LE-Schlüssel, ersetzte Schlüssel von Windows) sind mit DPAPI für den Windows-Benutzer verschlüsselt (`win-sys::dpapi`).
 - Andere Benutzer können sie nicht lesen, und auf einen anderen PC kopiert sind sie ebenfalls unlesbar.
 - Klartextdateien früherer Versionen werden gelesen und verschlüsselt neu geschrieben.
+- Unter Linux und macOS verschlüsselt BlueCaster diese Dateien mit einem Schlüssel, der im Schlüsselbund des Desktops oder von macOS liegt (`os-host::secret_store`). Hat ein Linux-System keinen Schlüsselbund, bleiben die Dateien im Klartext, aber nur der Benutzer kann sie lesen.
 - Eine Datei, die sich nicht entschlüsseln lässt, bleibt als `<name>.undecryptable` erhalten, und ihre Geräte werden neu gekoppelt.
 - Den LE-TLV von BTstack verwaltet BlueCaster selbst (der `TlvFile` von `bt-store`, mit dem Inhalt, den `btstack_tlv_windows` geschrieben hat).
 - `keys_for_windows.json`, das der Helfer mit Administratorrechten beim Wiederherstellen liest, bleibt Klartext, weil der Helfer als anderer Administrator laufen kann. Die Datei wird gelöscht, sobald der Helfer beendet ist.

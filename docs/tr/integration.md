@@ -399,7 +399,7 @@ Oturum, adlandırılmış kanal bağlantısı sona erdiğinde veya bir `gatt_clo
 | `le_audio` | Olay LE Audio kulaklıktan geldiğinde `true` |
 
 - Kulaklık, sesin çalındığını düşünüp düşünmediğine göre `play` veya `pause` gönderir. Kulaklığın bu tahmini güncel olmayabilir. Çalmayı açıp kapatmak için iki değeri de aynı şekilde işleyin.
-- BlueCaster, oynat/duraklat, sonraki, önceki ve durdur düğmelerini Windows'a medya tuşları olarak iletmeye devam eder. Aracınız düğmeleri kendisi işliyorsa kullanıcıdan **Ses cihazları > Çalmayı ses cihazının düğmeleriyle denetle** ayarını kapatmasını isteyin. Bu ayar kapalıyken de olaylar gelmeye devam eder.
+- BlueCaster, oynat/duraklat, sonraki, önceki ve durdur düğmelerini Windows'a medya tuşları olarak iletmeye devam eder. Linux'ta bu düğmeler medya oynatıcıyı doğrudan denetler. macOS'ta BlueCaster bu düğmeleri henüz iletmez. Aracınız düğmeleri kendisi işliyorsa kullanıcıdan **Ses cihazları > Çalmayı ses cihazının düğmeleriyle denetle** ayarını kapatmasını isteyin. Bu ayar kapalıyken de olaylar gelmeye devam eder.
 
 ## Hızlı denetimler {#quick-controls}
 

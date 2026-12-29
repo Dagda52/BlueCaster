@@ -606,6 +606,7 @@ A veces, el códec elegido se sustituye por otro y el Device ID o el servicio pr
 - Los archivos de claves de `pairing\` (claves de enlace, vínculos LE, conjuntos coordinados, claves LE tomadas de Windows, claves de Windows reemplazadas) se cifran con DPAPI para el usuario de Windows (`win-sys::dpapi`).
 - Otros usuarios no pueden leerlos, ni tampoco otro PC al que se copien.
 - Los archivos en texto plano de versiones anteriores se leen y se reescriben cifrados.
+- En Linux y macOS, BlueCaster cifra estos archivos con una clave guardada en el depósito de claves del escritorio o en el llavero de macOS (`os-host::secret_store`). Si el sistema Linux no tiene depósito de claves, los archivos quedan en texto plano, pero solo el usuario puede leerlos.
 - Un archivo que no se puede descifrar se conserva como `<name>.undecryptable`, y sus dispositivos se emparejan de nuevo.
 - BlueCaster guarda por su cuenta el TLV LE de BTstack (el `TlvFile` de `bt-store`, con el contenido que escribía `btstack_tlv_windows`).
 - `keys_for_windows.json`, que el auxiliar elevado lee durante una restauración, sigue en texto plano, porque el auxiliar puede ejecutarse como otro administrador. El archivo se borra cuando el auxiliar termina.

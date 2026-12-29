@@ -278,7 +278,7 @@ Geliştirici modunda **Tüm ses cihazları** bölümünde bir de **Geliştirici*
 | **HCI yakalamayı başlat** | Bluetooth trafiğini kaydeder (bkz. [Medya akışını doğrulama](advanced#verify-stream)) |
 | **Tanılamayı kopyala** | Hata raporu için bir özet: sürüm, işletim sistemi, bağdaştırıcı, ses cihazı, akış, uyarılar ve son günlük |
 
-**Bluetooth adreslerini gizle** (varsayılan olarak açık), adresleri ve cihaz adlarını `<addr-1>`, `<device-1>` gibi değerlerle değiştirir. Maskeleme USB seri numaralarını, dosya yollarını ve Windows hesabınızı da gizler. Kilitlenme raporları ve kopyalanan hata metinleri de aynı şekilde maskelenir.
+**Bluetooth adreslerini gizle** (varsayılan olarak açık), adresleri ve cihaz adlarını `<addr-1>`, `<device-1>` gibi değerlerle değiştirir. Maskeleme USB seri numaralarını, dosya yollarını ve kullanıcı adınızı da gizler. Kilitlenme raporları ve kopyalanan hata metinleri de aynı şekilde maskelenir.
 
 #### Sorun bildirme {#report-a-problem}
 
@@ -416,7 +416,7 @@ BlueCaster'ı aynı klasörü kullanan iki kurulumda aynı anda çalıştırmay�
 
 **Ayarlar > Gelişmiş > Yedekleme**, ayarlarınızı, profillerinizi, kayıtlı cihazlarınızı ve üretici yazılımı dosyalarını tek bir .zip dosyasına kaydeder.
 
-- **Yedekle**: Kulaklığınızın eşleştirmelerini de saklamak için **Eşleştirmeleri dahil et** seçeneğini açın. Eşleştirme anahtarları şifreli kalır, bu yüzden bunları yalnızca aynı Windows hesabı geri yükleyebilir.
+- **Yedekle**: Kulaklığınızın eşleştirmelerini de saklamak için **Eşleştirmeleri dahil et** seçeneğini açın. Eşleştirme anahtarları şifreli kalır, bu yüzden bunları yalnızca aynı kullanıcı hesabı geri yükleyebilir.
 - **Geri yükle**, mevcut ayarlarınızı ve kayıtlı cihazlarınızı, yedekte varsa eşleştirmeleri de bu yedekle değiştirir. Yedekte olmayan eşleştirmeler korunur. BlueCaster'ın daha yeni bir sürümüyle oluşturulan yedek geri yüklenemez.
 - **Tüm ayarları sıfırla**, ayarlarınızı, profillerinizi, kayıtlı cihazlarınızı ve eşleştirmelerinizi kaldırır. Kulaklığınızı yeniden eşleştirmeniz gerekir. Üretici yazılımı dosyaları, günlükler ve bağdaştırıcının sürücüsü korunur.
 

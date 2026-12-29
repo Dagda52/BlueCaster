@@ -1624,7 +1624,7 @@ pub fn winusb_dialog(
                         d.child(div().child(t(if mode == WinusbMode::Assign {
                             "ui.adapter.assign_explain"
                         } else {
-                            "ui.adapter.restore_explain"
+                            ui_model::view::adapter::restore_explain(&adapter)
                         })))
                     }
                 })
