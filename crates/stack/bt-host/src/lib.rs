@@ -1952,7 +1952,7 @@ impl BtHost {
         let Some(handle) = self.shared.lock().acl_link_to(&addr) else {
             return false;
         };
-        tracing::info!("{}: closing its classic link, its LE side to connect", addr_str(&addr));
+        tracing::info!("{}: closing its classic link", addr_str(&addr));
         let ours = self.call(Duration::from_secs(2), move |app, _| app.remote_addr == Some(addr)) == Some(true);
         if ours {
             self.drop_acl_link(Duration::from_secs(3));

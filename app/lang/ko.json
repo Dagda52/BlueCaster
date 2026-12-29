@@ -42,6 +42,7 @@
   "device.tag_le_audio_set": "LE Audio 세트",
   "device.tag_hearing_aid": "보청기",
   "device.name_unknown": "알 수 없음",
+  "device.auto_connect": "자동으로 연결",
   "device.edit_name": "이름 편집",
   "device.edit_name_title": "장치 이름 편집",
   "device.enter_name": "이름 입력",

@@ -1939,6 +1939,10 @@ pub fn diag_text(d: &DiagInput<'_>) -> String {
             crate::update::Channel::Stable => "",
         }
     );
+    let by_hand = s.device_modes.values().filter(|m| m.no_auto_connect).count();
+    if by_hand > 0 {
+        let _ = writeln!(out, "Auto-connect : off for {by_hand} device(s)");
+    }
     if let Some(l) = d.logging {
         let _ = writeln!(out, "Logging      : {l}");
     }

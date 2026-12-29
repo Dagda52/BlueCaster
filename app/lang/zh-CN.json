@@ -42,6 +42,7 @@
   "device.tag_le_audio_set": "LE Audio 组",
   "device.tag_hearing_aid": "助听器",
   "device.name_unknown": "未知",
+  "device.auto_connect": "自动连接",
   "device.edit_name": "编辑名称",
   "device.edit_name_title": "编辑设备名称",
   "device.enter_name": "输入名称",

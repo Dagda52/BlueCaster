@@ -866,7 +866,7 @@ fn run_session(inner: &Arc<Inner>, req: StreamRequest, wait_first: bool) -> bool
     }
     let mut restart_failures = 0u32;
     let host = loop {
-        if stopped() || (wait_first && !inner.auto_reconnect()) {
+        if stopped() || (wait_first && !inner.reconnects(req.device)) {
             return false;
         }
         if inner.power.suspending() {
@@ -1220,7 +1220,7 @@ fn run_session(inner: &Arc<Inner>, req: StreamRequest, wait_first: bool) -> bool
     if wait_first {
         let mut members = devices.clone();
         members.extend(other_set_members(inner, &*host, req.device, &devices));
-        match wait_for_device(inner, &*host, &members) {
+        match wait_for_device(inner, &*host, req.device, &members) {
             LeWait::Back(_) => {
                 tracing::info!("the headphones are back, resuming");
                 inner.notify(StreamState::Connecting, Msg::new("status.device_back"));
@@ -1234,7 +1234,7 @@ fn run_session(inner: &Arc<Inner>, req: StreamRequest, wait_first: bool) -> bool
                 } else {
                     inner.shutdown_host();
                 }
-                return !stopped() && inner.auto_reconnect();
+                return !stopped() && inner.reconnects(req.device);
             }
             LeWait::Ended => return false,
         }
@@ -1844,7 +1844,7 @@ fn run_session(inner: &Arc<Inner>, req: StreamRequest, wait_first: bool) -> bool
 
         // A device or CIS went away: tear down and set it up again
         tracing::debug!("le stream: lost after {} s of the session", session_start.elapsed().as_secs());
-        if !inner.auto_reconnect() {
+        if !inner.reconnects(req.device) {
             tracing::info!("LE Audio stream lost: reconnecting is off, the session ends");
             // Not connected again by a Bluetooth restart either
             inner.waiting_for_device();
@@ -1907,7 +1907,7 @@ fn run_session(inner: &Arc<Inner>, req: StreamRequest, wait_first: bool) -> bool
                     switch_default_again = true;
                 }
                 output_mute.tick(false);
-                let back = match wait_for_device(inner, &*host, &members) {
+                let back = match wait_for_device(inner, &*host, req.device, &members) {
                     LeWait::Back(a) => a,
                     LeWait::RestartStack => {
                         restart_while_waiting = true;
@@ -1959,7 +1959,7 @@ fn run_session(inner: &Arc<Inner>, req: StreamRequest, wait_first: bool) -> bool
             if restored.is_none()
                 && !off
                 && !stopped()
-                && inner.auto_reconnect()
+                && inner.reconnects(req.device)
                 && !inner.power.suspending()
                 && !inner.power.stale()
                 && !host.stalled()
@@ -2059,7 +2059,7 @@ fn run_session(inner: &Arc<Inner>, req: StreamRequest, wait_first: bool) -> bool
     inner.set_le_stream(None);
     if !lost_for_good {
         ready();
-    } else if !inner.auto_reconnect() {
+    } else if !inner.reconnects(req.device) {
         // As the A2DP stream: free for the phone the headphones may go to
         inner.shutdown_host();
     } else if restart_while_waiting {
@@ -2071,7 +2071,7 @@ fn run_session(inner: &Arc<Inner>, req: StreamRequest, wait_first: bool) -> bool
         } else {
             inner.shutdown_host();
         }
-        return !stopped() && inner.auto_reconnect();
+        return !stopped() && inner.reconnects(req.device);
     }
     false
 }
@@ -2801,13 +2801,14 @@ enum LeWait {
 /// The headphones were turned off: waits until one of `devices` (the
 /// earbuds of a set) advertises again: its address. `RestartStack` when
 /// sleep or a stalled/unresponsive controller requires a fresh stack so
-/// waiting can continue; `Ended` when stopped or automatic reconnecting is off.
-fn wait_for_device(inner: &Inner, host: &dyn Host, devices: &[[u8; 6]]) -> LeWait {
+/// waiting can continue; `Ended` when stopped or automatic reconnecting is off
+/// (for `device`, the session's, too).
+fn wait_for_device(inner: &Inner, host: &dyn Host, device: [u8; 6], devices: &[[u8; 6]]) -> LeWait {
     inner.waiting_for_device();
     let t = Instant::now();
     let mut last_probe = Instant::now();
     let outcome = loop {
-        if inner.stop_requested() || !inner.auto_reconnect() {
+        if inner.stop_requested() || !inner.reconnects(device) {
             break LeWait::Ended;
         }
         if inner.power.suspending() || inner.power.stale() || host.stalled() {
