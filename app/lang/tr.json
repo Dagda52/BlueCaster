@@ -1800,6 +1800,7 @@
   "ui.settings.key_connect_toggle": "Bağlan veya bağlantıyı kes",
   "ui.settings.key_next_device": "Sonraki cihaza geç",
   "ui.settings.key_mic_mute": "Mikrofonu sessize al veya sesini aç",
+  "ui.settings.key_eq_toggle": "Ekolayzeri aç veya kapat",
   "ui.settings.key_open_flyout": "Bildirim alanı penceresini aç veya kapat",
   "ui.settings.keys_adapter": "Bluetooth bağdaştırıcısı",
   "ui.settings.key_search": "Bir kısayol bulun",

@@ -338,7 +338,7 @@ BlueCaster'ın kullanamadığı bir bağdaştırıcı (bazı MediaTek, Qualcomm 
 | Sekme | Ayarlar |
 |:------|:--------|
 | Genel | Görünüm: Dil, tema (Sistem / Açık / Koyu), cihaz sırası (Ada göre / Eklenme tarihine göre)<br>Başlangıç: **Windows ile başlat** ve **Bildirim alanında başlat** (bkz. [Windows ile başlatma](#autostart)), **Bildirim alanına küçült** ve **Bildirim alanı penceresini açan yer** (bkz. [Bildirim alanı ve pencere](#tray))<br>Bildirimler: **Bir cihaz bağlandığında bildir** (varsayılan olarak açık); **Pil azaldığında bildir**: **%20 altında** (varsayılan), **%10 altında**, **%5 altında** veya **Hiçbir zaman**, her bağlantıda bir kez<br>**Bir cihaz iyi çalıştığında rapor iste** (varsayılan olarak açık): En az iki güne yayılan 30 dakikalık sorunsuz oynatmadan sonra **Giriş** sayfasında sorulur. Rapor tarayıcınızda açılır ve siz göndermeden hiçbir şey gönderilmez |
-| Kısayollar | **Bağlan veya bağlantıyı kes**, **Bağlantıyı kes**, **Sonraki cihaza geç**, **Mikrofonu sessize al veya sesini aç**, **BlueCaster'ı aç**, **Bildirim alanı penceresini aç veya kapat** ve **Ses gecikmesini sıfırla** (bkz. [Artan gecikme](#growing-delay)) için kısayollar. |
+| Kısayollar | **Bağlan veya bağlantıyı kes**, **Bağlantıyı kes**, **Sonraki cihaza geç**, **Mikrofonu sessize al veya sesini aç**, **Ekolayzeri aç veya kapat**, **BlueCaster'ı aç**, **Bildirim alanı penceresini aç veya kapat** ve **Ses gecikmesini sıfırla** (bkz. [Artan gecikme](#growing-delay)) için kısayollar. |
 | Güncelleştirmeler | **Güncelleştirmeleri denetle**, **Başlangıçta güncelleştirmeleri denetle**, **Güncelleştirme denetimine ön sürümleri dahil et**, **Şimdi güncelleştir** (bkz. [Güncelleştirmeler](#updates)) |
 | Gelişmiş | **Geliştirici modu** (bkz. [Gelişmiş özellikler ve geliştirici modu](advanced#developer-mode)), **Ayarlar klasörünü aç**, **Kurulumu başlat**, **Yedekle**, **Geri yükle**, **Tüm ayarları sıfırla** |
 
@@ -357,7 +357,7 @@ BlueCaster'ın kullanamadığı bir bağdaştırıcı (bazı MediaTek, Qualcomm 
 
 - Bildirim alanı penceresini açmak için bildirim alanı simgesine **sol tıklayın**.
 - Menü için **sağ tıklayın**: **BlueCaster'ı aç**, cihazlarınız (bağlamak için bir cihaza tıklayın; 10'dan fazlaysa kalanlar **Diğer cihazlar** altındadır), gürültü denetimi olan kulaklıklara akış yapılırken **Gürültü denetimi** modları, **Bağlantıyı kes** ve **Çıkış**.
-- Akış sırasında menüde **Mikrofonu sessize al** (kulaklık mikrofonu ayarlandıysa) ve **Ses gecikmesini sıfırla** (bkz. [Artan gecikme](#growing-delay)) seçenekleri de görünebilir.
+- Akış sırasında menüde **Mikrofonu sessize al** (kulaklık mikrofonu ayarlandıysa), **Ekolayzer** (cihaz için bir [ekolayzer](#equalizer) ayarlandıysa) ve **Ses gecikmesini sıfırla** (bkz. [Artan gecikme](#growing-delay)) seçenekleri de görünebilir.
 - Geliştirici modunda **Geliştirici > Özellikler > Bildirim alanı simgesinde pil düzeyini göster** ayarını açarsanız, bildirim alanı simgesi akış yapılan cihazın pil düzeyini sayı olarak gösterir. Pil düzeyini bildirmeyen cihazlarda BlueCaster simgesi değişmez.
 
 ### Bağdaştırıcıyı bildirim alanından değiştirme {#tray-adapter}

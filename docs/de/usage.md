@@ -338,7 +338,7 @@ Ein Adapter, den BlueCaster nicht verwenden kann (einige Modelle von MediaTek, Q
 | Registerkarte | Einstellungen |
 |:----------|:--------------|
 | Allgemein | Darstellung: Sprache, Design (System / Hell / Dunkel), Gerätereihenfolge (Nach Name / Nach Hinzufügedatum)<br>Start: **Mit Windows starten** und **Im Infobereich starten** (siehe [Mit Windows starten](#autostart)), **In den Infobereich minimieren** und **Kleines Fenster öffnen über** (siehe [Infobereich und Flyout](#tray))<br>Benachrichtigungen: **Benachrichtigen, wenn ein Gerät verbunden wird** (standardmäßig an); **Bei niedrigem Akkustand benachrichtigen**: **Unter 20%** (Standard), **Unter 10%**, **Unter 5%** oder **Nie**, einmal pro Verbindung<br>**Um einen Bericht bitten, wenn ein Gerät gut funktioniert** (standardmäßig ein): Auf der Seite **Start** erscheint die Frage nach 30 Minuten störungsfreier Wiedergabe an mindestens zwei Tagen. Der Bericht öffnet sich im Browser; gesendet wird er erst, wenn Sie ihn absenden |
-| Tastenkombinationen | Tastenkombinationen für **Verbinden oder trennen**, **Trennen**, **Zum nächsten Gerät wechseln**, **Mikrofon-Stummschaltung ein/aus**, **BlueCaster öffnen**, **Kleines Fenster öffnen oder schließen** und **Audioverzögerung zurücksetzen** (siehe [Wachsende Verzögerung](#growing-delay)). |
+| Tastenkombinationen | Tastenkombinationen für **Verbinden oder trennen**, **Trennen**, **Zum nächsten Gerät wechseln**, **Mikrofon-Stummschaltung ein/aus**, **Equalizer ein/aus**, **BlueCaster öffnen**, **Kleines Fenster öffnen oder schließen** und **Audioverzögerung zurücksetzen** (siehe [Wachsende Verzögerung](#growing-delay)). |
 | Updates | **Nach Updates suchen**, **Beim Start nach Updates suchen**, **Vorabversionen bei der Updatesuche einbeziehen**, **Jetzt aktualisieren** (siehe [Updates](#updates)) |
 | Erweitert | **Entwicklermodus** (siehe [Erweiterte Funktionen und Entwicklermodus](advanced#developer-mode)), **Einstellungsordner öffnen**, **Einrichtung ausführen**, **Sichern**, **Wiederherstellen**, **Alle Einstellungen zurücksetzen** |
 
@@ -357,7 +357,7 @@ Der **Einrichtungsassistent** öffnet sich beim ersten Start, bis Sie ihn einmal
 
 - **Linksklick** auf das Symbol im Infobereich öffnet das Flyout.
 - **Rechtsklick** öffnet das Menü: **BlueCaster öffnen**, Ihre Geräte (ein Klick verbindet das Gerät; ab dem elften stehen sie unter **Weitere Geräte**), beim Streamen an Ohrhörer mit Geräuschkontrolle die Modi der **Geräuschkontrolle**, **Trennen** und **Beenden**.
-- Beim Streamen kann das Menü außerdem **Mikrofon stummschalten** (wenn ein Headset-Mikrofon eingerichtet ist) und **Audioverzögerung zurücksetzen** enthalten (siehe [Wachsende Verzögerung](#growing-delay)).
+- Beim Streamen kann das Menü außerdem **Mikrofon stummschalten** (wenn ein Headset-Mikrofon eingerichtet ist), **Equalizer** (wenn für das Gerät ein [Equalizer](#equalizer) eingerichtet ist) und **Audioverzögerung zurücksetzen** enthalten (siehe [Wachsende Verzögerung](#growing-delay)).
 - Im Entwicklermodus zeigt **Entwickler > Funktionen > Akkustand im Infobereichssymbol anzeigen** den Akkustand des Geräts, an das gestreamt wird, als Zahl im Symbol. Meldet ein Gerät keinen Akkustand, bleibt das BlueCaster-Symbol.
 
 ### Adapter über den Infobereich wechseln {#tray-adapter}

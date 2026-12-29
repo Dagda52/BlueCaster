@@ -167,6 +167,11 @@ pub struct TrayView {
     pub(crate) adapter: Option<Owner>,
     /// A hand-over of the adapter runs: another has to wait
     pub adapter_busy: bool,
+    /// The equalizers of the device in use play; None: it has none set
+    pub eq: Option<bool>,
+    /// Windows' default output is muted while connected; None: the volume
+    /// mixer (developer mode), whose setting it is, is off
+    pub mute_output: Option<bool>,
 }
 
 /// Both modes: a session's fallback to the device's other mode
@@ -3432,7 +3437,24 @@ fn tray_view(s: &Snapshot) -> TrayView {
         // Only Windows has a driver to change
         adapter: if cfg!(windows) { adapter_switch::offered(&s.adapter, &s.settings.adapter_id) } else { None },
         adapter_busy: false,
+        eq: tray_eq(s),
+        mute_output: (s.settings.developer_mode && s.settings.volume_mixer).then_some(s.settings.mute_output),
     }
+}
+
+/// The profile of the device in use
+fn profile_in_use(s: &Snapshot) -> Option<&Profile> {
+    let name = s.stream.profile.as_ref().filter(|_| s.stream.state != StreamState::Idle)?;
+    s.profiles.iter().find(|p| p.name == *name)
+}
+
+/// Whether the equalizers of the device in use play, as Home's EQ button
+/// says; None while it has none set (the window's editor sets one up)
+fn tray_eq(s: &Snapshot) -> Option<bool> {
+    let p = profile_in_use(s)?;
+    let set = p.media_eq.enabled || p.call_media_eq.values().any(|e| e.enabled);
+    let off = s.settings.device_modes.get(&p.device_address.trim().to_uppercase()).is_some_and(|m| m.eq_off);
+    set.then_some(!off)
 }
 
 /// Whether the headset microphone of the device in use is muted, where
@@ -6714,6 +6736,258 @@ impl CoreState {
         }
     }
 
+    /// settings.set: saves `settings` and does what the change needs (a
+    /// restart of the profile in use, the stream's equalizer, the shortcut
+    /// keys, ...). Also for a setting the tray menu or a shortcut key changes.
+    fn settings_set(self: &Arc<Self>, settings: Settings) -> Result<Value, ErrorInfo> {
+        let me = self;
+        let base = me.service.settings();
+        let merged = merge_settings(&base, &settings);
+        if autostart_changed(&base, &merged) {
+            let minimized = me.starts_in_tray(merged.start_minimized);
+            apply_autostart(merged.start_with_windows, minimized).map_err(|e| {
+                tracing::warn!("start with Windows: {e}");
+                err("settings.autostart_failed", "error.autostart")
+            })?;
+        }
+        let chip = chip_changed(&base, &merged);
+        let hotkey_changed = base.hotkeys != merged.hotkeys;
+        let le_toggled = base.le_audio() != merged.le_audio();
+        let auto_toggled = base.auto_codec != merged.auto_codec;
+        let filter_toggled = base.adapter_filter_on() != merged.adapter_filter_on();
+        let developer_off = base.developer_codecs() && !merged.developer_codecs();
+        let developer_toggled = base.debug_mode != merged.debug_mode;
+        let measure_toggled = base.measurements() != merged.measurements();
+        let tws_off = base.tws_mixer() && !merged.tws_mixer();
+        let sync_toggled = base.volume_sync != merged.volume_sync || base.mutes_output() != merged.mutes_output();
+        // A device's equalizers switched off or on: the stream's
+        // as it should be now
+        let eq_toggled = base.device_modes.iter().filter(|(_, m)| m.eq_off).map(|(a, _)| a).ne(merged
+            .device_modes
+            .iter()
+            .filter(|(_, m)| m.eq_off)
+            .map(|(a, _)| a));
+        {
+            // Merged again into the settings as they are now:
+            // another change may have been saved since `base`
+            let _tx = me.service.settings_tx();
+            let merged = merge_settings(&me.service.settings(), &settings);
+            me.save_settings(merged)?;
+        }
+        if chip {
+            me.reload_adapter();
+        }
+        // The adapter list is the one of the old rules
+        if filter_toggled {
+            me.refresh_adapters();
+        }
+        if hotkey_changed {
+            me.apply_hotkeys();
+        }
+        if eq_toggled {
+            let (_, s) = me.snapshot();
+            me.apply_call_sound(&s.stream);
+        }
+        // Measurements on / off (developer mode, or Features >
+        // Measurements): the microphone pre-gain is its setting,
+        // in force with it only. Off, the monitor and the
+        // recording of Measurements end too
+        if measure_toggled {
+            let (_, s) = me.snapshot();
+            let list = profiles::load(&me.config_dir());
+            let on = me.service.settings().measurements();
+            let gain = s.stream.profile.as_deref().and_then(|n| list.iter().find(|p| p.name == n));
+            set_mic_gain(gain.map_or(0, |p| p.mic_gain_db), on);
+            if !on {
+                pipeline::mic_monitor::set_monitor(false, pipeline::mic_monitor::monitor_db());
+                if let Err(e) = mic_record(&me.config_dir().join("measurements"), false) {
+                    tracing::warn!("measurements off: {}", e.message.key);
+                }
+            }
+        }
+        // Tools > TWS gone (developer mode or its feature
+        // off): the earbud shift and Mono, its tools, end
+        if tws_off {
+            me.end_channel_shift();
+        }
+        // Developer mode on / off: a classic stream of a profile
+        // saved as On switches between On and Auto in place
+        if developer_toggled {
+            let (_, s) = me.snapshot();
+            let list = profiles::load(&me.config_dir());
+            let now = me.service.settings();
+            let saved_on =
+                |p: &&CoreProfile| !p.le_audio && p.headset_mic_mode() == HeadsetMic::On && !p.mic_device_id.is_empty();
+            if let Some(p) =
+                s.stream.profile.as_deref().and_then(|n| list.iter().find(|p| p.name == n)).filter(saved_on)
+            {
+                let mode = headset_mic_in_force(p, now.debug_mode);
+                let kept = me.service.set_headset_mic(
+                    mode,
+                    Some(p.mic_device_id.clone()),
+                    p.voice_codec_in_force(now.auto_codec),
+                );
+                tracing::info!(
+                    "developer mode {}: headset microphone {} in place: {kept}",
+                    if now.debug_mode { "on" } else { "off" },
+                    mode.as_str()
+                );
+            }
+        }
+        // Auto-select on / off: a profile in use whose codec it
+        // changes starts again (as a profile save does); Windows
+        // Volume Sync or the output mute on / off: the profile in
+        // use starts again (as when it was the profile's own setting)
+        if auto_toggled || sync_toggled {
+            let (_, s) = me.snapshot();
+            let list = profiles::load(&me.config_dir());
+            let in_use = s.stream.profile.as_deref().and_then(|n| list.iter().find(|p| p.name == n));
+            let known = me.service.device_codecs();
+            let own_settings = settings.developer_mode && settings.dev_overrides.auto_codec_settings;
+            let auto_changes = |p: &CoreProfile| {
+                let codecs = known.get(&p.device_address.to_uppercase());
+                let same = same_after_auto_toggle(&s.stream, p, settings.auto_codec, codecs, own_settings);
+                if same {
+                    tracing::info!(
+                        "Auto-select {}: profile {} streams the same, no restart",
+                        if settings.auto_codec { "on" } else { "off" },
+                        bluecaster_core::diag::quoted(&p.name)
+                    );
+                }
+                restart_for_auto(&s.stream, p) && !same
+            };
+            // An LE Audio microphone's rate chosen: set up again
+            let mic_changes =
+                |p: &CoreProfile| p.le_audio && mic_choice_matters(p) && restart_after_save(&s.stream, &p.name);
+            let restart = |p: &&CoreProfile| {
+                (auto_toggled && (auto_changes(p) || mic_changes(p)))
+                    || (sync_toggled && restart_after_save(&s.stream, &p.name))
+            };
+            // Auto-select turned on after the codec stopped the
+            // stream: the device connects again with Auto's
+            // codec (issue #86)
+            let after_stop =
+                in_use.filter(|p| auto_toggled && settings.auto_codec && stopped_by_codec(&s.stream, &p.name));
+            if let Some(p) = after_stop {
+                tracing::info!(
+                    "Auto-select on after the codec stopped profile {}: connecting again",
+                    bluecaster_core::diag::quoted(&p.name)
+                );
+                me.start_profile(&p.name.clone())?;
+            } else if let Some(p) = in_use.filter(restart) {
+                tracing::info!(
+                    "Auto-select {}, volume sync {}, output mute {}: profile {} starts again",
+                    if settings.auto_codec { "on" } else { "off" },
+                    if settings.volume_sync { "on" } else { "off" },
+                    if settings.mute_output { "on" } else { "off" },
+                    bluecaster_core::diag::quoted(&p.name)
+                );
+                me.restart_profile(&p.name.clone())?;
+            } else if let Some(p) = in_use.filter(|p| auto_toggled && !p.le_audio && mic_choice_matters(p)) {
+                // A call codec chosen: the classic stream's
+                // voice link takes Auto's or the chosen one in
+                // place, or the profile starts again
+                let mode = headset_mic_in_force(p, me.service.settings().debug_mode);
+                let codec = p.voice_codec_in_force(settings.auto_codec);
+                if !me.service.set_headset_mic(mode, Some(p.mic_device_id.clone()), codec)
+                    && restart_after_save(&s.stream, &p.name)
+                {
+                    tracing::info!(
+                        "Auto-select {}: the call codec of profile {} changes, it starts again",
+                        if settings.auto_codec { "on" } else { "off" },
+                        bluecaster_core::diag::quoted(&p.name)
+                    );
+                    me.restart_profile(&p.name.clone())?;
+                }
+            }
+        }
+        // Developer mode off while one of its codecs streams
+        // (issue #86): the profile starts again without it
+        let codec_restarted = developer_off && {
+            let (_, s) = me.snapshot();
+            let name = s.stream.profile.clone().filter(|_| streams_developer_codec(&s.stream));
+            if let Some(name) = &name {
+                tracing::info!(
+                    "developer codecs off: profile {} streams a codec of developer mode, starts again",
+                    bluecaster_core::diag::quoted(name)
+                );
+                me.restart_profile(name)?;
+            }
+            name.is_some()
+        };
+        // Developer mode off while a profile streams with its
+        // own packet size limit or SBC frame setup: it starts
+        // again without them
+        if developer_toggled && !codec_restarted {
+            let (_, s) = me.snapshot();
+            let now = me.service.settings();
+            let list = profiles::load(&me.config_dir());
+            let in_use = s.stream.profile.as_deref().and_then(|n| list.iter().find(|p| p.name == n));
+            if let Some(p) = in_use
+                .filter(|p| !now.debug_mode && streams_developer_setup(&s.stream, p, now.legacy_max_media_payload()))
+            {
+                tracing::info!(
+                    "developer mode off: profile {} streams with a setup of developer mode, starts again",
+                    bluecaster_core::diag::quoted(&p.name)
+                );
+                me.restart_profile(&p.name.clone())?;
+            }
+        }
+        // LE Audio on / off while a device is connected (issue
+        // #86): the stack starts again at once, and the device
+        // connects again over what is now on (its LE Audio
+        // profile, or its classic one)
+        if le_toggled {
+            // LE Audio off: a device paired over LE only, whose
+            // pairing gave a classic link key, gets its classic
+            // side, listed and connecting over classic
+            if !me.service.settings().le_audio() {
+                let keys = bluecaster_core::paths::link_keys_file(&me.config_dir());
+                let keys = bt_store::link_keys::FileLinkKeyStore::open(&keys);
+                if bluecaster_core::devices::save_classic_sides(&me.config_dir(), keys.entries()) > 0 {
+                    me.refresh_devices();
+                }
+            }
+            let (_, s) = me.snapshot();
+            let list = profiles::load(&me.config_dir());
+            let in_use = s
+                .stream
+                .profile
+                .as_deref()
+                .filter(|n| restart_after_save(&s.stream, n))
+                .and_then(|n| list.iter().find(|p| p.name == n));
+            if let Some(p) = in_use {
+                let le_on = me.service.settings().le_audio();
+                let mut next = le_switched_profile(&list, p, le_on);
+                // An LE Audio side saved (a scan found it) without
+                // its profile yet: one from the classic one
+                let le_saved = bluecaster_core::devices::load_le(&me.config_dir())
+                    .iter()
+                    .any(|d| d.address.eq_ignore_ascii_case(&p.device_address));
+                if le_on && next == p.name && !p.le_audio && le_saved {
+                    let made = le_side_profile(&list, p);
+                    next = made.name.clone();
+                    let mut all = list.clone();
+                    all.push(made);
+                    let active = s.active_profile.clone();
+                    me.save_profiles(&all, active)?;
+                }
+                tracing::info!(
+                    "LE Audio {}: Bluetooth starts again, profile {} connects",
+                    if le_on { "on" } else { "off" },
+                    bluecaster_core::diag::quoted(&next)
+                );
+                me.service.restart_adapter();
+                me.publish_adapter_stopped();
+                me.restart_profile(&next)?;
+            }
+        }
+        // LE Audio on / off waits for the next scan or connection
+        // while the stack is in use otherwise (v1's deferred text)
+        let le_audio_deferred = le_toggled && me.service.le_audio_deferred();
+        Ok(json(&SettingsApplied { le_audio_deferred }))
+    }
+
     // ---- The tray menu and the shortcut keys --------------------------------
 
     /// A balloon with a message of the language files
@@ -6747,6 +7021,49 @@ impl CoreState {
         match self.save_tool_change(None, true, |p| tool_mic_muted(p, muted.unwrap_or(!p.mic_muted))) {
             Ok(_) => tracing::info!("{who}: microphone muted or unmuted"),
             Err(e) => tracing::info!("{who}: {}", e.code),
+        }
+    }
+
+    /// Turns the equalizers of the device in use off or on, as Home's EQ
+    /// button (None: the other way round)
+    pub(crate) fn turn_eq(self: &Arc<Self>, on: Option<bool>, who: &str) {
+        let (_, s) = self.snapshot();
+        let (Some(now), Some(p)) = (tray_eq(&s), profile_in_use(&s)) else {
+            tracing::info!("{who}: no equalizer to turn on or off");
+            return;
+        };
+        let on = on.unwrap_or(!now);
+        if on == now {
+            return;
+        }
+        let mut settings = s.settings.clone();
+        settings.device_modes.entry(p.device_address.trim().to_uppercase()).or_default().eq_off = !on;
+        match self.settings_set(settings) {
+            Ok(_) => tracing::info!("{who}: equalizer {}", if on { "on" } else { "off" }),
+            Err(e) => tracing::warn!("{who}: equalizer: {}", e.code),
+        }
+    }
+
+    /// Mutes Windows' default output while connected or not, as the volume
+    /// mixer's switch (None: the other way round). The profile in use starts
+    /// again, as it does there.
+    pub(crate) fn mute_output(self: &Arc<Self>, muted: Option<bool>, who: &str) {
+        let (_, s) = self.snapshot();
+        if !(s.settings.developer_mode && s.settings.volume_mixer) {
+            tracing::info!("{who}: the volume mixer is off");
+            return;
+        }
+        let muted = muted.unwrap_or(!s.settings.mute_output);
+        if muted == s.settings.mute_output {
+            return;
+        }
+        let settings = Settings { mute_output: muted, ..s.settings.clone() };
+        match self.settings_set(settings) {
+            Ok(_) => tracing::info!("{who}: output mute {}", if muted { "on" } else { "off" }),
+            Err(e) => {
+                tracing::warn!("{who}: output mute: {}", e.code);
+                self.tell(&e.message);
+            }
         }
     }
 
@@ -6874,6 +7191,8 @@ impl CoreState {
                 self.connect_unseen(&profile, &who);
             }
             HotkeyAction::MicMute => self.mute_mic(None, &who),
+            HotkeyAction::EqToggle => self.turn_eq(None, &who),
+            HotkeyAction::MuteOutput => self.mute_output(None, &who),
             HotkeyAction::OpenWindow => self.show_ui(UiPage::Main),
             // Without a tray icon there is no tray window either
             HotkeyAction::OpenFlyout => self.show_ui(if cfg!(windows) { UiPage::Flyout } else { UiPage::Main }),
@@ -8328,260 +8647,7 @@ impl CoreState {
                 self.set_active_profile(Some(name));
                 Ok(Value::Null)
             }
-            Method::SettingsSet { settings } => {
-                blocking(Box::new(move |me| {
-                    let base = me.service.settings();
-                    let merged = merge_settings(&base, &settings);
-                    if autostart_changed(&base, &merged) {
-                        let minimized = me.starts_in_tray(merged.start_minimized);
-                        apply_autostart(merged.start_with_windows, minimized).map_err(|e| {
-                            tracing::warn!("start with Windows: {e}");
-                            err("settings.autostart_failed", "error.autostart")
-                        })?;
-                    }
-                    let chip = chip_changed(&base, &merged);
-                    let hotkey_changed = base.hotkeys != merged.hotkeys;
-                    let le_toggled = base.le_audio() != merged.le_audio();
-                    let auto_toggled = base.auto_codec != merged.auto_codec;
-                    let filter_toggled = base.adapter_filter_on() != merged.adapter_filter_on();
-                    let developer_off = base.developer_codecs() && !merged.developer_codecs();
-                    let developer_toggled = base.debug_mode != merged.debug_mode;
-                    let measure_toggled = base.measurements() != merged.measurements();
-                    let tws_off = base.tws_mixer() && !merged.tws_mixer();
-                    let sync_toggled =
-                        base.volume_sync != merged.volume_sync || base.mutes_output() != merged.mutes_output();
-                    // A device's equalizers switched off or on: the stream's
-                    // as it should be now
-                    let eq_toggled = base.device_modes.iter().filter(|(_, m)| m.eq_off).map(|(a, _)| a).ne(merged
-                        .device_modes
-                        .iter()
-                        .filter(|(_, m)| m.eq_off)
-                        .map(|(a, _)| a));
-                    {
-                        // Merged again into the settings as they are now:
-                        // another change may have been saved since `base`
-                        let _tx = me.service.settings_tx();
-                        let merged = merge_settings(&me.service.settings(), &settings);
-                        me.save_settings(merged)?;
-                    }
-                    if chip {
-                        me.reload_adapter();
-                    }
-                    // The adapter list is the one of the old rules
-                    if filter_toggled {
-                        me.refresh_adapters();
-                    }
-                    if hotkey_changed {
-                        me.apply_hotkeys();
-                    }
-                    if eq_toggled {
-                        let (_, s) = me.snapshot();
-                        me.apply_call_sound(&s.stream);
-                    }
-                    // Measurements on / off (developer mode, or Features >
-                    // Measurements): the microphone pre-gain is its setting,
-                    // in force with it only. Off, the monitor and the
-                    // recording of Measurements end too
-                    if measure_toggled {
-                        let (_, s) = me.snapshot();
-                        let list = profiles::load(&me.config_dir());
-                        let on = me.service.settings().measurements();
-                        let gain = s.stream.profile.as_deref().and_then(|n| list.iter().find(|p| p.name == n));
-                        set_mic_gain(gain.map_or(0, |p| p.mic_gain_db), on);
-                        if !on {
-                            pipeline::mic_monitor::set_monitor(false, pipeline::mic_monitor::monitor_db());
-                            if let Err(e) = mic_record(&me.config_dir().join("measurements"), false) {
-                                tracing::warn!("measurements off: {}", e.message.key);
-                            }
-                        }
-                    }
-                    // Tools > TWS gone (developer mode or its feature
-                    // off): the earbud shift and Mono, its tools, end
-                    if tws_off {
-                        me.end_channel_shift();
-                    }
-                    // Developer mode on / off: a classic stream of a profile
-                    // saved as On switches between On and Auto in place
-                    if developer_toggled {
-                        let (_, s) = me.snapshot();
-                        let list = profiles::load(&me.config_dir());
-                        let now = me.service.settings();
-                        let saved_on = |p: &&CoreProfile| {
-                            !p.le_audio && p.headset_mic_mode() == HeadsetMic::On && !p.mic_device_id.is_empty()
-                        };
-                        if let Some(p) =
-                            s.stream.profile.as_deref().and_then(|n| list.iter().find(|p| p.name == n)).filter(saved_on)
-                        {
-                            let mode = headset_mic_in_force(p, now.debug_mode);
-                            let kept = me.service.set_headset_mic(
-                                mode,
-                                Some(p.mic_device_id.clone()),
-                                p.voice_codec_in_force(now.auto_codec),
-                            );
-                            tracing::info!(
-                                "developer mode {}: headset microphone {} in place: {kept}",
-                                if now.debug_mode { "on" } else { "off" },
-                                mode.as_str()
-                            );
-                        }
-                    }
-                    // Auto-select on / off: a profile in use whose codec it
-                    // changes starts again (as a profile save does); Windows
-                    // Volume Sync or the output mute on / off: the profile in
-                    // use starts again (as when it was the profile's own setting)
-                    if auto_toggled || sync_toggled {
-                        let (_, s) = me.snapshot();
-                        let list = profiles::load(&me.config_dir());
-                        let in_use = s.stream.profile.as_deref().and_then(|n| list.iter().find(|p| p.name == n));
-                        let known = me.service.device_codecs();
-                        let own_settings = settings.developer_mode && settings.dev_overrides.auto_codec_settings;
-                        let auto_changes = |p: &CoreProfile| {
-                            let codecs = known.get(&p.device_address.to_uppercase());
-                            let same = same_after_auto_toggle(&s.stream, p, settings.auto_codec, codecs, own_settings);
-                            if same {
-                                tracing::info!(
-                                    "Auto-select {}: profile {} streams the same, no restart",
-                                    if settings.auto_codec { "on" } else { "off" },
-                                    bluecaster_core::diag::quoted(&p.name)
-                                );
-                            }
-                            restart_for_auto(&s.stream, p) && !same
-                        };
-                        // An LE Audio microphone's rate chosen: set up again
-                        let mic_changes = |p: &CoreProfile| {
-                            p.le_audio && mic_choice_matters(p) && restart_after_save(&s.stream, &p.name)
-                        };
-                        let restart = |p: &&CoreProfile| {
-                            (auto_toggled && (auto_changes(p) || mic_changes(p)))
-                                || (sync_toggled && restart_after_save(&s.stream, &p.name))
-                        };
-                        // Auto-select turned on after the codec stopped the
-                        // stream: the device connects again with Auto's
-                        // codec (issue #86)
-                        let after_stop = in_use
-                            .filter(|p| auto_toggled && settings.auto_codec && stopped_by_codec(&s.stream, &p.name));
-                        if let Some(p) = after_stop {
-                            tracing::info!(
-                                "Auto-select on after the codec stopped profile {}: connecting again",
-                                bluecaster_core::diag::quoted(&p.name)
-                            );
-                            me.start_profile(&p.name.clone())?;
-                        } else if let Some(p) = in_use.filter(restart) {
-                            tracing::info!(
-                                "Auto-select {}, volume sync {}, output mute {}: profile {} starts again",
-                                if settings.auto_codec { "on" } else { "off" },
-                                if settings.volume_sync { "on" } else { "off" },
-                                if settings.mute_output { "on" } else { "off" },
-                                bluecaster_core::diag::quoted(&p.name)
-                            );
-                            me.restart_profile(&p.name.clone())?;
-                        } else if let Some(p) = in_use.filter(|p| auto_toggled && !p.le_audio && mic_choice_matters(p))
-                        {
-                            // A call codec chosen: the classic stream's
-                            // voice link takes Auto's or the chosen one in
-                            // place, or the profile starts again
-                            let mode = headset_mic_in_force(p, me.service.settings().debug_mode);
-                            let codec = p.voice_codec_in_force(settings.auto_codec);
-                            if !me.service.set_headset_mic(mode, Some(p.mic_device_id.clone()), codec)
-                                && restart_after_save(&s.stream, &p.name)
-                            {
-                                tracing::info!(
-                                    "Auto-select {}: the call codec of profile {} changes, it starts again",
-                                    if settings.auto_codec { "on" } else { "off" },
-                                    bluecaster_core::diag::quoted(&p.name)
-                                );
-                                me.restart_profile(&p.name.clone())?;
-                            }
-                        }
-                    }
-                    // Developer mode off while one of its codecs streams
-                    // (issue #86): the profile starts again without it
-                    let codec_restarted = developer_off && {
-                        let (_, s) = me.snapshot();
-                        let name = s.stream.profile.clone().filter(|_| streams_developer_codec(&s.stream));
-                        if let Some(name) = &name {
-                            tracing::info!(
-                                "developer codecs off: profile {} streams a codec of developer mode, starts again",
-                                bluecaster_core::diag::quoted(name)
-                            );
-                            me.restart_profile(name)?;
-                        }
-                        name.is_some()
-                    };
-                    // Developer mode off while a profile streams with its
-                    // own packet size limit or SBC frame setup: it starts
-                    // again without them
-                    if developer_toggled && !codec_restarted {
-                        let (_, s) = me.snapshot();
-                        let now = me.service.settings();
-                        let list = profiles::load(&me.config_dir());
-                        let in_use = s.stream.profile.as_deref().and_then(|n| list.iter().find(|p| p.name == n));
-                        if let Some(p) = in_use.filter(|p| {
-                            !now.debug_mode && streams_developer_setup(&s.stream, p, now.legacy_max_media_payload())
-                        }) {
-                            tracing::info!(
-                                "developer mode off: profile {} streams with a setup of developer mode, starts again",
-                                bluecaster_core::diag::quoted(&p.name)
-                            );
-                            me.restart_profile(&p.name.clone())?;
-                        }
-                    }
-                    // LE Audio on / off while a device is connected (issue
-                    // #86): the stack starts again at once, and the device
-                    // connects again over what is now on (its LE Audio
-                    // profile, or its classic one)
-                    if le_toggled {
-                        // LE Audio off: a device paired over LE only, whose
-                        // pairing gave a classic link key, gets its classic
-                        // side, listed and connecting over classic
-                        if !me.service.settings().le_audio() {
-                            let keys = bluecaster_core::paths::link_keys_file(&me.config_dir());
-                            let keys = bt_store::link_keys::FileLinkKeyStore::open(&keys);
-                            if bluecaster_core::devices::save_classic_sides(&me.config_dir(), keys.entries()) > 0 {
-                                me.refresh_devices();
-                            }
-                        }
-                        let (_, s) = me.snapshot();
-                        let list = profiles::load(&me.config_dir());
-                        let in_use = s
-                            .stream
-                            .profile
-                            .as_deref()
-                            .filter(|n| restart_after_save(&s.stream, n))
-                            .and_then(|n| list.iter().find(|p| p.name == n));
-                        if let Some(p) = in_use {
-                            let le_on = me.service.settings().le_audio();
-                            let mut next = le_switched_profile(&list, p, le_on);
-                            // An LE Audio side saved (a scan found it) without
-                            // its profile yet: one from the classic one
-                            let le_saved = bluecaster_core::devices::load_le(&me.config_dir())
-                                .iter()
-                                .any(|d| d.address.eq_ignore_ascii_case(&p.device_address));
-                            if le_on && next == p.name && !p.le_audio && le_saved {
-                                let made = le_side_profile(&list, p);
-                                next = made.name.clone();
-                                let mut all = list.clone();
-                                all.push(made);
-                                let active = s.active_profile.clone();
-                                me.save_profiles(&all, active)?;
-                            }
-                            tracing::info!(
-                                "LE Audio {}: Bluetooth starts again, profile {} connects",
-                                if le_on { "on" } else { "off" },
-                                bluecaster_core::diag::quoted(&next)
-                            );
-                            me.service.restart_adapter();
-                            me.publish_adapter_stopped();
-                            me.restart_profile(&next)?;
-                        }
-                    }
-                    // LE Audio on / off waits for the next scan or connection
-                    // while the stack is in use otherwise (v1's deferred text)
-                    let le_audio_deferred = le_toggled && me.service.le_audio_deferred();
-                    Ok(json(&SettingsApplied { le_audio_deferred }))
-                }))
-                .await
-            }
+            Method::SettingsSet { settings } => blocking(Box::new(move |me| me.settings_set(*settings))).await,
             Method::AdapterList => blocking(Box::new(|me| Ok(json(&me.refresh_adapters())))).await,
             // The older name of adapter.assign with WinUSB, kept for clients
             Method::AdapterAssignWinusb { instance_id } => {
@@ -12442,6 +12508,7 @@ mod tests {
         s.profiles = vec![p.clone()];
         let idle = tray_view(&s);
         assert_eq!((idle.mic_muted, idle.resync, idle.adapter, idle.adapter_busy), (None, false, None, false));
+        assert_eq!((idle.eq, idle.mute_output), (None, None));
         s.stream = streaming_with("AAC", 256, 44100, 16, false, None);
         s.stream.profile = Some(p.name.clone());
         assert_eq!((tray_view(&s).mic_muted, tray_view(&s).resync), (Some(false), true));
@@ -12453,6 +12520,23 @@ mod tests {
         assert_eq!(tray_view(&s).mic_muted, None);
         s.profiles = vec![Profile { mic_device_id: String::new(), ..p }];
         assert_eq!(tray_view(&s).mic_muted, None);
+        // The equalizer: only with one set, on until the device's are off
+        assert_eq!(tray_view(&s).eq, None);
+        let mut with_eq = tool_test_profile();
+        with_eq.media_eq.enabled = true;
+        s.profiles = vec![with_eq.clone()];
+        assert_eq!(tray_view(&s).eq, Some(true));
+        let modes = ipc::DeviceModes { eq_off: true, ..Default::default() };
+        s.settings.device_modes.insert(with_eq.device_address.to_uppercase(), modes);
+        assert_eq!(tray_view(&s).eq, Some(false));
+        // The output mute: the volume mixer's, in developer mode
+        s.settings.mute_output = true;
+        (s.settings.developer_mode, s.settings.volume_mixer) = (true, false);
+        assert_eq!(tray_view(&s).mute_output, None);
+        s.settings.volume_mixer = true;
+        assert_eq!(tray_view(&s).mute_output, Some(true));
+        s.settings.developer_mode = false;
+        assert_eq!(tray_view(&s).mute_output, None);
         // A broadcast is no A2DP stream
         s.stream.broadcast = Some("BlueCaster".into());
         assert!(!tray_view(&s).resync);

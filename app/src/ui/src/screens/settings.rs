@@ -489,9 +489,11 @@ impl Settings {
         let offers = host::offers(cx);
         let words = shortcut_keys::search_words(&self.key_search.read(cx).value());
         let noise_shown = shortcut_keys::noise_keys_shown(s.developer_mode, &s.hotkeys, &snap.stream);
+        let mute_shown = shortcut_keys::mute_output_key_shown(s.developer_mode && s.volume_mixer, &s.hotkeys);
         let rows: Vec<HotkeyAction> = HotkeyAction::ALL
             .into_iter()
             .filter(|a| shortcut_keys::action_offered(*a, &offers) && (noise_shown || !a.is_noise()))
+            .filter(|a| *a != HotkeyAction::MuteOutput || mute_shown)
             .filter(|a| shortcut_keys::found(*a, &s.hotkeys, &words))
             .collect();
         let search = div().max_w(px(360.)).child(

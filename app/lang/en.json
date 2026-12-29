@@ -1800,6 +1800,7 @@
   "ui.settings.key_connect_toggle": "Connect or disconnect",
   "ui.settings.key_next_device": "Switch to the next device",
   "ui.settings.key_mic_mute": "Mute or unmute the microphone",
+  "ui.settings.key_eq_toggle": "Turn the equalizer on or off",
   "ui.settings.key_open_flyout": "Open or close the tray window",
   "ui.settings.keys_adapter": "Bluetooth adapter",
   "ui.settings.key_search": "Find a shortcut",
