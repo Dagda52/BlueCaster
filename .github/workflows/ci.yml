@@ -212,8 +212,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: python3 tools/check_layers.py
 
-  # Everything but the Windows-only packages, then the core program itself:
-  # one stream from its command line to the emulated headphones
+  # Everything but the Windows-only packages and the window (the next job),
+  # then the core program itself: one stream from its command line to the
+  # emulated headphones
   linux:
     name: Check (Linux)
     runs-on: ubuntu-24.04
@@ -299,6 +300,58 @@ jobs:
         with:
           name: emu-out-linux
           path: emu-out-*
+
+  # The window (GPUI) and its process, which the job above leaves out: tested
+  # without a screen, then opened on a virtual X11 screen, drawn by the CPU
+  linux-window:
+    name: Window (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+      - name: Rust
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Tags of extern/opus
+        run: git -C extern/opus fetch --depth 1 --tags origin
+      - name: Libraries, a font and a virtual screen
+        # PipeWire and libclang: for the core the window is opened beside
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwayland-dev libxkbcommon-x11-dev libfontconfig-dev fonts-dejavu-core \
+            libpipewire-0.3-dev libclang-dev xvfb mesa-vulkan-drivers
+      - name: Clippy
+        run: cargo clippy -p ui-host -p bluecaster-ui --all-targets --locked -- -D warnings
+      - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
+        with:
+          tool: cargo-nextest
+      - name: Unit tests
+        timeout-minutes: 20
+        run: cargo nextest run -p ui-host -p bluecaster-ui --locked --profile ci
+      - name: bluecaster-core, the emulated headphones and the window
+        run: |
+          cargo build --locked -p bluecaster-core-exe -p bluecaster-emu -p bluecaster-emu-headset -p bluecaster-emu-test
+          cargo build --locked -p bluecaster-ui
+          # Away from bluecaster-core, or the window would start that one
+          install -D target/debug/bluecaster window/bluecaster
+      - name: bluecaster-emu-test window
+        # Not window-picture: GPUI cannot save a picture of a window on Linux
+        run: >
+          xvfb-run -a -s "-screen 0 1280x1024x24"
+          target/debug/bluecaster-emu-test window/window-beside-core window/window-starts-core
+          --bluecaster target/debug/bluecaster-core
+          --window window/bluecaster
+          --out emu-out-window
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: emu-out-linux-window
+          path: emu-out-window
 
   # A few cases on every pull request, so a change that breaks the basic
   # stream, the session agent or the voice link fails at the PR, not after

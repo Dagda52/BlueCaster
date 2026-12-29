@@ -172,16 +172,19 @@ Prueba la transmisión con varias tasas de bits y cuenta los paquetes perdidos e
 
 ### TWS {#developer-tws}
 
-La herramienta contiene el **Mezclador matricial TWS** y **Desfase entre auriculares**.
+La herramienta contiene el **Mezclador matricial TWS**, **Desfase entre auriculares** y **Balance entre auriculares**.
 
 **Desfase entre auriculares** vuelve a centrar el sonido en auriculares true wireless cuyos lados izquierdo y derecho suenan desacompasados con LE Audio.
 
 - Funciona durante la reproducción LE Audio (no con Auracast).
-- Arrastre el control hacia el lado al que quiera mover el sonido. Los botones cambian el desfase en 0,1 ms o en una trama del códec. El desfase de los auriculares suele ser un número entero de tramas.
+- Con Bluetooth clásico, active primero **Usar la matriz** y vuelva a conectar.
+- Arrastre el control hacia el lado al que quiera mover el sonido. Los botones cambian el desfase en 0,1 ms o en una trama del códec (1 ms con Bluetooth clásico). El desfase de los auriculares suele ser un número entero de tramas.
 - Active **Mono** para oír lo mismo en ambos lados. Así es más fácil encontrar el centro.
-- La corrección solo se aplica a la transmisión actual y vuelve a 0 cuando la transmisión se configura de nuevo, porque el desfase suele cambiar. **Mono** sigue activado hasta la próxima conexión.
+- La corrección, el balance y **Mono** no se guardan. Se mantienen al cambiar de códec y se restablecen al conectar otros auriculares o al cambiar entre LE Audio y Bluetooth clásico. La corrección también vuelve a 0 si se pierde la conexión LE Audio, porque el desfase suele cambiar.
 - Al cambiar la corrección puede oírse un clic.
-- Al desactivar **TWS** o el modo de desarrollador, la corrección vuelve a 0 y se desactiva **Mono**.
+- Al desactivar **TWS** o el modo de desarrollador, la corrección y el balance vuelven a 0 y se desactiva **Mono**.
+
+**Balance entre auriculares** hace que un lado suene hasta 12 dB más fuerte que el otro. Sirve para comprobar si un auricular suena más bajo. Para ello baja el volumen del otro lado, de modo que el sonido no se distorsiona.
 
 Si una corrección centra el sonido, comuníquelo en GitHub e indique los auriculares, el adaptador, el códec y el número de tramas. Esos informes nos ayudan a crear una corrección automática.
 
@@ -788,9 +791,9 @@ Cualquiera que tenga estas claves puede hacerse pasar por el dispositivo. No las
 
 | Componente | Windows 10 (x64 / ARM64) | Windows 11 (x64 / ARM64) | Linux (Ubuntu) |
 |:----------|:----------------:|:----------------:|:--------------:|
-| **BlueCaster** (ventana, bandeja) | ✅ (aún no probado en hardware real) | ✅ | ❌ |
+| **BlueCaster** (ventana, bandeja) | ✅ (aún no probado en hardware real) | ✅ | Experimental, solo la ventana |
 | `bluecaster-core --cli` (línea de comandos) | ✅ (aún no probado en hardware real) | ✅ | Experimental, aún sin versión publicada (consulte [Linux](setup#linux)) |
-| [Compilación desde el código fuente](building) | ✅ (Rust, Visual Studio 2022+) | ✅ (Rust, Visual Studio 2022+) | Solo la línea de comandos (consulte [Compilar en Linux](building#linux)) |
+| [Compilación desde el código fuente](building) | ✅ (Rust, Visual Studio 2022+) | ✅ (Rust, Visual Studio 2022+) | ✅ (consulte [Compilar en Linux](building#linux)) |
 | `bluecaster_decode` (comprobador del flujo) | ✅ | ✅ | ✅ |
 | Prueba de extremo a extremo `tools/bluecaster-emu-test` | ✅ | ✅ | ✅ (algunos casos necesitan Windows) |
 | Adaptador virtual `bluecaster-emu --controller vhci` | ❌ | ❌ | ✅ |

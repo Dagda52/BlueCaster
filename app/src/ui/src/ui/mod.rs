@@ -7,6 +7,7 @@
 pub mod buds_eq;
 pub mod cable_notes;
 pub mod capture_picker;
+pub mod channel_balance;
 pub mod channel_shift;
 pub mod charts;
 pub mod classic_levels;

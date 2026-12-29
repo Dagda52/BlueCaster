@@ -298,7 +298,7 @@ Deixe as capturas HCI desativadas, a menos que alguém tenha pedido. As capturas
 O BlueCaster também grava alguns dados o tempo todo, para que um problema que aconteceu só uma vez ainda possa ser investigado:
 
 - **Gravador contínuo de HCI**: os últimos minutos de tráfego Bluetooth, sem as chaves de pareamento, salvos em `logs\hci\` quando uma transmissão falha ou uma conexão cai. Os 10 arquivos mais recentes são mantidos.
-- **Relatórios de falha**: um minidump e um arquivo de texto em `logs\crash\`. Os 5 mais recentes de cada programa são mantidos.
+- **Relatórios de falha**: um arquivo de texto em `logs\crash\` e, no Windows, também um minidump. Os 5 mais recentes de cada programa são mantidos.
 - **Registros**: o registro de um dia normal ocupa bem menos de 1 MB, e 7 dias são mantidos. Com o registro detalhado, o arquivo de um dia guarda no máximo 100 MB de linhas de debug.
 
 ### Adaptadores

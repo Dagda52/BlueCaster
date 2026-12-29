@@ -68,11 +68,12 @@ cargo build --release -p bluecaster-core-exe -p bluecaster-driver -p bluecaster-
 
 ## Linux'ta derleme {#linux}
 
-Linux'ta komut satırı programı `bluecaster-core`'u ve yardımcı programı `bluecaster-hci-open`'ı derleyebilirsiniz. Pencere yoktur. Ubuntu 24.04 veya Debian'da gerekli paketleri yükleyin, ardından derleyin:
+Linux'ta pencereyi (`bluecaster`), komut satırı programını (`bluecaster-core`) ve onun yardımcı programını (`bluecaster-hci-open`) derleyebilirsiniz. Pencere henüz gerçek bir Linux masaüstünde test edilmedi. Ubuntu 24.04 veya Debian'da gerekli paketleri yükleyin, ardından derleyin:
 
 ```bash
-sudo apt install build-essential cmake pkg-config libpipewire-0.3-dev libclang-dev
-cargo build --release -p bluecaster-core-exe -p bluecaster-hci-open
+sudo apt install build-essential cmake pkg-config libpipewire-0.3-dev libclang-dev \
+    libwayland-dev libxkbcommon-x11-dev libfontconfig-dev fonts-dejavu-core
+cargo build --release -p bluecaster-ui -p bluecaster-core-exe -p bluecaster-hci-open
 ```
 
 Ses yakalayan ve çalan testler için `pipewire`, `pipewire-bin` ve `wireplumber` paketleri de gerekir. Testler, masaüstünüzün oturumundan ayrı, kendi PipeWire oturumlarında çalışır:
@@ -80,9 +81,13 @@ Ses yakalayan ve çalan testler için `pipewire`, `pipewire-bin` ve `wireplumber
 ```bash
 cargo build --release -p bluecaster-emu-test
 target/release/bluecaster-emu-pipewire cargo test -p audio-capture -p audio-render --test pipewire -- --test-threads 1
+target/release/bluecaster-emu-pipewire cargo test -p audio-devices --test pipewire -- --test-threads 1
+target/release/bluecaster-emu-pipewire cargo test -p bluecaster-core --test pipewire_volume -- --test-threads 1
 ```
 
-Programı `target/release/bluecaster-core --cli` komutuyla başlatın. Bağdaştırıcı erişiminin nasıl ayarlanacağı ve gönderilecek sesin nasıl seçileceği [kurulum kılavuzunda](setup#linux) açıklanır.
+Pencereyi `target/release/bluecaster` komutuyla açın. Pencereyi kapattığınızda ses kesilmez. BlueCaster'dan çıkmak için `target/release/bluecaster-core --quit` komutunu çalıştırın.
+
+BlueCaster'ı komut satırından kullanmak için `target/release/bluecaster-core --cli` komutunu çalıştırın. Bağdaştırıcı erişiminin nasıl ayarlanacağı ve gönderilecek sesin nasıl seçileceği [kurulum kılavuzunda](setup#linux) açıklanır.
 
 ## macOS'ta derleme {#macos}
 
@@ -139,7 +144,7 @@ BlueCaster/
 │   ├── bluecaster-usb/     USB driver for the Bluetooth adapter
 │   └── bluecaster-audio/   Virtual audio cable
 ├── installer/              Release script, Inno Setup script, updater notes (installer/README.md)
-├── packaging/              Linux: Debian package script, udev rule, scripts for adapter access; macOS: app bundle script
+├── packaging/              Linux: Debian package script, desktop and service files, udev rule, scripts for adapter access; macOS: app bundle script
 ├── compat/                 MSVC compatibility headers for the AOSP code
 ├── docs/                   Documentation (this site)
 ├── extern/                 Third-party C libraries (git submodules)
@@ -163,7 +168,8 @@ BlueCaster/
     ├── sign-update/        Signs the installer for in-app updates
     ├── ui-shot/            Takes screenshots of the window's screens
     ├── check_lang.py       Checks the language files
-    └── check_layers.py     Checks the dependencies between the crate layers
+    ├── check_layers.py     Checks the dependencies between the crate layers
+    └── check_lproj.py      Checks the permission texts of the macOS app
 ```
 
 ## Testler {#tests}
@@ -174,6 +180,7 @@ cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 python tools/check_lang.py
 python tools/check_layers.py
+python tools/check_lproj.py
 ```
 
 `cargo test --workspace` pencereyi de test eder. Ekranların kuralları, çeviriler ve biçimlendirme `ui-model` içindedir ve bu kodun testleri için pencere gerekmez.
@@ -247,7 +254,7 @@ Aşağıdaki koşulların tümü sağlandığında codec testi geçer:
 - BlueCaster ve kulaklık, istenen codec üzerinde anlaşmıştır.
 - `bluecaster_decode` iki tarafta da sorun bulmaz.
 - Kulaklık tüm paketleri almıştır ve istenen sürenin en az %90'ı gönderilmiştir.
-- Çözülen ses iki tarafta da aynıdır ve test sinyaliyle eşleşir. LDAC, LHDC V5 ve aptX Adaptive için açık kaynak kod çözücü olmadığından bunların sesi karşılaştırılmaz.
+- Çözülen ses iki tarafta da aynıdır ve test sinyaliyle eşleşir. `bluecaster_decode` LDAC, LHDC V5 ve aptX Adaptive seslerini çözemediğinden bunlar karşılaştırılmaz.
 
 ### Seçenekler {#options}
 
@@ -290,6 +297,8 @@ Rust crate'lerini Cargo indirir. Crate sürümleri `Cargo.lock` içinde sabitlen
 | libopenaptx | git alt modülü | 0.2.0 (güncelleştirmeyin) | LGPL-2.1+ |
 | fdk-aac | git alt modülü | v3.0.0 | FDK AAC License |
 | LHDC V5 kodlayıcısı | git alt modülü | sabitlendiği gibi | Apache-2.0 |
+| LHDC V5 kod çözücüsü | `crates/codecs/lhdcv5-dec-sys` içindeki kopya | kopyalandığı gibi | Apache-2.0 |
+| LDAC kod çözücüsü (libldacdec) | git alt modülü | sabitlendiği gibi | MIT |
 | libopus | git alt modülü | v1.6.1 | BSD-3-Clause |
 | SSC kodlayıcısı | git alt modülü | sabitlendiği gibi | BSD-3-Clause |
 | GPUI, Rust crate'leri | Cargo | `Cargo.lock` | MIT / Apache-2.0 ve diğerleri (sürümdeki `licenses/third-party/rust-crates.txt`) |

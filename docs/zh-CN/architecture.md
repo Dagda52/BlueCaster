@@ -77,7 +77,7 @@ flowchart TB
   - 关闭窗口或窗口崩溃都不会中断音频。
   - 关闭窗口只是将其隐藏，因此从托盘重新打开会立即显示。
 - **Linux 和 macOS 与 Windows 有所不同。**
-  - Linux 上还没有窗口和托盘图标。
+  - Linux 上还没有托盘图标。窗口尚未在真实的 Linux 桌面上测试过。
   - 在 macOS 上，菜单栏图标取代了托盘图标。从菜单栏图标退出 BlueCaster 时，核心也会停止。
   - 不带 `--cli` 启动的 `bluecaster-core` 会持续运行，其他程序通过核心的套接字控制核心。
   - 套接字只能由一个核心占用。启动第二个核心时，会提示 BlueCaster 已在运行。
@@ -219,7 +219,7 @@ flowchart LR
 
 | 文件夹 | Crate | 作用 |
 |:--|:--|:--|
-| `crates/audio` | `audio-capture` | WASAPI 捕获（`wasapi` crate）：系统环回、虚拟设备、单个应用（进程环回）；在 Linux 上是 PipeWire 捕获（`pipewire` crate）：默认输出设备、BlueCaster 自有的输出设备、单个应用；在 macOS 上是 Core Audio 捕获（`cpal` crate）：输出设备或输入设备；应用列表、测试音、重新打开已停止的音源（`supervise`） |
+| `crates/audio` | `audio-capture` | WASAPI 捕获（`wasapi` crate）：系统环回、虚拟设备、单个应用（进程环回）、BlueCaster 自有的虚拟线缆；在 Linux 上是 PipeWire 捕获（`pipewire` crate）：默认输出设备、BlueCaster 自有的输出设备、单个应用；在 macOS 上是 Core Audio 捕获（`cpal` crate）：输出设备或输入设备；应用列表、测试音、重新打开已停止的音源（`supervise`） |
 | `crates/audio` | `audio-render` | 播放：在输出设备上播放耳机麦克风和 A2DP 接收工具的音乐（WASAPI、Core Audio 或 PipeWire）、Linux 上 BlueCaster 自己的麦克风设备、WAV 文件、在第二个输出上播放测试信号 |
 | `crates/audio` | `audio-devices` | 系统的音频设备：设备列表、默认设备、输出音量、按应用的音量（音量合成器，仅限 Windows 和 Linux） |
 | `crates/audio` | `audio-driver-proto` | 应用与 BlueCaster 自有虚拟音频驱动程序之间的消息 |
@@ -227,6 +227,7 @@ flowchart LR
 | `crates/audio` | `resample` | 在音频 API 不转换采样率的系统上，转换流式音频的采样率。采用带限重采样，可以安全地在音频回调中运行 |
 | `crates/audio` | `test-signal` | 用于测量的测试信号（音调、扫频、噪声、咔嗒声）及其 WAV 文件 |
 | `crates/codecs` | `ldac-sys`、`openaptx-sys`、`fdkaac-sys`、`lhdcv5-sys`、`opus-sys`、`ssc-sys`、`lc3-sys` | 构建 C 编码器并对外提供；每个库一个 crate，使各自的许可证保持分离 |
+| `crates/codecs` | `ldacdec-sys`、`lhdcv5-dec-sys` | 构建 A2DP 接收工具的 LDAC 和 LHDC V5 解码器并对外提供 |
 | `crates/codecs` | `sbc-voice-sys` | 独立于协议栈构建 BTstack 自带的编解码器：SBC 解码器、mSBC 编码器和解码器、CVSD 丢包补偿 |
 | `crates/codecs` | `a2dp-caps` | A2DP 编解码器及其协商所用的类型（不含编码器）：编解码器表（`CodecKind`）、SBC 和 AAC 的 Codec Information 格式、`Negotiate` trait 及其读取的 `Offer`、配置、开发者模式设置 |
 | `crates/codecs` | `codec-api` | 编码器的公共接口：`Encoder` trait 及其配置和错误类型，以及描述符 trait `Codec`；不含任何编解码器专用内容 |
@@ -267,8 +268,8 @@ flowchart LR
 | `crates/transport` | `driver-logic` | BlueCaster 自有 USB 驱动程序中无需调用 Windows 就能做出的判断，因此不用驱动程序工具包也能测试。只有该驱动程序使用 |
 | `crates/transport` | `driver-info` | 以纯数据表示 Windows 中有关 USB 适配器及其驱动程序的信息：设备的 ID 和状态、驱动程序包的 INF、Zadig 等工具生成的程序包、已安装的驱动程序。由 `win-sys` 读取，供 `bt-chips` 和核心使用 |
 | `crates/platform` | `win-sys` | 没有 Rust 库可用的 Win32 API：MMCSS、默认音频设备（IPolicyConfig）、WLAN API（AFH）、电源通知、Run 注册表项、媒体键、管道的 DACL、权限提升、WinUSB 驱动程序分配（SetupAPI），以及 Windows 自带的蓝牙（其无线电、已配对设备和链接密钥） |
-| `crates/platform` | `mac-sys` | 没有安全的 Rust 库可用的 macOS API：音频线程的调度、音频设备的连接方式及其音量、默认设备、设备变更通知、共享时钟、睡眠和唤醒、电源、macOS 版本、进程的 CPU 时间和线程、为进程停用 App Nap、Wi-Fi 信道，以及菜单栏中的图标。在其他系统上为空 |
-| `crates/platform` | `linux-sys` | 在 Linux 上提高音频线程的优先级：通过 D-Bus 使用 RealtimeKit，或直接调用内核。还从 NetworkManager 读取 Wi-Fi 频率。在其他系统上为空 |
+| `crates/platform` | `mac-sys` | 没有安全的 Rust 库可用的 macOS API：音频线程的调度、音频设备的连接方式及其音量、默认设备、设备变更通知、共享时钟、睡眠和唤醒、电源、macOS 版本、进程的 CPU 时间和线程、为进程停用 App Nap、Wi-Fi 信道、菜单栏中的图标、强调色，以及正在录音的应用。在其他系统上为空 |
+| `crates/platform` | `linux-sys` | 没有安全的 Rust 库可用的 Linux 服务：提高音频线程的优先级（通过 D-Bus 使用 RealtimeKit，或直接调用内核），并通过 D-Bus 处理睡眠和唤醒、与系统配对的设备、媒体播放器、桌面通知和 Wi-Fi 频率（来自 NetworkManager）。在其他系统上为空 |
 | `crates/platform` | `os-api` | 核心需要操作系统提供的功能：每种角色一个 trait（加密文件、USB 适配器、Windows 自带的蓝牙、Wi-Fi、电源、系统信息、进程、输入、名称）及其数据类型 |
 | `crates/platform` | `os-host` | 实现 `os-api` 的 trait：在 Windows 上使用 `win-sys`，在 macOS 上使用 `mac-sys`，在 Linux 上使用 `linux-sys`、内核和 D-Bus |
 | `crates/platform` | `ipc` | 核心与窗口共享的协议类型（serde；用 `ts-rs` 生成 TypeScript 类型）、消息分帧，以及用于 Linux 和 macOS 的 Unix 域套接字 |
@@ -277,7 +278,7 @@ flowchart LR
 | `crates/platform` | `extern-version` | 构建时检查 `extern/` 中的每个库是否位于 `extern/versions.txt` 列出的提交 |
 | `crates/app` | `bluecaster-core`（目录 `core`） | 状态机、重新连接、睡眠 / 恢复、配置文件、设置和 v1 迁移、音量同步、输出静音、更新检查、Realtek 固件下载、接收器测试客户端、统计 |
 | `crates/app` | `ui-model` | 不依赖窗口本身的窗口逻辑：窗口所见的核心状态、翻译、格式化以及各页面的规则；全部可用普通的 `cargo test` 测试 |
-| `crates/app` | `ui-host` | 窗口进程中与界面无关的工作：与核心的连接、应用内更新（用 `minisign-verify` 校验签名）、服务附加组件、单实例处理和日志。在 Windows 以外的系统上，只有与核心的连接、单实例处理和日志可用 |
+| `crates/app` | `ui-host` | 窗口进程中与界面无关的工作：与核心的连接、应用内更新（用 `minisign-verify` 校验签名）、服务附加组件、单实例处理和日志。在 Windows 以外的系统上，没有服务附加组件，有更新时只会提示，不会安装 |
 | `crates/vendored` | `nusb`、`gpui-pre-windows`、`accesskit-windows` | 经 BlueCaster 修改的第三方 crate，用来替代其 crates.io 版本 |
 | `app/src` | `bluecaster-core-exe`（`app/src/core`） | `bluecaster-core.exe`：核心、托盘（`tao` 事件循环上的 `tray-icon`）、IPC 服务器、`--cli` |
 | `app/src` | `bluecaster-ui`（`app/src/ui`） | `bluecaster.exe`：基于 GPUI（`gpui-kit`）的页面、控件和主题，以及托盘浮出窗口。在 macOS 上有菜单栏图标（`os/macos`），没有浮出窗口；不同系统的代码分别位于 `os/windows` 和 `os/portable` |
@@ -759,7 +760,7 @@ AAC 和 SBC 使用 A2DP 规范中定义的标准 A2DP 编解码器 ID。
 | `hci_<date>_<time>.pklg` | 你自己开始的 HCI 捕获（诊断）。其中保留配对密钥，因此不会放入诊断包 |
 | `logs\hci\*.pklg` | HCI 捕获：飞行记录器在串流失败或连接断开时写入的捕获（保留最新的 10 个） |
 | `logs\probe\` | 芯片探测和芯片脚本的报告（最新的 10 个） |
-| `logs\crash\` | 崩溃报告：每次崩溃一个小型转储（`*.dmp`）和一个文本文件（每个程序最新的 5 个） |
+| `logs\crash\` | 崩溃报告：每次崩溃一个文本文件，在 Windows 上还有一个小型转储（`*.dmp`）（每个程序最新的 5 个） |
 | `logs\bundles\*.zip` | 诊断包（最新的 3 个） |
 | `backup\v1\` | v1 设置的副本，在 v2 首次启动时创建一次 |
 | `backup\v2\` | 2.0.x 设置和配对的副本，在 3.0.0 首次启动时创建一次 |

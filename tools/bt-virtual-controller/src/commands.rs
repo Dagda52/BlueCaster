@@ -58,6 +58,7 @@ commands! {
 
     SNIFF_MODE 0x0803 Some((4, 2)), Status;
     EXIT_SNIFF_MODE 0x0804 Some((4, 3)), Status;
+    QOS_SETUP 0x0807 Some((4, 6)), Status;
     ROLE_DISCOVERY 0x0809 Some((4, 7)), Complete;
     SWITCH_ROLE 0x080B Some((5, 0)), Status;
     READ_LINK_POLICY 0x080C Some((5, 1)), Complete;

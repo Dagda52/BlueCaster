@@ -288,7 +288,7 @@ BlueCaster usa el primer adaptador con WinUSB que encuentra. Para usar otro, pul
 
 ## Linux (experimental) {#linux}
 
-Todavía no hay una versión para Linux. Puede compilar `bluecaster-core`, el programa de línea de comandos de BlueCaster, [desde el código fuente](building#linux). BlueCaster aún no se ha probado en Linux con adaptadores USB reales.
+Todavía no hay una versión para Linux, pero puede compilar BlueCaster [desde el código fuente](building#linux). BlueCaster aún no se ha probado en Linux con adaptadores USB reales, ni su ventana en un escritorio Linux real. Esta guía usa `bluecaster-core`, el programa de línea de comandos de BlueCaster.
 
 En Linux no hace falta instalar ningún controlador. BlueCaster puede usar un adaptador de dos formas y elige una automáticamente:
 
@@ -334,7 +334,7 @@ En Debian y Ubuntu, un paquete prepara las dos formas a la vez, así que puede o
 
 4. Si el adaptador ya estaba conectado, desconéctelo y vuelva a conectarlo.
 
-Ahora puede ejecutar `bluecaster-core` desde cualquier carpeta. BlueCaster no aparece en el menú de aplicaciones, porque en Linux todavía no tiene ventana.
+Ahora puede ejecutar `bluecaster-core` desde cualquier carpeta. El paquete todavía no incluye la ventana de BlueCaster, por lo que BlueCaster no aparece en el menú de aplicaciones.
 
 - **Actualizaciones:** Cree e instale el paquete nuevo. Después no hace falta ejecutar ningún script.
 - **Desinstalación:** Ejecute `sudo apt remove bluecaster`. Su configuración y sus emparejamientos se conservan.
@@ -385,9 +385,12 @@ Mientras BlueCaster se ejecuta en segundo plano, otros programas pueden controla
 
    Si también instaló la regla de udev y el chip de su adaptador no necesita firmware, añada `--adapter-way system`.
 
+   Si los auriculares ya están emparejados en la configuración de Bluetooth del sistema, puede omitir `-d`: BlueCaster se conecta al primer dispositivo de audio emparejado. `target/release/bluecaster-core -l` muestra los dispositivos emparejados con sus direcciones. Aun así, debe emparejar los auriculares con BlueCaster, así que póngalos en modo de emparejamiento la primera vez.
+
 - **Permisos:** El programa auxiliar abre el adaptador para BlueCaster, así que puede ejecutar BlueCaster sin `sudo`. Todos los usuarios de este equipo pueden usar el programa auxiliar.
 - **Actualizaciones:** Vuelva a ejecutar el script de instalación después de actualizar BlueCaster.
 - **Adaptador en uso:** Si BlueCaster indica que el adaptador está en uso, desactive el Bluetooth en la configuración del sistema e inténtelo de nuevo.
+- **Bluetooth desactivado:** Si BlueCaster indica que el Bluetooth está desactivado, desactive el modo avión o active el Bluetooth en la configuración del sistema e inténtelo de nuevo.
 - **Devolver el adaptador al sistema:** Cierre BlueCaster. Si el Bluetooth sigue desactivado, actívelo en la configuración del sistema.
 
 ### Usar el adaptador directamente {#linux-direct}
@@ -458,6 +461,15 @@ Mientras el micrófono está activado, el sistema tiene un dispositivo de entrad
 
 - `--headset-mic auto` todavía no funciona en Linux. Esta opción activa el micrófono solo mientras una aplicación está grabando.
 - El uso del micrófono con BlueCaster en Linux todavía no se ha probado con auriculares reales.
+
+### Botones multimedia, notificaciones y suspensión {#linux-desktop}
+
+- **Botones multimedia:** Los botones de reproducción, pausa, detención y cambio de pista de los auriculares controlan el reproductor que está sonando o el último que usó. El reproductor debe ser compatible con los controles multimedia de su escritorio.
+- **Información de la pista:** Los auriculares LE Audio también pueden consultar el título, la duración y la posición de la pista actual.
+- **Notificaciones:** Mientras BlueCaster [se ejecuta en segundo plano](integration#socket), el escritorio muestra una notificación cuando los auriculares se conectan o tienen poca batería.
+- **Suspensión:** BlueCaster vuelve a conectarse a los auriculares cuando el equipo sale de la suspensión. Para ello se necesita systemd o elogind.
+
+Estas funciones aún no se han probado con auriculares reales ni en un escritorio real.
 
 ## macOS (experimental) {#macos}
 

@@ -77,7 +77,7 @@ flowchart TB
   - Fechar a janela, ou uma falha da janela, não interrompe o áudio.
   - Fechar a janela apenas a oculta, por isso reabri-la pela área de notificação é instantâneo.
 - **O Linux e o macOS são diferentes do Windows.**
-  - No Linux, ainda não há janela nem ícone na área de notificação.
+  - No Linux, ainda não há ícone na área de notificação. A janela ainda não foi testada em uma área de trabalho Linux real.
   - No macOS, a janela tem um ícone na barra de menus em vez do ícone na área de notificação. Nesse sistema, encerrar o BlueCaster também encerra o núcleo.
   - O `bluecaster-core` sem `--cli` permanece em execução, e outros programas controlam o núcleo pelo socket dele.
   - Somente um núcleo pode usar o socket. Um segundo núcleo apenas informa que o BlueCaster já está em execução.
@@ -219,7 +219,7 @@ O comando `python tools/check_layers.py` verifica essas regras e também é exec
 
 | Pasta | Crate | O que faz |
 |:--|:--|:--|
-| `crates/audio` | `audio-capture` | Captura WASAPI (crate `wasapi`): loopback do sistema, dispositivo virtual, um aplicativo (loopback de processo); no Linux, captura PipeWire (crate `pipewire`): dispositivo de saída padrão, dispositivo de saída próprio do BlueCaster, um aplicativo; no macOS, captura Core Audio (crate `cpal`): um dispositivo de saída ou de entrada; lista de aplicativos, tom de teste, reabertura de uma fonte que parou (`supervise`) |
+| `crates/audio` | `audio-capture` | Captura WASAPI (crate `wasapi`): loopback do sistema, dispositivo virtual, um aplicativo (loopback de processo), o cabo virtual próprio do BlueCaster; no Linux, captura PipeWire (crate `pipewire`): dispositivo de saída padrão, dispositivo de saída próprio do BlueCaster, um aplicativo; no macOS, captura Core Audio (crate `cpal`): um dispositivo de saída ou de entrada; lista de aplicativos, tom de teste, reabertura de uma fonte que parou (`supervise`) |
 | `crates/audio` | `audio-render` | Reprodução: o microfone do headset e a música da ferramenta de receptor A2DP em um dispositivo de saída (WASAPI, Core Audio ou PipeWire), o dispositivo de microfone próprio do BlueCaster no Linux, arquivos WAV, sinais de teste em uma segunda saída |
 | `crates/audio` | `audio-devices` | Os dispositivos de áudio do sistema: listas de dispositivos, dispositivo padrão, volume de saída, volume por aplicativo (Mixer de volume, somente no Windows e no Linux) |
 | `crates/audio` | `audio-driver-proto` | As mensagens entre o aplicativo e o driver de áudio virtual do próprio BlueCaster |
@@ -227,6 +227,7 @@ O comando `python tools/check_layers.py` verifica essas regras e também é exec
 | `crates/audio` | `resample` | Converte a taxa de amostragem do áudio em tempo real nos sistemas cuja API de áudio não faz isso. A conversão é limitada em banda e pode ser executada com segurança em um callback de áudio |
 | `crates/audio` | `test-signal` | Sinais de teste para medições (tom, varredura, ruído, cliques) e os arquivos WAV deles |
 | `crates/codecs` | `ldac-sys`, `openaptx-sys`, `fdkaac-sys`, `lhdcv5-sys`, `opus-sys`, `ssc-sys`, `lc3-sys` | Compilam os codificadores em C e os expõem; um crate por biblioteca, para que cada licença fique separada |
+| `crates/codecs` | `ldacdec-sys`, `lhdcv5-dec-sys` | Compilam os decodificadores LDAC e LHDC V5 da ferramenta de receptor A2DP e os expõem |
 | `crates/codecs` | `sbc-voice-sys` | Compila os codecs que acompanham o BTstack, separados da pilha: o decodificador SBC, o codificador e o decodificador mSBC, a ocultação de pacotes CVSD perdidos |
 | `crates/codecs` | `a2dp-caps` | Os codecs A2DP e os tipos da negociação deles, sem codificadores: a tabela de codecs (`CodecKind`), o formato da Codec Information de SBC e AAC, o trait `Negotiate` com a `Offer` que ele lê, os tipos de configuração, os ajustes do modo de desenvolvedor |
 | `crates/codecs` | `codec-api` | O contrato dos codificadores: o trait `Encoder` com seus tipos de configuração e de erro, e o trait `Codec` dos descritores; nada específico de um só codec |
@@ -267,8 +268,8 @@ O comando `python tools/check_layers.py` verifica essas regras e também é exec
 | `crates/transport` | `driver-logic` | O que o driver USB próprio do BlueCaster decide sem chamar o Windows, para poder ser testado sem o kit de drivers. Somente o driver o usa |
 | `crates/transport` | `driver-info` | O que o Windows sabe sobre um adaptador USB e seu driver, como dados simples: o dispositivo com seus IDs e seu status, os INFs dos pacotes de driver, os pacotes gerados por ferramentas como o Zadig e o driver instalado. O `win-sys` lê os dados; o `bt-chips` e o núcleo os utilizam |
 | `crates/platform` | `win-sys` | APIs do Win32 sem biblioteca Rust: MMCSS, o dispositivo de áudio padrão (IPolicyConfig), a API de WLAN (AFH), notificações de energia, a chave Run, as teclas de mídia, a DACL do pipe, a elevação, a atribuição do driver WinUSB (SetupAPI) e o Bluetooth do próprio Windows (rádios, dispositivos pareados e chaves de conexão) |
-| `crates/platform` | `mac-sys` | APIs do macOS sem biblioteca Rust segura: o agendamento das threads de áudio, o tipo de conexão de um dispositivo de áudio, o volume dele, o dispositivo padrão, as notificações quando os dispositivos mudam, o relógio compartilhado, suspensão e retomada, a fonte de energia, a versão do macOS, o tempo de CPU e as threads do processo, a desativação do App Nap para o processo, os canais Wi-Fi e o ícone na barra de menus. Fica vazio nos outros sistemas |
-| `crates/platform` | `linux-sys` | Aumenta a prioridade das threads de áudio no Linux, com o RealtimeKit via D-Bus ou chamando o kernel diretamente. Também lê as frequências do Wi-Fi no NetworkManager. Fica vazio nos outros sistemas |
+| `crates/platform` | `mac-sys` | APIs do macOS sem biblioteca Rust segura: o agendamento das threads de áudio, o tipo de conexão de um dispositivo de áudio, o volume dele, o dispositivo padrão, as notificações quando os dispositivos mudam, o relógio compartilhado, suspensão e retomada, a fonte de energia, a versão do macOS, o tempo de CPU e as threads do processo, a desativação do App Nap para o processo, os canais Wi-Fi, o ícone na barra de menus, a cor de destaque e os aplicativos que estão gravando. Fica vazio nos outros sistemas |
+| `crates/platform` | `linux-sys` | Serviços do Linux sem biblioteca Rust segura: aumenta a prioridade das threads de áudio (com o RealtimeKit via D-Bus ou chamando o kernel diretamente) e usa o D-Bus para suspensão e retomada, dispositivos pareados com o sistema, players de mídia, notificações da área de trabalho e as frequências do Wi-Fi (lidas no NetworkManager). Fica vazio nos outros sistemas |
 | `crates/platform` | `os-api` | O que o núcleo precisa do sistema operacional, com um trait por função (arquivos criptografados, adaptadores USB, o Bluetooth do Windows, Wi-Fi, energia, informações do sistema, o processo, entrada e nomes), e seus tipos de dados |
 | `crates/platform` | `os-host` | Implementa os traits do `os-api`: com o `win-sys` no Windows, com o `mac-sys` no macOS e com o `linux-sys`, o kernel e o D-Bus no Linux |
 | `crates/platform` | `ipc` | Os tipos do protocolo compartilhados pelo núcleo e pela janela (serde; tipos TypeScript gerados com `ts-rs`), o enquadramento das mensagens e o socket de domínio Unix para Linux e macOS |
@@ -277,7 +278,7 @@ O comando `python tools/check_layers.py` verifica essas regras e também é exec
 | `crates/platform` | `extern-version` | Verifica na compilação se cada biblioteca em `extern/` está no commit listado em `extern/versions.txt` |
 | `crates/app` | `bluecaster-core` (diretório `core`) | A máquina de estados, as reconexões, suspensão / retomada, os perfis, as configurações e a migração da v1, a sincronização de volume, o silenciamento da saída, a verificação de atualizações, o download do firmware Realtek, o cliente do teste com receptor, as estatísticas |
 | `crates/app` | `ui-model` | A lógica da janela sem a janela: o estado do núcleo como a janela o vê, as traduções, a formatação e as regras das telas; um simples `cargo test` cobre tudo isso |
-| `crates/app` | `ui-host` | A parte do processo da janela fora da interface: a conexão com o núcleo, as atualizações dentro do aplicativo (assinaturas verificadas com `minisign-verify`), o complemento de serviço, o controle de instância única e o registro. Fora do Windows, só funcionam a conexão, o controle de instância única e o registro |
+| `crates/app` | `ui-host` | A parte do processo da janela fora da interface: a conexão com o núcleo, as atualizações dentro do aplicativo (assinaturas verificadas com `minisign-verify`), o complemento de serviço, o controle de instância única e o registro. Fora do Windows, não há complemento de serviço, e as atualizações são anunciadas, mas não instaladas |
 | `crates/vendored` | `nusb`, `gpui-pre-windows`, `accesskit-windows` | Crates de terceiros com alterações do BlueCaster, usados no lugar das versões do crates.io |
 | `app/src` | `bluecaster-core-exe` (`app/src/core`) | `bluecaster-core.exe`: núcleo, área de notificação (`tray-icon` em um loop de eventos `tao`), servidor IPC, `--cli` |
 | `app/src` | `bluecaster-ui` (`app/src/ui`) | `bluecaster.exe`: as telas, os controles e o tema, construídos sobre o GPUI (`gpui-kit`), e a janela da área de notificação. No macOS, há um ícone na barra de menus (`os/macos`) e não há janela da área de notificação; `os/windows` e `os/portable` contêm o código que difere |
@@ -759,7 +760,7 @@ Tudo é armazenado na pasta de configurações: `%APPDATA%\BlueCaster` no Window
 | `hci_<date>_<time>.pklg` | Capturas HCI que você mesmo inicia (Diagnóstico). Elas contêm as chaves de pareamento, por isso não entram nos pacotes de diagnóstico |
 | `logs\hci\*.pklg` | Capturas HCI: as do gravador de bordo, gravadas quando uma transmissão falha ou uma conexão é perdida (as 10 mais recentes) |
 | `logs\probe\` | Relatórios da sondagem do chip e dos scripts do chip (os 10 mais recentes) |
-| `logs\crash\` | Relatórios de falhas: um minidump (`*.dmp`) e um arquivo de texto por falha (os 5 mais recentes por programa) |
+| `logs\crash\` | Relatórios de falhas: um arquivo de texto por falha e, no Windows, também um minidump (`*.dmp`) (os 5 mais recentes por programa) |
 | `logs\bundles\*.zip` | Pacotes de diagnóstico (os 3 mais recentes) |
 | `backup\v1\` | Uma cópia das configurações da v1, criada uma única vez na primeira inicialização da v2 |
 | `backup\v2\` | Uma cópia das configurações e dos pareamentos da 2.0.x, criada uma única vez na primeira inicialização da 3.0.0 |

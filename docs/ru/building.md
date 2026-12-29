@@ -68,11 +68,12 @@ cargo build --release -p bluecaster-core-exe -p bluecaster-driver -p bluecaster-
 
 ## Сборка в Linux {#linux}
 
-В Linux можно собрать программу командной строки `bluecaster-core` и её вспомогательную программу `bluecaster-hci-open`. Окна нет. В Ubuntu 24.04 или Debian установите нужные пакеты, затем запустите сборку:
+В Linux можно собрать окно (`bluecaster`), программу командной строки (`bluecaster-core`) и её вспомогательную программу (`bluecaster-hci-open`). На реальном рабочем столе Linux окно ещё не проверялось. В Ubuntu 24.04 или Debian установите нужные пакеты, затем запустите сборку:
 
 ```bash
-sudo apt install build-essential cmake pkg-config libpipewire-0.3-dev libclang-dev
-cargo build --release -p bluecaster-core-exe -p bluecaster-hci-open
+sudo apt install build-essential cmake pkg-config libpipewire-0.3-dev libclang-dev \
+    libwayland-dev libxkbcommon-x11-dev libfontconfig-dev fonts-dejavu-core
+cargo build --release -p bluecaster-ui -p bluecaster-core-exe -p bluecaster-hci-open
 ```
 
 Тестам, которые захватывают и воспроизводят звук, нужны ещё пакеты `pipewire`, `pipewire-bin` и `wireplumber`. Тесты работают в собственном сеансе PipeWire, отдельном от сеанса рабочего стола:
@@ -80,9 +81,13 @@ cargo build --release -p bluecaster-core-exe -p bluecaster-hci-open
 ```bash
 cargo build --release -p bluecaster-emu-test
 target/release/bluecaster-emu-pipewire cargo test -p audio-capture -p audio-render --test pipewire -- --test-threads 1
+target/release/bluecaster-emu-pipewire cargo test -p audio-devices --test pipewire -- --test-threads 1
+target/release/bluecaster-emu-pipewire cargo test -p bluecaster-core --test pipewire_volume -- --test-threads 1
 ```
 
-Программа запускается командой `target/release/bluecaster-core --cli`. Как настроить доступ к адаптеру и выбрать звук для передачи, описано в [руководстве по настройке](setup#linux).
+Окно открывается командой `target/release/bluecaster`. Если закрыть окно, звук не прервётся. Чтобы выйти из BlueCaster, выполните `target/release/bluecaster-core --quit`.
+
+Чтобы работать с BlueCaster из командной строки, выполните `target/release/bluecaster-core --cli`. Как настроить доступ к адаптеру и выбрать звук для передачи, описано в [руководстве по настройке](setup#linux).
 
 ## Сборка в macOS {#macos}
 
@@ -139,7 +144,7 @@ BlueCaster/
 │   ├── bluecaster-usb/     USB driver for the Bluetooth adapter
 │   └── bluecaster-audio/   Virtual audio cable
 ├── installer/              Release script, Inno Setup script, updater notes (installer/README.md)
-├── packaging/              Linux: Debian package script, udev rule, scripts for adapter access; macOS: app bundle script
+├── packaging/              Linux: Debian package script, desktop and service files, udev rule, scripts for adapter access; macOS: app bundle script
 ├── compat/                 MSVC compatibility headers for the AOSP code
 ├── docs/                   Documentation (this site)
 ├── extern/                 Third-party C libraries (git submodules)
@@ -163,7 +168,8 @@ BlueCaster/
     ├── sign-update/        Signs the installer for in-app updates
     ├── ui-shot/            Takes screenshots of the window's screens
     ├── check_lang.py       Checks the language files
-    └── check_layers.py     Checks the dependencies between the crate layers
+    ├── check_layers.py     Checks the dependencies between the crate layers
+    └── check_lproj.py      Checks the permission texts of the macOS app
 ```
 
 ## Тесты {#tests}
@@ -174,6 +180,7 @@ cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 python tools/check_lang.py
 python tools/check_layers.py
+python tools/check_lproj.py
 ```
 
 `cargo test --workspace` проверяет и окно. `ui-model` содержит правила экранов, переводы и форматирование, и для его тестов окно не нужно.
@@ -247,7 +254,7 @@ flowchart LR
 - BlueCaster и наушники согласовали запрошенный кодек.
 - `bluecaster_decode` не находит проблем ни на одной из сторон.
 - Наушники получили все пакеты, и отправлено не менее 90% запрошенной длительности.
-- Декодированный звук одинаков на обеих сторонах и совпадает с тестовым сигналом. Для LDAC, LHDC V5 и aptX Adaptive нет декодера с открытым исходным кодом, поэтому их звук не сравнивается.
+- Декодированный звук одинаков на обеих сторонах и совпадает с тестовым сигналом. Звук LDAC, LHDC V5 и aptX Adaptive не сравнивается, потому что `bluecaster_decode` не может его декодировать.
 
 ### Параметры теста {#options}
 
@@ -290,6 +297,8 @@ flowchart LR
 | libopenaptx | подмодуль git | 0.2.0 (не обновлять) | LGPL-2.1+ |
 | fdk-aac | подмодуль git | v3.0.0 | FDK AAC License |
 | Кодировщик LHDC V5 | подмодуль git | как зафиксировано | Apache-2.0 |
+| Декодер LHDC V5 | копия в `crates/codecs/lhdcv5-dec-sys` | как скопировано | Apache-2.0 |
+| Декодер LDAC (libldacdec) | подмодуль git | как зафиксировано | MIT |
 | libopus | подмодуль git | v1.6.1 | BSD-3-Clause |
 | Кодировщик SSC | подмодуль git | как зафиксировано | BSD-3-Clause |
 | GPUI, крейты Rust | Cargo | `Cargo.lock` | MIT / Apache-2.0 и другие (`licenses/third-party/rust-crates.txt` в выпуске) |

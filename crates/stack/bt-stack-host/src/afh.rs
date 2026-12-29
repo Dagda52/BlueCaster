@@ -6,7 +6,8 @@
 //!
 //! On Realtek controllers, the first start of a stream that takes most of
 //! the radio time ([`bt_api::BusyStart`]) waits until the link hops over the
-//! channels chosen, as in bt-host (stream.rs).
+//! channels chosen, as in bt-host (stream.rs), and page scan is off while it
+//! plays (bt-engine).
 
 use std::sync::{Arc, Condvar, Mutex};
 use std::thread::JoinHandle;

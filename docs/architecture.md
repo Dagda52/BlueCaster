@@ -76,7 +76,7 @@ flowchart TB
   - Closing the window, or a window crash, does not stop the audio.
   - Closing only hides the window, so reopening it from the tray is instant.
 - **Linux and macOS differ from Windows.**
-  - Linux has no window or tray icon yet.
+  - Linux has no tray icon yet. The window has not been tested on a real Linux desktop.
   - On macOS, BlueCaster has a menu bar item instead of a tray icon. Quitting the app also stops the core.
   - `bluecaster-core` without `--cli` keeps running, and other programs control the core over its socket.
   - Only one core can own the socket. Starting a second core reports that BlueCaster is already running.
@@ -219,7 +219,7 @@ Every other crate takes what it needs from the operating system through a hook o
 
 | Folder | Crate | Does |
 |:--|:--|:--|
-| `crates/audio` | `audio-capture` | WASAPI capture (`wasapi` crate): system loopback, virtual device, one application (process loopback); on Linux, PipeWire capture (`pipewire` crate): default output device, BlueCaster's own output device, one application; on macOS, Core Audio capture (`cpal` crate): an output or input device; app list, test tone, reopening a source that stopped (`supervise`) |
+| `crates/audio` | `audio-capture` | WASAPI capture (`wasapi` crate): system loopback, virtual device, one application (process loopback), BlueCaster's own virtual cable; on Linux, PipeWire capture (`pipewire` crate): default output device, BlueCaster's own output device, one application; on macOS, Core Audio capture (`cpal` crate): an output or input device; app list, test tone, reopening a source that stopped (`supervise`) |
 | `crates/audio` | `audio-render` | Playback: the headset microphone and the A2DP sink tool's music played on an output device (WASAPI, Core Audio or PipeWire), BlueCaster's own microphone device on Linux, WAV files, test signals on a second output |
 | `crates/audio` | `audio-devices` | The system's audio devices: device lists, the default device, output volume, per-app volume (Volume Mixer, Windows and Linux) |
 | `crates/audio` | `audio-driver-proto` | The messages between the app and BlueCaster's own virtual audio driver |
@@ -227,6 +227,7 @@ Every other crate takes what it needs from the operating system through a hook o
 | `crates/audio` | `resample` | Converts the sample rate of streaming audio on systems whose audio API does not. Band-limited, and safe to run in an audio callback |
 | `crates/audio` | `test-signal` | Test signals for measurements (tone, sweep, noise, clicks) and WAV files of them |
 | `crates/codecs` | `ldac-sys`, `openaptx-sys`, `fdkaac-sys`, `lhdcv5-sys`, `opus-sys`, `ssc-sys`, `lc3-sys` | Build the C encoders and expose them; one crate per library, so each license stays separate |
+| `crates/codecs` | `ldacdec-sys`, `lhdcv5-dec-sys` | Build the LDAC and LHDC V5 decoders of the A2DP sink tool and expose them |
 | `crates/codecs` | `sbc-voice-sys` | Builds BTstack's codecs separately from the stack: the SBC decoder, the mSBC encoder and decoder, CVSD packet loss concealment |
 | `crates/codecs` | `a2dp-caps` | A2DP codec identities and the types of the negotiation, without encoders: the codec table (`CodecKind`), the layout of SBC's and AAC's Codec Information, the `Negotiate` trait and the `Offer` it reads, the configuration types, the developer overrides |
 | `crates/codecs` | `codec-api` | The encoder contract: the `Encoder` trait with its configuration and error types, and the `Codec` descriptor trait; nothing specific to one codec |
@@ -267,8 +268,8 @@ Every other crate takes what it needs from the operating system through a hook o
 | `crates/transport` | `driver-logic` | What BlueCaster's own USB driver decides without calling Windows, so it can be tested without the driver kit. Only the driver uses it |
 | `crates/transport` | `driver-info` | What Windows says about a USB adapter and its driver, as plain data: the device with its IDs and status, driver package INFs, packages that a tool such as Zadig generated, the installed driver. `win-sys` reads it; `bt-chips` and the core use it |
 | `crates/platform` | `win-sys` | Win32 APIs without a Rust library: MMCSS, the default audio device (IPolicyConfig), the WLAN API (AFH), power notifications, the Run key, media keys, the pipe's DACL, elevation, the WinUSB driver assignment (SetupAPI), and Windows' own Bluetooth (its radios, paired devices and link keys) |
-| `crates/platform` | `mac-sys` | macOS APIs without a safe Rust library: the scheduling of the audio threads, how an audio device is connected, its volume, the default device, notifications when the devices change, the shared clock, sleep and wake, the power source, the macOS version, the CPU time and threads of the process, its App Nap opt-out, the Wi-Fi channels, and the item in the menu bar. Empty on other systems |
-| `crates/platform` | `linux-sys` | Raises the priority of the audio threads on Linux, either through RealtimeKit over D-Bus or by calling the kernel directly. Also reads the Wi-Fi frequencies from NetworkManager. Empty on other systems |
+| `crates/platform` | `mac-sys` | macOS APIs without a safe Rust library: the scheduling of the audio threads, how an audio device is connected, its volume, the default device, notifications when the devices change, the shared clock, sleep and wake, the power source, the macOS version, the CPU time and threads of the process, its App Nap opt-out, the Wi-Fi channels, the item in the menu bar, the accent color, and which apps are recording. Empty on other systems |
+| `crates/platform` | `linux-sys` | Linux services without a safe Rust library: raises the priority of the audio threads (through RealtimeKit over D-Bus, or by calling the kernel directly), and uses D-Bus for sleep and wake, the devices paired with the system, media players, desktop notifications and the Wi-Fi frequencies (from NetworkManager). Empty on other systems |
 | `crates/platform` | `os-api` | What the core needs from the operating system, as one trait per role (encrypted files, USB adapters, Windows' own Bluetooth, Wi-Fi, power, system information, the process, input, names), and their data types |
 | `crates/platform` | `os-host` | Implements the `os-api` traits: with `win-sys` on Windows, with `mac-sys` on macOS, and with `linux-sys`, the kernel and D-Bus on Linux |
 | `crates/platform` | `ipc` | The protocol types shared by core and window (serde; TypeScript types generated with `ts-rs`), the message framing, and the Unix domain socket for Linux and macOS |
@@ -277,7 +278,7 @@ Every other crate takes what it needs from the operating system through a hook o
 | `crates/platform` | `extern-version` | Checks at build time that each library in `extern/` is at the commit listed in `extern/versions.txt` |
 | `crates/app` | `bluecaster-core` (directory `core`) | The state machine, reconnects, sleep / resume, profiles, settings and the v1 migration, volume sync, the output mute, update check, Realtek firmware download, the receiver test client, statistics |
 | `crates/app` | `ui-model` | The window's logic without the window: the core's state as the window sees it, translations, formatting and the screens' rules; plain `cargo test` covers all of it |
-| `crates/app` | `ui-host` | The window process's non-UI work: the connection to the core, in-app updates (signatures checked with `minisign-verify`), the service add-on, single-instance handling and the log. Off Windows, only the connection, single-instance handling and the log work |
+| `crates/app` | `ui-host` | The window process's non-UI work: the connection to the core, in-app updates (signatures checked with `minisign-verify`), the service add-on, single-instance handling and the log. Off Windows, there is no service add-on, and updates are announced but not installed |
 | `crates/vendored` | `nusb`, `gpui-pre-windows`, `accesskit-windows` | Third-party crates with BlueCaster's changes, used in place of their crates.io versions |
 | `app/src` | `bluecaster-core-exe` (`app/src/core`) | `bluecaster-core.exe`: core, tray (`tray-icon` on a `tao` event loop), IPC server, `--cli` |
 | `app/src` | `bluecaster-ui` (`app/src/ui`) | `bluecaster.exe`: the screens, controls and theme, built on GPUI (`gpui-kit`), and the tray flyout window. On macOS, the window has a menu bar item (`os/macos`) and no flyout; `os/windows` and `os/portable` hold the code that differs |
@@ -760,7 +761,7 @@ Everything is stored in the settings folder: `%APPDATA%\BlueCaster` on Windows, 
 | `hci_<date>_<time>.pklg` | HCI captures you start yourself (Diagnostics). They keep the pairing keys, so diagnostic bundles leave them out |
 | `logs\hci\*.pklg` | HCI captures: the flight recorder's, written when a stream fails or a connection is lost (the newest 10) |
 | `logs\probe\` | Chip probe and chip script reports (the newest 10) |
-| `logs\crash\` | Crash reports: a minidump (`*.dmp`) and a text file per crash (the newest 5 per program) |
+| `logs\crash\` | Crash reports: a text file per crash, on Windows also a minidump (`*.dmp`) (the newest 5 per program) |
 | `logs\bundles\*.zip` | Diagnostic bundles (the newest 3) |
 | `backup\v1\` | A copy of the v1 settings, made once at the first v2 start |
 | `backup\v2\` | A copy of the 2.0.x settings and pairings, made once at the first 3.0.0 start |

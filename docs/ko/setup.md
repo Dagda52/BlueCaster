@@ -288,7 +288,7 @@ BlueCaster는 WinUSB가 설치된 어댑터 중 처음 찾은 어댑터를 사�
 
 ## Linux (실험적) {#linux}
 
-Linux용 릴리스는 아직 없습니다. BlueCaster의 명령줄 프로그램인 `bluecaster-core`는 [소스에서 빌드](building#linux)할 수 있습니다. Linux에서는 아직 실제 USB 어댑터로 BlueCaster를 테스트하지 않았습니다.
+Linux용 릴리스는 아직 없지만 BlueCaster를 [소스에서 빌드](building#linux)할 수 있습니다. Linux에서는 아직 실제 USB 어댑터로 BlueCaster를 테스트하지 않았고, 실제 Linux 데스크톱에서 창을 테스트하지도 않았습니다. 이 가이드에서는 BlueCaster의 명령줄 프로그램인 `bluecaster-core`를 사용합니다.
 
 Linux에서는 드라이버를 설치할 필요가 없습니다. BlueCaster는 두 가지 방법으로 어댑터를 사용할 수 있으며, 그중 하나를 자동으로 고릅니다.
 
@@ -334,7 +334,7 @@ Debian과 Ubuntu에서는 패키지 하나로 두 방법을 한 번에 설정할
 
 4. 어댑터가 이미 꽂혀 있었다면 뽑았다가 다시 꽂습니다.
 
-이제 어느 폴더에서나 `bluecaster-core`를 실행할 수 있습니다. Linux용 BlueCaster에는 아직 창이 없으므로 앱 메뉴에는 표시되지 않습니다.
+이제 어느 폴더에서나 `bluecaster-core`를 실행할 수 있습니다. 패키지에는 아직 BlueCaster 창이 들어 있지 않으므로 앱 메뉴에는 표시되지 않습니다.
 
 - **업데이트:** 새 패키지를 빌드해서 설치하세요. 그 뒤에 스크립트를 실행할 필요는 없습니다.
 - **제거:** `sudo apt remove bluecaster`를 실행하세요. 설정과 페어링은 그대로 남습니다.
@@ -385,9 +385,12 @@ BlueCaster가 백그라운드에서 실행되는 동안 다른 프로그램이 [
 
    udev 규칙도 설치했고 어댑터의 칩에 펌웨어가 필요 없다면 `--adapter-way system`을 추가하세요.
 
+   헤드폰이 시스템의 Bluetooth 설정에서 이미 페어링되어 있으면 `-d`를 생략해도 됩니다. 이때 BlueCaster는 페어링된 첫 번째 오디오 장치에 연결합니다. `target/release/bluecaster-core -l`을 실행하면 페어링된 장치와 주소가 표시됩니다. BlueCaster와는 따로 페어링해야 하므로 처음에는 헤드폰을 페어링 모드로 전환하세요.
+
 - **권한:** 도우미가 BlueCaster 대신 어댑터를 열어 주므로 `sudo` 없이 BlueCaster를 실행할 수 있습니다. 이 컴퓨터의 모든 사용자가 도우미를 쓸 수 있습니다.
 - **업데이트:** BlueCaster를 업데이트한 뒤에는 설치 스크립트를 다시 실행하세요.
 - **어댑터가 사용 중일 때:** BlueCaster가 어댑터가 사용 중이라고 알리면 시스템 설정에서 Bluetooth를 끄고 다시 시도하세요.
+- **Bluetooth가 꺼져 있을 때:** Bluetooth가 꺼져 있다고 BlueCaster가 알리면 비행기 모드를 끄거나 시스템 설정에서 Bluetooth를 켜고 다시 시도하세요.
 - **어댑터를 시스템에 돌려주기:** BlueCaster를 종료하세요. Bluetooth가 꺼진 채로 있으면 시스템 설정에서 Bluetooth를 켜세요.
 
 ### 어댑터 직접 사용 {#linux-direct}
@@ -458,6 +461,15 @@ target/release/bluecaster-core --cli -d XX:XX:XX:XX:XX:XX --headset-mic
 
 - 앱이 녹음하는 동안에만 마이크를 켜는 `--headset-mic auto`는 아직 Linux에서 작동하지 않습니다.
 - Linux에서 BlueCaster의 마이크 기능은 아직 실제 헤드폰으로 테스트하지 않았습니다.
+
+### 미디어 버튼, 알림, 절전 모드 {#linux-desktop}
+
+- **미디어 버튼:** 헤드폰의 재생, 일시 정지, 정지, 곡 이동 버튼으로 재생 중인 미디어 플레이어나 마지막으로 사용한 플레이어를 제어합니다. 플레이어가 데스크톱의 미디어 컨트롤을 지원해야 합니다.
+- **곡 정보:** LE Audio 헤드폰은 현재 곡의 제목, 길이, 재생 위치도 읽을 수 있습니다.
+- **알림:** BlueCaster가 [백그라운드에서 실행 중](integration#socket)이면 헤드폰이 연결되거나 헤드폰 배터리가 부족할 때 데스크톱에 알림이 표시됩니다.
+- **절전 모드:** 컴퓨터가 절전 모드에서 깨어나면 BlueCaster가 헤드폰에 다시 연결합니다. 이 기능에는 systemd나 elogind가 필요합니다.
+
+이 기능들은 아직 실제 헤드폰이나 실제 데스크톱에서 테스트하지 않았습니다.
 
 ## macOS (실험적) {#macos}
 

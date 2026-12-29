@@ -413,6 +413,7 @@ impl Controller {
             cmd::SNIFF_MODE
             | cmd::EXIT_SNIFF_MODE
             | cmd::SNIFF_SUBRATING
+            | cmd::QOS_SETUP
             | cmd::ROLE_DISCOVERY
             | cmd::SWITCH_ROLE
             | cmd::READ_LINK_POLICY

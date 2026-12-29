@@ -298,7 +298,7 @@ Laissez les captures HCI désactivées, sauf si on vous les a demandées. Les ca
 BlueCaster enregistre aussi certaines données en permanence, pour qu'un problème survenu une seule fois puisse quand même être analysé :
 
 - **Enregistreur HCI permanent** : les dernières minutes de trafic Bluetooth, sans les clés d'association, enregistrées dans `logs\hci\` quand un flux échoue ou qu'une connexion est perdue. Les 10 fichiers les plus récents sont conservés.
-- **Rapports de plantage** : un minidump et un fichier texte dans `logs\crash\`. Les 5 plus récents par programme sont conservés.
+- **Rapports de plantage** : un fichier texte dans `logs\crash\` et, sous Windows, un minidump. Les 5 plus récents par programme sont conservés.
 - **Journaux** : le journal d'une journée normale fait bien moins de 1 Mo, et 7 jours sont conservés. Avec la journalisation détaillée, le fichier d'une journée contient au plus 100 Mo de lignes debug.
 
 ### Adaptateur

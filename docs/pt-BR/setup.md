@@ -288,7 +288,7 @@ O BlueCaster usa o primeiro adaptador com WinUSB que encontra. Para usar outro, 
 
 ## Linux (experimental) {#linux}
 
-Ainda não há uma versão para Linux. Você pode compilar o `bluecaster-core`, o programa de linha de comando do BlueCaster, [a partir do código-fonte](building#linux). O BlueCaster ainda não foi testado no Linux com adaptadores USB reais.
+Ainda não há uma versão para Linux, mas você pode compilar o BlueCaster [a partir do código-fonte](building#linux). O BlueCaster ainda não foi testado no Linux com adaptadores USB reais, nem a janela dele em uma área de trabalho Linux real. Este guia usa o `bluecaster-core`, o programa de linha de comando do BlueCaster.
 
 No Linux, você não precisa instalar nenhum driver. O BlueCaster pode usar um adaptador de duas maneiras e escolhe uma delas automaticamente:
 
@@ -334,7 +334,7 @@ No Debian e no Ubuntu, um pacote prepara as duas maneiras de uma só vez, e voc�
 
 4. Se o adaptador já estava conectado, desconecte-o e conecte-o novamente.
 
-Agora você pode executar o `bluecaster-core` em qualquer pasta. O BlueCaster não aparece no menu de aplicativos, porque ainda não tem janela no Linux.
+Agora você pode executar o `bluecaster-core` em qualquer pasta. O pacote ainda não inclui a janela do BlueCaster, por isso o BlueCaster não aparece no menu de aplicativos.
 
 - **Atualizações:** Crie e instale o novo pacote. Não é preciso executar nenhum script depois.
 - **Desinstalação:** Execute `sudo apt remove bluecaster`. Suas configurações e seus pareamentos são mantidos.
@@ -385,9 +385,12 @@ Enquanto o BlueCaster é executado em segundo plano, outros programas podem cont
 
    Se você também instalou a regra do udev e o chip do seu adaptador não precisa de firmware, adicione `--adapter-way system`.
 
+   Se os fones de ouvido já estiverem pareados nas configurações de Bluetooth do sistema, você pode omitir `-d`: o BlueCaster se conecta ao primeiro dispositivo de áudio pareado. `target/release/bluecaster-core -l` lista os dispositivos pareados com seus endereços. Ainda é preciso parear os fones com o BlueCaster, então coloque-os em modo de pareamento na primeira vez.
+
 - **Permissão:** O programa auxiliar abre o adaptador para o BlueCaster, então você pode executar o BlueCaster sem `sudo`. Todos os usuários deste computador podem usar o programa auxiliar.
 - **Atualizações:** Execute o script de instalação novamente depois de atualizar o BlueCaster.
 - **Adaptador em uso:** Se o BlueCaster informar que o adaptador está em uso, desative o Bluetooth nas configurações do sistema e tente novamente.
+- **Bluetooth desativado:** Se o BlueCaster informar que o Bluetooth está desativado, desative o modo avião ou ative o Bluetooth nas configurações do sistema e tente novamente.
 - **Devolver o adaptador ao sistema:** Feche o BlueCaster. Se o Bluetooth continuar desativado, ative o Bluetooth nas configurações do sistema.
 
 ### Usar o adaptador diretamente {#linux-direct}
@@ -458,6 +461,15 @@ Enquanto o microfone está ativado, o sistema tem um dispositivo de entrada cham
 
 - `--headset-mic auto` ainda não funciona no Linux. Essa opção ativa o microfone somente enquanto um aplicativo está gravando.
 - O uso do microfone com o BlueCaster no Linux ainda não foi testado com fones de ouvido reais.
+
+### Botões de mídia, notificações e suspensão {#linux-desktop}
+
+- **Botões de mídia:** Os botões de reproduzir, pausar, parar e trocar de faixa dos fones de ouvido controlam o player que está tocando ou o último que você usou. O player precisa ser compatível com os controles de mídia da sua área de trabalho.
+- **Informações da faixa:** Fones de ouvido LE Audio também podem consultar o título, a duração e a posição da faixa atual.
+- **Notificações:** Enquanto o BlueCaster [é executado em segundo plano](integration#socket), sua área de trabalho mostra uma notificação quando os fones se conectam ou estão com a bateria fraca.
+- **Suspensão:** O BlueCaster se reconecta aos fones quando o computador sai da suspensão. Isso requer o systemd ou o elogind.
+
+Esses recursos ainda não foram testados com fones de ouvido reais nem em uma área de trabalho real.
 
 ## macOS (experimental) {#macos}
 

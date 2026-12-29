@@ -22,7 +22,8 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError, mpsc};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
-use audio_driver_proto::{CAP_STATUS, PacketHeader, Status, VersionInfo, ioctl};
+use audio_driver_proto::volume;
+use audio_driver_proto::{CAP_RATE, CAP_STATUS, PacketHeader, Status, VersionInfo, ioctl};
 
 use crate::{CaptureError, CaptureOptions, DEFAULT_RATE, EndReason, Format, SampleFormat, Shared, Sink};
 use feed::Feed;
@@ -93,6 +94,8 @@ pub(crate) trait Port: Clone + Send + 'static {
 pub(crate) trait Device {
     /// One request that answers at once: the bytes returned, at most `room`
     fn ask(&self, request: u32, room: usize) -> Result<Vec<u8>, Code>;
+    /// Makes the cable faster than the PC's clock, in parts per billion
+    fn set_rate(&self, ppb: i32) -> Result<(), Code>;
     /// Sends [`PENDING_READS`] reads of [`READ_BYTES`]
     fn begin(&mut self) -> Result<(), Code>;
     /// Hands the oldest read to `take` and sends it again; false when it did
@@ -156,6 +159,38 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+/// What a cable does, in one line for the diagnostics: formats, states and
+/// counts, never its name
+pub(crate) fn describe(number: Option<u32>, status: Option<&Status>) -> String {
+    let cable = number.map_or_else(|| "Another cable".into(), |n| format!("Cable {n}"));
+    let Some(s) = status else { return format!("{cable}: no answer from the driver") };
+    let format = |f: Option<audio_driver_proto::Format>| {
+        f.map_or_else(|| "nothing".into(), |f| format!("{} Hz {} bit", f.sample_rate, f.valid_bits))
+    };
+    let level = |level: i32| {
+        if level == volume::SILENT {
+            "silent".into()
+        } else {
+            format!("{:.1} dB", f64::from(level) / f64::from(volume::DECIBEL))
+        }
+    };
+    format!(
+        "{cable}: playing {}, recording {}{}, read directly {}; volume {} / {}; {:+.1} ppm; frames late {}, lost {}, \
+         unread {}; waited {} ms",
+        format(s.speaker),
+        format(s.microphone),
+        if s.protected { ", copy-protected" } else { "" },
+        if s.reader { "yes" } else { "no" },
+        level(s.levels[0]),
+        level(s.levels[1]),
+        f64::from(s.rate_ppb) / 1000.0,
+        s.missed,
+        s.lost,
+        s.dropped,
+        s.held_ms
+    )
+}
+
 /// The cable `number`; without a number, the one with the lowest
 fn choose(mut cables: Vec<Cable>, number: Option<u32>) -> Option<Cable> {
     // Those without a number last
@@ -177,12 +212,16 @@ fn refused(message: impl Into<String>) -> CaptureError {
     CaptureError::Wasapi { context: "opening the cable", message: message.into() }
 }
 
+/// What a cable told on opening
+struct Told {
+    /// None: the driver cannot tell
+    status: Option<Status>,
+    /// It takes a rate correction
+    rate: bool,
+}
+
 /// Opens a cable and checks that this app can read it
-fn connect<P: Port>(
-    port: &P,
-    number: Option<u32>,
-    removal: &Arc<Removal>,
-) -> Result<(P::Device, Option<Status>), CaptureError> {
+fn connect<P: Port>(port: &P, number: Option<u32>, removal: &Arc<Removal>) -> Result<(P::Device, Told), CaptureError> {
     let not_found = || {
         CaptureError::DeviceNotFound(match number {
             Some(n) => format!("BlueCaster cable {n}"),
@@ -218,7 +257,7 @@ fn connect<P: Port>(
         version.protocol_minor,
         status.and_then(|s| s.speaker)
     );
-    Ok((device, status))
+    Ok((device, Told { status, rate: version.capabilities & CAP_RATE != 0 }))
 }
 
 /// A cable that can be read, not open yet
@@ -235,7 +274,7 @@ impl<P: Port> Opened<P> {
     /// Checks that cable `number` (None: the first one) is there and can be
     /// read, and closes it again
     pub fn open(port: P, number: Option<u32>, options: &CaptureOptions) -> Result<Opened<P>, CaptureError> {
-        let (device, status) = connect(&port, number, &Arc::default())?;
+        let (device, Told { status, .. }) = connect(&port, number, &Arc::default())?;
         drop(device);
         let playing = || Some(status?.speaker?.sample_rate);
         let rate = options.preferred_rate.filter(|&r| r > 0).or_else(playing).unwrap_or(DEFAULT_RATE);
@@ -267,10 +306,11 @@ impl<P: Port> Opened<P> {
     fn run(self, sink: Box<dyn Sink>, shared: &Arc<Shared>, ready: &mpsc::SyncSender<Result<(), CaptureError>>) {
         let _guard = crate::PanicGuard(shared.clone());
         let removal = Arc::new(Removal::default());
-        let opened = connect(&self.port, self.number, &removal)
-            .and_then(|(mut device, _)| device.begin().map(|()| device).map_err(|e| failed("reading the cable", e)));
-        let device = match opened {
-            Ok(device) => device,
+        let opened = connect(&self.port, self.number, &removal).and_then(|(mut device, told)| {
+            device.begin().map(|()| (device, told)).map_err(|e| failed("reading the cable", e))
+        });
+        let (device, told) = match opened {
+            Ok(opened) => opened,
             Err(e) => {
                 let _ = ready.send(Err(e));
                 return;
@@ -280,7 +320,7 @@ impl<P: Port> Opened<P> {
         tracing::info!("cable: reading, {} Hz", self.format.sample_rate);
         let _mmcss = crate::register_mmcss();
         let feed = Feed::new(self.format, &self.options, sink, shared.clone());
-        let reason = read(device, feed, &removal, shared, self.port.let_go());
+        let reason = read(device, told.rate, feed, &removal, shared, self.port.let_go());
         tracing::debug!(
             "cable: totals: {} frames, {} silence frames ({} filled), {} discontinuities ({} frames lost)",
             shared.frames.load(Ordering::Relaxed),
@@ -303,12 +343,14 @@ impl<P: Port> Opened<P> {
 /// return.
 fn read(
     mut device: impl Device,
+    mut corrects: bool,
     mut feed: Feed,
     removal: &Removal,
     shared: &Shared,
     let_go: &Mutex<Option<Instant>>,
 ) -> Option<EndReason> {
     let start = Instant::now();
+    let mut ppm = 0;
     loop {
         if shared.stop.load(Ordering::Acquire) {
             return None;
@@ -318,11 +360,25 @@ fn read(
             *lock(let_go) = Some(Instant::now());
             return Some(EndReason::DeviceInvalidated);
         }
+        let wanted = shared.clock_ppm.load(Ordering::Relaxed);
+        if corrects && wanted != ppm {
+            if let Err(code) = device.set_rate(wanted.saturating_mul(1000)) {
+                tracing::warn!("cable: a rate correction of {wanted} ppm failed: error {code}");
+                corrects = false;
+                shared.clock_follows.store(false, Ordering::Relaxed);
+            } else {
+                tracing::debug!("cable: runs {wanted:+} ppm against the PC's clock");
+            }
+            ppm = wanted;
+        }
         let mut taken = Ok(());
         let read = device.read(WAIT, &mut |bytes| taken = feed.read(bytes, start.elapsed()));
         if let Err(e) = taken {
             tracing::warn!("cable: {e}");
             return Some(EndReason::Error(0));
+        }
+        if read == Ok(true) {
+            shared.clock_follows.store(corrects, Ordering::Relaxed);
         }
         if let Err(code) = read {
             tracing::debug!("cable: reading failed: error {code}");
@@ -332,6 +388,9 @@ fn read(
                 EndReason::Error(hresult(code))
             });
         }
-        feed.fill(start.elapsed());
+        if feed.fill(start.elapsed()) {
+            // The silence runs on the PC's clock
+            shared.clock_follows.store(false, Ordering::Relaxed);
+        }
     }
 }

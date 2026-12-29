@@ -288,7 +288,7 @@ BlueCaster verwendet den ersten Adapter mit WinUSB, den es findet. Um einen ande
 
 ## Linux (experimentell) {#linux}
 
-Für Linux gibt es noch kein Release. Sie können `bluecaster-core`, das Befehlszeilenprogramm von BlueCaster, [aus dem Quellcode bauen](building#linux). BlueCaster wurde unter Linux noch nicht mit echten USB-Adaptern getestet.
+Für Linux gibt es noch kein Release, aber Sie können BlueCaster [aus dem Quellcode bauen](building#linux). BlueCaster wurde unter Linux noch nicht mit echten USB-Adaptern getestet und das Fenster noch nicht auf einem echten Linux-Desktop. Diese Anleitung verwendet `bluecaster-core`, das Befehlszeilenprogramm von BlueCaster.
 
 Unter Linux müssen Sie keinen Treiber installieren. BlueCaster kann einen Adapter auf zwei Arten verwenden und wählt automatisch eine davon:
 
@@ -334,7 +334,7 @@ Unter Debian und Ubuntu richtet ein Paket beide Arten auf einmal ein. Die manuel
 
 4. War Ihr Adapter bereits angeschlossen, ziehen Sie ihn ab und stecken Sie ihn wieder ein.
 
-Sie können `bluecaster-core` jetzt aus jedem Ordner starten. Im App-Menü erscheint BlueCaster nicht, weil es unter Linux noch kein Fenster hat.
+Sie können `bluecaster-core` jetzt aus jedem Ordner starten. Das Paket enthält das Fenster von BlueCaster noch nicht, deshalb erscheint BlueCaster nicht im App-Menü.
 
 - **Updates:** Bauen und installieren Sie das neue Paket. Ein Skript müssen Sie danach nicht ausführen.
 - **Deinstallation:** Führen Sie `sudo apt remove bluecaster` aus. Ihre Einstellungen und Kopplungen bleiben erhalten.
@@ -385,9 +385,12 @@ Während BlueCaster im Hintergrund läuft, können andere Programme es über sei
 
    Haben Sie auch die udev-Regel installiert und braucht der Chip Ihres Adapters keine Firmware, fügen Sie `--adapter-way system` hinzu.
 
+   Sind Ihre Kopfhörer bereits in den Bluetooth-Einstellungen des Systems gekoppelt, können Sie `-d` weglassen: BlueCaster verbindet sich dann mit dem ersten gekoppelten Audiogerät. `target/release/bluecaster-core -l` listet die gekoppelten Geräte mit ihren Adressen auf. Mit BlueCaster müssen Sie die Kopfhörer trotzdem koppeln. Versetzen Sie sie dafür beim ersten Mal in den Kopplungsmodus.
+
 - **Berechtigung:** Das Hilfsprogramm öffnet den Adapter für BlueCaster. Sie können BlueCaster daher ohne `sudo` ausführen. Jeder Benutzer dieses Computers kann das Hilfsprogramm verwenden.
 - **Updates:** Führen Sie das Installationsskript erneut aus, nachdem Sie BlueCaster aktualisiert haben.
 - **Adapter in Verwendung:** Meldet BlueCaster, dass der Adapter verwendet wird, schalten Sie Bluetooth in den Systemeinstellungen aus und versuchen Sie es erneut.
+- **Bluetooth ausgeschaltet:** Meldet BlueCaster, dass Bluetooth ausgeschaltet ist, schalten Sie den Flugmodus aus oder Bluetooth in den Systemeinstellungen ein, und versuchen Sie es erneut.
 - **Den Adapter an das System zurückgeben:** Beenden Sie BlueCaster. Bleibt Bluetooth ausgeschaltet, schalten Sie Bluetooth in den Systemeinstellungen ein.
 
 ### Den Adapter direkt verwenden {#linux-direct}
@@ -458,6 +461,15 @@ Solange das Mikrofon eingeschaltet ist, hat Ihr System ein Eingabegerät namens 
 
 - `--headset-mic auto` funktioniert unter Linux noch nicht. Diese Option schaltet das Mikrofon nur ein, während eine App aufnimmt.
 - Das Mikrofon wurde mit BlueCaster unter Linux noch nicht mit echten Kopfhörern getestet.
+
+### Medientasten, Benachrichtigungen und Ruhezustand {#linux-desktop}
+
+- **Medientasten:** Die Tasten für Wiedergabe, Pause, Stopp und Titelwechsel an Ihren Kopfhörern steuern den Mediaplayer, der gerade spielt, oder den zuletzt verwendeten. Der Player muss die Mediensteuerung Ihres Desktops unterstützen.
+- **Titelinformationen:** Kopfhörer mit LE Audio können außerdem Titel, Länge und Position des aktuellen Stücks abrufen.
+- **Benachrichtigungen:** Während BlueCaster [im Hintergrund läuft](integration#socket), zeigt Ihr Desktop eine Benachrichtigung an, wenn sich Ihre Kopfhörer verbinden oder ihr Akku schwach ist.
+- **Ruhezustand:** Wenn Ihr Computer aus dem Ruhezustand aufwacht, verbindet sich BlueCaster wieder mit Ihren Kopfhörern. Dafür ist systemd oder elogind erforderlich.
+
+Diese Funktionen wurden noch nicht mit echten Kopfhörern oder auf einem echten Desktop getestet.
 
 ## macOS (experimentell) {#macos}
 

@@ -15,8 +15,9 @@
 
 use std::time::{Duration, Instant};
 
+use gpui_kit::component::window_paddings;
 use gpui_kit::{
-    AnyWindowHandle, App, AppContext as _, AsyncApp, Bounds, Global, TitlebarOptions, Window,
+    AnyWindowHandle, App, AppContext as _, AsyncApp, Bounds, Decorations, Global, Pixels, TitlebarOptions, Window,
     WindowBackgroundAppearance, WindowBounds, WindowOptions, px, size,
 };
 use ipc::Method;
@@ -121,6 +122,8 @@ pub fn show_main(route: Option<Route>, focus: bool, cx: &mut App) {
         window_background: WindowBackgroundAppearance::Opaque,
         focus,
         show: !crate::demo::hidden(),
+        // The name of the .desktop file, which has the window's icon
+        app_id: cfg!(target_os = "linux").then(|| ui_host::single_instance::IDENTIFIER.to_owned()),
         ..Default::default()
     };
     let mut main_hwnd = 0;
@@ -233,6 +236,18 @@ pub fn close_main(cx: &mut App) {
         main_closing(window, cx);
         window.remove_window();
     });
+}
+
+/// The desktop leaves the title bar and the frame to the window, as GNOME does
+/// on Wayland. The frame is the toolkit's own.
+pub fn draws_title_bar(window: &Window) -> bool {
+    matches!(window.window_decorations(), Decorations::Client { .. })
+}
+
+/// The width inside the window's frame
+pub fn inner_width(window: &Window) -> Pixels {
+    let frame = window_paddings(window);
+    window.viewport_size().width - frame.left - frame.right
 }
 
 /// Minimizes the main window

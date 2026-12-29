@@ -1,6 +1,7 @@
 //! What os/windows/system.rs has, for the other systems: the toolkit does
 //! what they need, so most of it does nothing.
 
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 use gpui_kit::{App, AppContext as _, PathPromptOptions, Task, Window};
@@ -9,6 +10,17 @@ use crate::offers::Offers;
 
 /// What the screens offer here
 pub const OFFERS: Offers = Offers::PORTABLE;
+
+/// The session has a screen to open a window on. Without one the toolkit makes
+/// windows that nobody sees.
+pub fn has_display() -> bool {
+    cfg!(target_os = "macos") || names_display(|name| std::env::var_os(name))
+}
+
+/// The variables that name the session's Wayland or X11 display
+fn names_display(var: impl Fn(&str) -> Option<OsString>) -> bool {
+    ["WAYLAND_DISPLAY", "DISPLAY"].into_iter().any(|name| var(name).is_some_and(|v| !v.is_empty()))
+}
 
 /// Text spoken: mono 16-bit PCM and its sample rate
 pub struct Speech {
@@ -97,4 +109,20 @@ pub fn speak(_text: &str, _lang: &str) -> Result<Speech, String> {
 /// Whether BlueCaster can capture one application here
 pub fn captures_apps() -> bool {
     cfg!(target_os = "linux")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::names_display;
+
+    #[test]
+    fn either_display_will_do() {
+        let with = |set: &'static [(&str, &str)]| {
+            names_display(|name| set.iter().find(|(n, _)| *n == name).map(|(_, value)| value.into()))
+        };
+        assert!(with(&[("WAYLAND_DISPLAY", "wayland-0")]));
+        assert!(with(&[("DISPLAY", ":0")]));
+        assert!(!with(&[]));
+        assert!(!with(&[("WAYLAND_DISPLAY", ""), ("DISPLAY", "")]));
+    }
 }

@@ -172,16 +172,19 @@ Essaie le flux à plusieurs débits et compte les paquets perdus à chacun (voir
 
 ### TWS {#developer-tws}
 
-L'outil contient le **Mixeur matriciel TWS** et **Décalage entre écouteurs**.
+L'outil contient le **Mixeur matriciel TWS**, **Décalage entre écouteurs** et **Balance entre écouteurs**.
 
 **Décalage entre écouteurs** recentre le son des écouteurs true wireless dont les côtés gauche et droit sont décalés en LE Audio.
 
 - Fonctionne pendant la lecture LE Audio (pas avec Auracast).
-- Faites glisser le curseur vers le côté où le son doit se déplacer. Les boutons modifient le décalage de 0,1 ms ou d'une trame du codec. Le décalage des écouteurs correspond souvent à un nombre entier de trames.
+- En Bluetooth classique, activez d'abord **Utiliser la matrice**, puis reconnectez l'appareil.
+- Faites glisser le curseur vers le côté où le son doit se déplacer. Les boutons modifient le décalage de 0,1 ms ou d'une trame du codec (1 ms en Bluetooth classique). Le décalage des écouteurs correspond souvent à un nombre entier de trames.
 - Activez **Mono** pour entendre le même son des deux côtés. Le centre est alors plus facile à trouver.
-- La correction ne s'applique qu'au flux en cours et revient à 0 quand le flux est reconfiguré, car le décalage change généralement. **Mono** reste activé jusqu'à la prochaine connexion.
+- La correction, la balance et **Mono** ne sont pas enregistrés. Ils sont conservés quand vous changez de codec et réinitialisés quand vous connectez d'autres écouteurs ou passez du LE Audio au Bluetooth classique, ou inversement. La correction revient aussi à 0 si la connexion LE Audio est perdue, car le décalage change généralement.
 - Un clic peut se faire entendre quand la correction change.
-- Désactiver **TWS** ou le mode développeur remet la correction à 0 et désactive **Mono**.
+- Désactiver **TWS** ou le mode développeur remet la correction et la balance à 0 et désactive **Mono**.
+
+**Balance entre écouteurs** rend un côté jusqu'à 12 dB plus fort que l'autre. Vous pouvez ainsi vérifier si un écouteur joue moins fort. Le volume de l'autre côté est réduit, ce qui évite toute distorsion.
 
 Si une correction recentre le son, signalez-le sur GitHub en indiquant les écouteurs, l'adaptateur, le codec et le nombre de trames. Ces retours nous aident à mettre au point une correction automatique.
 
@@ -788,9 +791,9 @@ Toute personne qui possède ces clés peut se faire passer pour l'appareil. Ne l
 
 | Composant | Windows 10 (x64 / ARM64) | Windows 11 (x64 / ARM64) | Linux (Ubuntu) |
 |:----------|:----------------:|:----------------:|:--------------:|
-| **BlueCaster** (fenêtre, zone de notification) | ✅ (pas encore essayé sur du vrai matériel) | ✅ | ❌ |
+| **BlueCaster** (fenêtre, zone de notification) | ✅ (pas encore essayé sur du vrai matériel) | ✅ | Expérimental, fenêtre uniquement |
 | `bluecaster-core --cli` (ligne de commande) | ✅ (pas encore essayé sur du vrai matériel) | ✅ | Expérimental, pas encore de version publiée (voir [Linux](setup#linux)) |
-| [Compilation depuis les sources](building) | ✅ (Rust, Visual Studio 2022+) | ✅ (Rust, Visual Studio 2022+) | Ligne de commande uniquement (voir [Compiler sous Linux](building#linux)) |
+| [Compilation depuis les sources](building) | ✅ (Rust, Visual Studio 2022+) | ✅ (Rust, Visual Studio 2022+) | ✅ (voir [Compiler sous Linux](building#linux)) |
 | `bluecaster_decode` (vérificateur de flux) | ✅ | ✅ | ✅ |
 | Test de bout en bout `tools/bluecaster-emu-test` | ✅ | ✅ | ✅ (certains cas nécessitent Windows) |
 | Adaptateur virtuel `bluecaster-emu --controller vhci` | ❌ | ❌ | ✅ |
