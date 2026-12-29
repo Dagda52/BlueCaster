@@ -80,6 +80,8 @@ Os testes que capturam e reproduzem som também precisam dos pacotes `pipewire`,
 ```bash
 cargo build --release -p bluecaster-emu-test
 target/release/bluecaster-emu-pipewire cargo test -p audio-capture -p audio-render --test pipewire -- --test-threads 1
+target/release/bluecaster-emu-pipewire cargo test -p audio-devices --test pipewire -- --test-threads 1
+target/release/bluecaster-emu-pipewire cargo test -p bluecaster-core --test pipewire_volume -- --test-threads 1
 ```
 
 Inicie o programa com `target/release/bluecaster-core --cli`. O [guia de instalação](setup#linux) explica como configurar o acesso ao adaptador e escolher o que enviar.
@@ -139,7 +141,7 @@ BlueCaster/
 │   ├── bluecaster-usb/     Driver USB para o adaptador Bluetooth
 │   └── bluecaster-audio/   Cabo de áudio virtual
 ├── installer/              Script de lançamento, script do Inno Setup, notas do atualizador (installer/README.md)
-├── packaging/              Linux: script do pacote Debian, regra do udev, scripts para o acesso ao adaptador; macOS: script para empacotar o aplicativo
+├── packaging/              Linux: script do pacote Debian, arquivos de desktop e de serviço, regra do udev, scripts para o acesso ao adaptador; macOS: script para empacotar o aplicativo
 ├── compat/                 Cabeçalhos de compatibilidade MSVC para o código do AOSP
 ├── docs/                   Documentação (este site)
 ├── extern/                 Bibliotecas de terceiros em C (submódulos do git)
@@ -163,7 +165,8 @@ BlueCaster/
     ├── sign-update/        Assina o instalador para as atualizações no aplicativo
     ├── ui-shot/            Faz capturas das telas da janela
     ├── check_lang.py       Verifica os arquivos de idioma
-    └── check_layers.py     Verifica as dependências entre as camadas de crates
+    ├── check_layers.py     Verifica as dependências entre as camadas de crates
+    └── check_lproj.py      Verifica os textos de permissão do aplicativo para macOS
 ```
 
 ## Testes {#tests}
@@ -174,6 +177,7 @@ cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 python tools/check_lang.py
 python tools/check_layers.py
+python tools/check_lproj.py
 ```
 
 O `cargo test --workspace` também testa a janela. O `ui-model` contém as regras das telas, as traduções e a formatação, e não precisa de uma janela para ser executado.
@@ -247,7 +251,7 @@ Um codec é aprovado quando todas estas condições são atendidas:
 - O BlueCaster e os fones concordaram em usar o codec solicitado.
 - O `bluecaster_decode` não encontra nenhum problema em nenhum dos lados.
 - Os fones receberam todos os pacotes, e pelo menos 90% da duração solicitada foi enviada.
-- O áudio decodificado é idêntico nos dois lados e corresponde ao tom de teste. LDAC, LHDC V5 e aptX Adaptive não têm decodificador de código aberto, por isso o áudio deles não é comparado.
+- O áudio decodificado é idêntico nos dois lados e corresponde ao tom de teste. O áudio de LDAC, LHDC V5 e aptX Adaptive não é comparado, porque o `bluecaster_decode` não consegue decodificá-lo.
 
 ### Opções {#options}
 
@@ -290,6 +294,8 @@ O Cargo baixa os crates do Rust. As versões dos crates são fixadas no `Cargo.l
 | libopenaptx | submódulo do git | 0.2.0 (não atualizar) | LGPL-2.1+ |
 | fdk-aac | submódulo do git | v3.0.0 | FDK AAC License |
 | Codificador LHDC V5 | submódulo do git | a fixada no submódulo | Apache-2.0 |
+| Decodificador LHDC V5 | cópia em `crates/codecs/lhdcv5-dec-sys` | a copiada | Apache-2.0 |
+| Decodificador LDAC (libldacdec) | submódulo do git | a fixada no submódulo | MIT |
 | libopus | submódulo do git | v1.6.1 | BSD-3-Clause |
 | Codificador SSC | submódulo do git | a fixada no submódulo | BSD-3-Clause |
 | GPUI, crates do Rust | Cargo | `Cargo.lock` | MIT / Apache-2.0 e outras (`licenses/third-party/rust-crates.txt` na versão lançada) |

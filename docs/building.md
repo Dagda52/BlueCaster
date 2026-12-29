@@ -79,6 +79,8 @@ The tests that capture and play sound also need the `pipewire`, `pipewire-bin` a
 ```bash
 cargo build --release -p bluecaster-emu-test
 target/release/bluecaster-emu-pipewire cargo test -p audio-capture -p audio-render --test pipewire -- --test-threads 1
+target/release/bluecaster-emu-pipewire cargo test -p audio-devices --test pipewire -- --test-threads 1
+target/release/bluecaster-emu-pipewire cargo test -p bluecaster-core --test pipewire_volume -- --test-threads 1
 ```
 
 Start the program with `target/release/bluecaster-core --cli`. The [setup guide](setup#linux) explains how to set up adapter access and choose what to send.
@@ -138,7 +140,7 @@ BlueCaster/
 │   ├── bluecaster-usb/     USB driver for the Bluetooth adapter
 │   └── bluecaster-audio/   Virtual audio cable
 ├── installer/              Release script, Inno Setup script, updater notes (installer/README.md)
-├── packaging/              Linux: Debian package script, udev rule, scripts for adapter access; macOS: app bundle script
+├── packaging/              Linux: Debian package script, desktop and service files, udev rule, scripts for adapter access; macOS: app bundle script
 ├── compat/                 MSVC compatibility headers for the AOSP code
 ├── docs/                   Documentation (this site)
 ├── extern/                 Third-party C libraries (git submodules)
@@ -162,7 +164,8 @@ BlueCaster/
     ├── sign-update/        Signs the installer for in-app updates
     ├── ui-shot/            Takes screenshots of the window's screens
     ├── check_lang.py       Checks the language files
-    └── check_layers.py     Checks the dependencies between the crate layers
+    ├── check_layers.py     Checks the dependencies between the crate layers
+    └── check_lproj.py      Checks the permission texts of the macOS app
 ```
 
 ## Tests
@@ -173,6 +176,7 @@ cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 python tools/check_lang.py
 python tools/check_layers.py
+python tools/check_lproj.py
 ```
 
 `cargo test --workspace` also tests the window. `ui-model` holds the screens' rules, the translations and the formatting, and needs no window to run.
@@ -246,7 +250,7 @@ A codec passes when all of these hold:
 - BlueCaster and the headphones agreed on the requested codec.
 - `bluecaster_decode` finds no problem on either side.
 - The headphones received every packet, and at least 90% of the requested duration was sent.
-- The decoded audio is identical on both sides and matches the test tone. LDAC, LHDC V5 and aptX Adaptive have no open-source decoder, so their audio is not compared.
+- The decoded audio is identical on both sides and matches the test tone. LDAC, LHDC V5 and aptX Adaptive audio is not compared, because `bluecaster_decode` cannot decode it.
 
 ### Options
 
@@ -289,6 +293,8 @@ Cargo fetches the Rust crates. Their versions are pinned in `Cargo.lock`, and `c
 | libopenaptx | git submodule | 0.2.0 (do not update) | LGPL-2.1+ |
 | fdk-aac | git submodule | v3.0.0 | FDK AAC License |
 | LHDC V5 encoder | git submodule | as pinned | Apache-2.0 |
+| LHDC V5 decoder | copy in `crates/codecs/lhdcv5-dec-sys` | as copied | Apache-2.0 |
+| LDAC decoder (libldacdec) | git submodule | as pinned | MIT |
 | libopus | git submodule | v1.6.1 | BSD-3-Clause |
 | SSC encoder | git submodule | as pinned | BSD-3-Clause |
 | GPUI, Rust crates | Cargo | `Cargo.lock` | MIT / Apache-2.0 and others (`licenses/third-party/rust-crates.txt` in the release) |

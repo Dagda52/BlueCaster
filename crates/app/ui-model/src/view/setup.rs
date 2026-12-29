@@ -12,7 +12,7 @@ use crate::view::stream::status_text;
 
 /// No profile yet, or no adapter with the WinUSB driver
 pub fn needs_setup(profiles: &[Profile], adapters: &[AdapterInfo]) -> bool {
-    profiles.is_empty() || !adapters.iter().any(|a| a.driver.usable())
+    profiles.is_empty() || !adapters.iter().any(|a| a.usable())
 }
 
 pub const STEP_KEYS: [&str; 4] =
@@ -33,7 +33,9 @@ pub fn heading_shown(step: usize) -> bool {
 /// with the same driver a Realtek chip goes before the others, so that a
 /// PC's built-in adapter (often Intel) is not the one chosen by default
 pub fn supported_first(list: &[AdapterInfo]) -> Vec<AdapterInfo> {
-    let usable = usable_first(list);
+    let mut usable = usable_first(list);
+    // Listed only so that its driver can be restored
+    usable.retain(|a| !a.not_bluetooth());
     // Stable sort: within usable_first's driver rank, Realtek first, else as listed
     let rank = |a: &AdapterInfo| match a.driver {
         DriverKind::Winusb | DriverKind::OwnDriver => 0,
@@ -52,7 +54,7 @@ pub fn chosen_adapter(list: &[AdapterInfo], chosen: Option<&str>) -> Option<Adap
     let list = supported_first(list);
     list.iter()
         .find(|a| Some(a.instance_id.as_str()) == chosen)
-        .or_else(|| list.iter().find(|a| a.driver.usable() && adapter_supported(a)))
+        .or_else(|| list.iter().find(|a| a.usable() && adapter_supported(a)))
         .or_else(|| list.iter().find(|a| adapter_supported(a)))
         .or(list.first())
         .cloned()
@@ -66,7 +68,7 @@ pub fn can_next(step: usize, v1_running: bool, adapter: Option<&AdapterInfo>) ->
     }
     match step {
         0 => adapter.is_some(),
-        1 => adapter.is_some_and(|a| a.driver.usable()),
+        1 => adapter.is_some_and(|a| a.usable()),
         // Audio devices can be added later (issue #86)
         _ => true,
     }
