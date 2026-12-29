@@ -55,8 +55,8 @@ pub(crate) mod autostart {
     /// On Linux `args` say whether only the tray icon shows (start.rs,
     /// `TRAY`). The core looks for the desktop's tray at each start, so the
     /// entry stays right when the tray comes or goes later. Otherwise it is
-    /// the window there too, as this core opens none when it starts. The
-    /// package has no window: the core starts alone.
+    /// the window there too, as this core opens none when it starts.
+    /// Without the window's package, the core starts alone.
     pub(crate) fn command_line(exe: &Path, args: &str) -> String {
         let window = exe.with_file_name("bluecaster");
         if cfg!(target_os = "macos") || (args.is_empty() && window.exists()) {

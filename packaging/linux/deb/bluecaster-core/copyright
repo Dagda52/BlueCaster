@@ -4,7 +4,7 @@ Source: https://github.com/SeiyaFunaokaJP/BlueCaster
 Comment:
  The programs contain libraries under licences of their own, among them files
  of BTstack, which allows use and redistribution only for personal,
- non-commercial purposes. /usr/share/doc/bluecaster/licenses/third-party has
+ non-commercial purposes. /usr/share/doc/bluecaster-core/licenses/third-party has
  the overview (THIRD_PARTY_LICENSES.md) and the text of each licence.
 
 Files: *
@@ -13,7 +13,7 @@ License: Apache-2.0 or Expat
 
 License: Apache-2.0
  The full text is in /usr/share/common-licenses/Apache-2.0 and in
- /usr/share/doc/bluecaster/licenses/bluecaster/LICENSE-APACHE.
+ /usr/share/doc/bluecaster-core/licenses/bluecaster/LICENSE-APACHE.
 
 License: Expat
 @MIT@

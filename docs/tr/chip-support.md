@@ -63,7 +63,7 @@ Aşağıdaki 1-3. adımlar Windows içindir. Linux ve macOS'ta da yonga bilgiler
 
 1. BlueCaster'ı [Linux](building#linux) veya [macOS](building#macos) üzerinde kaynak koddan derleyin.
 2. BlueCaster'ın bağdaştırıcıyı açabildiğinden emin olun. Sürücü yüklemeniz gerekmez.
-   - **Linux:** [udev kuralını](setup#linux-direct) yükleyin, ardından bağdaştırıcıyı çıkarıp yeniden takın. Debian paketi bu kuralı zaten içerir. Araçlar USB bağdaştırıcısını her zaman doğrudan açar. Bu nedenle sistem sürücüsü için olan yardımcı program yeterli değildir.
+   - **Linux:** [udev kuralını](setup#linux-direct) yükleyin, ardından bağdaştırıcıyı çıkarıp yeniden takın. `bluecaster-core` Debian paketi bu kuralı zaten içerir. Araçlar USB bağdaştırıcısını her zaman doğrudan açar. Bu nedenle sistem sürücüsü için olan yardımcı program yeterli değildir.
    - **macOS:** Bağdaştırıcıyı sistemin Bluetooth'u kullanıyorsa [Bluetooth'u kapatın](setup#macos-adapter).
 3. BlueCaster penceresinde, 1. adımdaki gibi **Geliştirici modu** ve **Yonga araçları ve desteklenmeyen bağdaştırıcılar** seçeneklerini açın. Ardından [2. adıma](#step-2-read-what-the-chip-says-chip-probe) geçin.
 

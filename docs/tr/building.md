@@ -89,6 +89,8 @@ Pencereyi `target/release/bluecaster` komutuyla açın. Pencereyi kapattığın�
 
 BlueCaster'ı komut satırından kullanmak için `target/release/bluecaster-core --cli` komutunu çalıştırın. Bağdaştırıcı erişiminin nasıl ayarlanacağı ve gönderilecek sesin nasıl seçileceği [kurulum kılavuzunda](setup#linux) açıklanır.
 
+BlueCaster'ın uygulama menüsünde görünmesi için [Debian paketlerini](setup#linux-package) oluşturup yükleyin.
+
 ## macOS'ta derleme {#macos}
 
 Uygulama için macOS 14.6 veya üzeri gerekir. Xcode'un komut satırı araçlarını (`xcode-select --install`) ve Rust'ı yükleyin, ardından derleyin:

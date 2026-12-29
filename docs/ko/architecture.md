@@ -786,7 +786,7 @@ AAC와 SBC는 A2DP 사양에 정의된 표준 A2DP 코덱 ID를 사용합니다.
   - CMake로 빌드하는 것은 개발자 도구 `tools/a2dp_decode`뿐입니다.
 - **타사 도구용 TypeScript 타입**: `cargo test -p ipc export_bindings`가 Rust 타입에서 IPC 프로토콜의 TypeScript 타입을 생성해 `crates/platform/ipc/bindings`에 둡니다.
 - **언어 파일**(`app/lang/*.json`): 창과 코어의 트레이 메뉴가 함께 씁니다.
-- **릴리스**: `installer/build-release.ps1`이 설치 프로그램(Inno Setup, `installer/BlueCaster.iss`), 포터블 zip, 심볼 zip, 업데이터 매니페스트를 만듭니다. macOS에서는 `packaging/macos/build-bundle.sh`가 앱 번들과 `.dmg`를 만듭니다. [빌드](building)를 참고하세요.
+- **릴리스**: `installer/build-release.ps1`이 설치 프로그램(Inno Setup, `installer/BlueCaster.iss`), 포터블 zip, 심볼 zip, 업데이터 매니페스트를 만듭니다. macOS에서는 `packaging/macos/build-bundle.sh`가 앱 번들과 `.dmg`를 만듭니다. Linux에서는 `packaging/linux/build-deb.sh`가 Debian 패키지 두 개를 만듭니다. `bluecaster-core`에는 코어와 도우미 프로그램이, `bluecaster`에는 창이 들어 있습니다. 데스크톱 환경이 없는 컴퓨터에는 `bluecaster-core`만 있으면 됩니다. [빌드](building)를 참고하세요.
 
 ## 중요 고려 사항 {#important-considerations}
 

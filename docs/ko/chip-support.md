@@ -63,7 +63,7 @@ BlueCaster는 `/lib/firmware`에 있는 압축 파일(`.zst`, `.xz`)을 읽을 �
 
 1. [Linux](building#linux)나 [macOS](building#macos)에서 BlueCaster를 소스에서 빌드합니다.
 2. BlueCaster가 어댑터를 열 수 있게 준비합니다. 드라이버를 설치할 필요는 없습니다.
-   - **Linux:** [udev 규칙](setup#linux-direct)을 설치한 다음 어댑터를 뽑았다가 다시 꽂으세요. Debian 패키지에는 이 규칙이 이미 들어 있습니다. 칩 도구는 항상 USB 어댑터를 직접 열기 때문에 시스템 드라이버용 도우미 프로그램만으로는 부족합니다.
+   - **Linux:** [udev 규칙](setup#linux-direct)을 설치한 다음 어댑터를 뽑았다가 다시 꽂으세요. Debian 패키지 `bluecaster-core`에는 이 규칙이 이미 들어 있습니다. 칩 도구는 항상 USB 어댑터를 직접 열기 때문에 시스템 드라이버용 도우미 프로그램만으로는 부족합니다.
    - **macOS:** 시스템의 Bluetooth가 어댑터를 사용 중이면 [Bluetooth를 끄세요](setup#macos-adapter).
 3. BlueCaster 창에서 1단계와 같이 **개발자 모드**와 **칩 도구 및 미지원 어댑터**를 켭니다. 그런 다음 [2단계](#step-2-read-what-the-chip-says-chip-probe)로 넘어갑니다.
 

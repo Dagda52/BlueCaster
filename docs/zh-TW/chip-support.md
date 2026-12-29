@@ -63,7 +63,7 @@ BlueCaster 可以讀取 `/lib/firmware` 中的壓縮檔（`.zst`、`.xz`）。�
 
 1. 在 [Linux](building#linux) 或 [macOS](building#macos) 上從原始碼建置 BlueCaster。
 2. 確認 BlueCaster 可以開啟介面卡。不需要安裝驅動程式。
-   - **Linux**：安裝 [udev 規則](setup#linux-direct)，然後拔下介面卡再重新插上。Debian 套件已包含這項規則。這些工具一律直接開啟 USB 介面卡，因此只安裝供系統驅動程式使用的輔助程式並不足夠。
+   - **Linux**：安裝 [udev 規則](setup#linux-direct)，然後拔下介面卡再重新插上。Debian 套件 `bluecaster-core` 已包含這項規則。這些工具一律直接開啟 USB 介面卡，因此只安裝供系統驅動程式使用的輔助程式並不足夠。
    - **macOS**：如果系統的藍牙正在使用介面卡，請[關閉藍牙](setup#macos-adapter)。
 3. 在 BlueCaster 視窗中，依照步驟 1 開啟 **開發人員模式** 與 **晶片工具與不支援的介面卡**，然後繼續進行[步驟 2](#step-2-read-what-the-chip-says-chip-probe)。
 

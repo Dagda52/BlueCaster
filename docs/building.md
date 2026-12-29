@@ -88,6 +88,8 @@ Open the window with `target/release/bluecaster`. Closing the window does not st
 
 To use BlueCaster from the command line instead, run `target/release/bluecaster-core --cli`. The [setup guide](setup#linux) explains how to set up adapter access and choose what to send.
 
+To add BlueCaster to the app menu, build and install the [Debian packages](setup#linux-package).
+
 ## Building on macOS {#macos}
 
 The app requires macOS 14.6 or later. Install Xcode's command line tools (`xcode-select --install`) and Rust, then build:

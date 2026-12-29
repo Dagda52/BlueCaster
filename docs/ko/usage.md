@@ -391,18 +391,18 @@ BlueCaster가 사용할 수 없는 어댑터(일부 MediaTek, Qualcomm, Realtek 
 
 ## Linux (실험적) {#linux}
 
-BlueCaster 창은 아직 실제 Linux 데스크톱이나 실제 헤드폰으로 테스트하지 않았습니다. Debian 패키지에는 창이 들어 있지 않으므로 [소스에서 빌드](building#linux)해야 합니다. 어댑터를 준비하는 방법은 [설치](setup#linux)를 참고하세요.
+BlueCaster 창은 아직 실제 Linux 데스크톱이나 실제 헤드폰으로 테스트하지 않았습니다. BlueCaster를 설치하고 어댑터를 준비하는 방법은 [설치](setup#linux)를 참고하세요.
 
 Linux에서는 Windows와 다음과 같은 점이 다릅니다.
 
-- **창 열기:** 소스 폴더에서 `target/release/bluecaster`를 실행하세요. Wayland와 X11을 지원합니다.
+- **창 열기:** 앱 메뉴에서 BlueCaster를 여세요. [Debian 패키지](setup#linux-package)를 설치하지 않았다면 소스 폴더에서 `target/release/bluecaster`를 실행하세요. Wayland와 X11을 지원합니다.
 - **시스템 트레이:** 데스크톱에 시스템 트레이가 있으면 BlueCaster 아이콘이 표시됩니다. GNOME에서 트레이 아이콘을 표시하려면 확장 프로그램이 필요합니다. 아이콘을 클릭하면 창이 열립니다. 플라이아웃은 없습니다.
-- **창을 닫을 때:** 소리는 계속 재생됩니다. BlueCaster를 종료하려면 **설정 > BlueCaster 종료**를 선택하거나 `target/release/bluecaster-core --quit`를 실행하세요. 시스템 트레이가 있으면 **설정 > 일반 > 닫을 때 시스템 트레이로 최소화**를 끌 수도 있습니다. 그러면 창을 닫을 때 BlueCaster도 종료됩니다.
+- **창을 닫을 때:** 소리는 계속 재생됩니다. BlueCaster를 종료하려면 **설정 > BlueCaster 종료**를 선택하거나 `bluecaster-core --quit`를 실행하세요. 시스템 트레이가 있으면 **설정 > 일반 > 닫을 때 시스템 트레이로 최소화**를 끌 수도 있습니다. 그러면 창을 닫을 때 BlueCaster도 종료됩니다.
 - **자동 실행:** **설정 > 일반 > 로그인 시 실행**을 켜면 로그인할 때마다 BlueCaster 창이 열립니다. 시스템 트레이가 있으면 **트레이에서 시작**도 켜서 아이콘만 표시할 수 있습니다.
 - **출력 소스:** **시스템 기본값**, 사운드 장치, 앱, 가상 장치 **BlueCaster** 중에서 선택하세요. 가상 장치를 선택하면 소리가 헤드폰에서만 들립니다. 가상 케이블은 필요 없습니다. 소리를 캡처하려면 [PipeWire](setup#linux-sound)가 필요합니다.
 - **볼륨:** **Windows 볼륨 동기화**가 **시스템 볼륨 동기화**로 표시됩니다.
 - **헤드폰 버튼:** 재생 중인 미디어 플레이어나 마지막으로 사용한 플레이어를 제어합니다. 플레이어가 데스크톱의 미디어 컨트롤을 지원해야 합니다.
-- **업데이트:** Linux에서는 BlueCaster가 스스로 업데이트할 수 없습니다. 새 버전을 소스에서 빌드하세요.
+- **업데이트:** Linux에서는 BlueCaster가 스스로 업데이트할 수 없습니다. 새 버전을 빌드한 다음 [패키지를 설치](setup#linux-package)하세요.
 - **설정 폴더:** 설정은 `~/.config/bluecaster`에 저장됩니다.
 - **드라이버:** Linux에는 드라이버가 필요 없으므로 드라이버 버튼이 표시되지 않습니다. Windows의 페어링 정보도 가져올 수 없습니다.
 - **아직 지원되지 않는 기능:** 바로 가기 키, 창에서 헤드폰 마이크 사용. 마이크를 사용하려면 [명령줄](setup#linux-microphone)에서 BlueCaster를 실행하세요.

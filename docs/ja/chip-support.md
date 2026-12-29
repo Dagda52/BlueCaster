@@ -63,7 +63,7 @@ Linux では、BlueCaster は別のローダー（`bt-chips` の `realtek_common
 
 1. [Linux](building#linux) または [macOS](building#macos) で、BlueCaster をソースからビルドします。
 2. BlueCaster がアダプターを開けるようにします。ドライバーのインストールは不要です。
-   - **Linux:** [udev ルール](setup#linux-direct)をインストールしてから、アダプターを挿し直します。Debian パッケージには、このルールが含まれています。チップツールは常に USB アダプターを直接開くため、システムのドライバー用のヘルパーだけでは使えません。
+   - **Linux:** [udev ルール](setup#linux-direct)をインストールしてから、アダプターを挿し直します。Debian パッケージ `bluecaster-core` には、このルールが含まれています。チップツールは常に USB アダプターを直接開くため、システムのドライバー用のヘルパーだけでは使えません。
    - **macOS:** システムの Bluetooth がアダプターを使っている場合は、[Bluetooth をオフにします](setup#macos-adapter)。
 3. BlueCaster のウィンドウで、手順 1 と同じように **開発者モード** と **チップツールと非対応アダプター** をオンにします。続けて[手順 2](#step-2-read-what-the-chip-says-chip-probe) に進みます。
 

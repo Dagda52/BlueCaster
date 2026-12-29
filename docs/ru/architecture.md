@@ -786,7 +786,7 @@ AAC и SBC используют стандартные идентификато�
   - С помощью CMake собирается только инструмент разработчика `tools/a2dp_decode`.
 - **Типы TypeScript** для сторонних инструментов: `cargo test -p ipc export_bindings` генерирует из типов Rust типы TypeScript для протокола IPC в `crates/platform/ipc/bindings`.
 - **Языковые файлы** (`app/lang/*.json`) используются и окном, и меню ядра в области уведомлений.
-- **Выпуск**: `installer/build-release.ps1` создаёт установщик (Inno Setup, `installer/BlueCaster.iss`), портативный ZIP-архив, ZIP-архив символов и манифест обновлений. В macOS `packaging/macos/build-bundle.sh` создаёт пакет приложения и файл `.dmg`. См. [Сборка](building).
+- **Выпуск**: `installer/build-release.ps1` создаёт установщик (Inno Setup, `installer/BlueCaster.iss`), портативный ZIP-архив, ZIP-архив символов и манифест обновлений. В macOS `packaging/macos/build-bundle.sh` создаёт пакет приложения и файл `.dmg`. В Linux `packaging/linux/build-deb.sh` создаёт два пакета Debian: `bluecaster-core` с ядром и его вспомогательной программой, а также `bluecaster` с окном. На компьютере без рабочего стола нужен только `bluecaster-core`. См. [Сборка](building).
 
 ## Важные замечания {#important-considerations}
 

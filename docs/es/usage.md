@@ -391,18 +391,18 @@ Con **Configuración > General > Iniciar con Windows** activado, BlueCaster se i
 
 ## Linux (experimental) {#linux}
 
-La ventana de BlueCaster aún no se ha probado en un escritorio Linux real ni con auriculares reales. El paquete Debian no incluye la ventana, así que debe [compilarla desde el código fuente](building#linux). Para preparar el adaptador, consulte [Instalación](setup#linux).
+La ventana de BlueCaster aún no se ha probado en un escritorio Linux real ni con auriculares reales. Para instalar BlueCaster y preparar el adaptador, consulte [Instalación](setup#linux).
 
 En Linux cambia lo siguiente con respecto a Windows:
 
-- **Abrir la ventana:** Ejecute `target/release/bluecaster` en la carpeta del código fuente. La ventana es compatible con Wayland y X11.
+- **Abrir la ventana:** Abra BlueCaster desde el menú de aplicaciones. Si no instaló los [paquetes Debian](setup#linux-package), ejecute `target/release/bluecaster` en la carpeta del código fuente. La ventana es compatible con Wayland y X11.
 - **Bandeja del sistema:** Si su escritorio tiene una bandeja del sistema, BlueCaster muestra un icono en ella. En GNOME, los iconos de la bandeja necesitan una extensión. Haga clic en el icono para abrir la ventana. En Linux no hay panel desplegable.
-- **Al cerrar la ventana:** El audio continúa. Para detener BlueCaster, elija **Configuración > Salir de BlueCaster** o ejecute `target/release/bluecaster-core --quit`. Si su escritorio tiene una bandeja del sistema, también puede desactivar **Configuración > General > Minimizar en la bandeja del sistema al cerrar**. Así, BlueCaster se cierra por completo al cerrar la ventana.
+- **Al cerrar la ventana:** El audio continúa. Para detener BlueCaster, elija **Configuración > Salir de BlueCaster** o ejecute `bluecaster-core --quit`. Si su escritorio tiene una bandeja del sistema, también puede desactivar **Configuración > General > Minimizar en la bandeja del sistema al cerrar**. Así, BlueCaster se cierra por completo al cerrar la ventana.
 - **Inicio automático:** Active **Configuración > General > Abrir al iniciar sesión**. La ventana de BlueCaster se abre cada vez que inicia sesión. Si su escritorio tiene una bandeja del sistema, también puede activar **Iniciar en la bandeja** para que solo aparezca el icono.
 - **Origen de salida:** Elija **Predeterminado del sistema**, un dispositivo de sonido, una aplicación o el dispositivo virtual **BlueCaster**. Con el dispositivo virtual, el sonido se oye solo en los auriculares. No necesita un cable virtual. Para capturar el sonido se necesita [PipeWire](setup#linux-sound).
 - **Volumen:** **Sincronizar volumen de Windows** se llama **Sincronizar volumen del sistema**.
 - **Botones de los auriculares:** Los botones controlan el reproductor que está sonando o el último que usó. El reproductor debe ser compatible con los controles multimedia de su escritorio.
-- **Actualizaciones:** En Linux, BlueCaster no puede actualizarse solo. Compile la nueva versión desde el código fuente.
+- **Actualizaciones:** En Linux, BlueCaster no puede actualizarse solo. Compile la nueva versión e [instale sus paquetes](setup#linux-package).
 - **Carpeta de configuración:** BlueCaster guarda su configuración en `~/.config/bluecaster`.
 - **Controladores:** Linux no necesita ningún controlador, así que BlueCaster no muestra los botones del controlador ni puede importar emparejamientos de Windows.
 - **Aún no disponible:** Los atajos de teclado y el uso del micrófono de los auriculares desde la ventana. Para usar el micrófono, inicie BlueCaster desde la [línea de comandos](setup#linux-microphone).

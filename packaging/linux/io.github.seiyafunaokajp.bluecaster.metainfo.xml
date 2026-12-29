@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- A console application until the package has the window. Then:
-     desktop-application, with a launchable. No releases are listed: there is
-     none for Linux yet. -->
-<component type="console-application">
+<!-- No releases are listed: there is none for Linux yet. -->
+<component type="desktop-application">
   <id>io.github.seiyafunaokajp.bluecaster</id>
   <name>BlueCaster</name>
   <summary>Hi-Fi Bluetooth audio</summary>
@@ -20,11 +18,10 @@
       headphones and earbuds.
     </p>
     <p>
-      Support for Linux is experimental. This package does not include
-      BlueCaster's window yet. BlueCaster runs from the command line or in the
-      background.
+      Support for Linux is experimental.
     </p>
   </description>
+  <launchable type="desktop-id">io.github.seiyafunaokajp.bluecaster.desktop</launchable>
   <icon type="stock">io.github.seiyafunaokajp.bluecaster</icon>
   <url type="homepage">https://seiyafunaokajp.github.io/BlueCaster/</url>
   <url type="help">https://seiyafunaokajp.github.io/BlueCaster/setup#linux</url>
@@ -35,7 +32,7 @@
     <category>Audio</category>
   </categories>
   <provides>
-    <binary>bluecaster-core</binary>
+    <binary>bluecaster</binary>
   </provides>
   <content_rating type="oars-1.1"/>
 </component>

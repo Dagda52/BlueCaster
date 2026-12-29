@@ -309,9 +309,14 @@ BlueCaster 会使用找到的第一个使用 WinUSB 的适配器。要使用另�
 {: .warning }
 BlueCaster 使用适配器期间，系统自带的蓝牙无法使用该适配器。通过该适配器连接的键盘、鼠标和其他设备会断开连接。
 
-### 使用 Debian 软件包进行设置 {#linux-package}
+### 安装 Debian 软件包 {#linux-package}
 
-在 Debian 和 Ubuntu 上，一个软件包就能同时准备好两种方式，因此可以跳过下面的手动步骤。目前还没有可供下载的软件包，但你可以自行构建：
+在 Debian 和 Ubuntu 上，安装两个软件包就能装好 BlueCaster，并同时准备好两种方式，因此可以跳过下面的手动步骤。
+
+- **`bluecaster`**：BlueCaster 的窗口。
+- **`bluecaster-core`**：播放声音的程序，并负责设置适配器。要使用窗口，必须安装此软件包。
+
+目前还没有可供下载的软件包，但你可以自行构建：
 
 1. 安装[构建所需的软件](building#linux)和 cargo-about：
 
@@ -323,28 +328,30 @@ BlueCaster 使用适配器期间，系统自带的蓝牙无法使用该适配器
 
    ```bash
    cargo build --release --locked -p bluecaster-core-exe -p bluecaster-hci-open
+   cargo build --release --locked -p bluecaster-ui
    sh packaging/linux/build-deb.sh
    ```
 
 3. 安装软件包：
 
    ```bash
-   sudo apt install ./target/dist/bluecaster_*.deb
+   sudo apt install ./target/dist/bluecaster_*.deb ./target/dist/bluecaster-core_*.deb
    ```
 
 4. 如果适配器之前已经插入，请拔下后重新插入。
 
-现在可以在任意文件夹中运行 `bluecaster-core`。软件包中还不包含 BlueCaster 的窗口，因此 BlueCaster 不会出现在应用菜单中。
+现在可以从应用菜单打开 BlueCaster。要使用命令行，可在任意文件夹中运行 `bluecaster-core`。
 
+- **没有桌面环境**：只安装 `bluecaster-core` 软件包。BlueCaster 会在后台或命令行中运行。
 - **更新**：构建并安装新的软件包。之后无需运行任何脚本。
-- **卸载**：运行 `sudo apt remove bluecaster`。你的设置和配对信息会保留。
+- **卸载**：运行 `sudo apt remove bluecaster bluecaster-core`。你的设置和配对信息会保留。
 - **以前手动设置过**：请使用 `sudo rm -rf /usr/local/libexec/bluecaster /etc/udev/rules.d/60-bluecaster.rules` 删除旧文件。
 
 ### 登录时启动 BlueCaster {#linux-autostart}
 
 如果安装了软件包，BlueCaster 可以从你登录时起在后台运行。请选择以下方法之一：
 
-- **使用 BlueCaster 窗口**：如果你构建了窗口程序，请开启**设置 > 常规 > 登录时启动**。如果同时开启**在托盘中启动**，则只显示托盘图标。桌面没有系统托盘时，会改为打开窗口。
+- **使用 BlueCaster 窗口**：开启**设置 > 常规 > 登录时启动**。如果同时开启**在托盘中启动**，则只显示托盘图标。桌面没有系统托盘时，会改为打开窗口。
 
 - **使用 systemd**：BlueCaster 崩溃后也会自动重启。
 
@@ -354,11 +361,11 @@ BlueCaster 使用适配器期间，系统自带的蓝牙无法使用该适配器
 
   要关闭此功能，请运行 `systemctl --user disable --now bluecaster.service`。
 
-- **使用桌面环境的自动启动功能**：如果系统没有 systemd，请使用此方法。
+- **使用桌面环境的自动启动功能**：如果没有安装窗口程序，且系统没有 systemd，请使用此方法。
 
   ```bash
   mkdir -p ~/.config/autostart
-  cp /usr/share/applications/io.github.seiyafunaokajp.bluecaster.desktop ~/.config/autostart/BlueCaster.desktop
+  cp /usr/share/doc/bluecaster-core/examples/BlueCaster.desktop ~/.config/autostart/
   ```
 
   要关闭此功能，请从该文件夹中删除 `BlueCaster.desktop`。

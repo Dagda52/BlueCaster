@@ -89,6 +89,8 @@ Abra la ventana con `target/release/bluecaster`. Al cerrar la ventana, el audio 
 
 Si prefiere usar BlueCaster desde la línea de comandos, ejecute `target/release/bluecaster-core --cli`. La [guía de instalación](setup#linux) explica cómo preparar el acceso al adaptador y elegir qué enviar.
 
+Para que BlueCaster aparezca en el menú de aplicaciones, cree e instale los [paquetes Debian](setup#linux-package).
+
 ## Compilar en macOS {#macos}
 
 La aplicación requiere macOS 14.6 o posterior. Instale las herramientas de línea de comandos de Xcode (`xcode-select --install`) y Rust, y después compile:

@@ -786,7 +786,7 @@ AAC 和 SBC 使用 A2DP 规范中定义的标准 A2DP 编解码器 ID。
   - 只有开发者工具 `tools/a2dp_decode` 使用 CMake 构建。
 - 供第三方工具使用的 **TypeScript 类型**：`cargo test -p ipc export_bindings` 会根据 Rust 类型生成 IPC 协议的 TypeScript 类型，输出到 `crates/platform/ipc/bindings`。
 - **语言文件**（`app/lang/*.json`）：窗口和核心的托盘菜单都使用这些文件。
-- **发布**：`installer/build-release.ps1` 生成安装程序（Inno Setup，`installer/BlueCaster.iss`）、便携版 zip、符号 zip 和更新程序清单。在 macOS 上，`packaging/macos/build-bundle.sh` 生成应用程序包和 `.dmg`。请参阅[构建](building)。
+- **发布**：`installer/build-release.ps1` 生成安装程序（Inno Setup，`installer/BlueCaster.iss`）、便携版 zip、符号 zip 和更新程序清单。在 macOS 上，`packaging/macos/build-bundle.sh` 生成应用程序包和 `.dmg`。在 Linux 上，`packaging/linux/build-deb.sh` 生成两个 Debian 软件包：`bluecaster-core` 包含核心及其辅助程序，`bluecaster` 包含窗口。没有桌面环境的计算机只需要 `bluecaster-core`。请参阅[构建](building)。
 
 ## 重要注意事项 {#important-considerations}
 

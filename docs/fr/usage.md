@@ -391,18 +391,18 @@ Avec **Paramètres > Général > Démarrer avec Windows** activé, BlueCaster d�
 
 ## Linux (expérimental) {#linux}
 
-La fenêtre de BlueCaster n'a pas encore été testée sur un vrai bureau Linux ni avec un vrai casque. Le paquet Debian ne contient pas la fenêtre : vous devez la [compiler à partir des sources](building#linux). Pour préparer votre adaptateur, consultez [Installation](setup#linux).
+La fenêtre de BlueCaster n'a pas encore été testée sur un vrai bureau Linux ni avec un vrai casque. Pour installer BlueCaster et préparer votre adaptateur, consultez [Installation](setup#linux).
 
 Sous Linux, voici ce qui change par rapport à Windows :
 
-- **Ouverture de la fenêtre :** Exécutez `target/release/bluecaster` dans le dossier des sources. La fenêtre prend en charge Wayland et X11.
+- **Ouverture de la fenêtre :** Ouvrez BlueCaster depuis le menu des applications. Si vous n'avez pas installé les [paquets Debian](setup#linux-package), exécutez `target/release/bluecaster` dans le dossier des sources. La fenêtre prend en charge Wayland et X11.
 - **Zone de notification :** Si votre bureau possède une zone de notification, BlueCaster y affiche une icône. Sous GNOME, ces icônes nécessitent une extension. Cliquez sur l'icône pour ouvrir la fenêtre. Il n'y a pas de volet sous Linux.
-- **Fermeture de la fenêtre :** Le son continue. Pour arrêter BlueCaster, choisissez **Paramètres > Quitter BlueCaster** ou exécutez `target/release/bluecaster-core --quit`. Si votre bureau possède une zone de notification, vous pouvez aussi désactiver **Paramètres > Général > Réduire dans la zone de notification à la fermeture**. Fermer la fenêtre quitte alors BlueCaster.
+- **Fermeture de la fenêtre :** Le son continue. Pour arrêter BlueCaster, choisissez **Paramètres > Quitter BlueCaster** ou exécutez `bluecaster-core --quit`. Si votre bureau possède une zone de notification, vous pouvez aussi désactiver **Paramètres > Général > Réduire dans la zone de notification à la fermeture**. Fermer la fenêtre quitte alors BlueCaster.
 - **Démarrage automatique :** Activez **Paramètres > Général > Lancer à l'ouverture de session**. La fenêtre de BlueCaster s'ouvre à chaque ouverture de session. Si votre bureau possède une zone de notification, vous pouvez aussi activer **Démarrer dans la zone de notification** pour n'afficher que l'icône.
 - **Source de sortie :** Choisissez **Sortie par défaut du système**, une sortie audio, une application ou le périphérique virtuel **BlueCaster**. Avec le périphérique virtuel, vous n'entendez le son que dans votre casque. Vous n'avez pas besoin de câble virtuel. La capture du son nécessite [PipeWire](setup#linux-sound).
 - **Volume :** **Synchro du volume Windows** s'appelle **Synchro du volume système**.
 - **Boutons du casque :** Les boutons contrôlent le lecteur multimédia en cours de lecture, ou le dernier utilisé. Le lecteur doit prendre en charge les commandes multimédias de votre bureau.
-- **Mises à jour :** BlueCaster ne peut pas se mettre à jour lui-même sous Linux. Compilez la nouvelle version à partir des sources.
+- **Mises à jour :** BlueCaster ne peut pas se mettre à jour lui-même sous Linux. Compilez la nouvelle version, puis [installez ses paquets](setup#linux-package).
 - **Dossier des paramètres :** BlueCaster conserve ses paramètres dans `~/.config/bluecaster`.
 - **Pilotes :** Linux n'a besoin d'aucun pilote. BlueCaster n'affiche donc pas les boutons de pilote et ne peut pas importer les associations de Windows.
 - **Pas encore disponible :** Les raccourcis clavier, ainsi que l'utilisation du micro du casque depuis la fenêtre. Pour utiliser le micro, lancez BlueCaster en [ligne de commande](setup#linux-microphone).

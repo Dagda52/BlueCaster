@@ -391,18 +391,18 @@ Ist **Einstellungen > Allgemein > Mit Windows starten** eingeschaltet, startet B
 
 ## Linux (experimentell) {#linux}
 
-Das BlueCaster-Fenster wurde noch nicht auf einem echten Linux-Desktop oder mit echten Kopfhörern getestet. Das Debian-Paket enthält das Fenster nicht, daher müssen Sie es [aus dem Quellcode bauen](building#linux). Wie Sie Ihren Adapter einrichten, lesen Sie unter [Einrichtung](setup#linux).
+Das BlueCaster-Fenster wurde noch nicht auf einem echten Linux-Desktop oder mit echten Kopfhörern getestet. Wie Sie BlueCaster installieren und Ihren Adapter einrichten, lesen Sie unter [Einrichtung](setup#linux).
 
 Unter Linux ist Folgendes anders als unter Windows:
 
-- **Fenster öffnen:** Führen Sie im Quellcode-Ordner `target/release/bluecaster` aus. Das Fenster unterstützt Wayland und X11.
+- **Fenster öffnen:** Öffnen Sie BlueCaster über das App-Menü. Ohne die [Debian-Pakete](setup#linux-package) führen Sie im Quellcode-Ordner `target/release/bluecaster` aus. Das Fenster unterstützt Wayland und X11.
 - **Infobereich:** Hat Ihr Desktop einen Infobereich, zeigt BlueCaster dort ein Symbol an. Unter GNOME ist dafür eine Erweiterung nötig. Ein Klick auf das Symbol öffnet das Fenster. Ein Flyout gibt es unter Linux nicht.
-- **Fenster schließen:** Der Ton läuft weiter. Um BlueCaster zu beenden, wählen Sie **Einstellungen > BlueCaster beenden** oder führen Sie `target/release/bluecaster-core --quit` aus. Hat Ihr Desktop einen Infobereich, können Sie auch **Einstellungen > Allgemein > Beim Schließen in den Infobereich minimieren** ausschalten. Dann wird BlueCaster beendet, wenn Sie das Fenster schließen.
+- **Fenster schließen:** Der Ton läuft weiter. Um BlueCaster zu beenden, wählen Sie **Einstellungen > BlueCaster beenden** oder führen Sie `bluecaster-core --quit` aus. Hat Ihr Desktop einen Infobereich, können Sie auch **Einstellungen > Allgemein > Beim Schließen in den Infobereich minimieren** ausschalten. Dann wird BlueCaster beendet, wenn Sie das Fenster schließen.
 - **Automatischer Start:** Schalten Sie **Einstellungen > Allgemein > Bei der Anmeldung starten** ein. Das BlueCaster-Fenster öffnet sich dann bei jeder Anmeldung. Hat Ihr Desktop einen Infobereich, können Sie zusätzlich **Im Infobereich starten** einschalten, damit nur das Symbol erscheint.
 - **Ausgabequelle:** Wählen Sie **Systemstandard**, ein Soundgerät, eine App oder das virtuelle Gerät **BlueCaster**. Mit dem virtuellen Gerät hören Sie den Ton nur über die Kopfhörer. Ein virtuelles Kabel brauchen Sie nicht. Für die Tonaufnahme ist [PipeWire](setup#linux-sound) erforderlich.
 - **Lautstärke:** **Windows-Lautstärke-Sync** heißt hier **Systemlautstärke-Sync**.
 - **Tasten am Kopfhörer:** Die Tasten steuern den Mediaplayer, der gerade spielt, oder den zuletzt verwendeten. Der Player muss die Mediensteuerung Ihres Desktops unterstützen.
-- **Updates:** BlueCaster kann sich unter Linux nicht selbst aktualisieren. Bauen Sie die neue Version aus dem Quellcode.
+- **Updates:** BlueCaster kann sich unter Linux nicht selbst aktualisieren. Bauen Sie die neue Version und [installieren Sie deren Pakete](setup#linux-package).
 - **Einstellungsordner:** BlueCaster speichert seine Einstellungen in `~/.config/bluecaster`.
 - **Treiber:** Linux braucht keinen Treiber. Deshalb hat BlueCaster dort keine Treiber-Schaltflächen und kann keine Kopplungen aus Windows importieren.
 - **Noch nicht verfügbar:** Tastenkombinationen und die Nutzung des Kopfhörermikrofons über das Fenster. Um das Mikrofon zu nutzen, starten Sie BlueCaster über die [Befehlszeile](setup#linux-microphone).
