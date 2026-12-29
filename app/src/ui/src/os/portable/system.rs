@@ -12,9 +12,22 @@ use crate::offers::Offers;
 pub const OFFERS: Offers = Offers::PORTABLE;
 
 /// The session has a screen to open a window on. Without one the toolkit makes
-/// windows that nobody sees.
+/// windows that nobody sees, and on a Wayland display that does not answer or
+/// has no keyboard and pointer it panics.
 pub fn has_display() -> bool {
-    cfg!(target_os = "macos") || names_display(|name| std::env::var_os(name))
+    cfg!(target_os = "macos") || names_display(|name| std::env::var_os(name)) && wayland_usable()
+}
+
+/// The toolkit takes Wayland whenever the session names one, X11 or not
+#[cfg(target_os = "linux")]
+fn wayland_usable() -> bool {
+    let display = std::env::var_os("WAYLAND_DISPLAY").filter(|v| !v.is_empty());
+    display.is_none_or(|display| linux_sys::wayland::usable(Path::new(&display)))
+}
+
+#[cfg(not(target_os = "linux"))]
+fn wayland_usable() -> bool {
+    true
 }
 
 /// The variables that name the session's Wayland or X11 display

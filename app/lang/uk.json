@@ -1848,6 +1848,7 @@
   "ui.setup.step_device": "Пошук аудіопристроїв",
   "ui.setup.adapter_intro": "Виберіть підтримуваний адаптер Bluetooth, який не використовує Windows:",
   "ui.setup.adapter_intro_system": "Виберіть підтримуваний адаптер Bluetooth, який не використовує система:",
+  "ui.setup.adapter_taken": "Клавіатури, миші та інші пристрої, підключені через вибраний адаптер, буде відключено.",
   "ui.setup.supported": "Підтримується",
   "ui.setup.unsupported_note": "BlueCaster не може використовувати деякі адаптери Qualcomm і MediaTek. Виберіть інший, наприклад Realtek.",
   "ui.setup.driver_ok": "Адаптер готовий для BlueCaster",

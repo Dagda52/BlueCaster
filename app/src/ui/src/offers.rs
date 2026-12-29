@@ -36,6 +36,10 @@ pub struct Offers {
     /// An adapter needs a driver of its own (WinUSB), which can be changed;
     /// the driver before it left pairings behind
     pub adapter_drivers: bool,
+    /// BlueCaster also uses an adapter through the system's driver, so the
+    /// computer's built-in one will do. The system's own Bluetooth has to let
+    /// go of it meanwhile.
+    pub system_adapters: bool,
     /// VB-Audio's virtual cables
     pub cables: bool,
     /// Bluetooth keyboards and mice, sharing with Windows, and the service
@@ -62,6 +66,7 @@ impl Offers {
         volume_sync: true,
         volume_indicator: true,
         adapter_drivers: true,
+        system_adapters: false,
         cables: true,
         peripherals: true,
         windows_tools: true,
@@ -83,6 +88,7 @@ impl Offers {
         volume_sync: cfg!(any(target_os = "macos", target_os = "linux")),
         volume_indicator: false,
         adapter_drivers: false,
+        system_adapters: cfg!(target_os = "linux"),
         cables: false,
         peripherals: false,
         windows_tools: false,

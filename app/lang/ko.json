@@ -1848,6 +1848,7 @@
   "ui.setup.step_device": "오디오 장치 찾기",
   "ui.setup.adapter_intro": "Windows에서 사용하지 않는, 지원되는 Bluetooth 어댑터를 선택하세요:",
   "ui.setup.adapter_intro_system": "시스템에서 사용하지 않는, 지원되는 Bluetooth 어댑터를 선택하세요:",
+  "ui.setup.adapter_taken": "선택한 어댑터에 연결된 키보드, 마우스 및 기타 장치의 연결이 끊어집니다.",
   "ui.setup.supported": "지원됨",
   "ui.setup.unsupported_note": "BlueCaster는 일부 Qualcomm 및 MediaTek 어댑터를 사용할 수 없습니다. Realtek 제품 등 다른 어댑터를 선택하세요.",
   "ui.setup.driver_ok": "어댑터를 BlueCaster에서 사용할 준비가 되었습니다",

@@ -1848,6 +1848,7 @@
   "ui.setup.step_device": "Encontrar los dispositivos de audio",
   "ui.setup.adapter_intro": "Seleccione un adaptador Bluetooth compatible que Windows no esté usando:",
   "ui.setup.adapter_intro_system": "Seleccione un adaptador Bluetooth compatible que el sistema no esté usando:",
+  "ui.setup.adapter_taken": "Se desconectarán los teclados, ratones y otros dispositivos conectados a través del adaptador que elija.",
   "ui.setup.supported": "Compatible",
   "ui.setup.unsupported_note": "BlueCaster no puede usar algunos adaptadores Qualcomm y MediaTek. Elija otro, como uno de Realtek.",
   "ui.setup.driver_ok": "El adaptador está listo para BlueCaster",

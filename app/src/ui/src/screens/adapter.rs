@@ -106,6 +106,17 @@ pub(crate) fn key_id(prefix: &str, key: &str) -> ElementId {
     ElementId::Name(SharedString::from(format!("{prefix}-{key}")))
 }
 
+/// Shown while no adapter is there. Where the computer's built-in one would do,
+/// nothing is said against it.
+pub fn no_adapter_banner(cx: &App) -> AnyElement {
+    let (title, body) = if host::offers(cx).system_adapters {
+        ("error.adapter_none", None)
+    } else {
+        ("firmware.no_adapters", Some(div().child(t("ui.adapter.none_hint")).into_any_element()))
+    };
+    ui::banner(BannerKind::Warn, Some(t(title).into()), body, None, None, cx).test_support().into_any_element()
+}
+
 /// A small rounded tag (`.tag`, `.tag.st-*`), its title on hover
 pub fn tag(
     id: ElementId,
@@ -1379,14 +1390,7 @@ impl Render for Adapter {
             page = page.child(dev);
         } else if adapter.adapters.is_empty() {
             if !adapter.hung {
-                page = page.child(ui::banner(
-                    BannerKind::Warn,
-                    Some(t("firmware.no_adapters").into()),
-                    Some(div().child(t("ui.adapter.none_hint")).into_any_element()),
-                    None,
-                    None,
-                    cx,
-                ));
+                page = page.child(no_adapter_banner(cx));
             }
         } else {
             for (i, a) in sorted.iter().enumerate() {
