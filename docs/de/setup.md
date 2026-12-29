@@ -438,8 +438,6 @@ Um Ton aufzunehmen, braucht BlueCaster [PipeWire](https://pipewire.org) mit dem 
 - Wenn Sie während des Streamens das Standardausgabegerät ändern, wechselt BlueCaster zum neuen Gerät.
 - **Lautstärke:** Wenn BlueCaster [im Hintergrund läuft](integration#socket), regelt der Lautstärkeregler Ihrer Lautsprecher auch die Lautstärke der Kopfhörer, und die Lautstärketasten der Kopfhörer bewegen den Regler. Endet das Streamen, erhalten Ihre Lautsprecher ihre vorherige Lautstärke zurück. Mit `--cli` sind die beiden Lautstärken voneinander unabhängig.
 - **Lautstärke mit `-m virtual`:** Der Lautstärkeregler des Ausgabegeräts **BlueCaster** ändert den Pegel des Tons, der an die Kopfhörer gesendet wird. Die Lautstärke der Kopfhörer selbst bleibt gleich.
-- **Tasten am Kopfhörer:** Die Tasten für Wiedergabe/Pause und Titelwechsel steuern den Mediaplayer, der auf Ihrem Computer läuft.
-- **Benachrichtigungen:** Wenn BlueCaster [im Hintergrund läuft](integration#socket), zeigt Ihr Desktop die Benachrichtigungen von BlueCaster an, zum Beispiel wenn sich Kopfhörer verbinden.
 - **Eine App:** `<name>` ist der Name der Programmdatei, zum Beispiel `firefox`. Läuft die App noch nicht, wartet BlueCaster, bis sie startet.
 - **Wenn der Ton aussetzt, während Ihr Computer ausgelastet ist**, suchen Sie im Protokoll von BlueCaster nach `normal priority`. Wenn Sie diesen Text finden, installieren Sie das Paket `rtkit` und starten Sie BlueCaster neu.
 

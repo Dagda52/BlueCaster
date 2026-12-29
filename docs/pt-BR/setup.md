@@ -438,8 +438,6 @@ Para capturar o som, o BlueCaster precisa do [PipeWire](https://pipewire.org) co
 - Se você mudar o dispositivo de saída padrão durante a transmissão, o BlueCaster passa a usar o novo dispositivo.
 - **Volume:** Quando o BlueCaster [é executado em segundo plano](integration#socket), o controle de volume dos alto-falantes também ajusta o volume dos fones de ouvido, e os botões de volume dos fones movem esse controle. Quando a transmissão termina, os alto-falantes voltam ao volume anterior. Com `--cli`, os dois volumes são independentes.
 - **Volume com `-m virtual`:** O controle de volume do dispositivo de saída **BlueCaster** muda o nível do áudio enviado aos fones de ouvido. O volume dos próprios fones não muda.
-- **Botões dos fones de ouvido:** Os botões de reproduzir/pausar e de trocar de faixa controlam o player de mídia em execução no computador.
-- **Notificações:** Quando o BlueCaster [é executado em segundo plano](integration#socket), as notificações dele aparecem na área de trabalho, por exemplo quando fones de ouvido se conectam.
 - **Um único aplicativo:** `<name>` é o nome do arquivo do programa, como `firefox`. Se o aplicativo ainda não estiver em execução, o BlueCaster espera até ele iniciar.
 - **Se o som falhar quando o computador estiver sobrecarregado**, procure `normal priority` no registro do BlueCaster. Se encontrar esse texto, instale o pacote `rtkit` e reinicie o BlueCaster.
 

@@ -438,8 +438,6 @@ BlueCaster 需要 [PipeWire](https://pipewire.org) 和 WirePlumber 会话管理�
 - 如果在串流期间更改默认输出设备，BlueCaster 会切换到新设备。
 - **音量**：BlueCaster [在后台运行](integration#socket)时，扬声器的音量滑块也会调节耳机的音量，按耳机上的音量键时滑块也会随之移动。串流结束后，扬声器会恢复之前的音量。使用 `--cli` 时，两者的音量互不影响。
 - **使用 `-m virtual` 时的音量**：**BlueCaster** 输出设备的音量滑块会改变发送到耳机的音频的音量。耳机自身的音量保持不变。
-- **耳机按键**：播放/暂停键和切歌键可控制电脑上正在运行的媒体播放器。
-- **通知**：BlueCaster [在后台运行](integration#socket)时，桌面会显示 BlueCaster 的通知，例如耳机已连接。
 - **只发送一个应用的声音**：`<name>` 是应用的可执行文件名，例如 `firefox`。如果应用尚未运行，BlueCaster 会等待它启动。
 - **如果电脑繁忙时声音断断续续**，请在 BlueCaster 的日志中查找 `normal priority`。如果找到这段文字，请安装 `rtkit` 软件包，然后重启 BlueCaster。
 

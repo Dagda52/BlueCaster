@@ -438,8 +438,6 @@ BlueCaster'ın ses yakalaması için WirePlumber oturum yöneticisiyle birlikte 
 - Akış sırasında varsayılan çıkış cihazını değiştirirseniz BlueCaster yeni cihaza geçer.
 - **Ses düzeyi:** BlueCaster [arka planda çalışırken](integration#socket) hoparlörlerinizin ses kaydırıcısı kulaklığın ses düzeyini de ayarlar, kulaklıktaki ses düğmeleri de kaydırıcıyı hareket ettirir. Akış bitince hoparlörleriniz önceki ses düzeyine döner. `--cli` ile iki ses düzeyi birbirinden bağımsızdır.
 - **`-m virtual` ile ses düzeyi:** **BlueCaster** çıkış cihazının ses kaydırıcısı, kulaklığa gönderilen sesin düzeyini değiştirir. Kulaklığın kendi ses düzeyi aynı kalır.
-- **Kulaklık düğmeleri:** Oynat/duraklat ve parça düğmeleri, bilgisayarınızda çalışan medya oynatıcıyı denetler.
-- **Bildirimler:** BlueCaster [arka planda çalışırken](integration#socket) bildirimleri masaüstünüzde görünür, örneğin bir kulaklık bağlandığında.
 - **Tek uygulama:** `<name>`, uygulamanın program dosyasının adıdır, örneğin `firefox`. Uygulama henüz çalışmıyorsa BlueCaster uygulamanın başlamasını bekler.
 - **Bilgisayarınız yoğunken ses kesiliyorsa** BlueCaster günlüğünde `normal priority` metnini arayın. Bu metni bulursanız `rtkit` paketini yükleyin ve BlueCaster'ı yeniden başlatın.
 

@@ -438,8 +438,6 @@ Para capturar el sonido, BlueCaster necesita [PipeWire](https://pipewire.org) co
 - Si cambia el dispositivo de salida predeterminado durante la transmisión, BlueCaster pasa al nuevo dispositivo.
 - **Volumen:** Cuando BlueCaster [se ejecuta en segundo plano](integration#socket), el control de volumen de los altavoces también ajusta el volumen de los auriculares, y los botones de volumen de los auriculares mueven ese control. Cuando termina la transmisión, los altavoces recuperan su volumen anterior. Con `--cli`, los dos volúmenes son independientes.
 - **Volumen con `-m virtual`:** El control de volumen del dispositivo de salida **BlueCaster** cambia el nivel del audio que se envía a los auriculares. El volumen de los propios auriculares no cambia.
-- **Botones de los auriculares:** Los botones de reproducir/pausar y de cambio de pista controlan el reproductor multimedia que se está ejecutando en el equipo.
-- **Notificaciones:** Cuando BlueCaster [se ejecuta en segundo plano](integration#socket), el escritorio muestra sus notificaciones, por ejemplo cuando se conectan unos auriculares.
 - **Una sola aplicación:** `<name>` es el nombre del archivo del programa, por ejemplo `firefox`. Si la aplicación aún no se está ejecutando, BlueCaster espera a que se inicie.
 - **Si el sonido se corta cuando el equipo está muy ocupado**, busque `normal priority` en el registro de BlueCaster. Si encuentra ese texto, instale el paquete `rtkit` y reinicie BlueCaster.
 
