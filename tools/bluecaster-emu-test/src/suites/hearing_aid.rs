@@ -14,6 +14,7 @@ pub const CASES: &[(&str, HearingAidCase)] = &[
     ("asha-retry", HearingAidCase { behavior: Behavior::DropsFirst, ..LEFT }),
     ("asha-retry-new-address", HearingAidCase { behavior: Behavior::DropsFirstPrivately, ..LEFT }),
     ("asha-new-address", HearingAidCase { behavior: Behavior::NewAddress, ..LEFT }),
+    ("asha-late-new-address", HearingAidCase { behavior: Behavior::LateNewAddress, ..LEFT }),
     ("asha-volume-kept", HearingAidCase { volume: true, again: true, ..LEFT }),
 ];
 

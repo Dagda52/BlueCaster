@@ -48,6 +48,9 @@ pub enum Behavior {
     DropsFirstPrivately,
     /// It takes a new private address after the scan that found it
     NewAddress,
+    /// The same while BlueCaster looks for it to connect: the address found
+    /// is gone already
+    LateNewAddress,
 }
 
 impl Behavior {
@@ -56,7 +59,7 @@ impl Behavior {
     }
 
     fn private(self) -> bool {
-        matches!(self, Behavior::DropsFirstPrivately | Behavior::NewAddress)
+        matches!(self, Behavior::DropsFirstPrivately | Behavior::NewAddress | Behavior::LateNewAddress)
     }
 }
 
@@ -148,6 +151,9 @@ impl HearingAidCase {
         }
         if self.behavior == Behavior::NewAddress {
             args.push("--new-address");
+        }
+        if self.behavior == Behavior::LateNewAddress {
+            args.push("--late-new-address");
         }
         args
     }
