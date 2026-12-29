@@ -462,6 +462,14 @@ Solange das Mikrofon eingeschaltet ist, hat Ihr System ein Eingabegerät namens 
 - `--headset-mic auto` funktioniert unter Linux noch nicht. Diese Option schaltet das Mikrofon nur ein, während eine App aufnimmt.
 - Das Mikrofon wurde mit BlueCaster unter Linux noch nicht mit echten Kopfhörern getestet.
 
+### Den Schlüsselbund entsperren {#linux-keyring}
+
+BlueCaster verschlüsselt Ihre gespeicherten Kopplungen. Der Schlüssel dafür liegt im Schlüsselbund Ihres Desktops, zum Beispiel im GNOME-Schlüsselbund oder in KWallet.
+
+- **Wenn Ihr Desktop Sie auffordert, den Schlüsselbund zu entsperren**, geben Sie dessen Passwort ein. Oft ist es das Passwort, mit dem Sie sich anmelden.
+- **Wenn Sie den Schlüsselbund nicht innerhalb einer Minute entsperren**, kann BlueCaster gespeicherte Kopplungen nicht lesen und neue nicht speichern. Starten Sie BlueCaster neu, damit die Abfrage wieder erscheint.
+- **Wenn Ihr System keinen Schlüsselbund hat**, speichert BlueCaster die Kopplungen unverschlüsselt in `~/.config/bluecaster/pairing`. Nur Ihr Benutzerkonto kann diese Dateien lesen.
+
 ### Medientasten, Benachrichtigungen und Ruhezustand {#linux-desktop}
 
 - **Medientasten:** Die Tasten für Wiedergabe, Pause, Stopp und Titelwechsel an Ihren Kopfhörern steuern den Mediaplayer, der gerade spielt, oder den zuletzt verwendeten. Der Player muss die Mediensteuerung Ihres Desktops unterstützen.

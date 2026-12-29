@@ -462,6 +462,14 @@ target/release/bluecaster-core --cli -d XX:XX:XX:XX:XX:XX --headset-mic
 - `--headset-mic auto` 目前在 Linux 上还不可用。该选项仅在有应用录音时开启麦克风。
 - BlueCaster 在 Linux 上的麦克风功能尚未用真实的耳机测试过。
 
+### 解锁密钥环 {#linux-keyring}
+
+BlueCaster 会加密已保存的配对信息。加密所用的密钥保存在桌面的密钥环中，例如 GNOME Keyring 或 KWallet。
+
+- **如果桌面要求解锁密钥环**，请输入密钥环的密码。它通常与你的登录密码相同。
+- **如果一分钟内没有解锁密钥环**，BlueCaster 将无法读取已保存的配对信息，也无法保存新的配对信息。要再次显示解锁提示，请重新启动 BlueCaster。
+- **如果系统没有密钥环**，BlueCaster 会将配对信息以未加密的形式保存在 `~/.config/bluecaster/pairing` 中。只有你的用户帐户可以读取这些文件。
+
 ### 媒体按键、通知和睡眠 {#linux-desktop}
 
 - **媒体按键**：耳机上的播放、暂停、停止和切歌键可以控制正在播放的媒体播放器，或你上次使用的播放器。播放器需要支持桌面的媒体控制。

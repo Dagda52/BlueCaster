@@ -195,6 +195,7 @@ Si une correction recentre le son, signalez-le sur GitHub en indiquant les écou
 - L'outil s'adresse à ceux qui ajoutent la prise en charge d'une puce (voir [Ajouter la prise en charge d'une puce](chip-support#chip-scripts)).
 - Les lignes susceptibles de modifier la puce ne s'exécutent qu'après un clic sur **Les exécuter**.
 - Le Bluetooth s'arrête pour cela et redémarre à la prochaine utilisation.
+- Les outils de la puce fonctionnent aussi sous Linux et macOS, sans WinUSB. Voir [Linux et macOS](chip-support#linux-macos).
 
 Avec le même interrupteur activé, **Adaptateur** propose aussi :
 
@@ -791,7 +792,7 @@ Toute personne qui possède ces clés peut se faire passer pour l'appareil. Ne l
 
 | Composant | Windows 10 (x64 / ARM64) | Windows 11 (x64 / ARM64) | Linux (Ubuntu) |
 |:----------|:----------------:|:----------------:|:--------------:|
-| **BlueCaster** (fenêtre, zone de notification) | ✅ (pas encore essayé sur du vrai matériel) | ✅ | Expérimental, fenêtre uniquement |
+| **BlueCaster** (fenêtre, zone de notification) | ✅ (pas encore essayé sur du vrai matériel) | ✅ | Expérimental, pas encore de version publiée (voir [Linux](usage#linux)) |
 | `bluecaster-core --cli` (ligne de commande) | ✅ (pas encore essayé sur du vrai matériel) | ✅ | Expérimental, pas encore de version publiée (voir [Linux](setup#linux)) |
 | [Compilation depuis les sources](building) | ✅ (Rust, Visual Studio 2022+) | ✅ (Rust, Visual Studio 2022+) | ✅ (voir [Compiler sous Linux](building#linux)) |
 | `bluecaster_decode` (vérificateur de flux) | ✅ | ✅ | ✅ |
