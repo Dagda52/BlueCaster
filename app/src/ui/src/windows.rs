@@ -5,6 +5,9 @@
 //! it). With "Minimize to System Tray" off, closing the main window exits
 //! BlueCaster, core included, as the tray's Exit does (v1).
 //!
+//! A Linux desktop may have a tray or not, and that can change while the
+//! window is open: what counts is whether there is one when it closes.
+//!
 //! Without a tray that setting means nothing: closing the main window only
 //! takes it away, and the core keeps streaming. On macOS the process then
 //! stays in the Dock until the user quits it (app_menu.rs).
@@ -289,4 +292,45 @@ pub fn start_idle_exit(cx: &mut App) {
         }
     })
     .detach();
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui_kit::TestAppContext;
+    use serde_json::Value;
+
+    use super::*;
+    use crate::offers::Offers;
+    use crate::testing::{Answer, Harness, snapshot};
+
+    /// Linux: closing the window with the core's tray icon there or not, and
+    /// "Close to System Tray" on or off -> how often the core was asked to end,
+    /// and told that the window went to the tray
+    fn close(cx: &mut TestAppContext, tray: bool, to_tray: bool) -> (usize, usize) {
+        let mut state = snapshot();
+        state["tray"] = tray.into();
+        state["settings"]["minimize_to_tray"] = to_tray.into();
+        let mut h = Harness::start(cx, state);
+        for method in ["app.quit", "app.hidden_to_tray"] {
+            h.answer(method, Answer::Ok(Value::Null));
+        }
+        cx.update(|cx| {
+            crate::host::set_offers(Offers { desktop_tray: true, ..Offers::PORTABLE }, cx);
+            show_main(None, true, cx);
+        });
+        h.settle(cx);
+        cx.update(close_main);
+        h.settle(cx);
+        assert!(cx.windows().is_empty());
+        (h.calls("app.quit").len(), h.calls("app.hidden_to_tray").len())
+    }
+
+    #[gpui_kit::test]
+    fn closing_the_window_depends_on_the_desktops_tray(cx: &mut TestAppContext) {
+        assert_eq!(close(cx, true, true), (0, 1));
+        assert_eq!(close(cx, true, false), (1, 0));
+        // Without a tray the core is left alone, whatever the setting says
+        assert_eq!(close(cx, false, true), (0, 0));
+        assert_eq!(close(cx, false, false), (0, 0));
+    }
 }

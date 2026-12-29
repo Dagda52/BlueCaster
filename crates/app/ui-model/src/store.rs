@@ -281,6 +281,7 @@ impl Store {
             Event::Gaia(v) => snap.gaia = v,
             Event::RateTest(v) => snap.rate_test = v,
             Event::HotkeysFailed(v) => snap.hotkeys_failed = v,
+            Event::Tray(b) => snap.tray = b,
             _ => return false,
         }
         true

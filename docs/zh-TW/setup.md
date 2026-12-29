@@ -344,6 +344,8 @@ BlueCaster 使用介面卡期間，系統本身的藍牙無法使用這張介面
 
 如果您安裝了套件，BlueCaster 可以從您登入時起在背景執行。請選擇下列其中一種方法：
 
+- **使用 BlueCaster 視窗**：如果您建置了視窗程式，請開啟 **設定 > 一般 > 登入時啟動**。
+
 - **使用 systemd**：BlueCaster 當機後也會自動重新啟動。
 
   ```bash
@@ -466,6 +468,7 @@ target/release/bluecaster-core --cli -d XX:XX:XX:XX:XX:XX --headset-mic
 - **曲目資訊**：LE Audio 耳機還可以讀取目前曲目的標題、長度與播放位置。
 - **通知**：BlueCaster [在背景執行](integration#socket)時，桌面會在耳機連線或電量不足時顯示通知。
 - **睡眠**：電腦從睡眠中喚醒後，BlueCaster 會重新連線到耳機。這項功能需要 systemd 或 elogind。
+- **系統匣**：如果桌面提供系統匣，BlueCaster 會在其中顯示圖示。您可以從圖示的選單連接裝置或中斷連線，以及結束 BlueCaster。在 GNOME 上，顯示系統匣圖示需要安裝擴充功能。
 
 這些功能尚未以實際的耳機或桌面環境測試過。
 

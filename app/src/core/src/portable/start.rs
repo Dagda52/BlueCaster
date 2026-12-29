@@ -1,6 +1,6 @@
 //! The program's modes on other systems than Windows. Without an option (or
-//! with `--headless`): the core that keeps running, without a tray
-//! (portable/headless.rs). `--cli` is the command line, `--quit` and
+//! with `--headless`): the core that keeps running (portable/headless.rs).
+//! `--cli` is the command line, `--quit` and
 //! `--resync` ask the running core as on Windows. The service, the session
 //! agent and the input helper are Windows' own.
 

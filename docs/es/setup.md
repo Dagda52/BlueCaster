@@ -344,6 +344,8 @@ Ahora puede ejecutar `bluecaster-core` desde cualquier carpeta. El paquete todav
 
 Si instaló el paquete, BlueCaster puede ejecutarse en segundo plano desde que inicia sesión. Elija uno de estos métodos:
 
+- **Desde la ventana de BlueCaster:** Si compiló la ventana, active **Configuración > General > Abrir al iniciar sesión**.
+
 - **Con systemd:** BlueCaster también se reinicia automáticamente si se bloquea.
 
   ```bash
@@ -466,6 +468,7 @@ Mientras el micrófono está activado, el sistema tiene un dispositivo de entrad
 - **Información de la pista:** Los auriculares LE Audio también pueden consultar el título, la duración y la posición de la pista actual.
 - **Notificaciones:** Mientras BlueCaster [se ejecuta en segundo plano](integration#socket), el escritorio muestra una notificación cuando los auriculares se conectan o tienen poca batería.
 - **Suspensión:** BlueCaster vuelve a conectarse a los auriculares cuando el equipo sale de la suspensión. Para ello se necesita systemd o elogind.
+- **Bandeja del sistema:** Si su escritorio tiene una bandeja del sistema, BlueCaster muestra un icono en ella. Desde el menú del icono puede conectar o desconectar un dispositivo y salir de BlueCaster. En GNOME, los iconos de la bandeja necesitan una extensión.
 
 Estas funciones aún no se han probado con auriculares reales ni en un escritorio real.
 

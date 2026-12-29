@@ -344,6 +344,8 @@ Sie können `bluecaster-core` jetzt aus jedem Ordner starten. Das Paket enthält
 
 Haben Sie das Paket installiert, kann BlueCaster ab der Anmeldung im Hintergrund laufen. Wählen Sie eine dieser Methoden:
 
+- **Im BlueCaster-Fenster:** Wenn Sie das Fenster kompiliert haben, schalten Sie **Einstellungen > Allgemein > Bei der Anmeldung starten** ein.
+
 - **Mit systemd:** BlueCaster startet auch nach einem Absturz automatisch neu.
 
   ```bash
@@ -466,6 +468,7 @@ Solange das Mikrofon eingeschaltet ist, hat Ihr System ein Eingabegerät namens 
 - **Titelinformationen:** Kopfhörer mit LE Audio können außerdem Titel, Länge und Position des aktuellen Stücks abrufen.
 - **Benachrichtigungen:** Während BlueCaster [im Hintergrund läuft](integration#socket), zeigt Ihr Desktop eine Benachrichtigung an, wenn sich Ihre Kopfhörer verbinden oder ihr Akku schwach ist.
 - **Ruhezustand:** Wenn Ihr Computer aus dem Ruhezustand aufwacht, verbindet sich BlueCaster wieder mit Ihren Kopfhörern. Dafür ist systemd oder elogind erforderlich.
+- **Infobereich:** Hat Ihr Desktop einen Infobereich, zeigt BlueCaster dort ein Symbol an. Über das Menü des Symbols können Sie ein Gerät verbinden oder trennen und BlueCaster beenden. Unter GNOME ist für solche Symbole eine Erweiterung nötig.
 
 Diese Funktionen wurden noch nicht mit echten Kopfhörern oder auf einem echten Desktop getestet.
 

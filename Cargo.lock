@@ -1018,6 +1018,7 @@ dependencies = [
  "os-api",
  "os-host",
  "pipeline",
+ "png 0.18.1",
  "serde",
  "serde_json",
  "service-trust",

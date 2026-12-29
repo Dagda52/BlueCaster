@@ -225,6 +225,7 @@
   "settings.start_with_windows": "Iniciar com o Windows",
   "settings.start_with_windows_system": "Abrir ao iniciar sessão",
   "settings.minimize_to_tray": "Minimizar para a área de notificação",
+  "settings.close_to_tray": "Minimizar para a área de notificação ao fechar",
   "settings.theme": "Tema",
   "settings.theme_dark": "Escuro",
   "settings.theme_light": "Claro",

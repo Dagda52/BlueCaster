@@ -225,6 +225,7 @@
   "settings.start_with_windows": "Windows ile başlat",
   "settings.start_with_windows_system": "Oturum açıldığında başlat",
   "settings.minimize_to_tray": "Bildirim alanına küçült",
+  "settings.close_to_tray": "Kapatıldığında bildirim alanına küçült",
   "settings.theme": "Tema",
   "settings.theme_dark": "Koyu",
   "settings.theme_light": "Açık",
