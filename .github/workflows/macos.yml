@@ -35,7 +35,8 @@ jobs:
           - arch: x64
             runner: macos-15-intel
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 40
+    # The Intel runner needs more than 40 minutes when its cache is cold
+    timeout-minutes: 70
     env:
       CARGO_PROFILE_DEV_DEBUG: line-tables-only
       NOT_ON_MACOS: >-
