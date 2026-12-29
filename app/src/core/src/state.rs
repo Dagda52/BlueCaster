@@ -2262,6 +2262,7 @@ fn to_ipc_le_stream(d: &LeStreamDetails) -> LeStreamInfo {
         presentation_delay_us: d.presentation_delay_us,
         codec_delay_us: d.codec_delay_us,
         channel_shift_us: pipeline::le::channel_shift(),
+        channel_balance_mdb: pipeline::le::channel_balance(),
         mono: pipeline::le::mono(),
     }
 }
@@ -4864,13 +4865,17 @@ impl CoreState {
     /// the stream's info too
     fn end_channel_shift(&self) {
         pipeline::le::set_channel_shift(0);
+        pipeline::le::set_channel_balance(0);
         pipeline::le::set_mono(false);
+        // The classic side too (the TWS mixer's by-ear levels and delays), and
+        // the next stream starts a fresh mode
+        matrix_mix::forget_tws_mode();
         let mut stream = self.with_snapshot(|s| s.stream.clone());
         if let Some(le) = stream.info.as_mut().and_then(|i| i.le.as_mut())
-            && (le.channel_shift_us != 0 || le.mono)
+            && (le.channel_shift_us != 0 || le.channel_balance_mdb != 0 || le.mono)
         {
-            tracing::debug!("Tools > TWS off: the earbud shift and Mono end");
-            (le.channel_shift_us, le.mono) = (0, false);
+            tracing::debug!("Tools > TWS off: the earbud shift, balance and Mono end");
+            (le.channel_shift_us, le.channel_balance_mdb, le.mono) = (0, 0, false);
             self.publish(Event::Stream(stream));
         }
     }
@@ -7276,6 +7281,18 @@ impl CoreState {
                     self.publish(Event::Stream(stream));
                 }
                 Ok(json(&us))
+            }
+            Method::StreamSetChannelBalance { balance_mdb } => {
+                self.feature_only(CoreSettings::tws_mixer)?;
+                let mut stream = self.with_snapshot(|s| s.stream.clone());
+                let le = playing_le(&mut stream)?;
+                let mdb = pipeline::le::set_channel_balance(balance_mdb);
+                if le.channel_balance_mdb != mdb {
+                    tracing::debug!("IPC: stream.set_channel_balance {mdb} mdB (positive: the right channel louder)");
+                    le.channel_balance_mdb = mdb;
+                    self.publish(Event::Stream(stream));
+                }
+                Ok(json(&mdb))
             }
             Method::StreamResync => {
                 if self.service.request_resync() {

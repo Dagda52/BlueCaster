@@ -172,16 +172,19 @@ Testet den Stream mit mehreren Bitraten und zählt jeweils die verworfenen Paket
 
 ### TWS {#developer-tws}
 
-Das Tool enthält den **TWS-Matrixmischer** und **Versatz der Ohrhörer**.
+Das Tool enthält den **TWS-Matrixmischer**, **Versatz der Ohrhörer** und **Balance der Ohrhörer**.
 
 **Versatz der Ohrhörer** rückt den Klang wieder in die Mitte, wenn die linke und die rechte Seite von True-Wireless-Ohrhörern über LE Audio zeitversetzt spielen.
 
 - Funktioniert während der LE-Audio-Wiedergabe (nicht bei Auracast).
-- Ziehen Sie den Regler zu der Seite, zu der der Klang wandern soll. Die Tasten ändern den Versatz um 0,1 ms oder einen Codec-Frame. Oft beträgt der Versatz der Ohrhörer eine ganze Zahl von Frames.
+- Bei klassischem Bluetooth schalten Sie zuerst **Matrix verwenden** ein und verbinden Sie das Gerät neu.
+- Ziehen Sie den Regler zu der Seite, zu der der Klang wandern soll. Die Tasten ändern den Versatz um 0,1 ms oder einen Codec-Frame (bei klassischem Bluetooth 1 ms). Oft beträgt der Versatz der Ohrhörer eine ganze Zahl von Frames.
 - Schalten Sie **Mono** ein, um auf beiden Seiten denselben Ton zu hören. So lässt sich die Mitte leichter finden.
-- Die Korrektur gilt nur für den aktuellen Stream. Wird der Stream neu eingerichtet, springt sie auf 0 zurück, weil sich der Versatz dann meist ändert. **Mono** bleibt bis zur nächsten Verbindung an.
+- Korrektur, Balance und **Mono** werden nicht gespeichert. Sie bleiben beim Wechsel des Codecs erhalten und werden zurückgesetzt, wenn Sie andere Ohrhörer verbinden oder zwischen LE Audio und klassischem Bluetooth wechseln. Die Korrektur springt auch dann auf 0 zurück, wenn eine LE-Audio-Verbindung abbricht, weil sich der Versatz dann meist ändert.
 - Beim Ändern der Korrektur kann es knacken.
-- Wenn Sie **TWS** oder den Entwicklermodus ausschalten, wird die Korrektur zurückgesetzt und **Mono** ausgeschaltet.
+- Wenn Sie **TWS** oder den Entwicklermodus ausschalten, werden Korrektur und Balance zurückgesetzt und **Mono** wird ausgeschaltet.
+
+**Balance der Ohrhörer** macht eine Seite um bis zu 12 dB lauter als die andere. So prüfen Sie, ob ein Ohrhörer leiser spielt. Dazu wird die andere Seite leiser gestellt, damit der Klang nicht verzerrt.
 
 Wenn eine Korrektur den Klang in die Mitte rückt, melden Sie das bitte auf GitHub, mit Ohrhörern, Adapter, Codec und Anzahl der Frames. Diese Meldungen helfen uns, eine automatische Korrektur zu entwickeln.
 

@@ -1049,10 +1049,14 @@ pub struct LeStreamInfo {
     #[serde(default)]
     pub codec_delay_us: u32,
     /// The shift between the channels set for this stream
-    /// (stream.set_channel_shift), us: positive, the left one later. 0
-    /// again for the next stream
+    /// (stream.set_channel_shift), us: positive, the left one later
     #[serde(default)]
     pub channel_shift_us: i32,
+    /// The loudness balance between the channels set for this stream
+    /// (stream.set_channel_balance), millidecibels: positive, the right one
+    /// louder
+    #[serde(default)]
+    pub channel_balance_mdb: i32,
     /// Both channels play the mix of the two (stream.set_mono)
     #[serde(default)]
     pub mono: bool,
@@ -1560,6 +1564,13 @@ pub struct AuracastMix {
     pub mono_front: bool,
     pub mono_rear: bool,
     pub mono_all: bool,
+    /// Tools > TWS, set by ear and not saved: the front pair's loudness balance
+    /// (mdB, positive: the right earbud louder, at most ±12 dB) and time shift
+    /// (us, positive: the left earbud later, at most 100 ms), on top of the matrix's own levels and delays,
+    /// and a Mono fold while setting them
+    pub pair_balance_mdb: i32,
+    pub pair_shift_us: i32,
+    pub pair_mono: bool,
 }
 
 /// The subwoofer of a broadcast, as the mixer feeds it
@@ -4219,13 +4230,24 @@ pub enum Method {
     /// Delays one channel of the LE Audio stream to a device that plays, by
     /// `shift_us` (positive: the left one, negative: the right one, at most
     /// 100 ms): earbuds that play out of step, corrected by ear. Not saved:
-    /// 0 again when the stream is set up anew. -> number: the shift in
-    /// force. Error stream.not_streaming when no such stream streams.
+    /// kept across a codec change, 0 again once the connection is lost and
+    /// for another device or an A2DP stream. -> number: the shift in force.
+    /// Error stream.not_streaming when no such stream streams.
     #[serde(rename = "stream.set_channel_shift")]
     StreamSetChannelShift { shift_us: i32 },
+    /// Trims the loudness of the left vs. the right channel of the LE Audio
+    /// stream to a device that plays, by `balance_mdb` (millidecibels,
+    /// positive: the right one louder, at most ±12 dB), by turning the
+    /// quieter one down: earbuds that play at different levels, corrected by
+    /// ear. Not saved: 0 again for another device or an A2DP stream.
+    /// -> number: the balance in force. Error stream.not_streaming when no
+    /// such stream streams.
+    #[serde(rename = "stream.set_channel_balance")]
+    StreamSetChannelBalance { balance_mdb: i32 },
     /// The LE Audio stream to a device that plays: both channels play the
     /// mix of the two, so the centre is easy to hear while the shift is
-    /// set. Not saved: off again with the next connection. -> null. Error
+    /// set. Not saved: off again for another device or an A2DP stream.
+    /// -> null. Error
     /// as stream.set_channel_shift.
     #[serde(rename = "stream.set_mono")]
     StreamSetMono { mono: bool },
@@ -7018,6 +7040,7 @@ mod tests {
                 presentation_delay_us: 40000,
                 codec_delay_us: 12500,
                 channel_shift_us: -300,
+                channel_balance_mdb: 1500,
                 mono: true,
             }),
             ..info
