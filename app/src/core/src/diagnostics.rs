@@ -189,6 +189,7 @@ pub(crate) fn diag_text(state: &state::CoreState, mask: bool, env: &bluecaster_c
     let capture_path = capture.path();
     let adapter_addresses = adapter_addresses(&s.adapter.adapters);
     let environment = env.section();
+    let own_cables = settings.own_cable().then(audio_capture::own_cable_lines);
     diag::diag_text(&diag::DiagInput {
         env: diag::Environment::current(),
         settings: &settings,
@@ -209,6 +210,7 @@ pub(crate) fn diag_text(state: &state::CoreState, mask: bool, env: &bluecaster_c
         logging: Some(&logging_line(&state.config_dir())),
         clients: &server::clients(),
         environment: Some(&environment),
+        own_cables: own_cables.as_deref(),
     })
 }
 

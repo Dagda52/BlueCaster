@@ -25,7 +25,8 @@ use windows::Win32::System::Registry::{
 };
 use windows::core::{BOOL, HRESULT, PCWSTR, w};
 
-use crate::{Applied, Device, Devices, Error, State};
+use crate::private_device::StatusDevice;
+use crate::{Applied, Device, Devices, Error, State, Status};
 
 /// Text with a zero at the end
 pub fn wide(text: &str) -> Vec<u16> {
@@ -269,6 +270,10 @@ impl Devices for WindowsDevices {
             }
         }
         Ok(devices)
+    }
+
+    fn status(&self, number: u32) -> Result<Status, Error> {
+        StatusDevice::open(number)?.status()
     }
 
     fn create(&self, id: &str, name: &str) -> Result<Option<Applied>, Error> {

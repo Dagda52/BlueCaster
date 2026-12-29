@@ -33,6 +33,15 @@ pub const fn request(code: u32, input: usize, output: usize) -> Result<(), Inval
     }
 }
 
+/// As [`request`], for the device that only tells the status
+/// ([`STATUS_INTERFACE_GUID`](crate::STATUS_INTERFACE_GUID))
+pub const fn status_request(code: u32, input: usize, output: usize) -> Result<(), Invalid> {
+    match code {
+        ioctl::GET_VERSION | ioctl::GET_STATUS => request(code, input, output),
+        _ => Err(Invalid::Code),
+    }
+}
+
 /// The correction in the input of [`ioctl::SET_RATE`], if it is in range
 pub fn rate(input: [u8; 4]) -> Result<i32, Invalid> {
     let ppb = i32::from_le_bytes(input);
@@ -72,6 +81,15 @@ mod tests {
         assert_eq!(request(ioctl::SET_RATE, 5, 0), Err(Invalid::Parameter));
         assert_eq!(request(ioctl::SET_RATE + 4, 0, MIN_READ), Err(Invalid::Code));
         assert_eq!(request(ioctl::GET_VERSION - 4, 0, MIN_READ), Err(Invalid::Code));
+    }
+
+    #[test]
+    fn the_status_device_neither_reads_nor_changes_anything() {
+        assert_eq!(status_request(ioctl::GET_VERSION, 0, 24), Ok(()));
+        assert_eq!(status_request(ioctl::GET_STATUS, 0, 96), Ok(()));
+        assert_eq!(status_request(ioctl::GET_STATUS, 0, 95), Err(Invalid::BufferTooSmall));
+        assert_eq!(status_request(ioctl::READ, 0, MIN_READ), Err(Invalid::Code));
+        assert_eq!(status_request(ioctl::SET_RATE, 4, 0), Err(Invalid::Code));
     }
 
     #[test]

@@ -32,6 +32,9 @@ pub struct Status {
     /// How much faster than the PC's clock the cable runs, in parts per
     /// billion ([`ioctl::SET_RATE`](crate::ioctl::SET_RATE))
     pub rate_ppb: i32,
+    /// Frames that never reached the reading program, because it had no read
+    /// pending
+    pub dropped: u64,
 }
 
 impl Status {
@@ -69,6 +72,7 @@ impl Status {
         put(&mut b, 48, &self.levels[0].to_le_bytes());
         put(&mut b, 52, &self.levels[1].to_le_bytes());
         put(&mut b, 56, &self.rate_ppb.to_le_bytes());
+        put(&mut b, 64, &self.dropped.to_le_bytes());
         b
     }
 
@@ -96,6 +100,7 @@ impl Status {
             held_ms: u32_at(b, 4),
             levels: [i32_at(b, 48), i32_at(b, 52)],
             rate_ppb: i32_at(b, 56),
+            dropped: u64_at(b, 64),
         })
     }
 }
@@ -118,6 +123,7 @@ mod tests {
             held_ms: 0x0A0B_0C0D,
             levels: [-3, volume::SILENT],
             rate_ppb: -70_000,
+            dropped: 1 << 40,
         };
         for s in [Status::default(), all, Status { speaker: None, ..all }, Status { microphone: None, ..all }] {
             assert_eq!(Status::decode(&s.to_bytes()), Some(s));
@@ -133,8 +139,9 @@ mod tests {
         assert_eq!(b[..20], [5, 0, 0, 0, 3, 0, 0, 0, 0x80, 0xBB, 0, 0, 2, 0, 32, 0, 24, 0, 0, 0]);
         assert_eq!((b[32], b[40]), (1, 2));
         assert!(b[48..].iter().all(|&b| b == 0));
-        let b = Status { levels: [-1, volume::SILENT], rate_ppb: 1, ..Status::default() }.to_bytes();
+        let b = Status { levels: [-1, volume::SILENT], rate_ppb: 1, dropped: 7, ..Status::default() }.to_bytes();
         assert_eq!(b[48..60], [0xFF, 0xFF, 0xFF, 0xFF, 0, 0, 0, 0x80, 1, 0, 0, 0]);
+        assert_eq!(b[60..68], [0, 0, 0, 0, 7, 0, 0, 0]);
         assert_eq!(Status { protected: true, ..Status::default() }.to_bytes()[..4], [8, 0, 0, 0]);
     }
 

@@ -207,17 +207,18 @@ impl Cable {
         self.volume(|control| control.levels())
     }
 
-    pub fn status(&self, reader: bool) -> Status {
+    /// What the cable does; the reader's part is [`crate::reader`]'s
+    pub fn status(&self) -> Status {
         self.locked(|state| Status {
             speaker: state.cable.playing(),
             protected: state.cable.protected(),
             microphone: state.cable.recording(),
-            reader,
             missed: state.cable.missed,
             lost: state.cable.lost,
             held_ms: u32::try_from(state.cable.hold.held() / (packets::frequency() / 1000)).unwrap_or(u32::MAX),
             levels: state.cable.volume.levels(),
             rate_ppb: state.cable.hold.pace().ppb(),
+            ..Status::default()
         })
     }
 }

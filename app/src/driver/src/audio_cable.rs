@@ -2,7 +2,8 @@
 //! (the library audio-cables; docs/virtual-audio-driver-dev.md, "Managing
 //! cables"). VB-Audio's cables are the work of `remove-cable`.
 
-use audio_cables::{Applied, Cable, Cables, Error, State};
+use audio_cables::volume::{DECIBEL, SILENT};
+use audio_cables::{Applied, Cable, Cables, Error, Format, State, Status};
 use serde_json::{Value, json};
 
 use crate::{error_json, exit};
@@ -73,7 +74,18 @@ fn run_on(cables: &Cables, command: &Command, installed: bool, elevated: bool) -
 fn change(cables: &Cables, command: &Command) -> Result<(u8, Value), Error> {
     Ok(match command {
         Command::List => {
-            let list: Vec<Value> = cables.list()?.iter().map(cable_json).collect();
+            let list: Vec<Value> = cables
+                .list()?
+                .iter()
+                .map(|cable| {
+                    let mut listed = cable_json(cable);
+                    // null: the cable does not run, or its driver does not answer
+                    let running = cable.state == State::Working;
+                    let status = running.then(|| cables.status(cable.number).ok()).flatten();
+                    listed["status"] = status.as_ref().map_or(Value::Null, status_json);
+                    listed
+                })
+                .collect();
             (exit::OK, json!({ "ok": true, "cables": list }))
         }
         Command::Add { name } => {
@@ -113,6 +125,26 @@ fn cable_json(cable: &Cable) -> Value {
         "problem_code": problem,
         // null: every rate the driver has
         "sample_rate": cable.rate,
+    })
+}
+
+/// What a cable does right now. Which programs play and record, Windows' audio
+/// sessions tell.
+fn status_json(s: &Status) -> Value {
+    let format = |f: Option<Format>| f.map(|f| json!({ "sample_rate": f.sample_rate, "bits": f.valid_bits }));
+    // null: silent
+    let level = |level: i32| (level != SILENT).then(|| f64::from(level) / f64::from(DECIBEL));
+    json!({
+        "playing": format(s.speaker),
+        "recording": format(s.microphone),
+        "read_directly": s.reader,
+        "copy_protected": s.protected,
+        "volume_db": s.levels.map(level),
+        "rate_ppm": f64::from(s.rate_ppb) / 1000.0,
+        "waited_ms": s.held_ms,
+        "late_frames": s.missed,
+        "lost_frames": s.lost,
+        "unread_frames": s.dropped,
     })
 }
 
@@ -201,6 +233,7 @@ mod tests {
                     "ok": true, "command": "audio-cable list",
                     "cables": [{
                         "number": 2, "name": "Chat", "state": "working", "problem_code": null, "sample_rate": null,
+                        "status": null,
                     }],
                 })
             )
@@ -224,6 +257,40 @@ mod tests {
         };
         assert_eq!(shown(0), (json!("problem"), json!(52), json!(96_000)));
         assert_eq!(shown(1), (json!("not_started"), json!(null), json!(null)));
+    }
+
+    #[test]
+    fn the_list_tells_what_each_cable_does() {
+        let fake = Fake::default();
+        run_line(&fake, &["add"]);
+        run_line(&fake, &["add"]);
+        let status = Status {
+            speaker: Some(Format { sample_rate: 48_000, channels: 2, container_bits: 32, valid_bits: 24 }),
+            reader: true,
+            held_ms: 12,
+            missed: 1,
+            lost: 2,
+            dropped: 3,
+            levels: [-6 * DECIBEL - DECIBEL / 2, SILENT],
+            rate_ppb: -12_500,
+            ..Status::default()
+        };
+        fake.statuses.borrow_mut().push((2, status));
+        // As any user
+        let (code, list) = run_on(&Cables::new(&fake), &Command::List, true, false);
+        assert_eq!((code, &list["cables"][0]["status"]), (exit::OK, &Value::Null));
+        assert_eq!(
+            list["cables"][1]["status"],
+            json!({
+                "playing": { "sample_rate": 48_000, "bits": 24 }, "recording": null,
+                "read_directly": true, "copy_protected": false,
+                "volume_db": [-6.5, null], "rate_ppm": -12.5, "waited_ms": 12,
+                "late_frames": 1, "lost_frames": 2, "unread_frames": 3,
+            })
+        );
+        // Nobody asks a cable that does not run
+        fake.devices.borrow_mut()[1].state = State::Absent;
+        assert_eq!(run_line(&fake, &["list"]).1["cables"][1]["status"], Value::Null);
     }
 
     #[test]

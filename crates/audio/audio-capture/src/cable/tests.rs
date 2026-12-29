@@ -597,3 +597,29 @@ fn a_driver_without_the_correction_gets_none() {
     let (_, told) = connect(&port, None, &Arc::default()).unwrap();
     assert!(!told.rate && told.status.is_some());
 }
+
+#[test]
+fn a_cable_in_the_diagnostics() {
+    use audio_driver_proto::volume::{DECIBEL, SILENT};
+
+    assert_eq!(describe(Some(3), None), "Cable 3: no answer from the driver");
+    let idle = describe(None, Some(&Status::default()));
+    assert!(idle.starts_with("Another cable: playing nothing, recording nothing, read directly no;"), "{idle}");
+    let status = Status {
+        speaker: Some(S24),
+        microphone: Some(S16),
+        protected: true,
+        reader: true,
+        missed: 1,
+        lost: 2,
+        dropped: 3,
+        held_ms: 4,
+        levels: [-DECIBEL * 6, SILENT],
+        rate_ppb: -12_500,
+    };
+    assert_eq!(
+        describe(Some(1), Some(&status)),
+        "Cable 1: playing 48000 Hz 24 bit, recording 48000 Hz 16 bit, copy-protected, read directly yes; \
+         volume -6.0 dB / silent; -12.5 ppm; frames late 1, lost 2, unread 3; waited 4 ms"
+    );
+}

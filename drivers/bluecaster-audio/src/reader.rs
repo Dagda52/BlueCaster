@@ -7,6 +7,9 @@
 //! Administrators. Any number of handles can ask for the cable's status;
 //! only one of them can read ([`Reader::claim`]).
 //!
+//! A second child of the same kind only tells the status, and signed-in users
+//! may open it too: a settings page needs no administrator for it.
+//!
 //! The streams complete the reads ([`Reader::take`]). The queue of pending
 //! reads belongs to the child, which Windows removes before the audio
 //! device: [`Reader`] holds the queue only while the child is started.
@@ -15,10 +18,10 @@ use core::cell::UnsafeCell;
 use core::ffi::c_void;
 use core::mem::size_of;
 use core::ptr::null_mut;
-use core::sync::atomic::{AtomicPtr, AtomicU32, Ordering};
+use core::sync::atomic::{AtomicPtr, AtomicU32, AtomicU64, Ordering};
 
 use audio_driver_proto::check::{self, Invalid};
-use audio_driver_proto::{INTERFACE_GUID, PacketHeader, VersionInfo, ioctl};
+use audio_driver_proto::{INTERFACE_GUID, PacketHeader, STATUS_INTERFACE_GUID, Status, VersionInfo, ioctl};
 use wdk_sys::{
     _WDF_FILEOBJECT_CLASS, _WDF_IO_QUEUE_DISPATCH_TYPE, _WDF_TRI_STATE, GUID, NTSTATUS, PVOID, PWDFDEVICE_INIT,
     STATUS_BUFFER_TOO_SMALL, STATUS_INSUFFICIENT_RESOURCES, STATUS_INVALID_DEVICE_REQUEST, STATUS_INVALID_PARAMETER,
@@ -31,15 +34,23 @@ use crate::cable::Cable;
 use crate::device;
 use crate::wdf::{attributes_parent, attributes_with, check, context, locked, status, utf16};
 
-static INTERFACE: GUID =
-    GUID { Data1: INTERFACE_GUID.0, Data2: INTERFACE_GUID.1, Data3: INTERFACE_GUID.2, Data4: INTERFACE_GUID.3 };
+const fn guid((a, b, c, d): (u32, u16, u16, [u8; 8])) -> GUID {
+    GUID { Data1: a, Data2: b, Data3: c, Data4: d }
+}
+
+static INTERFACE: GUID = guid(INTERFACE_GUID);
+static STATUS_INTERFACE: GUID = guid(STATUS_INTERFACE_GUID);
 /// The System class: Device Manager lists the child there when it shows
 /// hidden devices
 static CLASS_SYSTEM: GUID =
     GUID { Data1: 0x4D36_E97D, Data2: 0xE325, Data3: 0x11CE, Data4: [0xBF, 0xC1, 0x08, 0x00, 0x2B, 0xE1, 0x03, 0x18] };
 /// SYSTEM and Administrators
 static SECURITY: [u16; 27] = utf16(b"D:P(A;;GA;;;SY)(A;;GA;;;BA)");
+/// These, and reading for whoever is signed in at this PC, also over Remote
+/// Desktop
+static STATUS_SECURITY: [u16; 39] = utf16(b"D:P(A;;GA;;;SY)(A;;GA;;;BA)(A;;GR;;;IU)");
 static DEVICE_ID: [u16; 22] = utf16(br"BlueCasterAudio\Reader");
+static STATUS_DEVICE_ID: [u16; 22] = utf16(br"BlueCasterAudio\Status");
 static INSTANCE_ID: [u16; 1] = utf16(b"0");
 /// wdm.h: the security applies to every name below the device too
 const FILE_DEVICE_SECURE_OPEN: ULONG = 0x100;
@@ -67,6 +78,8 @@ pub struct Reader {
     /// The pending reads; null while the child device is not started
     queue: UnsafeCell<WDFQUEUE>,
     last_stream: AtomicU32,
+    /// Frames that found no pending read while a program was reading
+    dropped: AtomicU64,
     /// The handle whose reads the driver takes; null if there is none. Only
     /// compared, never used.
     owner: AtomicPtr<c_void>,
@@ -84,6 +97,7 @@ impl Reader {
             lock,
             queue: UnsafeCell::new(null_mut()),
             last_stream: AtomicU32::new(0),
+            dropped: AtomicU64::new(0),
             owner: AtomicPtr::new(null_mut()),
         })
     }
@@ -113,6 +127,13 @@ impl Reader {
     /// `file` was closed. Whether it was the reader
     fn release(&self, file: WDFFILEOBJECT) -> bool {
         self.owner.compare_exchange(file.cast(), null_mut(), Ordering::AcqRel, Ordering::Acquire).is_ok()
+    }
+
+    /// Counts audio that no pending read took. Nothing is lost if nobody reads.
+    pub fn drop_frames(&self, frames: u64) {
+        if self.has_owner() {
+            self.dropped.fetch_add(frames, Ordering::Relaxed);
+        }
     }
 
     fn has_owner(&self) -> bool {
@@ -199,7 +220,7 @@ fn complete(request: WDFREQUEST, status: NTSTATUS, information: usize) {
 }
 
 struct ChildContext {
-    /// The reads that wait for audio
+    /// The reads that wait for audio; null for the one that tells the status
     pending: WDFQUEUE,
 }
 context!(ChildContext, CHILD_CONTEXT_INFO, child_context);
@@ -209,19 +230,38 @@ fn string(text: &'static [u16]) -> UNICODE_STRING {
     UNICODE_STRING { Length: bytes, MaximumLength: bytes, Buffer: text.as_ptr().cast_mut() }
 }
 
-/// Creates the child device; Windows removes it with the audio device.
+/// What a child device is for
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Child {
+    /// Hands out the audio
+    Audio,
+    /// Only tells what the cable does
+    Status,
+}
+
+/// Creates the child devices; Windows removes them with the audio device.
 ///
 /// # Safety
 /// `parent` is the live audio device whose context holds a [`Reader`], from
 /// EvtDriverDeviceAdd.
-pub unsafe fn create_device(parent: WDFDEVICE) -> Result<(), NTSTATUS> {
+pub unsafe fn create_devices(parent: WDFDEVICE) -> Result<(), NTSTATUS> {
+    // SAFETY: guaranteed by the caller.
+    unsafe {
+        create_device(parent, Child::Audio)?;
+        create_device(parent, Child::Status)
+    }
+}
+
+/// # Safety
+/// As [`create_devices`].
+unsafe fn create_device(parent: WDFDEVICE, kind: Child) -> Result<(), NTSTATUS> {
     // SAFETY: guaranteed by the caller.
     let mut init = unsafe { call_unsafe_wdf_function_binding!(WdfPdoInitAllocate, parent) };
     if init.is_null() {
         return Err(STATUS_INSUFFICIENT_RESOURCES);
     }
     // SAFETY: init was allocated above.
-    let created = unsafe { create_child(&mut init) };
+    let created = unsafe { create_child(&mut init, kind) };
     if !init.is_null() {
         // SAFETY: WdfDeviceCreate clears init when it takes it over, so this
         // one is still the driver's.
@@ -237,8 +277,12 @@ pub unsafe fn create_device(parent: WDFDEVICE) -> Result<(), NTSTATUS> {
 
 /// # Safety
 /// `init` comes from WdfPdoInitAllocate, at PASSIVE_LEVEL.
-unsafe fn create_child(init: &mut PWDFDEVICE_INIT) -> Result<WDFDEVICE, NTSTATUS> {
-    let (id, instance, security) = (string(&DEVICE_ID), string(&INSTANCE_ID), string(&SECURITY));
+unsafe fn create_child(init: &mut PWDFDEVICE_INIT, kind: Child) -> Result<WDFDEVICE, NTSTATUS> {
+    let (id, security) = match kind {
+        Child::Audio => (string(&DEVICE_ID), string(&SECURITY)),
+        Child::Status => (string(&STATUS_DEVICE_ID), string(&STATUS_SECURITY)),
+    };
+    let instance = string(&INSTANCE_ID);
     let mut callbacks = WDF_PNPPOWER_EVENT_CALLBACKS {
         Size: size_of::<WDF_PNPPOWER_EVENT_CALLBACKS>() as ULONG,
         EvtDevicePrepareHardware: Some(evt_prepare_hardware),
@@ -262,12 +306,15 @@ unsafe fn create_child(init: &mut PWDFDEVICE_INIT) -> Result<WDFDEVICE, NTSTATUS
         check(call_unsafe_wdf_function_binding!(WdfPdoInitAssignRawDevice, *init, &CLASS_SYSTEM))?;
         check(call_unsafe_wdf_function_binding!(WdfDeviceInitAssignSDDLString, *init, &security))?;
         call_unsafe_wdf_function_binding!(WdfDeviceInitSetCharacteristics, *init, FILE_DEVICE_SECURE_OPEN, 1);
-        call_unsafe_wdf_function_binding!(WdfDeviceInitSetFileObjectConfig, *init, &mut files, null_mut());
-        call_unsafe_wdf_function_binding!(WdfDeviceInitSetPnpPowerEventCallbacks, *init, &mut callbacks);
+        // The status has no queue of reads and no owner to keep
+        if kind == Child::Audio {
+            call_unsafe_wdf_function_binding!(WdfDeviceInitSetFileObjectConfig, *init, &mut files, null_mut());
+            call_unsafe_wdf_function_binding!(WdfDeviceInitSetPnpPowerEventCallbacks, *init, &mut callbacks);
+        }
         check(call_unsafe_wdf_function_binding!(WdfDeviceCreate, init, &mut attributes, &mut child))?;
     }
     // SAFETY: the child was created above; nothing else uses it yet.
-    unsafe { set_up_child(child) }.inspect_err(|_| {
+    unsafe { set_up_child(child, kind) }.inspect_err(|_| {
         // SAFETY: the parent does not know the child yet, so the driver
         // deletes it.
         unsafe { call_unsafe_wdf_function_binding!(WdfObjectDelete, child.cast()) }
@@ -277,7 +324,7 @@ unsafe fn create_child(init: &mut PWDFDEVICE_INIT) -> Result<WDFDEVICE, NTSTATUS
 
 /// # Safety
 /// `child` is live and not yet reported, at PASSIVE_LEVEL.
-unsafe fn set_up_child(child: WDFDEVICE) -> Result<(), NTSTATUS> {
+unsafe fn set_up_child(child: WDFDEVICE, kind: Child) -> Result<(), NTSTATUS> {
     let mut capabilities = WDF_DEVICE_PNP_CAPABILITIES {
         Size: size_of::<WDF_DEVICE_PNP_CAPABILITIES>() as ULONG,
         LockSupported: _WDF_TRI_STATE::WdfUseDefault,
@@ -293,10 +340,14 @@ unsafe fn set_up_child(child: WDFDEVICE) -> Result<(), NTSTATUS> {
         Address: ULONG::MAX,
         UINumber: ULONG::MAX,
     };
+    let interface = match kind {
+        Child::Audio => &INTERFACE,
+        Child::Status => &STATUS_INTERFACE,
+    };
     // SAFETY: the child is live; WDF copies the structure and the GUID.
     unsafe {
         call_unsafe_wdf_function_binding!(WdfDeviceSetPnpCapabilities, child, &mut capabilities);
-        check(call_unsafe_wdf_function_binding!(WdfDeviceCreateDeviceInterface, child, &INTERFACE, null_mut()))?;
+        check(call_unsafe_wdf_function_binding!(WdfDeviceCreateDeviceInterface, child, interface, null_mut()))?;
     }
     // Neither queue is power-managed: a pending read must not keep the PC
     // from sleeping
@@ -305,12 +356,18 @@ unsafe fn set_up_child(child: WDFDEVICE) -> Result<(), NTSTATUS> {
         DispatchType: _WDF_IO_QUEUE_DISPATCH_TYPE::WdfIoQueueDispatchParallel,
         PowerManaged: _WDF_TRI_STATE::WdfFalse,
         DefaultQueue: 1,
-        EvtIoDeviceControl: Some(evt_ioctl),
+        EvtIoDeviceControl: Some(match kind {
+            Child::Audio => evt_ioctl,
+            Child::Status => evt_status_ioctl,
+        }),
         ..Default::default()
     };
     config.Settings.Parallel.NumberOfPresentedRequests = ULONG::MAX;
     // SAFETY: as above.
     let _ = unsafe { create_queue(child, &mut config)? };
+    if kind == Child::Status {
+        return Ok(());
+    }
     let mut config = WDF_IO_QUEUE_CONFIG {
         Size: size_of::<WDF_IO_QUEUE_CONFIG>() as ULONG,
         DispatchType: _WDF_IO_QUEUE_DISPATCH_TYPE::WdfIoQueueDispatchManual,
@@ -394,23 +451,51 @@ unsafe extern "C" fn evt_ioctl(queue: WDFQUEUE, request: WDFREQUEST, output: usi
             let result = unsafe { set_rate(queue, request) };
             return complete(request, status(result), 0);
         }
-        Ok(()) if code == ioctl::GET_STATUS => {
-            // SAFETY: the queue's device is the child, whose parent has its
-            // context filled in and outlives it.
-            let answer = unsafe {
-                let child = call_unsafe_wdf_function_binding!(WdfIoQueueGetDevice, queue);
-                let reader = reader_of(child).has_owner();
-                cable_of(child).status(reader)
-            };
-            return reply(request, &answer.to_bytes());
-        }
-        Ok(()) => return reply(request, &VersionInfo::current(DRIVER_VERSION).to_bytes()),
-        Err(Invalid::Code) => STATUS_INVALID_DEVICE_REQUEST,
-        Err(Invalid::Parameter) => STATUS_INVALID_PARAMETER,
-        Err(Invalid::BufferTooSmall) => STATUS_BUFFER_TOO_SMALL,
+        // SAFETY: the queue belongs to a child.
+        Ok(()) => return unsafe { tell(queue, request, code) },
+        Err(e) => refusal(e),
     };
     if refused < 0 {
         complete(request, refused, 0);
+    }
+}
+
+/// The child that tells the status takes nothing else, whoever asks.
+unsafe extern "C" fn evt_status_ioctl(queue: WDFQUEUE, request: WDFREQUEST, output: usize, input: usize, code: ULONG) {
+    match check::status_request(code, input, output) {
+        // SAFETY: the queue belongs to a child.
+        Ok(()) => unsafe { tell(queue, request, code) },
+        Err(e) => complete(request, refusal(e), 0),
+    }
+}
+
+/// Answers GET_STATUS, or GET_VERSION as every other code.
+///
+/// # Safety
+/// `queue` belongs to a child; `request` is the driver's.
+unsafe fn tell(queue: WDFQUEUE, request: WDFREQUEST, code: ULONG) {
+    if code != ioctl::GET_STATUS {
+        return reply(request, &VersionInfo::current(DRIVER_VERSION).to_bytes());
+    }
+    // SAFETY: the queue's device is the child, whose parent has its context
+    // filled in and outlives it.
+    let status = unsafe {
+        let child = call_unsafe_wdf_function_binding!(WdfIoQueueGetDevice, queue);
+        let reader = reader_of(child);
+        Status {
+            reader: reader.has_owner(),
+            dropped: reader.dropped.load(Ordering::Relaxed),
+            ..cable_of(child).status()
+        }
+    };
+    reply(request, &status.to_bytes());
+}
+
+fn refusal(why: Invalid) -> NTSTATUS {
+    match why {
+        Invalid::Code => STATUS_INVALID_DEVICE_REQUEST,
+        Invalid::Parameter => STATUS_INVALID_PARAMETER,
+        Invalid::BufferTooSmall => STATUS_BUFFER_TOO_SMALL,
     }
 }
 

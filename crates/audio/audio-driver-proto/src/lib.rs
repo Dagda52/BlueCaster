@@ -15,7 +15,8 @@
 //! One handle at a time can read: the first one that sends [`ioctl::READ`],
 //! until it is closed. The driver refuses the reads of any other handle.
 //! [`ioctl::GET_STATUS`] works on every handle, so that a program can show
-//! what a cable does while another one reads from it.
+//! what a cable does while another one reads from it. A program without
+//! administrator rights asks the device of [`STATUS_INTERFACE_GUID`] instead.
 //!
 //! The app keeps several [`ioctl::READ`] requests pending. Whenever Windows
 //! has written a packet to the speaker, the driver copies it into the oldest
@@ -57,6 +58,12 @@ pub const HARDWARE_ID: &str = r"ROOT\BlueCasterAudio";
 pub const INTERFACE_GUID: (u32, u16, u16, [u8; 8]) =
     (0x8D0C_6C0E, 0x3B0F, 0x4B8E, [0x9C, 0x0B, 0x6C, 0x7E, 0x5A, 0x1F, 0x4D, 0x23]);
 
+/// The interface of the device that only answers [`ioctl::GET_VERSION`] and
+/// [`ioctl::GET_STATUS`]. Every cable has one, and signed-in users can open it
+/// for reading: {8D0C6C0E-3B0F-4B8E-9C0B-6C7E5A1F4D24}
+pub const STATUS_INTERFACE_GUID: (u32, u16, u16, [u8; 8]) =
+    (0x8D0C_6C0E, 0x3B0F, 0x4B8E, [0x9C, 0x0B, 0x6C, 0x7E, 0x5A, 0x1F, 0x4D, 0x24]);
+
 // ---- Versions ----
 
 /// [`VersionInfo::magic`]: "BCAD"
@@ -68,8 +75,9 @@ pub const MAGIC: u32 = u32::from_le_bytes(*b"BCAD");
 /// for version 1 would play it too loud, even while the speaker is muted.
 pub const PROTOCOL_MAJOR: u16 = 2;
 /// Grows when IOCTLs, capability bits or fields are added. 2.1 added
-/// [`ioctl::SET_RATE`] and [`Status::rate_ppb`].
-pub const PROTOCOL_MINOR: u16 = 1;
+/// [`ioctl::SET_RATE`] and [`Status::rate_ppb`], 2.2 [`STATUS_INTERFACE_GUID`]
+/// and [`Status::dropped`].
+pub const PROTOCOL_MINOR: u16 = 2;
 
 /// [`VersionInfo::capabilities`]: [`ioctl::READ`]
 pub const CAP_READ: u64 = 1 << 0;
@@ -365,7 +373,7 @@ mod tests {
         assert_eq!(b[24..40], [0x80, 0xBB, 0, 0, 2, 0, 32, 0, 24, 0, 0, 0, 8, 0, 0, 0]);
         assert_eq!(b[40..], [0xFE, 0xFF, 0xFF, 0xFF, 0, 0, 0, 0x80]);
         let v = VersionInfo::current([1, 2, 3, 0]).to_bytes();
-        assert_eq!(v[..16], [b'B', b'C', b'A', b'D', 2, 0, 1, 0, 1, 0, 2, 0, 3, 0, 0, 0]);
+        assert_eq!(v[..16], [b'B', b'C', b'A', b'D', 2, 0, 2, 0, 1, 0, 2, 0, 3, 0, 0, 0]);
     }
 
     #[test]

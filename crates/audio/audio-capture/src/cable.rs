@@ -22,6 +22,7 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError, mpsc};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
+use audio_driver_proto::volume;
 use audio_driver_proto::{CAP_RATE, CAP_STATUS, PacketHeader, Status, VersionInfo, ioctl};
 
 use crate::{CaptureError, CaptureOptions, DEFAULT_RATE, EndReason, Format, SampleFormat, Shared, Sink};
@@ -156,6 +157,38 @@ impl Removal {
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// What a cable does, in one line for the diagnostics: formats, states and
+/// counts, never its name
+pub(crate) fn describe(number: Option<u32>, status: Option<&Status>) -> String {
+    let cable = number.map_or_else(|| "Another cable".into(), |n| format!("Cable {n}"));
+    let Some(s) = status else { return format!("{cable}: no answer from the driver") };
+    let format = |f: Option<audio_driver_proto::Format>| {
+        f.map_or_else(|| "nothing".into(), |f| format!("{} Hz {} bit", f.sample_rate, f.valid_bits))
+    };
+    let level = |level: i32| {
+        if level == volume::SILENT {
+            "silent".into()
+        } else {
+            format!("{:.1} dB", f64::from(level) / f64::from(volume::DECIBEL))
+        }
+    };
+    format!(
+        "{cable}: playing {}, recording {}{}, read directly {}; volume {} / {}; {:+.1} ppm; frames late {}, lost {}, \
+         unread {}; waited {} ms",
+        format(s.speaker),
+        format(s.microphone),
+        if s.protected { ", copy-protected" } else { "" },
+        if s.reader { "yes" } else { "no" },
+        level(s.levels[0]),
+        level(s.levels[1]),
+        f64::from(s.rate_ppb) / 1000.0,
+        s.missed,
+        s.lost,
+        s.dropped,
+        s.held_ms
+    )
 }
 
 /// The cable `number`; without a number, the one with the lowest

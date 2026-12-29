@@ -29,6 +29,7 @@ audio-check restarts exclusive event|timer <times> [<format> [<period in us>]]
 audio-check volume exclusive event|timer <seconds> [<format> [<period in us>]]
 audio-check protected copy|digital|both <as compare>
 audio-check rate exclusive|shared event|timer <seconds> <ppm>
+audio-check status <seconds>
 audio-check misuse
 audio-check abandon
 audio-check meter <seconds>
@@ -88,6 +89,7 @@ fn main() -> ExitCode {
             let options = options(mode, wake, &[])?;
             rate(&options, seconds.parse().map_err(|_| USAGE)?, ppm.parse().map_err(|_| USAGE)?)
         }
+        ["status", seconds] => status(seconds.parse().map_err(|_| USAGE)?),
         ["misuse"] => reader::misuse(),
         ["abandon"] => reader::abandon(),
         ["meter", seconds] => meter(seconds.parse().map_err(|_| USAGE)?),
@@ -168,6 +170,30 @@ fn formats() -> Outcome {
             println!("{format}: {}", if answer.is_ok() { "yes".into() } else { format!("no (0x{:08X})", answer.0) });
         }
     }
+    Ok(())
+}
+
+/// What every cable does, once a second, as a program without administrator
+/// rights sees it
+fn status(seconds: u32) -> Outcome {
+    let cables = audio_cables::Cables::default();
+    let numbers: Vec<u32> = cables.list().map_err(|e| e.to_string())?.iter().map(|c| c.number).collect();
+    if numbers.is_empty() {
+        return Err("there is no cable".into());
+    }
+    for number in &numbers {
+        let device = audio_cables::private_device::StatusDevice::open(*number).map_err(|e| e.to_string())?;
+        if !device.only_tells() {
+            return Err(format!("the status device of cable {number} accepts more than questions"));
+        }
+    }
+    for _ in 0..seconds {
+        for number in &numbers {
+            println!("cable {number}: {:?}", cables.status(*number).map_err(|e| e.to_string())?);
+        }
+        std::thread::sleep(std::time::Duration::from_secs(1));
+    }
+    println!("PASS: {} cables answer", numbers.len());
     Ok(())
 }
 

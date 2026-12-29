@@ -438,6 +438,16 @@ impl std::fmt::Debug for Capture {
     }
 }
 
+/// What each of BlueCaster's own cables does, one line each, for the
+/// diagnostics. Needs no administrator rights. Empty without a cable.
+pub fn own_cable_lines() -> Vec<String> {
+    #[cfg(windows)]
+    return system_cable::status_lines()
+        .unwrap_or_else(|code| vec![format!("The cables could not be listed: error {code}")]);
+    #[cfg(not(windows))]
+    Vec::new()
+}
+
 /// Makes a source run as fast as its audio is played, where it can: only
 /// BlueCaster's own cable, while an app plays to it. The others run on the
 /// clock of their device, and their audio has to be resampled.

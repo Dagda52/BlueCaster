@@ -151,7 +151,9 @@ impl StreamContext {
         // SAFETY: the device's context outlives its streams.
         let reader = unsafe { &*self.reader };
         while from < to {
-            let Some(read) = reader.take() else { return };
+            let Some(read) = reader.take() else {
+                return reader.drop_frames((to - from) / self.format.block() as u64);
+            };
             // One read's worth per turn, so that the lock is held briefly
             let header = self.with(|state| {
                 let bytes = self.copy(state, &read, from, to - from);

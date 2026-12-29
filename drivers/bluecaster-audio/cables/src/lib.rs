@@ -3,8 +3,8 @@
 //! on how many there are.
 //!
 //! [`Cables`] is all a program needs: the command-line tool uses it, and a
-//! settings window can too. The list needs no special rights. Everything
-//! else needs an elevated process ([`Error::NeedsAdmin`]).
+//! settings window can too. The list and the status need no special rights.
+//! Everything else needs an elevated process ([`Error::NeedsAdmin`]).
 //!
 //! The driver package has to be in Windows' driver store already; installing
 //! it is the installer's work, by the rules in [`package`].
@@ -90,6 +90,8 @@ fn rates() -> String {
 /// list in the tests.
 pub trait Devices {
     fn list(&self) -> Result<Vec<Device>, Error>;
+    /// Asks the driver what cable `number` does.
+    fn status(&self, number: u32) -> Result<Status, Error>;
     /// Creates a device with this instance ID and installs the driver on it.
     /// None if the ID is taken.
     fn create(&self, id: &str, name: &str) -> Result<Option<Applied>, Error>;
@@ -210,10 +212,11 @@ impl<'a> Cables<'a> {
         self.0.reinstall(&id)
     }
 
-    /// What plays, what records, and whether audio got lost
+    /// What plays, what records, and whether audio got lost. Needs no
+    /// administrator rights.
     pub fn status(&self, number: u32) -> Result<Status, Error> {
         self.id(number)?;
-        private_device::PrivateDevice::open(Some(number))?.status()
+        self.0.status(number)
     }
 
     fn id(&self, number: u32) -> Result<String, Error> {

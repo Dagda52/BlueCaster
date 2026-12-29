@@ -31,11 +31,14 @@ Status:
   run-time behaviour come from Microsoft's documentation and samples, unless
   they say that we measured them.
 - **The speaker has its own volume and mute since version 2.0 of the private
-  interface.** This part is only built. It has never been loaded, and the test
-  results above come from the driver before it.
+  interface.** This part has been
+  built but never loaded. The test results above come from an earlier driver version.
 - **The reading program can correct the cable's speed since version 2.1**
-  (see [Clock](#clock)). This part is only built too. The arithmetic is tested with
-  simulated clocks, over six hours each.
+  (see [Clock](#clock)). This part has never been loaded either. The arithmetic
+  passes tests with simulated clocks, over six hours each.
+- **Every signed-in user can see what a cable does since version 2.2** (see
+  [Status without administrator rights](#status-without-administrator-rights)).
+  This part has never been loaded either.
 - **BlueCaster can read a cable, but this has never run with the driver.** Only
   tests with a simulated cable have run so far. The source is a switch in developer
   mode, off by default. Loopback and the bundled cables stay as they are.
@@ -69,7 +72,7 @@ flowchart LR
     mic --> engine2["Windows audio engine<br>(or exclusive mode)"] --> recorders["Recording apps"]
     speaker -->|"pending read completes<br>when a packet is written"| core["BlueCaster"]
     core --> phones["Bluetooth<br>headphones"]
-    core -.->|"later: small<br>rate correction"| speaker
+    core -.->|"small<br>rate correction"| speaker
 ```
 
 ## Driver model: ACX or PortCls
@@ -182,8 +185,9 @@ measured that yet.
 
 ### Cable time
 
-Both ends count cable time: the performance counter, with the
-[correction](#clock) if there is one, minus the time the cable has waited. The code is in `packet-clock`, module `hold`.
+Both ends count cable time: the performance counter minus the time the cable has
+waited. A [rate correction](#clock) also changes cable time. The code is in
+`packet-clock`, module `hold`.
 
 | When | What cable time does |
 |---|---|
@@ -286,7 +290,8 @@ never change after the first release.**
 
 **The private device** of a cable is the child of its device. A program finds
 the cable's number through the parent's instance ID and does not have to open
-anything (`audio-cables`, module `private_device`).
+anything (`audio-cables`, module `private_device`). A second child
+device only [reports the status](#status-without-administrator-rights).
 
 **The circuits' component IDs** are the same in every cable. Microsoft's
 documentation does not say whether that is allowed. It works in the VM.
@@ -308,11 +313,12 @@ A standalone settings app would call the same functions.
 | `add`, `remove` | Yes | This cable only |
 | `rename` | Yes | Restarts this cable |
 | `set_rate` | Yes | Restarts this cable and gives it new endpoints |
-| `status` | Yes, as it opens the private device | None |
+| `status` | No | None |
 
 `status` returns the format that plays, the format that records, whether a
-program reads the private device, and two counters: frames the app wrote too
-late, and frames a recording lost. It also says whether the audio is
+program reads the private device, and three counters: frames the app wrote too
+late, frames a recording lost, and frames the reading program did not fetch in
+time. It also returns the volume, the speed and whether the audio is
 copy-protected.
 
 **How each program gets the rights:**
@@ -321,12 +327,28 @@ copy-protected.
 - **A standalone settings app** would show the list without elevation, and
   start itself elevated for a change.
 - **BlueCaster** would send changes through its elevated helper,
-  [`bluecaster-driver.exe`](#commands-of-bluecasters-helper). Where its SYSTEM service runs, that could also
-  answer `status` without a prompt.
+  [`bluecaster-driver.exe`](#commands-of-bluecasters-helper).
 
-**Status without elevation** matters for a settings page that updates all the
-time. The driver could offer a second private interface that only answers
-`GET_STATUS`. We have not built it.
+### Status without administrator rights
+
+A settings page refreshes constantly and cannot ask for administrator rights each
+time. Every cable therefore has a second private device with its own interface
+(`STATUS_INTERFACE_GUID`). This part has never been loaded.
+
+- **Access:** SYSTEM and administrators have full access. Users who are signed in at
+  the PC or over Remote Desktop can only read. Services with other accounts and
+  network logons have no access.
+- **Requests:** the device answers `GET_VERSION` and `GET_STATUS`. It refuses
+  everything else, even from an administrator. Nobody can use it to get audio or to
+  change the speed.
+- **What users can see:** formats, states, volume and counters. The status does not say
+  which program plays or records, but Windows' audio sessions already show that. For
+  the private device, the status only says whether a program reads it.
+- **Open the device only briefly.** While it is open, Windows cannot remove or update
+  the cable without a restart. Our programs close it after each answer.
+
+**Copy Diagnostics** in BlueCaster has a line for each cable while the cable is turned
+on in developer mode. The line has the cable's number but not its name.
 
 ### Commands of BlueCaster's helper
 
@@ -334,7 +356,7 @@ time. The driver could offer a second private interface that only answers
 
 | Command | What it does |
 |---|---|
-| `audio-cable list` | Lists the cables. The only command that needs no administrator rights |
+| `audio-cable list` | Lists the cables and what each one does. The only command that needs no administrator rights |
 | `audio-cable add [<name>]` | Adds a cable |
 | `audio-cable remove <number>` | Removes a cable |
 | `audio-cable rename <number> <name>` | Renames a cable and restarts it |
@@ -351,7 +373,21 @@ the helper also writes the object to a file:
   "ok": true,
   "command": "audio-cable list",
   "cables": [
-    { "number": 1, "name": "Music", "state": "working", "problem_code": null, "sample_rate": null }
+    {
+      "number": 1, "name": "Music", "state": "working", "problem_code": null, "sample_rate": null,
+      "status": {
+        "playing": { "sample_rate": 48000, "bits": 24 },
+        "recording": null,
+        "read_directly": true,
+        "copy_protected": false,
+        "volume_db": [-6.5, -6.5],
+        "rate_ppm": -12.5,
+        "waited_ms": 12,
+        "late_frames": 0,
+        "lost_frames": 0,
+        "unread_frames": 0
+      }
+    }
   ],
   "exit_code": 0
 }
@@ -360,6 +396,14 @@ the helper also writes the object to a file:
 - **`state`** is `working`, `not_started` or `problem`. With `problem`,
   `problem_code` is the code shown in Device Manager.
 - **`sample_rate`** is `null` if the cable offers all rates.
+- **`status`** is `null` if the cable does not run, or if its driver is older than
+  version 2.2 of the private interface.
+- **`playing`** and **`recording`** are `null` if no program plays or records.
+- **`volume_db`** has the left and the right channel. `null` means silent.
+- **`waited_ms`** and the three frame counters start at zero when the device starts.
+  `late_frames` arrived too late from the playing program. `lost_frames` are missing
+  from a recording. `unread_frames` were not read in time by the program that reads
+  directly.
 - **`add`, `remove` and `rename`** return the cable as `cable`, with its number. `add`
   and `rename` also return the name.
 - **`reboot_required`** is `true` if a program still uses the cable. The change then
@@ -449,7 +493,8 @@ standalone cable. That is a reason to let a SYSTEM service read the audio.
 4. on uninstall, follow the rules above
 
 **Leftover records.** Microsoft says that removing a device also removes its
-children. In the VM, `pnputil` left the records of the private device behind.
+children. In the VM, `pnputil` left the records of the private device behind. The
+same is likely for the status device.
 The library and `vm.ps1 remove` therefore remove them themselves.
 
 ### Names
@@ -562,9 +607,9 @@ BlueCaster applies the volume from the header itself, in 32-bit float. It could
 send the volume to the headphones instead, which would keep the full resolution.
 That is [a decision for the owner](#open-questions-for-the-owner).
 
-Changes fade in both places: from silence to full volume takes 20 ms. The volume
-works on what leaves the cable. A recording follows the slider at once, while the
-private device tells a new volume with the next packet.
+Both the driver and BlueCaster fade volume changes. Going from silence to full volume
+takes 20 ms. The volume applies to audio as it leaves the cable. A recording follows
+the slider at once, while the private device reports a new volume with the next packet.
 
 A program written for version 1 of the interface would ignore the volume, and play
 at full level even while the speaker is muted. Version 2 therefore refuses such
@@ -718,7 +763,7 @@ Three details came out of the tests:
 **The private device** is a child of the audio device. ACX handles the
 requests of the audio device itself, and Windows' audio service must be able
 to open that one. The child has its own access rule: SYSTEM and
-Administrators. Several programs can ask for the status, but only the first one
+Administrators. Several programs can open it, but only the first one
 that reads gets the audio, until it closes the device.
 
 **The contract** between driver and app is the crate `audio-driver-proto`,
@@ -774,7 +819,7 @@ events and positions the driver reports, so **the driver is the clock.**
   clocks. Over time the app would have too many or too few samples. A
   difference of 100 ppm adds up to 360 ms in an hour.
 - **The correction** (built, not loaded yet): the app tells the driver how much
-  faster or slower than the PC's clock the cable has to run (`SET_RATE`). The
+  faster or slower than the PC's clock to run the cable (`SET_RATE`). The
   driver accepts up to 1000 ppm either way. The speaker then runs exactly as
   fast as the headphones play, and nothing has to be resampled.
 - **Not chosen:** letting the app trigger every packet. If the app stopped,
@@ -787,7 +832,7 @@ cable, the cable returns to the PC's clock.
 
 **Who knows the difference?**
 
-- **LE Audio:** BlueCaster already measures it, and corrects it by resampling. When
+- **LE Audio:** BlueCaster already measures the difference and corrects it by resampling. When
   BlueCaster reads a cable, the cable follows this measurement and the resampler
   stays off. While nothing plays, the resampler does the work as before.
 - **Classic Bluetooth:** BlueCaster does not correct anything. A2DP has no report of
@@ -853,7 +898,8 @@ stays in developer mode until the release.
    [rules above](#two-ways-to-install-one-package).
 7. **The page in BlueCaster**, and the same functions in a standalone app. The
    [helper's commands](#commands-of-bluecasters-helper) are done, but untested with
-   the driver. The page is not built yet. It needs the status without elevation.
+   the driver. The [status](#status-without-administrator-rights) for the page is built,
+   but not loaded yet. The page itself is open.
 8. **More formats** (done) **and a volume element** (built, not loaded yet). Proves bit-perfect
    playback up to 96 kHz.
 9. **Short periods** (open) **and rate correction** (built, not loaded yet), together with shorter encoding
@@ -915,13 +961,13 @@ Run with Driver Verifier on, as in the
      silent while muted.
    - Set two cables to different volumes and mute one of them. Restart Windows, then
      update the driver. Note whether `audio-cable status` still shows the same
-     volumes after each step. The driver itself does not store them, and we do not
-     know whether Windows sets them again.
+     volumes after each step. The driver itself does not store them. Windows
+     restored the volumes before the driver had its own, but we have not tested it since.
    - Read a cable with BlueCaster and mute its speaker. The headphones have to go
      silent.
 9. **Rate correction.** With Driver Verifier on:
-   - `audio-check misuse`. The tool now also checks who may set a rate, and that the
-     rate ends with the reader.
+   - `audio-check misuse`. The tool now also checks that only the reader can set a
+     correction, and that the correction ends when the reader closes the device.
    - `audio-check rate exclusive event 60 1000`, then with `-1000`, `100` and `0`, and
      once with `timer`. The clock line has to show the same number of ppm.
    - `loop exclusive event 60` in one window, while `rate shared event 90 500` runs on
@@ -929,6 +975,22 @@ Run with Driver Verifier on, as in the
    - An hour of LE Audio from a cable. The log has to show
      `cable: runs ... ppm against the PC's clock` after each `CIS pacing` line, and
      the number of underruns must not grow.
+
+10. **Status without administrator rights.** With Driver Verifier on, and with a
+    standard user signed in who is not an administrator:
+    - `audio-check status 10` in that user's normal prompt, while another window plays.
+      The run has to end with `PASS`, and the lines have to show the format that plays.
+    - `audio-cable status 1` and `bluecaster-driver audio-cable list` in the same
+      prompt. Both have to work, and `status` in the list must not be `null`.
+    - `audio-check misuse` in the same prompt. It has to fail with error 5 (access
+      denied) when it opens the private device.
+    - The same `audio-check status 10` over Remote Desktop.
+    - `loop exclusive event 60`, while `audio-check status 60` runs beside it. The audio
+      has to stay bit-perfect.
+    - Remove a cable directly after `audio-check status`. Windows must not ask for a
+      restart, and `vm.ps1 remove` must leave no device behind.
+    - Read a cable with BlueCaster, then use **Copy Diagnostics**. The text has to have a
+      `[BlueCaster cables]` section with the format, and with `read directly yes`.
 
 In one early run with 8 cables, a recording could not be opened (0x88890008,
 unsupported format). The error did not happen again in 12 runs, and we do not know
@@ -965,13 +1027,14 @@ the cause.
    user, but only SYSTEM and administrators can open the private device. We
    suggest a service in between, and the microphone end where no service runs.
    A wider rule would be simpler, but would apply to everyone who installs the
-   cable alone. The developer-mode source follows this so far: it needs BlueCaster's
+   cable alone. Only the [status](#status-without-administrator-rights) is open to
+   everyone who is signed in. The developer-mode source follows this so far: it needs BlueCaster's
    service or administrator rights, and has no microphone end to fall back on.
 5. **Default format:** 48 kHz with 24-bit samples, as now? We suggest keeping it,
    as most apps use 48 kHz. Each cable can be limited to another rate.
 6. **Volume:** should the Windows volume of the speaker control the headphones'
-   volume when BlueCaster reads the cable? Today BlueCaster scales the samples by
-   it. The driver already hands out what both ways need.
+   volume when BlueCaster reads the cable? Today BlueCaster applies the
+   volume to the samples. The driver already provides what both options need.
 7. **ASIO:** should BlueCaster get an [ASIO driver](asio-dev.md), under which
    licence?
 
