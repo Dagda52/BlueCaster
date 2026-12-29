@@ -2,8 +2,8 @@
 //! an option), as the real program: a client over its socket, a second start,
 //! `--quit`, `--resync`, SIGTERM, and a start after a core was killed.
 //!
-//! Each test has its own instance and folder. The settings are empty, so the
-//! core connects to nothing and stores no key. Only processes these tests
+//! Each test has its own instance and folder. The settings have no device and
+//! no check for updates, so the core connects to nothing and stores no key. Only processes these tests
 //! start are ended.
 
 #![cfg(not(windows))]
@@ -32,6 +32,7 @@ impl Instance {
         let dir = PathBuf::from(format!("/tmp/bc-{name}"));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir(&dir).unwrap();
+        std::fs::write(dir.join("settings.json"), r#"{"check_updates_on_startup": false}"#).unwrap();
         Instance { name, dir }
     }
 
@@ -66,7 +67,8 @@ impl Instance {
     }
 
     fn save_session(&self) {
-        std::fs::write(self.dir.join("settings.json"), r#"{"resume_session": true}"#).unwrap();
+        let settings = r#"{"check_updates_on_startup": false, "resume_session": true}"#;
+        std::fs::write(self.dir.join("settings.json"), settings).unwrap();
     }
 }
 
@@ -220,4 +222,38 @@ async fn a_restarted_core_waits_for_the_one_before_it() {
     assert!(client.request(1, Method::StateSnapshot).await["error"].is_null());
     assert_eq!(inst.run(&["--quit"]).status.code(), Some(0));
     assert_eq!(second.ended().code(), Some(0));
+}
+
+/// The core's balloon arrives at a desktop of the test's own, on a D-Bus of
+/// its own: the real desktop shows nothing
+#[cfg(target_os = "linux")]
+#[tokio::test(flavor = "current_thread")]
+async fn a_balloon_is_a_notification_of_the_desktop() {
+    use linux_sys::test_bus::{Bus, answer, member, service, unknown};
+    use std::collections::HashMap;
+    type Notify = (String, u32, String, String, String, Vec<String>, HashMap<String, zbus::OwnedVariant>, i32);
+
+    let Some(bus) = Bus::start() else { return };
+    let (tx, shown) = std::sync::mpsc::channel();
+    let _desktop = service(&bus, "org.freedesktop.Notifications", move |call| {
+        Some(match member(call).as_str() {
+            "GetCapabilities" => answer(call, &["body"].as_slice()),
+            "Notify" => {
+                let (app, _, _, summary, body, ..) = call.body().deserialize::<Notify>().unwrap();
+                tx.send((app, summary, body)).unwrap();
+                answer(call, &1u32)
+            }
+            _ => unknown(call),
+        })
+    });
+    let inst = Instance::new("notify");
+    let mut command = inst.command(&["--background"]);
+    command.env("DBUS_SESSION_BUS_ADDRESS", bus.address()).stdout(Stdio::null()).stderr(Stdio::null());
+    let _core = Core(command.spawn().expect("the core starts"));
+    let mut client = Client::connect(&inst.socket()).await;
+    // The one balloon that needs no headphones
+    assert!(client.request(1, Method::AppHiddenToTray).await["error"].is_null());
+    let (app, summary, body) = shown.recv_timeout(WAIT).expect("a notification");
+    assert_eq!((app.as_str(), body.as_str()), ("BlueCaster", ""));
+    assert!(summary.contains("BlueCaster"), "{summary}");
 }

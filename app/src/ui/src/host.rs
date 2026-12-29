@@ -131,10 +131,17 @@ pub fn offers(cx: &App) -> Offers {
     cx.global::<Globals>().offers
 }
 
-/// The screens as on a system with only `offers`
-#[cfg(test)]
+/// The screens show only `offers` from now on: the tests as on another
+/// system, macOS when the user allowed or denied notifications
+#[cfg(any(test, target_os = "macos"))]
 pub fn set_offers(offers: Offers, cx: &mut App) {
     cx.global_mut::<Globals>().offers = offers;
+}
+
+/// Looks again at what the user can turn on and off in the system's settings
+pub fn refresh_offers(_cx: &App) {
+    #[cfg(target_os = "macos")]
+    crate::notifications::refresh(_cx);
 }
 
 pub fn state(cx: &App) -> Entity<HostState> {

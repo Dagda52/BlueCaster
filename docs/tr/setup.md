@@ -288,7 +288,7 @@ BlueCaster, bulduğu ilk WinUSB bağdaştırıcısını kullanır. Başka bir ba
 
 ## Linux (Deneysel) {#linux}
 
-Henüz bir Linux sürümü yok. BlueCaster'ın komut satırı programı `bluecaster-core`'u [kaynak koddan](building#linux) derleyebilirsiniz. BlueCaster, Linux'ta henüz gerçek USB bağdaştırıcılarıyla test edilmedi.
+Henüz bir Linux sürümü yok, ancak BlueCaster'ı [kaynak koddan](building#linux) derleyebilirsiniz. BlueCaster Linux'ta henüz gerçek USB bağdaştırıcılarıyla, penceresi de gerçek bir Linux masaüstünde test edilmedi. Bu kılavuzda BlueCaster'ın komut satırı programı `bluecaster-core` kullanılır.
 
 Linux'ta sürücü yüklemeniz gerekmez. BlueCaster bir bağdaştırıcıyı iki yolla kullanabilir ve birini otomatik olarak seçer:
 
@@ -334,7 +334,7 @@ Debian ve Ubuntu'da bir paket iki yolu da tek seferde kurar. Böylece aşağıda
 
 4. Bağdaştırıcınız zaten takılıysa çıkarıp yeniden takın.
 
-Artık `bluecaster-core` programını herhangi bir klasörden çalıştırabilirsiniz. BlueCaster'ın Linux'ta henüz penceresi olmadığından uygulama menüsünde görünmez.
+Artık `bluecaster-core` programını herhangi bir klasörden çalıştırabilirsiniz. Paket henüz BlueCaster penceresini içermediğinden BlueCaster uygulama menüsünde görünmez.
 
 - **Güncelleştirmeler:** Yeni paketi oluşturup yükleyin. Sonrasında betik çalıştırmanız gerekmez.
 - **Kaldırma:** `sudo apt remove bluecaster` komutunu çalıştırın. Ayarlarınız ve eşleştirmeleriniz korunur.
@@ -385,9 +385,12 @@ BlueCaster arka planda çalışırken diğer programlar BlueCaster'ı [yuvası](
 
    udev kuralını da yüklediyseniz ve bağdaştırıcınızın yongası üretici yazılımı gerektirmiyorsa `--adapter-way system` seçeneğini ekleyin.
 
+   Kulaklığınız sistemin Bluetooth ayarlarında zaten eşleştirilmişse `-d` seçeneğini yazmayabilirsiniz. BlueCaster bu durumda eşleştirilmiş ilk ses cihazına bağlanır. `target/release/bluecaster-core -l` komutu, eşleştirilmiş cihazları adresleriyle listeler. Kulaklığı BlueCaster ile ayrıca eşleştirmeniz gerekir. Bunun için ilk bağlantıda kulaklığı eşleştirme moduna alın.
+
 - **İzin:** Yardımcı program bağdaştırıcıyı BlueCaster için açar. Bu nedenle BlueCaster'ı `sudo` olmadan çalıştırabilirsiniz. Bu bilgisayarın tüm kullanıcıları yardımcı programı kullanabilir.
 - **Güncelleştirmeler:** BlueCaster'ı güncelleştirdikten sonra yükleme betiğini yeniden çalıştırın.
 - **Bağdaştırıcı kullanımda:** BlueCaster bağdaştırıcının kullanımda olduğunu bildirirse sistem ayarlarından Bluetooth'u kapatın ve yeniden deneyin.
+- **Bluetooth kapalı:** BlueCaster, Bluetooth'un kapalı olduğunu bildirirse uçak modunu kapatın veya sistem ayarlarından Bluetooth'u açın ve yeniden deneyin.
 - **Bağdaştırıcıyı sisteme geri verme:** BlueCaster'dan çıkın. Bluetooth kapalı kalırsa sistem ayarlarından Bluetooth'u açın.
 
 ### Bağdaştırıcıyı doğrudan kullanma {#linux-direct}
@@ -428,13 +431,14 @@ BlueCaster'ın ses yakalaması için WirePlumber oturum yöneticisiyle birlikte 
 | Yok | Varsayılan çıkış cihazının sesi | Çalmaya devam eder |
 | `-m virtual` | Uygulamaların **BlueCaster** çıkış cihazında çaldığı her şey | Sessiz |
 | `-m virtual --audio-device <name>` | PipeWire düğüm adı bu olan çıkış cihazının sesi | Sessiz (hoparlörlerin kendi cihazını seçmediyseniz) |
+| `-m app --app <name>` | Tek bir uygulamanın sesi, örneğin `firefox` | Çalmaya devam eder |
 
 - **Sesi yalnızca kulaklıkta duymak için** `-m virtual` kullanın. BlueCaster, **BlueCaster** adlı bir çıkış cihazı ekler ve akış sırasında bu cihazı varsayılan yapar. Akış bitince BlueCaster önceki varsayılan çıkış cihazınızı geri yükler.
 - **Seçenek vermezseniz** hoparlörleriniz de çalmaya devam eder. Hoparlörlerin sesini kapatırsanız kulaklık çalmaya devam eder.
 - Akış sırasında varsayılan çıkış cihazını değiştirirseniz BlueCaster yeni cihaza geçer.
 - **Ses düzeyi:** BlueCaster [arka planda çalışırken](integration#socket) hoparlörlerinizin ses kaydırıcısı kulaklığın ses düzeyini de ayarlar, kulaklıktaki ses düğmeleri de kaydırıcıyı hareket ettirir. Akış bitince hoparlörleriniz önceki ses düzeyine döner. `--cli` ile iki ses düzeyi birbirinden bağımsızdır.
 - **`-m virtual` ile ses düzeyi:** **BlueCaster** çıkış cihazının ses kaydırıcısı, kulaklığa gönderilen sesin düzeyini değiştirir. Kulaklığın kendi ses düzeyi aynı kalır.
-- BlueCaster, Linux'ta henüz tek bir uygulamanın sesini yakalayamaz.
+- **Tek uygulama:** `<name>`, uygulamanın program dosyasının adıdır, örneğin `firefox`. Uygulama henüz çalışmıyorsa BlueCaster uygulamanın başlamasını bekler.
 - **Bilgisayarınız yoğunken ses kesiliyorsa** BlueCaster günlüğünde `normal priority` metnini arayın. Bu metni bulursanız `rtkit` paketini yükleyin ve BlueCaster'ı yeniden başlatın.
 
 ### Kulaklığın mikrofonunu kullanma {#linux-microphone}
@@ -455,6 +459,15 @@ Mikrofon açıkken sisteminizde **BlueCaster Microphone** adlı bir giriş cihaz
 
 - `--headset-mic auto` Linux'ta henüz çalışmıyor. Bu seçenek mikrofonu yalnızca bir uygulama kayıt yaparken açar.
 - BlueCaster'ın Linux'taki mikrofon desteği henüz gerçek kulaklıklarla test edilmedi.
+
+### Medya düğmeleri, bildirimler ve uyku {#linux-desktop}
+
+- **Medya düğmeleri:** Kulaklığınızdaki oynatma, duraklatma, durdurma ve parça düğmeleri, o anda çalan medya oynatıcıyı veya en son kullandığınız oynatıcıyı denetler. Oynatıcının, masaüstünüzün medya denetimlerini desteklemesi gerekir.
+- **Parça bilgileri:** LE Audio kulaklıklar, çalan parçanın adını, süresini ve konumunu da okuyabilir.
+- **Bildirimler:** BlueCaster [arka planda çalışırken](integration#socket) kulaklığınız bağlandığında veya pili azaldığında masaüstünüzde bir bildirim görünür.
+- **Uyku:** Bilgisayarınız uykudan uyandığında BlueCaster kulaklığınıza yeniden bağlanır. Bunun için systemd veya elogind gerekir.
+
+Bu özellikler henüz gerçek kulaklıklarla veya gerçek bir masaüstünde test edilmedi.
 
 ## macOS (Deneysel) {#macos}
 
@@ -487,6 +500,7 @@ macOS sizden şu izinleri isteyebilir:
 | Mikrofon | Bir mikrofonun veya başka bir ses girişinin sesini göndermek |
 | Yerel ağ | Sesi ağınızdaki diğer bilgisayarlarla paylaşmak |
 | Anahtar zinciri | Kayıtlı eşleştirmelerinizi korumak |
+| Bildirimler | Bir cihaz bağlandığında veya pili azaldığında size haber vermek |
 
 - **Kulaklıktan ses gelmiyorsa** **Sistem Ayarları > Gizlilik ve Güvenlik** bölümünde BlueCaster'ın sistem sesini kaydetmesine izin verilip verilmediğini denetleyin.
 - **Güncelleştirmeden sonra** macOS, anahtar zincirine erişim için yeniden izin ister. **Her Zaman İzin Ver**'i tıklayın. macOS, sistem sesi ve mikrofon için de yeniden izin isteyebilir.
@@ -500,7 +514,7 @@ Bluetooth'u kapattığınızda klavyeler ve fareler dahil tüm Bluetooth cihazla
 
 ### Windows'tan farkları {#macos-differences}
 
-- **Menü çubuğu:** BlueCaster'ın bildirim alanı simgesi yerine menü çubuğunda bir simgesi vardır. Menüde bağlantı durumu, **BlueCaster'ı aç** ve **BlueCaster'dan çık** bulunur.
+- **Menü çubuğu:** BlueCaster'ın bildirim alanı simgesi yerine menü çubuğunda bir simgesi vardır. Menüde bağlantı durumu ve pil düzeyi gösterilir. Menüden bir cihazı bağlayabilir veya bağlantısını kesebilir, gürültü denetimini değiştirebilir, BlueCaster'ı açabilir ve uygulamadan çıkabilirsiniz.
 - **Pencereyi kapatma:** Ses çalmaya devam eder ve BlueCaster Dock'ta kalır. BlueCaster'ı durdurmak için **BlueCaster'dan çık**'ı seçin veya Cmd+Q tuşlarına basın.
 - **Güncelleştirmeler:** BlueCaster, macOS'ta kendini güncelleştiremez. Uygulamayı yeni sürümle değiştirin.
-- **Henüz kullanılamayanlar:** Tek bir uygulamanın sesini gönderme, oturum açıldığında otomatik başlatma, kısayol tuşları ve kulaklığın oynat/duraklat ve parça düğmeleri.
+- **Henüz kullanılamayanlar:** Tek bir uygulamanın sesini gönderme, kulaklığın oynat/duraklat ve parça düğmeleri.

@@ -654,6 +654,18 @@ impl ServiceOptions {
     }
 }
 
+/// Presses a media key in the user's session. Never waits for the agent.
+fn press_media_key(k: bt_api::MediaKey, dry_run: bool) {
+    use session_host::media::Key;
+    let key = match k {
+        bt_api::MediaKey::PlayPause => Key::PlayPause,
+        bt_api::MediaKey::Stop => Key::Stop,
+        bt_api::MediaKey::Next => Key::Next,
+        bt_api::MediaKey::Previous => Key::Previous,
+    };
+    session_host::media::send_media_key(key, dry_run);
+}
+
 /// A host's button as the IPC names it
 fn ipc_button(b: bt_api::Button) -> ipc::MediaButton {
     use bt_api::Button as B;
@@ -1940,14 +1952,7 @@ impl Inner {
                 match e {
                     HostEvent::MediaKey(k) => {
                         tracing::debug!("host event: media key {k:?}");
-                        let key = match k {
-                            bt_api::MediaKey::PlayPause => session_host::media::Key::PlayPause,
-                            bt_api::MediaKey::Stop => session_host::media::Key::Stop,
-                            bt_api::MediaKey::Next => session_host::media::Key::Next,
-                            bt_api::MediaKey::Previous => session_host::media::Key::Previous,
-                        };
-                        // In the user's session; never waits for the agent
-                        session_host::media::send_media_key(key, keys_dry_run);
+                        press_media_key(k, keys_dry_run);
                     }
                     HostEvent::Button { button, pressed, le_audio } => {
                         tracing::debug!(
@@ -5058,6 +5063,53 @@ fn shared_chip_settings(settings: &Settings, adapter: Option<(u16, u16)>) -> Set
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The headphones' buttons as the stack reports them, up to a media
+    /// player of the test's own on a D-Bus of its own. The core's side runs
+    /// in another process, whose session has that bus.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn the_headphones_buttons_reach_the_media_player() {
+        use linux_sys::test_bus::{Bus, answer, member, service};
+        let Some(bus) = Bus::start() else { return };
+        let (tx, pressed) = std::sync::mpsc::channel();
+        let _player = service(&bus, "org.mpris.MediaPlayer2.fake", move |call| {
+            Some(match member(call).as_str() {
+                "GetAll" => {
+                    answer(call, &std::collections::HashMap::from([("PlaybackStatus", zbus::Variant::from("Playing"))]))
+                }
+                "Get" => answer(call, &zbus::Variant::from("Fake player")),
+                other => {
+                    tx.send(other.to_owned()).unwrap();
+                    answer(call, &())
+                }
+            })
+        });
+        let core = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "service::tests::presses_the_buttons", "--ignored", "--nocapture"])
+            .env("DBUS_SESSION_BUS_ADDRESS", bus.address())
+            .stdin(std::process::Stdio::piped())
+            .spawn();
+        let mut core = core.unwrap();
+        let got: Vec<_> = (0..4).map(|_| pressed.recv_timeout(Duration::from_secs(10))).collect();
+        // It ends with its input
+        drop(core.stdin.take());
+        assert!(core.wait().unwrap().success());
+        assert_eq!(got, ["PlayPause", "Next", "Previous", "Stop"].map(|b| Ok(b.to_owned())));
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    #[ignore = "run by the test above, in a session of its own"]
+    fn presses_the_buttons() {
+        use bt_api::MediaKey;
+        // The emulator's buttons stay here
+        press_media_key(MediaKey::Stop, true);
+        for key in [MediaKey::PlayPause, MediaKey::Next, MediaKey::Previous, MediaKey::Stop] {
+            press_media_key(key, false);
+        }
+        std::io::Read::read_to_end(&mut std::io::stdin(), &mut Vec::new()).unwrap();
+    }
 
     #[test]
     fn a_shared_radio_names_its_adapter_for_the_chip_setup() {

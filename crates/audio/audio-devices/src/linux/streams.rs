@@ -15,6 +15,21 @@ pub(crate) struct App {
     pub binary: Option<String>,
     /// application.name
     pub name: Option<String>,
+    /// application.process.id, as the program itself sees it: in a sandbox
+    /// it is another one than outside
+    pub process: Option<u32>,
+}
+
+/// A program that has a stream
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PlayingApp {
+    /// As [`MixerApp::key`]
+    pub key: String,
+    /// The program's file name; None if neither the stream nor its client
+    /// tells it
+    pub binary: Option<String>,
+    pub name: String,
+    pub process_ids: Vec<u32>,
 }
 
 /// What a playing stream's properties say
@@ -29,6 +44,15 @@ pub(crate) struct Stream {
     pub node: String,
     /// media.role
     pub role: Option<String>,
+}
+
+/// Who plays a stream
+#[derive(Default)]
+struct Owner {
+    key: String,
+    name: String,
+    binary: Option<String>,
+    process: Option<u32>,
 }
 
 /// By PipeWire's global IDs
@@ -62,11 +86,11 @@ impl Streams {
         self.clients.remove(&id);
     }
 
-    /// The key and the name of a stream's app; None while its client is not
-    /// known, so that an app does not change its key
-    fn key_of(&self, stream: &Stream) -> Option<(String, String)> {
+    /// Who plays a stream; None while its client is not known, so that an app
+    /// does not change its key
+    fn owner_of(&self, stream: &Stream) -> Option<Owner> {
         if stream.role.as_deref().is_some_and(|r| r.eq_ignore_ascii_case("event") || r == "Notification") {
-            return Some((SYSTEM_SOUNDS.to_owned(), String::new()));
+            return Some(Owner { key: SYSTEM_SOUNDS.to_owned(), ..Owner::default() });
         }
         let client = match stream.client.and_then(|c| self.clients.get(&c)) {
             Some(None) => return None,
@@ -78,7 +102,38 @@ impl Streams {
         let binary = binary.and_then(|b| b.rsplit('/').next().map(str::to_owned));
         let name = given(stream.app.name.clone()).or(given(client.name)).or(binary.clone());
         let name = name.unwrap_or_else(|| stream.node.clone());
-        Some((binary.as_ref().unwrap_or(&name).to_lowercase(), name))
+        let key = binary.as_ref().unwrap_or(&name).to_lowercase();
+        Some(Owner { key, name, binary, process: stream.app.process.or(client.process) })
+    }
+
+    /// The key and the name of a stream's app
+    fn key_of(&self, stream: &Stream) -> Option<(String, String)> {
+        self.owner_of(stream).map(|o| (o.key, o.name))
+    }
+
+    /// The programs that have a stream, by key. No system sounds.
+    pub fn playing(&self) -> Vec<PlayingApp> {
+        let mut ids: Vec<_> = self.streams.keys().copied().collect();
+        ids.sort_unstable();
+        let mut by_key: BTreeMap<String, PlayingApp> = BTreeMap::new();
+        for owner in ids.iter().filter_map(|id| self.owner_of(&self.streams.get(id)?.0)) {
+            let Owner { key, name, binary, process } = owner;
+            if key == SYSTEM_SOUNDS {
+                continue;
+            }
+            let new = PlayingApp { key: key.clone(), binary, name, process_ids: Vec::new() };
+            let app = by_key.entry(key).or_insert(new);
+            app.process_ids.extend(process.filter(|p| !app.process_ids.contains(p)));
+        }
+        by_key.into_values().collect()
+    }
+
+    /// The streams of an app: their nodes' global IDs, sorted
+    pub fn nodes_of(&self, key: &str) -> Vec<u32> {
+        let of_app = self.streams.iter().filter(|(_, (s, _))| self.key_of(s).is_some_and(|(k, _)| k == key));
+        let mut ids: Vec<u32> = of_app.map(|(&id, _)| id).collect();
+        ids.sort_unstable();
+        ids
     }
 
     /// The apps by name (case-insensitive), the system sounds last
@@ -130,7 +185,7 @@ mod tests {
 
     fn app(binary: &str, name: &str) -> App {
         let given = |v: &str| (!v.is_empty()).then(|| v.to_owned());
-        App { binary: given(binary), name: given(name) }
+        App { binary: given(binary), name: given(name), process: None }
     }
 
     fn stream(own: App, client: u32) -> Stream {
@@ -203,6 +258,30 @@ mod tests {
         s.remove(3);
         s.remove(5);
         assert_eq!(s.apps().len(), 1);
+    }
+
+    #[test]
+    fn a_program_is_listed_with_all_its_streams() {
+        let mut s = Streams::default();
+        s.put_stream(8, stream(app("/usr/bin/Web", "Web"), 1));
+        s.put_stream(3, stream(app("", ""), 2));
+        s.put_stream(5, stream(app("", "No program"), 3));
+        s.put_stream(6, Stream { role: Some("event".into()), ..stream(app("web", ""), 1) });
+        s.put_client(1, Some(App { process: Some(70), ..app("Web", "Web") }));
+        s.put_client(2, Some(App { process: Some(71), ..app("web", "Web 2") }));
+        let playing = |key: &str, binary: Option<&str>, name: &str, process_ids: &[u32]| PlayingApp {
+            key: key.into(),
+            binary: binary.map(str::to_owned),
+            name: name.into(),
+            process_ids: process_ids.to_vec(),
+        };
+        // Without a volume, too: a capture needs none
+        let expected =
+            [playing("no program", None, "No program", &[]), playing("web", Some("web"), "Web 2", &[71, 70])];
+        assert_eq!(s.playing(), expected);
+        assert_eq!((s.nodes_of("web"), s.nodes_of("nobody")), (vec![3, 8], vec![]));
+        s.remove(3);
+        assert_eq!(s.nodes_of("web"), [8]);
     }
 
     #[test]

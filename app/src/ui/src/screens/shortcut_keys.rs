@@ -35,8 +35,26 @@ pub fn noise_keys_shown(developer_mode: bool, keys: &BTreeMap<String, String>, s
             .any(|a| a.is_noise() && keys.get(a.as_str()).is_some_and(|k| !k.trim().is_empty()))
 }
 
-/// "ctrl+alt+pageup" as shown: "Ctrl+Alt+Page Up"
+/// "ctrl+alt+pageup" as this system writes it: "Ctrl+Alt+Page Up"; on macOS
+/// with the signs of its menus
 pub fn key_label(spec: &str) -> String {
+    #[cfg(target_os = "macos")]
+    return crate::hotkey::label(spec);
+    #[cfg(not(target_os = "macos"))]
+    words(spec)
+}
+
+/// What the row says while it records a key: the keys that can be held
+pub fn recording_hint() -> String {
+    if cfg!(target_os = "macos") {
+        t("ui.settings.key_recording_hint_mac")
+    } else {
+        t("ui.settings.key_recording_hint")
+    }
+}
+
+#[cfg(any(not(target_os = "macos"), test))]
+fn words(spec: &str) -> String {
     spec.split('+')
         .map(|p| match p.trim().to_ascii_lowercase().as_str() {
             "ctrl" | "control" => "Ctrl".to_owned(),
@@ -80,23 +98,23 @@ mod tests {
 
     #[test]
     fn keys_read_as_windows_writes_them() {
-        assert_eq!(key_label("ctrl+alt+r"), "Ctrl+Alt+R");
-        assert_eq!(key_label("alt+win+pagedown"), "Alt+Win+Page Down");
-        assert_eq!(key_label("ctrl+shift+f12"), "Ctrl+Shift+F12");
-        assert_eq!(key_label("ctrl+space"), "Ctrl+Space");
-        assert_eq!(key_label("alt+win+1"), "Alt+Win+1");
-        assert_eq!(key_label("alt+win+num1"), "Alt+Win+Num 1");
-        assert_eq!(key_label("ctrl+alt+num0"), "Ctrl+Alt+Num 0");
-        assert_eq!(key_label("ctrl+numadd"), "Ctrl+Num +");
-        assert_eq!(key_label("ctrl+numsubtract"), "Ctrl+Num -");
-        assert_eq!(key_label("ctrl+nummultiply"), "Ctrl+Num *");
-        assert_eq!(key_label("ctrl+numdivide"), "Ctrl+Num /");
-        assert_eq!(key_label("ctrl+numdecimal"), "Ctrl+Num .");
-        assert_eq!(key_label("ctrl+alt+end"), "Ctrl+Alt+End");
+        assert_eq!(words("ctrl+alt+r"), "Ctrl+Alt+R");
+        assert_eq!(words("alt+win+pagedown"), "Alt+Win+Page Down");
+        assert_eq!(words("ctrl+shift+f12"), "Ctrl+Shift+F12");
+        assert_eq!(words("ctrl+space"), "Ctrl+Space");
+        assert_eq!(words("alt+win+1"), "Alt+Win+1");
+        assert_eq!(words("alt+win+num1"), "Alt+Win+Num 1");
+        assert_eq!(words("ctrl+alt+num0"), "Ctrl+Alt+Num 0");
+        assert_eq!(words("ctrl+numadd"), "Ctrl+Num +");
+        assert_eq!(words("ctrl+numsubtract"), "Ctrl+Num -");
+        assert_eq!(words("ctrl+nummultiply"), "Ctrl+Num *");
+        assert_eq!(words("ctrl+numdivide"), "Ctrl+Num /");
+        assert_eq!(words("ctrl+numdecimal"), "Ctrl+Num .");
+        assert_eq!(words("ctrl+alt+end"), "Ctrl+Alt+End");
     }
 
-    // Elsewhere no key is in force, so none is taken
-    #[cfg(windows)]
+    // On Linux no key is in force, so none is taken
+    #[cfg(any(windows, target_os = "macos"))]
     #[test]
     fn the_first_action_with_a_key_keeps_it() {
         let keys = [("noise_cancellation", "win+alt+n"), ("noise_transparency", "Alt+Win+N"), ("resync", "ctrl+alt+r")]

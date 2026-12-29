@@ -298,7 +298,7 @@ Laissez les captures HCI désactivées, sauf si on vous les a demandées. Les ca
 BlueCaster enregistre aussi certaines données en permanence, pour qu'un problème survenu une seule fois puisse quand même être analysé :
 
 - **Enregistreur HCI permanent** : les dernières minutes de trafic Bluetooth, sans les clés d'association, enregistrées dans `logs\hci\` quand un flux échoue ou qu'une connexion est perdue. Les 10 fichiers les plus récents sont conservés.
-- **Rapports de plantage** : un minidump et un fichier texte dans `logs\crash\`. Les 5 plus récents par programme sont conservés.
+- **Rapports de plantage** : un fichier texte dans `logs\crash\` et, sous Windows, un minidump. Les 5 plus récents par programme sont conservés.
 - **Journaux** : le journal d'une journée normale fait bien moins de 1 Mo, et 7 jours sont conservés. Avec la journalisation détaillée, le fichier d'une journée contient au plus 100 Mo de lignes debug.
 
 ### Adaptateur
@@ -384,15 +384,18 @@ BlueCaster pour macOS n'a pas encore été testé avec de vrais adaptateurs Blue
 
 Le reste de cette page décrit BlueCaster sous Windows. Sur un Mac, voici ce qui change :
 
-- **Barre des menus :** BlueCaster a une icône dans la barre des menus au lieu de l'icône de zone de notification et du volet. Le menu affiche l'état de la connexion, **Ouvrir BlueCaster** et **Quitter BlueCaster**.
+- **Barre des menus :** BlueCaster a une icône dans la barre des menus au lieu de l'icône de zone de notification et du volet. Le menu affiche l'état de la connexion et le niveau de batterie. Il permet aussi de connecter ou déconnecter un appareil, de changer de mode de contrôle du bruit, d'ouvrir BlueCaster et de le quitter.
 - **Fermeture de la fenêtre :** Le son continue et BlueCaster reste dans le Dock. Cliquez sur l'icône du Dock pour rouvrir la fenêtre. Pour arrêter BlueCaster, choisissez **Quitter BlueCaster** ou appuyez sur Cmd+Q.
+- **Démarrage automatique :** Activez **Paramètres > Général > Lancer à l'ouverture de session**. La fenêtre de BlueCaster s'ouvre à chaque ouverture de session sur votre Mac.
 - **Réglages :** Vous pouvez aussi choisir **BlueCaster > Réglages…** dans la barre des menus ou appuyer sur Cmd+, (virgule).
+- **Raccourcis clavier :** Utilisez Contrôle, Option et Commande au lieu de Ctrl, Alt et Win.
+- **Notifications :** macOS vous demande l'autorisation lorsque BlueCaster doit afficher sa première notification. Si vous refusez les notifications, les options correspondantes n'apparaissent pas dans les **Paramètres**. Vous pouvez modifier votre choix dans **Réglages Système > Notifications**.
 - **Source de sortie :** Choisissez **Sortie par défaut du système**, une sortie audio ou un périphérique virtuel. BlueCaster ne peut pas envoyer le son d'une seule application, ni celui d'un périphérique de sortie qui possède aussi un micro, comme un micro-casque USB.
 - **Volume :** **Synchro du volume Windows** s'appelle **Synchro du volume système**.
 - **Mises à jour :** BlueCaster ne peut pas se mettre à jour lui-même sous macOS. Remplacez l'application par la nouvelle version.
 - **Dossier des paramètres :** BlueCaster conserve ses paramètres dans `~/Library/Application Support/BlueCaster`.
 - **Pilotes :** macOS n'a besoin d'aucun pilote. BlueCaster n'affiche donc pas les boutons de pilote et ne peut pas importer les associations de Windows.
-- **Pas encore disponible :** Le démarrage automatique à l'ouverture de session, les raccourcis clavier, les notifications, ainsi que les boutons lecture/pause et de changement de piste du casque.
+- **Pas encore disponible :** L'envoi du son d'une seule application, ainsi que les boutons lecture/pause et de changement de piste du casque.
 
 ## Dossier des paramètres {#settings-folder}
 
@@ -784,6 +787,7 @@ Le Bluetooth évite automatiquement les canaux encombrés (AFH), mais il ne dét
 | Manuel, p. ex. `6,11` | Ces canaux Wi-Fi (1 à 14) |
 
 - Pour les réseaux que le PC ne fait que capter, Auto s'en remet à l'AFH de l'adaptateur. Éviter le canal d'un voisin retire 22 MHz aux sauts de fréquence et peut dégrader la liaison. Pour éviter malgré tout un tel canal, utilisez Manuel.
+- Sous Linux, Auto nécessite NetworkManager, que la plupart des environnements de bureau utilisent.
 - Au moins 20 canaux Bluetooth restent toujours utilisés.
 - L'efficacité dépend de votre environnement. Pour la mesurer, utilisez le [test avec récepteur pair](advanced#receiver).
 

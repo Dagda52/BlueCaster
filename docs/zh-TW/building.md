@@ -68,11 +68,12 @@ cargo build --release -p bluecaster-core-exe -p bluecaster-driver -p bluecaster-
 
 ## 在 Linux 上建置 {#linux}
 
-在 Linux 上可以建置命令列程式 `bluecaster-core` 及其輔助程式 `bluecaster-hci-open`。Linux 版沒有視窗。在 Ubuntu 24.04 或 Debian 上，請先安裝所需的套件，再進行建置：
+在 Linux 上可以建置視窗（`bluecaster`）、命令列程式（`bluecaster-core`）及其輔助程式（`bluecaster-hci-open`）。視窗尚未在實際的 Linux 桌面上測試過。在 Ubuntu 24.04 或 Debian 上，請先安裝所需的套件，再進行建置：
 
 ```bash
-sudo apt install build-essential cmake pkg-config libpipewire-0.3-dev libclang-dev
-cargo build --release -p bluecaster-core-exe -p bluecaster-hci-open
+sudo apt install build-essential cmake pkg-config libpipewire-0.3-dev libclang-dev \
+    libwayland-dev libxkbcommon-x11-dev libfontconfig-dev fonts-dejavu-core
+cargo build --release -p bluecaster-ui -p bluecaster-core-exe -p bluecaster-hci-open
 ```
 
 擷取與播放聲音的測試還需要 `pipewire`、`pipewire-bin` 與 `wireplumber` 套件。這些測試會在自己的 PipeWire 工作階段中執行，與桌面的工作階段分開：
@@ -80,9 +81,13 @@ cargo build --release -p bluecaster-core-exe -p bluecaster-hci-open
 ```bash
 cargo build --release -p bluecaster-emu-test
 target/release/bluecaster-emu-pipewire cargo test -p audio-capture -p audio-render --test pipewire -- --test-threads 1
+target/release/bluecaster-emu-pipewire cargo test -p audio-devices --test pipewire -- --test-threads 1
+target/release/bluecaster-emu-pipewire cargo test -p bluecaster-core --test pipewire_volume -- --test-threads 1
 ```
 
-請用 `target/release/bluecaster-core --cli` 啟動程式。如何設定介面卡的存取權限、如何選擇要傳送的聲音，請參閱 [安裝設定](setup#linux)。
+請用 `target/release/bluecaster` 開啟視窗。關閉視窗後，聲音不會停止。若要結束 BlueCaster，請執行 `target/release/bluecaster-core --quit`。
+
+若要在命令列中使用，請執行 `target/release/bluecaster-core --cli`。如何設定介面卡的存取權限、如何選擇要傳送的聲音，請參閱 [安裝設定](setup#linux)。
 
 ## 在 macOS 上建置 {#macos}
 
@@ -139,7 +144,7 @@ BlueCaster/
 │   ├── bluecaster-usb/     USB driver for the Bluetooth adapter
 │   └── bluecaster-audio/   Virtual audio cable
 ├── installer/              Release script, Inno Setup script, updater notes (installer/README.md)
-├── packaging/              Linux: Debian package script, udev rule, scripts for adapter access; macOS: app bundle script
+├── packaging/              Linux: Debian package script, desktop and service files, udev rule, scripts for adapter access; macOS: app bundle script
 ├── compat/                 MSVC compatibility headers for the AOSP code
 ├── docs/                   Documentation (this site)
 ├── extern/                 Third-party C libraries (git submodules)
@@ -163,7 +168,9 @@ BlueCaster/
     ├── sign-update/        Signs the installer for in-app updates
     ├── ui-shot/            Takes screenshots of the window's screens
     ├── check_lang.py       Checks the language files
-    └── check_layers.py     Checks the dependencies between the crate layers
+    ├── check_layers.py     Checks the dependencies between the crate layers
+    ├── check_lproj.py      Checks the permission texts of the macOS app
+    └── check_macos.sh      Checks the macOS code on Linux
 ```
 
 ## 測試 {#tests}
@@ -174,9 +181,12 @@ cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 python tools/check_lang.py
 python tools/check_layers.py
+python tools/check_lproj.py
 ```
 
 `cargo test --workspace` 也會測試視窗。`ui-model` 包含各畫面的規則、翻譯與格式化，執行時不需要視窗。
+
+在 Linux 或 WSL 中，可以執行 `sh tools/check_macos.sh`，用 Clippy 檢查 macOS 程式碼，不需要 Mac。CI 會對每個 pull request 執行此指令碼。
 
 ### 不使用核心或介面卡檢視畫面 {#screens-without-a-core-or-an-adapter}
 
@@ -247,7 +257,7 @@ flowchart LR
 - BlueCaster 與耳機協商出所要求的編解碼器。
 - `bluecaster_decode` 在兩端都沒有發現問題。
 - 耳機收到了每個封包，且實際傳送的長度至少達到要求的 90%。
-- 兩端解碼後的音訊完全相同，且與測試音一致。LDAC、LHDC V5 與 aptX Adaptive 沒有開放原始碼的解碼器，因此不比較其音訊。
+- 兩端解碼後的音訊完全相同，且與測試音一致。`bluecaster_decode` 無法解碼 LDAC、LHDC V5 與 aptX Adaptive，因此不比較其音訊。
 
 ### 選項 {#options}
 
@@ -290,6 +300,8 @@ Rust crate 由 Cargo 取得。版本固定在 `Cargo.lock`，`cargo deny check` 
 | libopenaptx | git 子模組 | 0.2.0（請勿更新） | LGPL-2.1+ |
 | fdk-aac | git 子模組 | v3.0.0 | FDK AAC License |
 | LHDC V5 編碼器 | git 子模組 | 依固定的版本 | Apache-2.0 |
+| LHDC V5 解碼器 | `crates/codecs/lhdcv5-dec-sys` 中的複本 | 依複製的版本 | Apache-2.0 |
+| LDAC 解碼器 (libldacdec) | git 子模組 | 依固定的版本 | MIT |
 | libopus | git 子模組 | v1.6.1 | BSD-3-Clause |
 | SSC 編碼器 | git 子模組 | 依固定的版本 | BSD-3-Clause |
 | GPUI、Rust crate | Cargo | `Cargo.lock` | MIT / Apache-2.0 等（發行版本中的 `licenses/third-party/rust-crates.txt`） |

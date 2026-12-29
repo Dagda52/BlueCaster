@@ -48,7 +48,7 @@ Jusqu'à la 2.0.x, le canal s'appelait `\\.\pipe\a2dpwb-<user SID>`. BlueCaster 
 
 ### Le socket sous Linux et macOS {#socket}
 
-La prise en charge de Linux et macOS est expérimentale, et il n'y a encore ni fenêtre ni icône de zone de notification sous Linux. Démarrez le cœur avec `bluecaster-core` et arrêtez-le avec `bluecaster-core --quit`. Le cœur écoute sur un socket de domaine Unix de type flux :
+La prise en charge de Linux et macOS est expérimentale, et il n'y a pas encore d'icône de zone de notification sous Linux. Démarrez le cœur avec `bluecaster-core` et arrêtez-le avec `bluecaster-core --quit`. Le cœur écoute sur un socket de domaine Unix de type flux :
 
 | Système | Chemin |
 |:-------|:-----|
@@ -193,11 +193,13 @@ Un client n'a pas besoin de gérer son propre état. Le client garde le dernier 
 - Chaque événement d'état porte la révision suivante (`rev` + 1).
 - Un écart signifie qu'un événement a été perdu : envoyez `state.snapshot` pour en obtenir un nouveau.
 - Si un client lit trop lentement, le cœur lui envoie aussi de lui-même un nouveau `snapshot`.
-- Les événements qui ne sont pas des états (`link`, `log`, `receiver`, `rfcomm_data`, `rfcomm_closed`, `gatt_notification`, `gatt_closed`, `media_button`, `ui_close`) portent la révision actuelle et ne la font pas avancer.
+- Les événements qui ne sont pas des états (`link`, `log`, `receiver`, `rfcomm_data`, `rfcomm_closed`, `gatt_notification`, `gatt_closed`, `media_button`, `notification`, `ui_close`) portent la révision actuelle et ne la font pas avancer.
 
 Quand le cœur s'arrête, il envoie l'événement `bye` et ferme le canal.
 
 `ui_close` demande à la fenêtre de BlueCaster de se fermer pendant que le cœur continue de s'exécuter en tant que service. Les outils peuvent ignorer cet événement.
+
+`notification` contient un message que la fenêtre de BlueCaster affiche comme notification macOS. Les outils peuvent ignorer cet événement.
 
 ## Requêtes {#requests}
 

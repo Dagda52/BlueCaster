@@ -23,10 +23,18 @@ mod demo;
 mod flyout_window;
 mod host;
 #[cfg_attr(windows, path = "os/windows/hotkey.rs")]
-#[cfg_attr(not(windows), path = "os/portable/hotkey.rs")]
+#[cfg_attr(target_os = "macos", path = "os/macos/hotkey.rs")]
+#[cfg_attr(not(any(windows, target_os = "macos")), path = "os/portable/hotkey.rs")]
 mod hotkey;
 #[cfg(any(target_os = "macos", test))]
+mod mac_keys;
+#[cfg(any(target_os = "macos", test))]
 mod menu_bar;
+#[cfg(any(target_os = "macos", test))]
+mod notices;
+#[cfg(target_os = "macos")]
+#[path = "os/macos/notifications.rs"]
+mod notifications;
 mod offers;
 #[cfg(test)]
 mod overflow_tests;
@@ -64,6 +72,13 @@ use crate::core::{Core, Transport};
 actions!(bluecaster, [OpenDiagnostics]);
 
 fn main() {
+    #[cfg(not(windows))]
+    if !system::has_display() {
+        eprintln!(
+            "BlueCaster's window needs a Wayland or X11 display. To use BlueCaster without a window, run bluecaster-core."
+        );
+        std::process::exit(1);
+    }
     // The settings folder of 2.0.x is moved by whichever process comes
     // first, but not under a 2.0.x core or v1 that still writes to it (the
     // core stops them and moves it then)
@@ -139,7 +154,11 @@ fn main() {
             app_menu::install(cx);
         }
         #[cfg(target_os = "macos")]
-        status_item::install(cx);
+        {
+            status_item::install(cx);
+            notifications::install(cx);
+            hotkey::install(cx);
+        }
 
         // A picture without a route is one of Home
         if let Some(route) = demo::route().or_else(|| demo::hidden().then(String::new)) {
@@ -187,6 +206,12 @@ fn bind_shortcuts(cx: &mut App) {
 fn on_host_event(event: HostEvent, cx: &mut App) {
     match event {
         HostEvent::Message(value) => match serde_json::from_value::<ServerMessage>(value) {
+            #[cfg(target_os = "macos")]
+            Ok(ServerMessage::Event { event, .. }) if matches!(*event, ipc::Event::Notification(_)) => {
+                if let ipc::Event::Notification(n) = *event {
+                    notifications::show(n, cx);
+                }
+            }
             Ok(message) => app::core(cx).update(cx, |core, cx| core.on_message(message, cx)),
             // A message of a newer core: a state event among them leaves a
             // gap in the revisions, and the snapshot asked for then has it

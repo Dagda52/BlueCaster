@@ -26,6 +26,7 @@ target/release/bluecaster-emu-test --list              # every case, by suite
 target/release/bluecaster-emu-test "b2b/*"
 target/release/bluecaster-emu-test sbc aac "huawei-*"
 target/release/bluecaster-emu-test "codecs/*" --jobs 8
+target/release/bluecaster-emu-test "asha/*" --except asha-new-address
 target/release/bluecaster-emu-test "peer/*" --bluecaster target/debug/bluecaster-core
 ```
 
@@ -35,11 +36,11 @@ target/release/bluecaster-emu-test "peer/*" --bluecaster target/debug/bluecaster
 | Suite | Needs |
 |---|---|
 | `b2b` | `bluecaster-emu` |
-| `codecs` | `bluecaster-emu`, `bluecaster-emu-headset` and `bluecaster_decode` (see [Building](building.md)) |
-| `link`, `scan` | `bluecaster-emu` and `bluecaster-emu-headset`. `link` also needs `bluecaster_decode`. |
+| `codecs` | `bluecaster-emu`, `bluecaster-emu-headset` and `bluecaster_decode` (see [Building](building.md)). The `sbc-agent*` cases, `aac-agent` and `sbcxq-44k-agent` need Windows, `sbc-system-sound` and `sbc-own-device` need Linux. |
+| `link`, `scan` | `bluecaster-emu` and `bluecaster-emu-headset`. `link` also needs `bluecaster_decode`, and its case `avrcp-keys-agent` needs Windows. |
 | `multi`, `sink` | `bluecaster-emu`, `bluecaster-emu-headset`, `bluecaster-emu-phone` and `bluecaster_decode`. `sink` also needs `bluecaster-emu-broadcast-sink`. |
 | `receiver` | `bluecaster-emu` and `bluecaster-sink`. `receiver-auto` does not run on Windows. |
-| `voice` | `bluecaster-emu`, `bluecaster-emu-headset` and `bluecaster_decode`. The `-agent` cases need Windows. |
+| `voice` | `bluecaster-emu`, `bluecaster-emu-headset` and `bluecaster_decode`. The cases with `agent` in their name need Windows. |
 | `peer` | `bluecaster-emu`, `bluecaster-emu-peer`, and a debug build of `bluecaster-core` for most cases. The cases that stream audio, such as `share-audio`, also need `bluecaster-emu-headset`. |
 | `hid` | `bluecaster-emu` and `bluecaster-emu-peer`. The `-helper` cases need Windows and a debug build. |
 | `le-audio` | `bluecaster-emu`, `bluecaster-emu-le-headset` and `bluecaster_decode`. The four `*-agent` cases need Windows. |
@@ -61,6 +62,29 @@ With `--jobs` above 1, a failed case is retried once on its own, because the
 load from other cases can cause failures. Files from the first attempt are kept
 in a folder ending in `-try1`. The summary names the cases that needed
 a second attempt.
+
+## What CI runs {#ci}
+
+The workflow `ci` runs these suites:
+
+| Job | When | Suites |
+|---|---|---|
+| Emulator short set (Windows) | Pull requests | Some cases of `codecs` and `voice`, all of `b2b`, `hid` and `peer` |
+| Emulator end to end (Windows) | Pushes to the main branches, nightly, manual runs | Every suite that runs on Windows |
+| Check (Linux) | Pull requests, pushes to the main branches, nightly, manual runs | Four cases of `codecs`, all of `b2b`, `receiver`, `le-probe`, `link`, `scan`, `voice`, `le-audio`, `le-pairing`, `stack`, `sink`, `hid` and `peer`, most of `asha` |
+
+On Windows, all suites except `stack` use BTstack. On Linux, all suites use
+BlueCaster's own Bluetooth stack.
+
+The Linux job skips the remaining `codecs` cases, the `asha-new-address` case,
+and all of `multi` and `auracast`.
+Some of these cases pass only on a retry. CI does not
+run the suites `usb`, `hci-socket` and `share-linux`, which need a virtual
+machine.
+
+The `macos` workflow runs `codecs/sbc` and the `window` suite on a Mac. This
+workflow only runs when you start it manually. For pull requests, `ci` checks
+the macOS code with Clippy on Linux (see [Building](building.md#tests)).
 
 ## Processes
 
@@ -129,6 +153,11 @@ A2DP sink tool. The phone has no encoder. The runner first runs a case of the su
 `codecs` and takes the encoded audio from the headphones' recording. The phone
 then sends the same packets at the stream's average pace. If the codec case fails, the
 `sink` case fails too, and the result gives that reason.
+
+The runner calculates the pace from the timestamps in the recording. The emulated
+devices read the system time only once, when a recording starts, and use a
+monotonic clock from then on. Changing the system time during a test therefore
+does not affect the pace.
 
 ## The measuring receiver
 
@@ -232,6 +261,11 @@ cargo build --release -p bt-stack-host --example host_smoke
 target/release/bluecaster-emu-test "stack/*"
 ```
 
+In the `stack-busy` case, the PC's virtual adapter reports Realtek as its
+manufacturer, and the stream is set up as one that needs most of the radio time. The case checks
+that page scan is off only while the stream plays, and that the stack asks for a
+short poll interval.
+
 ## Sound from PipeWire
 
 On Linux, the cases `sbc-system-sound` and `sbc-own-device` play the test tone
@@ -289,7 +323,7 @@ sudo ROOT=/path/to/system tools/emu/share_linux_test.sh
 
 ## Good to know
 
-- In the four `*-agent` cases of the `voice` suite, the runner accepts up to
+- In the four `*-agent` cases of the `le-audio` suite, the runner accepts up to
   1 second of silence at the start. The virtual controllers connect so quickly
   that the stream starts before the session agent is ready. For the same reason,
   `mic.wav` may lack audio that the headphones sent before the agent was ready.

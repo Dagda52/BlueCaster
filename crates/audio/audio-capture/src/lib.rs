@@ -17,8 +17,8 @@
 //! What captures from a device or an app is one module per system with the
 //! same functions: `loopback`, `apps` and `thread_priority`. Windows has all
 //! three in `src/windows/`. macOS has its own `loopback` (Core Audio: devices,
-//! no single apps) and `thread_priority` in `src/macos/`, and Linux the same
-//! two in `src/linux/` (PipeWire). Everything else is in
+//! no single apps) and `thread_priority` in `src/macos/`, and Linux all three
+//! in `src/linux/` (PipeWire). Everything else is in
 //! `src/portable/`, which opens nothing ([`CaptureError::Unsupported`]). The
 //! generated and received sources work on every system.
 
@@ -28,20 +28,24 @@
 #![cfg_attr(not(any(windows, target_os = "macos", target_os = "linux")), allow(dead_code))]
 
 #[cfg_attr(windows, path = "windows/apps.rs")]
-#[cfg_attr(not(windows), path = "portable/apps.rs")]
+#[cfg_attr(target_os = "linux", path = "linux/apps.rs")]
+#[cfg_attr(not(any(windows, target_os = "linux")), path = "portable/apps.rs")]
 mod apps;
-// What only WASAPI and the capture of single apps need is unused on macOS
-// and Linux
-#[cfg_attr(any(target_os = "macos", target_os = "linux"), allow(dead_code))]
+// Unused where no single app can be captured
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 mod audio_app;
 // Only Windows has the driver; the tests read an in-memory cable
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]
 mod cable;
+// What only WASAPI needs is unused on macOS and Linux
 #[cfg_attr(any(target_os = "macos", target_os = "linux"), allow(dead_code))]
 mod format;
 #[cfg_attr(any(target_os = "macos", target_os = "linux"), allow(dead_code))]
 mod gaps;
+#[cfg(target_os = "linux")]
+#[path = "linux/links.rs"]
+mod links;
 #[cfg_attr(windows, path = "windows/loopback.rs")]
 #[cfg_attr(target_os = "macos", path = "macos/loopback.rs")]
 #[cfg_attr(target_os = "linux", path = "linux/loopback.rs")]
@@ -71,7 +75,7 @@ mod target;
 mod thread_priority;
 mod tone;
 
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU64, Ordering};
 use std::sync::{Arc, OnceLock};
 use std::thread::{self, JoinHandle};
 
@@ -119,7 +123,8 @@ pub enum Source {
     RenderDevice { id: String },
     /// Process loopback of this process and its child processes
     /// ([`app_capture_supported`]). Float stereo at the requested
-    /// rate (48 kHz by default), converted by Windows.
+    /// rate (48 kHz by default), converted by Windows. On Linux: every
+    /// PipeWire stream of the program the process runs.
     Application { process_id: u32 },
     /// This capture endpoint (a microphone, line in or a cable's recording
     /// side), recorded as it is: Windows' recording level is in the audio
@@ -231,6 +236,9 @@ pub(crate) struct Shared {
     packet_gap_us: AtomicU64,
     /// The audio one packet of the source holds (µs; 0 = not known yet)
     period_us: AtomicU64,
+    /// [`ClockRate`]: the correction wanted, and whether the source does it
+    clock_ppm: AtomicI32,
+    clock_follows: AtomicBool,
 }
 
 impl Shared {
@@ -435,6 +443,31 @@ impl std::fmt::Debug for Capture {
     }
 }
 
+/// What each of BlueCaster's own cables does, one line each, for the
+/// diagnostics. Needs no administrator rights. Empty without a cable.
+pub fn own_cable_lines() -> Vec<String> {
+    #[cfg(windows)]
+    return system_cable::status_lines()
+        .unwrap_or_else(|code| vec![format!("The cables could not be listed: error {code}")]);
+    #[cfg(not(windows))]
+    Vec::new()
+}
+
+/// Makes a source run as fast as its audio is played, where it can: only
+/// BlueCaster's own cable, while an app plays to it. The others run on the
+/// clock of their device, and their audio has to be resampled.
+#[derive(Debug, Clone)]
+pub struct ClockRate(Arc<Shared>);
+
+impl ClockRate {
+    /// The source is to run `ppm` faster than the PC's clock. False: it does
+    /// not, and the caller has to correct the audio itself.
+    pub fn follow(&self, ppm: i32) -> bool {
+        self.0.clock_ppm.store(ppm, Ordering::Relaxed);
+        self.0.clock_follows.load(Ordering::Relaxed)
+    }
+}
+
 /// A started source: the capture thread is delivering to the sink.
 /// Dropping it (or [`Running::stop`]) stops the thread and joins it.
 #[derive(Debug)]
@@ -463,6 +496,11 @@ impl Running {
 
     pub fn format(&self) -> Format {
         self.format
+    }
+
+    /// The source's clock, for whoever plays its audio on another one
+    pub fn clock(&self) -> ClockRate {
+        ClockRate(self.shared.clone())
     }
 
     /// Captured frames delivered through [`Sink::audio`] so far
@@ -712,7 +750,15 @@ mod tests {
         assert_eq!(c.frames as u64, running.frames());
     }
 
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn missing_process_is_reported() {
+        let source = Source::Application { process_id: u32::MAX };
+        let err = Capture::open(&source, &CaptureOptions::default()).unwrap_err();
+        assert!(matches!(err, CaptureError::ProcessNotFound(u32::MAX)), "{err}");
+    }
+
+    #[cfg(not(any(windows, target_os = "linux")))]
     #[test]
     fn app_capture_is_not_supported_yet() {
         let err = Capture::open(&Source::Application { process_id: 1 }, &CaptureOptions::default()).unwrap_err();

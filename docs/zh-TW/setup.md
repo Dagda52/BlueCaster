@@ -288,7 +288,7 @@ BlueCaster 會使用找到的第一張使用 WinUSB 的介面卡。若要使用�
 
 ## Linux（實驗性） {#linux}
 
-目前還沒有 Linux 版的發行檔。您可以 [從原始碼建置](building#linux) BlueCaster 的命令列程式 `bluecaster-core`。BlueCaster 尚未在 Linux 上以實際的 USB 介面卡測試過。
+目前還沒有 Linux 版的發行檔，但您可以 [從原始碼建置](building#linux) BlueCaster。BlueCaster 尚未在 Linux 上以實際的 USB 介面卡測試過，視窗也尚未在實際的 Linux 桌面上測試過。本指南使用 BlueCaster 的命令列程式 `bluecaster-core`。
 
 在 Linux 上不需要安裝驅動程式。BlueCaster 可以用兩種方式使用介面卡，並會自動選擇其中一種：
 
@@ -334,7 +334,7 @@ BlueCaster 使用介面卡期間，系統本身的藍牙無法使用這張介面
 
 4. 如果介面卡原本就已插入，請拔下再重新插入。
 
-現在您可以在任何資料夾中執行 `bluecaster-core`。BlueCaster 在 Linux 上還沒有視窗，因此不會出現在應用程式選單中。
+現在您可以在任何資料夾中執行 `bluecaster-core`。套件中還不包含 BlueCaster 的視窗，因此 BlueCaster 不會出現在應用程式選單中。
 
 - **更新**：建置並安裝新的套件。之後不需要執行任何指令碼。
 - **解除安裝**：執行 `sudo apt remove bluecaster`。您的設定與配對資訊會保留。
@@ -385,9 +385,12 @@ BlueCaster 在背景執行時，其他程式可以透過它的 [socket](integrat
 
    如果您也安裝了 udev 規則，而且介面卡的晶片不需要韌體，請加上 `--adapter-way system`。
 
+   如果耳機已在系統的藍牙設定中配對，可以省略 `-d`，BlueCaster 會連線到第一個已配對的音訊裝置。執行 `target/release/bluecaster-core -l` 可列出已配對的裝置及其位址。耳機仍須與 BlueCaster 另外配對，因此第一次連線時請讓耳機進入配對模式。
+
 - **權限**：輔助程式會替 BlueCaster 開啟介面卡，因此執行 BlueCaster 時不需要 `sudo`。這部電腦的所有使用者都能使用輔助程式。
 - **更新**：更新 BlueCaster 之後，請再執行一次安裝指令碼。
 - **介面卡使用中**：如果 BlueCaster 回報介面卡正在使用中，請在系統設定中關閉藍牙，然後再試一次。
+- **藍牙已關閉**：如果 BlueCaster 回報藍牙已關閉，請關閉飛航模式，或在系統設定中開啟藍牙，然後再試一次。
 - **把介面卡交還給系統**：結束 BlueCaster。如果藍牙仍然關閉，請在系統設定中開啟藍牙。
 
 ### 直接使用介面卡 {#linux-direct}
@@ -428,13 +431,14 @@ BlueCaster 需要 [PipeWire](https://pipewire.org) 搭配 WirePlumber 工作階�
 | 無 | 預設輸出裝置的聲音 | 繼續播放 |
 | `-m virtual` | 應用程式播放到 **BlueCaster** 輸出裝置的所有聲音 | 沒有聲音 |
 | `-m virtual --audio-device <name>` | PipeWire 節點名稱為 `<name>` 的輸出裝置的聲音 | 沒有聲音，除非您選擇的是喇叭本身的裝置 |
+| `-m app --app <name>` | 單一應用程式的聲音，例如 `firefox` | 繼續播放 |
 
 - **如果只想從耳機聽到聲音**，請使用 `-m virtual`。BlueCaster 會新增一個名為 **BlueCaster** 的輸出裝置，並在串流期間將這個裝置設為預設裝置。串流結束後，BlueCaster 會還原先前的預設輸出裝置。
 - **不加選項時**，喇叭也會繼續播放。即使將喇叭靜音，耳機仍會繼續播放。
 - 如果在串流期間變更預設輸出裝置，BlueCaster 會切換到新的裝置。
 - **音量**：BlueCaster [在背景執行](integration#socket)時，喇叭的音量滑桿也會調整耳機的音量，按下耳機上的音量按鈕時，滑桿也會跟著移動。串流結束後，喇叭會恢復先前的音量。使用 `--cli` 時，兩者的音量互不影響。
 - **使用 `-m virtual` 時的音量**：**BlueCaster** 輸出裝置的音量滑桿會變更傳送到耳機的音訊音量。耳機本身的音量維持不變。
-- 在 Linux 上，BlueCaster 目前還無法只擷取單一應用程式。
+- **只傳送一個應用程式的聲音**：`<name>` 是應用程式的執行檔名稱，例如 `firefox`。如果應用程式尚未執行，BlueCaster 會等到它啟動。
 - **如果電腦忙碌時聲音斷斷續續**，請在 BlueCaster 的記錄中尋找 `normal priority`。如果找到這段文字，請安裝 `rtkit` 套件，然後重新啟動 BlueCaster。
 
 ### 使用耳機的麥克風 {#linux-microphone}
@@ -455,6 +459,15 @@ target/release/bluecaster-core --cli -d XX:XX:XX:XX:XX:XX --headset-mic
 
 - `--headset-mic auto` 目前在 Linux 上還無法使用。這個選項只會在有應用程式錄音時開啟麥克風。
 - BlueCaster 在 Linux 上的麥克風功能尚未以實際的耳機測試過。
+
+### 媒體按鈕、通知與睡眠 {#linux-desktop}
+
+- **媒體按鈕**：耳機上的播放、暫停、停止與切換曲目按鈕可以控制正在播放的媒體播放器，或您上次使用的播放器。播放器必須支援桌面的媒體控制功能。
+- **曲目資訊**：LE Audio 耳機還可以讀取目前曲目的標題、長度與播放位置。
+- **通知**：BlueCaster [在背景執行](integration#socket)時，桌面會在耳機連線或電量不足時顯示通知。
+- **睡眠**：電腦從睡眠中喚醒後，BlueCaster 會重新連線到耳機。這項功能需要 systemd 或 elogind。
+
+這些功能尚未以實際的耳機或桌面環境測試過。
 
 ## macOS（實驗性） {#macos}
 
@@ -487,6 +500,7 @@ macOS 可能會要求下列權限：
 | 麥克風 | 傳送麥克風或其他音訊輸入的聲音 |
 | 區域網路 | 與網路上的其他電腦分享聲音 |
 | 鑰匙圈 | 保護已儲存的配對資訊 |
+| 通知 | 在裝置連線或電量不足時提醒您 |
 
 - **如果耳機沒有聲音**，請在**系統設定 > 隱私權與安全性**中確認已允許 BlueCaster 錄製系統音訊。
 - **更新後**，macOS 會再次要求取用鑰匙圈。請按一下**永遠允許**。macOS 也可能會再次要求系統錄音與麥克風的權限。
@@ -500,7 +514,7 @@ macOS 可能會要求下列權限：
 
 ### 與 Windows 版的差異 {#macos-differences}
 
-- **選單列**：BlueCaster 會在選單列顯示圖示，而不是系統匣圖示。選單中有連線狀態、**開啟 BlueCaster** 與**結束 BlueCaster**。
+- **選單列**：BlueCaster 會在選單列顯示圖示，而不是系統匣圖示。選單中會顯示連線狀態與電池電量。您也可以從選單連接裝置或中斷連線、切換噪音控制模式，以及開啟或結束 BlueCaster。
 - **關閉視窗**：聲音會繼續播放，BlueCaster 也會留在 Dock 中。若要停止 BlueCaster，請選擇**結束 BlueCaster** 或按下 Cmd+Q。
 - **更新**：在 macOS 上，BlueCaster 無法自動更新。請以新版本取代應用程式。
-- **尚未支援**：傳送單一應用程式的聲音、登入時自動啟動、快速鍵，以及耳機的播放/暫停按鈕與切換曲目按鈕。
+- **尚未支援**：傳送單一應用程式的聲音，以及耳機的播放/暫停按鈕與切換曲目按鈕。

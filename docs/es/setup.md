@@ -288,7 +288,7 @@ BlueCaster usa el primer adaptador con WinUSB que encuentra. Para usar otro, pul
 
 ## Linux (experimental) {#linux}
 
-Todavía no hay una versión para Linux. Puede compilar `bluecaster-core`, el programa de línea de comandos de BlueCaster, [desde el código fuente](building#linux). BlueCaster aún no se ha probado en Linux con adaptadores USB reales.
+Todavía no hay una versión para Linux, pero puede compilar BlueCaster [desde el código fuente](building#linux). BlueCaster aún no se ha probado en Linux con adaptadores USB reales, ni su ventana en un escritorio Linux real. Esta guía usa `bluecaster-core`, el programa de línea de comandos de BlueCaster.
 
 En Linux no hace falta instalar ningún controlador. BlueCaster puede usar un adaptador de dos formas y elige una automáticamente:
 
@@ -334,7 +334,7 @@ En Debian y Ubuntu, un paquete prepara las dos formas a la vez, así que puede o
 
 4. Si el adaptador ya estaba conectado, desconéctelo y vuelva a conectarlo.
 
-Ahora puede ejecutar `bluecaster-core` desde cualquier carpeta. BlueCaster no aparece en el menú de aplicaciones, porque en Linux todavía no tiene ventana.
+Ahora puede ejecutar `bluecaster-core` desde cualquier carpeta. El paquete todavía no incluye la ventana de BlueCaster, por lo que BlueCaster no aparece en el menú de aplicaciones.
 
 - **Actualizaciones:** Cree e instale el paquete nuevo. Después no hace falta ejecutar ningún script.
 - **Desinstalación:** Ejecute `sudo apt remove bluecaster`. Su configuración y sus emparejamientos se conservan.
@@ -385,9 +385,12 @@ Mientras BlueCaster se ejecuta en segundo plano, otros programas pueden controla
 
    Si también instaló la regla de udev y el chip de su adaptador no necesita firmware, añada `--adapter-way system`.
 
+   Si los auriculares ya están emparejados en la configuración de Bluetooth del sistema, puede omitir `-d`: BlueCaster se conecta al primer dispositivo de audio emparejado. `target/release/bluecaster-core -l` muestra los dispositivos emparejados con sus direcciones. Aun así, debe emparejar los auriculares con BlueCaster, así que póngalos en modo de emparejamiento la primera vez.
+
 - **Permisos:** El programa auxiliar abre el adaptador para BlueCaster, así que puede ejecutar BlueCaster sin `sudo`. Todos los usuarios de este equipo pueden usar el programa auxiliar.
 - **Actualizaciones:** Vuelva a ejecutar el script de instalación después de actualizar BlueCaster.
 - **Adaptador en uso:** Si BlueCaster indica que el adaptador está en uso, desactive el Bluetooth en la configuración del sistema e inténtelo de nuevo.
+- **Bluetooth desactivado:** Si BlueCaster indica que el Bluetooth está desactivado, desactive el modo avión o active el Bluetooth en la configuración del sistema e inténtelo de nuevo.
 - **Devolver el adaptador al sistema:** Cierre BlueCaster. Si el Bluetooth sigue desactivado, actívelo en la configuración del sistema.
 
 ### Usar el adaptador directamente {#linux-direct}
@@ -428,13 +431,14 @@ Para capturar el sonido, BlueCaster necesita [PipeWire](https://pipewire.org) co
 | Ninguna | El sonido del dispositivo de salida predeterminado | Siguen sonando |
 | `-m virtual` | Todo lo que las aplicaciones reproducen en el dispositivo de salida **BlueCaster** | En silencio |
 | `-m virtual --audio-device <name>` | El sonido del dispositivo de salida cuyo nodo de PipeWire tiene ese nombre | En silencio, salvo que elija el dispositivo de los propios altavoces |
+| `-m app --app <name>` | El sonido de una sola aplicación, por ejemplo `firefox` | Siguen sonando |
 
 - **Para oír el sonido solo en los auriculares**, use `-m virtual`. BlueCaster añade un dispositivo de salida llamado **BlueCaster** y lo establece como predeterminado mientras transmite. Cuando termina la transmisión, BlueCaster restaura el dispositivo de salida predeterminado anterior.
 - **Sin ninguna opción**, los altavoces también siguen sonando. Si silencia los altavoces, los auriculares siguen sonando.
 - Si cambia el dispositivo de salida predeterminado durante la transmisión, BlueCaster pasa al nuevo dispositivo.
 - **Volumen:** Cuando BlueCaster [se ejecuta en segundo plano](integration#socket), el control de volumen de los altavoces también ajusta el volumen de los auriculares, y los botones de volumen de los auriculares mueven ese control. Cuando termina la transmisión, los altavoces recuperan su volumen anterior. Con `--cli`, los dos volúmenes son independientes.
 - **Volumen con `-m virtual`:** El control de volumen del dispositivo de salida **BlueCaster** cambia el nivel del audio que se envía a los auriculares. El volumen de los propios auriculares no cambia.
-- En Linux, BlueCaster todavía no puede capturar una sola aplicación.
+- **Una sola aplicación:** `<name>` es el nombre del archivo del programa, por ejemplo `firefox`. Si la aplicación aún no se está ejecutando, BlueCaster espera a que se inicie.
 - **Si el sonido se corta cuando el equipo está muy ocupado**, busque `normal priority` en el registro de BlueCaster. Si encuentra ese texto, instale el paquete `rtkit` y reinicie BlueCaster.
 
 ### Usar el micrófono de los auriculares {#linux-microphone}
@@ -455,6 +459,15 @@ Mientras el micrófono está activado, el sistema tiene un dispositivo de entrad
 
 - `--headset-mic auto` todavía no funciona en Linux. Esta opción activa el micrófono solo mientras una aplicación está grabando.
 - El uso del micrófono con BlueCaster en Linux todavía no se ha probado con auriculares reales.
+
+### Botones multimedia, notificaciones y suspensión {#linux-desktop}
+
+- **Botones multimedia:** Los botones de reproducción, pausa, detención y cambio de pista de los auriculares controlan el reproductor que está sonando o el último que usó. El reproductor debe ser compatible con los controles multimedia de su escritorio.
+- **Información de la pista:** Los auriculares LE Audio también pueden consultar el título, la duración y la posición de la pista actual.
+- **Notificaciones:** Mientras BlueCaster [se ejecuta en segundo plano](integration#socket), el escritorio muestra una notificación cuando los auriculares se conectan o tienen poca batería.
+- **Suspensión:** BlueCaster vuelve a conectarse a los auriculares cuando el equipo sale de la suspensión. Para ello se necesita systemd o elogind.
+
+Estas funciones aún no se han probado con auriculares reales ni en un escritorio real.
 
 ## macOS (experimental) {#macos}
 
@@ -487,6 +500,7 @@ Es posible que macOS le pida los siguientes permisos:
 | Micrófono | Enviar el sonido de un micrófono u otra entrada de audio |
 | Red local | Compartir el sonido con otros equipos de la red |
 | Llavero | Proteger los emparejamientos guardados |
+| Notificaciones | Avisarle cuando se conecta un dispositivo o le queda poca batería |
 
 - **Si no oye nada en los auriculares**, compruebe en **Ajustes del Sistema > Privacidad y seguridad** que BlueCaster tiene permiso para grabar el audio del sistema.
 - **Después de una actualización**, macOS vuelve a pedir acceso al llavero. Haga clic en **Permitir siempre**. Es posible que macOS también vuelva a pedir permiso para el audio del sistema y el micrófono.
@@ -500,7 +514,7 @@ Al desactivar el Bluetooth, se desconectan del Mac todos los dispositivos Blueto
 
 ### Diferencias con Windows {#macos-differences}
 
-- **Barra de menús:** BlueCaster tiene un icono en la barra de menús en lugar del icono de la bandeja. El menú muestra el estado de la conexión, **Abrir BlueCaster** y **Salir de BlueCaster**.
+- **Barra de menús:** BlueCaster tiene un icono en la barra de menús en lugar del icono de la bandeja. El menú muestra el estado de la conexión y el nivel de batería. Desde el menú también puede conectar o desconectar un dispositivo, cambiar el control de ruido, abrir BlueCaster o salir de la aplicación.
 - **Al cerrar la ventana:** El audio continúa y BlueCaster permanece en el Dock. Para detener BlueCaster, elija **Salir de BlueCaster** o pulse Cmd+Q.
 - **Actualizaciones:** En macOS, BlueCaster no puede actualizarse solo. Sustituya la aplicación por la nueva versión.
-- **Aún no disponible:** El envío del sonido de una sola aplicación, el inicio automático al iniciar sesión, los atajos de teclado y los botones de reproducción/pausa y de cambio de pista de los auriculares.
+- **Aún no disponible:** El envío del sonido de una sola aplicación y los botones de reproducción/pausa y de cambio de pista de los auriculares.

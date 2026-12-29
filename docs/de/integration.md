@@ -48,7 +48,7 @@ Bis 2.0.x hieß die Pipe `\\.\pipe\a2dpwb-<user SID>`. BlueCaster 3.0.0 bedient 
 
 ### Der Socket unter Linux und macOS {#socket}
 
-Die Unterstützung für Linux und macOS ist experimentell. Unter Linux gibt es noch kein Fenster und kein Symbol im Infobereich. Starten Sie den Kern mit `bluecaster-core` und beenden Sie ihn mit `bluecaster-core --quit`. Der Kern wartet auf einem Unix-Domain-Stream-Socket:
+Die Unterstützung für Linux und macOS ist experimentell. Unter Linux gibt es noch kein Symbol im Infobereich. Starten Sie den Kern mit `bluecaster-core` und beenden Sie ihn mit `bluecaster-core --quit`. Der Kern wartet auf einem Unix-Domain-Stream-Socket:
 
 | System | Pfad |
 |:-------|:-----|
@@ -193,11 +193,13 @@ Ein Client braucht keinen eigenen Zustand. Der Client behält den letzten Snapsh
 - Jedes Zustands-Event trägt die nächste Revision (`rev` + 1).
 - Eine Lücke bedeutet, dass ein Event verloren gegangen ist: Fordern Sie mit `state.snapshot` einen neuen Snapshot an.
 - Liest ein Client zu langsam, sendet ihm der Kern auch unaufgefordert einen neuen `snapshot`.
-- Events, die keinen Zustand betreffen (`link`, `log`, `receiver`, `rfcomm_data`, `rfcomm_closed`, `gatt_notification`, `gatt_closed`, `media_button`, `ui_close`), tragen die aktuelle Revision und erhöhen sie nicht.
+- Events, die keinen Zustand betreffen (`link`, `log`, `receiver`, `rfcomm_data`, `rfcomm_closed`, `gatt_notification`, `gatt_closed`, `media_button`, `notification`, `ui_close`), tragen die aktuelle Revision und erhöhen sie nicht.
 
 Wenn der Kern beendet wird, sendet er das Event `bye` und schließt die Pipe.
 
 `ui_close` fordert das BlueCaster-Fenster auf, sich zu schließen, während der Kern als Dienst weiterläuft. Werkzeuge können dieses Event ignorieren.
+
+`notification` enthält eine Nachricht, die das BlueCaster-Fenster als macOS-Mitteilung anzeigt. Werkzeuge können dieses Event ignorieren.
 
 ## Anfragen {#requests}
 

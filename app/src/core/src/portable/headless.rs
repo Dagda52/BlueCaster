@@ -9,11 +9,12 @@
 use std::io::{self, ErrorKind, Write as _};
 use std::os::unix::net::UnixListener as StdUnixListener;
 use std::path::{Path, PathBuf};
-use std::sync::mpsc;
+use std::sync::{Arc, OnceLock, Weak, mpsc};
 use std::time::{Duration, Instant};
 
 use hci_transport::UsbSelector;
 use ipc::socket::SocketFile;
+use ipc::{Event, Notification};
 use os_api::Process as _;
 use session_host::shell::BalloonModel;
 use tokio::net::UnixListener;
@@ -79,18 +80,27 @@ pub fn run(args: &[String], usb: UsbSelector) -> i32 {
     }
     let (events_tx, events) = mpsc::channel();
     let service = running::service_on(usb, bluecaster_core::paths::config_dir(), events_tx);
+    // The way to the window, once there is a state to send it through
+    let window = Arc::new(OnceLock::<Weak<CoreState>>::new());
     let state = {
         let end = end.clone();
         let quit = move || {
             let _ = end.send(End::Asked);
         };
-        // Not shown where the system has none for it (macOS so far)
-        let balloon = |b: BalloonRequest| {
-            session_host::shell::show_balloon(&BalloonModel { title: b.title, text: b.text, url: b.url });
+        // macOS shows notifications of an application only, and the window's
+        // process is that one
+        let told = window.clone();
+        let balloon = move |b: BalloonRequest| {
+            if !cfg!(target_os = "macos") {
+                session_host::shell::show_balloon(&BalloonModel { title: b.title, text: b.text, url: b.url });
+            } else if let Some(state) = told.get().and_then(Weak::upgrade) {
+                state.publish(Event::Notification(Notification { title: b.title, text: b.text, url: b.url }));
+            }
         };
         // No tray shows the state
         CoreState::new(service, Box::new(|_| {}), Box::new(quit), Box::new(balloon))
     };
+    let _ = window.set(Arc::downgrade(&state));
     // Classic surround's rear core quits with the core that started it
     crate::classic::watch_parent(&state);
     // Tells the clients which shortcut keys do not work

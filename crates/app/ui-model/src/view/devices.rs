@@ -215,7 +215,7 @@ pub fn winusb_adapter(snap: &Snapshot) -> Option<String> {
     snap.adapter
         .adapters
         .iter()
-        .find(|a| a.driver.usable() && a.address.as_deref().is_some_and(|a| !a.is_empty()))
+        .find(|a| a.usable() && a.address.as_deref().is_some_and(|a| !a.is_empty()))
         .and_then(|a| a.address.clone())
 }
 

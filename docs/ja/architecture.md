@@ -77,8 +77,9 @@ flowchart TB
   - ウィンドウを閉じても、ウィンドウがクラッシュしても、音は止まりません。
   - 閉じたウィンドウは非表示になるだけなので、トレイからすぐに開き直せます。
 - **Linux と macOS では、Windows と異なる点があります。**
-  - Linux には、まだウィンドウもトレイアイコンもありません。
+  - Linux には、まだトレイアイコンがありません。実際の Linux デスクトップでのウィンドウの動作は、まだ確認していません。
   - macOS では、トレイアイコンの代わりにメニューバーの項目があります。そこから BlueCaster を終了すると、コアも終了します。
+  - macOS では、コアの通知の表示とショートカットキーの登録をウィンドウのプロセスが行います。どちらも macOS がアプリにしか認めていないためです。ログイン時の起動、通知、ショートカットキーは、まだ Mac でテストしていません。
   - `bluecaster-core` を `--cli` なしで起動すると、コアは動き続けます。ほかのプログラムは、ソケットを通してコアを操作します。
   - ソケットを使えるコアは 1 つだけです。2 つ目のコアを起動すると、BlueCaster がすでに実行中であることが表示されます。
   - `bluecaster-core --quit`、Ctrl+C、`SIGTERM` のいずれかで、コアはストリームを停止し、アダプターを解放して、ソケットを削除します。
@@ -219,7 +220,7 @@ OS を呼び出すコードは、その機能を受け持つ層に置きます�
 
 | フォルダー | クレート | 役割 |
 |:--|:--|:--|
-| `crates/audio` | `audio-capture` | `wasapi` クレートによる WASAPI キャプチャ: システムループバック、仮想デバイス、アプリ単位（プロセスループバック）。Linux では `pipewire` クレートによる PipeWire キャプチャ: 既定の出力デバイス、BlueCaster 独自の出力デバイス。macOS では `cpal` クレートによる Core Audio キャプチャ: 出力デバイスまたは入力デバイス。アプリの一覧、テストトーン、止まったソースの開き直し（`supervise`） |
+| `crates/audio` | `audio-capture` | `wasapi` クレートによる WASAPI キャプチャ: システムループバック、仮想デバイス、アプリ単位（プロセスループバック）、BlueCaster 独自の仮想ケーブル。Linux では `pipewire` クレートによる PipeWire キャプチャ: 既定の出力デバイス、BlueCaster 独自の出力デバイス、アプリ単位。macOS では `cpal` クレートによる Core Audio キャプチャ: 出力デバイスまたは入力デバイス。アプリの一覧、テストトーン、止まったソースの開き直し（`supervise`） |
 | `crates/audio` | `audio-render` | 音声出力: ヘッドセットマイクと A2DP シンクツールの音楽を出力デバイスで再生（WASAPI、Core Audio または PipeWire）、Linux での BlueCaster 独自のマイクデバイス、WAV ファイル、2 台目の出力でのテスト信号 |
 | `crates/audio` | `audio-devices` | システムのオーディオデバイス: デバイスの一覧、既定のデバイス、出力の音量、アプリごとの音量（音量ミキサー、Windows と Linux のみ） |
 | `crates/audio` | `audio-driver-proto` | アプリと BlueCaster 独自の仮想オーディオドライバーの間のメッセージ |
@@ -227,6 +228,7 @@ OS を呼び出すコードは、その機能を受け持つ層に置きます�
 | `crates/audio` | `resample` | オーディオ API がサンプルレートを変換しないシステムで、ストリーミング中の音声のサンプルレートを変換する。帯域制限付きで、オーディオコールバックの中でも安全に実行できる |
 | `crates/audio` | `test-signal` | 測定用のテスト信号（トーン、スイープ、ノイズ、クリック）とその WAV ファイル |
 | `crates/codecs` | `ldac-sys`、`openaptx-sys`、`fdkaac-sys`、`lhdcv5-sys`、`opus-sys`、`ssc-sys`、`lc3-sys` | C のエンコーダーをビルドして提供する。ライブラリごとに 1 クレートにして、それぞれのライセンスを分けておく |
+| `crates/codecs` | `ldacdec-sys`、`lhdcv5-dec-sys` | A2DP シンクツールの LDAC と LHDC V5 のデコーダーをビルドして提供する |
 | `crates/codecs` | `sbc-voice-sys` | BTstack に含まれるコーデックを、スタックとは別にビルドする: SBC デコーダー、mSBC のエンコーダーとデコーダー、CVSD のパケット損失補償 |
 | `crates/codecs` | `a2dp-caps` | A2DP のコーデックとネゴシエーションの型（エンコーダーは含まない）: コーデック表（`CodecKind`）、SBC と AAC の Codec Information の形式、`Negotiate` トレイトとそれが読む `Offer`、構成の型、開発者向けの上書き設定 |
 | `crates/codecs` | `codec-api` | エンコーダーの共通インターフェース: `Encoder` トレイトとその設定・エラーの型、記述子の `Codec` トレイト。特定のコーデック固有のものは含まない |
@@ -267,8 +269,8 @@ OS を呼び出すコードは、その機能を受け持つ層に置きます�
 | `crates/transport` | `driver-logic` | BlueCaster 独自の USB ドライバーが Windows を呼び出さずに行う判断。ドライバーキットなしでテストできる。ドライバーだけが使う |
 | `crates/transport` | `driver-info` | USB アダプターとそのドライバーについて Windows が持つ情報を表すデータ: デバイスの ID と状態、ドライバーパッケージの INF、Zadig などのツールが生成したパッケージ、インストール済みのドライバー。`win-sys` が読み取り、`bt-chips` とコアが使う |
 | `crates/platform` | `win-sys` | Rust のライブラリがない Win32 API: MMCSS、既定のオーディオデバイス（IPolicyConfig）、WLAN API（AFH）、電源通知、Run キー、メディアキー、パイプの DACL、昇格、WinUSB ドライバーの割り当て（SetupAPI）、Windows 自身の Bluetooth（その無線、ペアリング済みのデバイス、リンクキー） |
-| `crates/platform` | `mac-sys` | 安全な Rust のライブラリがない macOS の API: オーディオスレッドのスケジューリング、オーディオデバイスの接続方法と音量、既定のデバイス、デバイスの変更通知、共有クロック、スリープと復帰、電源、macOS のバージョン、プロセスの CPU 時間とスレッド、App Nap の無効化、Wi-Fi のチャンネル、メニューバーの項目。ほかのシステムでは空 |
-| `crates/platform` | `linux-sys` | Linux でオーディオスレッドの優先度を上げる。D-Bus 経由で RealtimeKit を使うか、カーネルを直接呼び出す。ほかのシステムでは空 |
+| `crates/platform` | `mac-sys` | 安全な Rust のライブラリがない macOS の API: オーディオスレッドのスケジューリング、オーディオデバイスの接続方法と音量、既定のデバイス、デバイスの変更通知、共有クロック、スリープと復帰、電源、macOS のバージョン、プロセスの CPU 時間とスレッド、App Nap の無効化、Wi-Fi のチャンネル、メニューバーの項目、アクセントカラー、録音中のアプリ、アプリの通知、すべてのアプリで使えるショートカットキー。ほかのシステムでは空 |
+| `crates/platform` | `linux-sys` | 安全な Rust のライブラリがない Linux のサービス: オーディオスレッドの優先度を上げる（D-Bus 経由の RealtimeKit、またはカーネルの直接呼び出し）。スリープと復帰、システムとペアリング済みのデバイス、メディアプレーヤー、デスクトップ通知、Wi-Fi の周波数（NetworkManager から取得）は D-Bus で扱う。ほかのシステムでは空 |
 | `crates/platform` | `os-api` | コアが OS から必要とする機能。役割ごとのトレイト（暗号化ファイル、USB アダプター、Windows 自身の Bluetooth、Wi-Fi、電源、システム情報、プロセス、入力、名前）とデータ型 |
 | `crates/platform` | `os-host` | `os-api` のトレイトを実装する。Windows では `win-sys`、macOS では `mac-sys`、Linux では `linux-sys` とカーネル、D-Bus を使う |
 | `crates/platform` | `ipc` | コアとウィンドウで共有するプロトコルの型（serde。TypeScript の型は `ts-rs` で生成）、メッセージのフレーム、Linux と macOS 用の Unix ドメインソケット |
@@ -277,7 +279,7 @@ OS を呼び出すコードは、その機能を受け持つ層に置きます�
 | `crates/platform` | `extern-version` | `extern/` の各ライブラリが `extern/versions.txt` のコミットにあるかを、ビルド時に確認する |
 | `crates/app` | `bluecaster-core`（ディレクトリ `core`） | 状態機械、再接続、スリープと復帰、プロファイル、設定と v1 からの移行、音量の連動、出力のミュート、更新チェック、Realtek のファームウェアのダウンロード、受信機テストのクライアント、統計 |
 | `crates/app` | `ui-model` | ウィンドウ本体から切り離した、ウィンドウのロジック: ウィンドウから見たコアの状態、翻訳、表示の書式、各画面のルール。すべて通常の `cargo test` でテストできる |
-| `crates/app` | `ui-host` | ウィンドウのプロセスの、UI 以外の処理: コアとの接続、アプリ内の更新（署名は `minisign-verify` で確認）、サービスのアドオン、多重起動の防止、ログ。Windows 以外では、コアとの接続、多重起動の防止、ログだけが動く |
+| `crates/app` | `ui-host` | ウィンドウのプロセスの、UI 以外の処理: コアとの接続、アプリ内の更新（署名は `minisign-verify` で確認）、サービスのアドオン、多重起動の防止、ログ。Windows 以外では、サービスのアドオンはなく、更新は通知するだけでインストールしない |
 | `crates/vendored` | `nusb`、`gpui-pre-windows`、`accesskit-windows` | BlueCaster が変更を加えたサードパーティのクレート。crates.io 版の代わりに使う |
 | `app/src` | `bluecaster-core-exe`（`app/src/core`） | `bluecaster-core.exe`: コア、トレイ（`tao` のイベントループ上の `tray-icon`）、IPC サーバー、`--cli` |
 | `app/src` | `bluecaster-ui`（`app/src/ui`） | `bluecaster.exe`: GPUI（`gpui-kit`）で作った画面、コントロール、テーマと、トレイのフライアウトのウィンドウ。macOS ではメニューバーの項目（`os/macos`）があり、フライアウトはない。システムごとに異なるコードは `os/windows` と `os/portable` にある |
@@ -515,7 +517,8 @@ Windows では、`audio-capture` は Windows Audio Session API（WASAPI）を使
 - **形式**: デバイスの共有モードのミックスフォーマット（通常は float32）で渡します。エンコーダー向けの変換は pipeline が行います。
 - **アプリのモード**: アプリの起動を待ち、アプリが再起動しても取り込みを再開します。
 - **macOS**（`src/macos/`）: `cpal` クレートを使い、Core Audio を通して取り込みます。アプリ単位のソースはありません。出力デバイスの取り込みには macOS 14.6 以降が必要です。
-- **Linux**（`src/linux/`）: `pipewire` クレートを使い、PipeWire を通して取り込みます。アプリ単位のソースはありません。
+- **Linux**（`src/linux/`）: `pipewire` クレートを使い、PipeWire を通して取り込みます。
+  - アプリモードでは、アプリのすべての PipeWire ストリームをキャプチャに接続します。アプリの音声は、元の出力デバイスでも鳴り続けます。
   - システムループバックは既定の出力デバイスの音声を取り込み、既定のデバイスが変わると新しいデバイスに切り替えます。
   - 仮想デバイスは、BlueCaster 独自の仮想オーディオデバイス（スピーカーのみ）です。このデバイスはキャプチャストリームそのものなので、取り込み中にだけ存在し、ドライバーは不要です。同じ目的の [Windows ドライバー](../virtual-audio-driver-dev)は開発中です。
   - PipeWire は音声を要求されたレートに変換し、自身のリアルタイムスレッドで float32 を渡します。
@@ -758,7 +761,7 @@ AAC と SBC は、A2DP の仕様で定義された標準のコーデック ID �
 | `hci_<date>_<time>.pklg` | 自分で開始した HCI キャプチャ（診断）。ペアリングキーが含まれるため、診断パッケージには入らない |
 | `logs\hci\*.pklg` | HCI キャプチャ: ストリームが失敗したときや接続が切れたときに書き出すフライトレコーダーのもの（最新の 10 個） |
 | `logs\probe\` | チップのプローブとチップスクリプトのレポート（最新の 10 個） |
-| `logs\crash\` | クラッシュレポート: クラッシュごとにミニダンプ（`*.dmp`）とテキストファイル（プログラムごとに最新の 5 個） |
+| `logs\crash\` | クラッシュレポート: クラッシュごとにテキストファイル、Windows ではミニダンプ（`*.dmp`）も（プログラムごとに最新の 5 個） |
 | `logs\bundles\*.zip` | 診断パッケージ（最新の 3 個） |
 | `backup\v1\` | v2 の初回起動時に一度だけ作る、v1 の設定のコピー |
 | `backup\v2\` | 3.0.0 の初回起動時に一度だけ作る、2.0.x の設定とペアリングのコピー |

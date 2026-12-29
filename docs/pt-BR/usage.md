@@ -298,7 +298,7 @@ Deixe as capturas HCI desativadas, a menos que alguém tenha pedido. As capturas
 O BlueCaster também grava alguns dados o tempo todo, para que um problema que aconteceu só uma vez ainda possa ser investigado:
 
 - **Gravador contínuo de HCI**: os últimos minutos de tráfego Bluetooth, sem as chaves de pareamento, salvos em `logs\hci\` quando uma transmissão falha ou uma conexão cai. Os 10 arquivos mais recentes são mantidos.
-- **Relatórios de falha**: um minidump e um arquivo de texto em `logs\crash\`. Os 5 mais recentes de cada programa são mantidos.
+- **Relatórios de falha**: um arquivo de texto em `logs\crash\` e, no Windows, também um minidump. Os 5 mais recentes de cada programa são mantidos.
 - **Registros**: o registro de um dia normal ocupa bem menos de 1 MB, e 7 dias são mantidos. Com o registro detalhado, o arquivo de um dia guarda no máximo 100 MB de linhas de debug.
 
 ### Adaptadores
@@ -384,15 +384,18 @@ O BlueCaster para macOS ainda não foi testado com adaptadores Bluetooth nem fon
 
 O restante desta página descreve o BlueCaster no Windows. No Mac, há estas diferenças:
 
-- **Barra de menus:** O BlueCaster tem um ícone na barra de menus em vez do ícone e da janela da área de notificação. O menu mostra o status da conexão, **Abrir BlueCaster** e **Sair do BlueCaster**.
+- **Barra de menus:** O BlueCaster tem um ícone na barra de menus em vez do ícone e da janela da área de notificação. O menu mostra o status da conexão e o nível da bateria. Pelo menu, você também pode conectar ou desconectar um dispositivo, mudar o controle de ruído, abrir ou encerrar o BlueCaster.
 - **Ao fechar a janela:** O áudio continua e o BlueCaster permanece no Dock. Clique no ícone do Dock para abrir a janela novamente. Para encerrar o BlueCaster, escolha **Sair do BlueCaster** ou pressione Cmd+Q.
+- **Início automático:** Ative **Configurações > Geral > Abrir ao iniciar sessão**. A janela do BlueCaster é aberta sempre que você inicia sessão no Mac.
 - **Ajustes:** Você também pode escolher **BlueCaster > Ajustes…** na barra de menus ou pressionar Cmd+, (vírgula).
+- **Atalhos de teclado:** Use Control, Option e Command em vez de Ctrl, Alt e Win.
+- **Notificações:** O macOS pede sua permissão na primeira vez que o BlueCaster precisa mostrar uma notificação. Se você não permitir notificações, as opções de notificação não aparecem em **Configurações**. Você pode mudar sua escolha em **Ajustes do Sistema > Notificações**.
 - **Fonte de saída:** Escolha **Padrão do sistema**, um dispositivo de som ou um dispositivo virtual. O BlueCaster não consegue enviar o som de um único aplicativo nem o de um dispositivo de saída que também tenha microfone, como um headset USB.
 - **Volume:** **Sincronização de volume do Windows** aparece como **Sincronização de volume do sistema**.
 - **Atualizações:** No macOS, o BlueCaster não consegue se atualizar sozinho. Substitua o aplicativo pela nova versão.
 - **Pasta de configurações:** O BlueCaster guarda suas configurações em `~/Library/Application Support/BlueCaster`.
 - **Drivers:** O macOS não precisa de driver. Por isso, o BlueCaster não mostra os botões de driver nem consegue importar pareamentos do Windows.
-- **Ainda não disponível:** Início automático ao fazer login, atalhos de teclado, notificações e os botões de reproduzir/pausar e de troca de faixa dos fones de ouvido.
+- **Ainda não disponível:** Envio do som de um único aplicativo e os botões de reproduzir/pausar e de troca de faixa dos fones de ouvido.
 
 ## Pasta de configurações {#settings-folder}
 
@@ -784,6 +787,7 @@ O Bluetooth evita canais ocupados automaticamente (AFH), mas só descobre o Wi-F
 | Manual, por exemplo `6,11` | Estes canais Wi-Fi (1 a 14) |
 
 - Para redes que o PC apenas detecta, o modo Automático depende do AFH do próprio adaptador. Evitar o canal de um vizinho tira 22 MHz dos saltos e pode piorar a conexão. Para evitar um canal desses mesmo assim, use Manual.
+- No Linux, o modo Automático precisa do NetworkManager, usado pela maioria dos ambientes de área de trabalho.
 - Pelo menos 20 canais Bluetooth sempre continuam em uso.
 - Se evitar canais ajuda ou não depende do seu ambiente. Para medir, use o [teste com receptor par](advanced#receiver).
 

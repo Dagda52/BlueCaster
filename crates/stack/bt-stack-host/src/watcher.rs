@@ -431,6 +431,7 @@ impl bt_stack::Observer for Watcher {
             Event::Avrcp { addr, event } => self.shared.on_avrcp(addr.0, *event),
             Event::Hfp { event, .. } => self.shared.on_hfp(event),
             Event::DroppingLink { .. } => tracing::info!("dropping the ACL link"),
+            Event::PageScan { on } => tracing::info!("page scan {}", if *on { "on again" } else { "off" }),
             Event::Inquiry(event) => self.shared.on_inquiry(event),
             Event::Sink(event) => self.shared.on_sink(event),
             Event::Detail { addr, detail } => {

@@ -87,7 +87,7 @@ impl ChipTools {
         self.core
             .read(cx)
             .snap()
-            .map(|s| s.adapter.adapters.iter().filter(|a| a.driver.usable()).cloned().collect())
+            .map(|s| s.adapter.adapters.iter().filter(|a| a.usable()).cloned().collect())
             .unwrap_or_default()
     }
 

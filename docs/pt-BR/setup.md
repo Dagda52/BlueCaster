@@ -288,7 +288,7 @@ O BlueCaster usa o primeiro adaptador com WinUSB que encontra. Para usar outro, 
 
 ## Linux (experimental) {#linux}
 
-Ainda não há uma versão para Linux. Você pode compilar o `bluecaster-core`, o programa de linha de comando do BlueCaster, [a partir do código-fonte](building#linux). O BlueCaster ainda não foi testado no Linux com adaptadores USB reais.
+Ainda não há uma versão para Linux, mas você pode compilar o BlueCaster [a partir do código-fonte](building#linux). O BlueCaster ainda não foi testado no Linux com adaptadores USB reais, nem a janela dele em uma área de trabalho Linux real. Este guia usa o `bluecaster-core`, o programa de linha de comando do BlueCaster.
 
 No Linux, você não precisa instalar nenhum driver. O BlueCaster pode usar um adaptador de duas maneiras e escolhe uma delas automaticamente:
 
@@ -334,7 +334,7 @@ No Debian e no Ubuntu, um pacote prepara as duas maneiras de uma só vez, e voc�
 
 4. Se o adaptador já estava conectado, desconecte-o e conecte-o novamente.
 
-Agora você pode executar o `bluecaster-core` em qualquer pasta. O BlueCaster não aparece no menu de aplicativos, porque ainda não tem janela no Linux.
+Agora você pode executar o `bluecaster-core` em qualquer pasta. O pacote ainda não inclui a janela do BlueCaster, por isso o BlueCaster não aparece no menu de aplicativos.
 
 - **Atualizações:** Crie e instale o novo pacote. Não é preciso executar nenhum script depois.
 - **Desinstalação:** Execute `sudo apt remove bluecaster`. Suas configurações e seus pareamentos são mantidos.
@@ -385,9 +385,12 @@ Enquanto o BlueCaster é executado em segundo plano, outros programas podem cont
 
    Se você também instalou a regra do udev e o chip do seu adaptador não precisa de firmware, adicione `--adapter-way system`.
 
+   Se os fones de ouvido já estiverem pareados nas configurações de Bluetooth do sistema, você pode omitir `-d`: o BlueCaster se conecta ao primeiro dispositivo de áudio pareado. `target/release/bluecaster-core -l` lista os dispositivos pareados com seus endereços. Ainda é preciso parear os fones com o BlueCaster, então coloque-os em modo de pareamento na primeira vez.
+
 - **Permissão:** O programa auxiliar abre o adaptador para o BlueCaster, então você pode executar o BlueCaster sem `sudo`. Todos os usuários deste computador podem usar o programa auxiliar.
 - **Atualizações:** Execute o script de instalação novamente depois de atualizar o BlueCaster.
 - **Adaptador em uso:** Se o BlueCaster informar que o adaptador está em uso, desative o Bluetooth nas configurações do sistema e tente novamente.
+- **Bluetooth desativado:** Se o BlueCaster informar que o Bluetooth está desativado, desative o modo avião ou ative o Bluetooth nas configurações do sistema e tente novamente.
 - **Devolver o adaptador ao sistema:** Feche o BlueCaster. Se o Bluetooth continuar desativado, ative o Bluetooth nas configurações do sistema.
 
 ### Usar o adaptador diretamente {#linux-direct}
@@ -428,13 +431,14 @@ Para capturar o som, o BlueCaster precisa do [PipeWire](https://pipewire.org) co
 | Nenhuma | O som do dispositivo de saída padrão | Continuam tocando |
 | `-m virtual` | Tudo o que os aplicativos reproduzem no dispositivo de saída **BlueCaster** | Sem som |
 | `-m virtual --audio-device <name>` | O som do dispositivo de saída cujo nó do PipeWire tem esse nome | Sem som, a menos que você escolha o dispositivo dos próprios alto-falantes |
+| `-m app --app <name>` | O som de um único aplicativo, como o `firefox` | Continuam tocando |
 
 - **Para ouvir o som apenas nos fones de ouvido**, use `-m virtual`. O BlueCaster adiciona um dispositivo de saída chamado **BlueCaster** e o define como padrão durante a transmissão. Quando a transmissão termina, o BlueCaster restaura o dispositivo de saída padrão anterior.
 - **Sem nenhuma opção**, os alto-falantes também continuam tocando. Se você silenciar os alto-falantes, os fones de ouvido continuam tocando.
 - Se você mudar o dispositivo de saída padrão durante a transmissão, o BlueCaster passa a usar o novo dispositivo.
 - **Volume:** Quando o BlueCaster [é executado em segundo plano](integration#socket), o controle de volume dos alto-falantes também ajusta o volume dos fones de ouvido, e os botões de volume dos fones movem esse controle. Quando a transmissão termina, os alto-falantes voltam ao volume anterior. Com `--cli`, os dois volumes são independentes.
 - **Volume com `-m virtual`:** O controle de volume do dispositivo de saída **BlueCaster** muda o nível do áudio enviado aos fones de ouvido. O volume dos próprios fones não muda.
-- No Linux, o BlueCaster ainda não consegue capturar um único aplicativo.
+- **Um único aplicativo:** `<name>` é o nome do arquivo do programa, como `firefox`. Se o aplicativo ainda não estiver em execução, o BlueCaster espera até ele iniciar.
 - **Se o som falhar quando o computador estiver sobrecarregado**, procure `normal priority` no registro do BlueCaster. Se encontrar esse texto, instale o pacote `rtkit` e reinicie o BlueCaster.
 
 ### Usar o microfone dos fones de ouvido {#linux-microphone}
@@ -455,6 +459,15 @@ Enquanto o microfone está ativado, o sistema tem um dispositivo de entrada cham
 
 - `--headset-mic auto` ainda não funciona no Linux. Essa opção ativa o microfone somente enquanto um aplicativo está gravando.
 - O uso do microfone com o BlueCaster no Linux ainda não foi testado com fones de ouvido reais.
+
+### Botões de mídia, notificações e suspensão {#linux-desktop}
+
+- **Botões de mídia:** Os botões de reproduzir, pausar, parar e trocar de faixa dos fones de ouvido controlam o player que está tocando ou o último que você usou. O player precisa ser compatível com os controles de mídia da sua área de trabalho.
+- **Informações da faixa:** Fones de ouvido LE Audio também podem consultar o título, a duração e a posição da faixa atual.
+- **Notificações:** Enquanto o BlueCaster [é executado em segundo plano](integration#socket), sua área de trabalho mostra uma notificação quando os fones se conectam ou estão com a bateria fraca.
+- **Suspensão:** O BlueCaster se reconecta aos fones quando o computador sai da suspensão. Isso requer o systemd ou o elogind.
+
+Esses recursos ainda não foram testados com fones de ouvido reais nem em uma área de trabalho real.
 
 ## macOS (experimental) {#macos}
 
@@ -487,6 +500,7 @@ O macOS pode pedir as seguintes permissões:
 | Microfone | Enviar o som de um microfone ou de outra entrada de áudio |
 | Rede local | Compartilhar o som com outros computadores da sua rede |
 | Chaves | Proteger os pareamentos salvos |
+| Notificações | Avisar quando um dispositivo se conecta ou está com a bateria fraca |
 
 - **Se você não ouvir nada nos fones de ouvido**, verifique em **Ajustes do Sistema > Privacidade e Segurança** se o BlueCaster tem permissão para gravar o áudio do sistema.
 - **Depois de uma atualização**, o macOS pede novamente acesso às chaves. Clique em **Permitir Sempre**. O macOS também pode pedir de novo a permissão para o áudio do sistema e o microfone.
@@ -500,7 +514,7 @@ Ao desativar o Bluetooth, todos os dispositivos Bluetooth são desconectados do 
 
 ### Diferenças em relação ao Windows {#macos-differences}
 
-- **Barra de menus:** O BlueCaster tem um ícone na barra de menus em vez do ícone na área de notificação. O menu mostra o status da conexão, **Abrir BlueCaster** e **Sair do BlueCaster**.
+- **Barra de menus:** O BlueCaster tem um ícone na barra de menus em vez do ícone na área de notificação. O menu mostra o status da conexão e o nível da bateria. Pelo menu, você também pode conectar ou desconectar um dispositivo, mudar o controle de ruído, abrir ou encerrar o BlueCaster.
 - **Ao fechar a janela:** O áudio continua e o BlueCaster permanece no Dock. Para encerrar o BlueCaster, escolha **Sair do BlueCaster** ou pressione Cmd+Q.
 - **Atualizações:** No macOS, o BlueCaster não consegue se atualizar sozinho. Substitua o aplicativo pela nova versão.
-- **Ainda não disponível:** Envio do som de um único aplicativo, início automático ao fazer login, atalhos de teclado e os botões de reproduzir/pausar e de troca de faixa dos fones de ouvido.
+- **Ainda não disponível:** Envio do som de um único aplicativo e os botões de reproduzir/pausar e de troca de faixa dos fones de ouvido.

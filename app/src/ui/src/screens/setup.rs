@@ -6,7 +6,7 @@
 //! devices: the scan starts by itself, and Connect on a device makes its
 //! "<name> | Auto" profile and connects with it, so one click is enough.
 //! 4 the general settings worth asking (Start with Windows and in the tray are
-//! on by default). The scan runs while nothing is connected, as the core
+//! on by default; without a tray, starting at sign-in is off until chosen). The scan runs while nothing is connected, as the core
 //! refuses one during a stream: a connected device joins the saved ones above
 //! the list, and adding another one disconnects it. New devices get the
 //! installed cables (setup_audio: the Hi-Fi Cable for the sound and VB-Cable
@@ -197,7 +197,10 @@ impl Setup {
         if n == DEVICE_STEP && snap.profiles.is_empty() {
             self.first = true;
         }
-        if n == LAST && !self.startup_on && host::offers(cx).autostart {
+        let offers = host::offers(cx);
+        // Without a tray the window would open at every sign-in: there the
+        // user turns it on
+        if n == LAST && !self.startup_on && offers.autostart && offers.tray {
             self.startup_on = true;
             let s = &snap.settings;
             if turns_startup_on(self.first, s.start_with_windows, s.start_minimized) {
@@ -818,18 +821,21 @@ impl Setup {
                             },
                             cx,
                         ))
-                        .child(ui::toggle(
-                            "setup-start-minimized",
-                            t("ui.settings.start_minimized"),
-                            Some(t("ui.settings.start_minimized_logon").into()),
-                            s.start_minimized,
-                            !s.start_with_windows,
-                            |v, _, cx| {
-                                let v = *v;
-                                app::save_settings(move |s| s.start_minimized = v, cx);
-                            },
-                            cx,
-                        )),
+                        // At the start only the tray icon shows
+                        .when(offers.tray, |d| {
+                            d.child(ui::toggle(
+                                "setup-start-minimized",
+                                t("ui.settings.start_minimized"),
+                                Some(t("ui.settings.start_minimized_logon").into()),
+                                s.start_minimized,
+                                !s.start_with_windows,
+                                |v, _, cx| {
+                                    let v = *v;
+                                    app::save_settings(move |s| s.start_minimized = v, cx);
+                                },
+                                cx,
+                            ))
+                        }),
                 )
             })
             .when(offers.notifications, |d| {
@@ -1090,5 +1096,47 @@ impl Render for Setup {
                     .child(self.footer(next, cx)),
             )
             .into_any_element()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui_kit::TestAppContext;
+    use gpui_kit::test::TestWindowExt as _;
+
+    use super::*;
+    use crate::offers::Offers;
+    use crate::testing::{Answer, Harness, snapshot};
+
+    /// The last step on a system with `offers`: whether the switches to
+    /// start with the system and in the tray show, and how often the step
+    /// saved the settings by itself
+    fn last_step(cx: &mut TestAppContext, offers: Offers) -> (bool, bool, usize) {
+        let mut h = Harness::start(cx, snapshot());
+        h.answer("settings.set", Answer::Ok(serde_json::Value::Null));
+        cx.update(|cx| host::set_offers(offers, cx));
+        let (w, view) = h.open_sized(cx, (1000., 2400.), |window, cx| cx.new(|cx| Setup::new(window, cx)));
+        h.on(cx, w, |window, cx| {
+            view.update(cx, |v, cx| {
+                v.first = true;
+                v.go(LAST, window, cx);
+            });
+        });
+        h.settle(cx);
+        let mut shows =
+            |id: &'static str, cx: &mut TestAppContext| h.on(cx, w, |window, _| window.try_find(id).is_some());
+        let (start, tray) = (shows("setup-start-with-windows", cx), shows("setup-start-minimized", cx));
+        (start, tray, h.calls("settings.set").len())
+    }
+
+    #[gpui_kit::test]
+    fn the_start_with_windows_is_turned_on_in_the_tray(cx: &mut TestAppContext) {
+        assert_eq!(last_step(cx, Offers::WINDOWS), (true, true, 1));
+    }
+
+    /// macOS: a window at every sign-in is the user's choice
+    #[gpui_kit::test]
+    fn without_a_tray_the_start_at_sign_in_is_only_offered(cx: &mut TestAppContext) {
+        assert_eq!(last_step(cx, Offers { autostart: true, ..Offers::PORTABLE }), (true, false, 0));
     }
 }

@@ -48,7 +48,7 @@ Até a versão 2.0.x, o pipe se chamava `\\.\pipe\a2dpwb-<user SID>`. O BlueCast
 
 ### O socket no Linux e no macOS {#socket}
 
-O suporte ao Linux e ao macOS é experimental, e no Linux ainda não há janela nem ícone na área de notificação. Inicie o núcleo com `bluecaster-core` e encerre-o com `bluecaster-core --quit`. O núcleo escuta em um socket de domínio Unix do tipo stream:
+O suporte ao Linux e ao macOS é experimental, e no Linux ainda não há ícone na área de notificação. Inicie o núcleo com `bluecaster-core` e encerre-o com `bluecaster-core --quit`. O núcleo escuta em um socket de domínio Unix do tipo stream:
 
 | Sistema | Caminho |
 |:-------|:-----|
@@ -193,11 +193,13 @@ O cliente não precisa manter um estado próprio. Basta guardar o último snapsh
 - Cada evento de estado traz a revisão seguinte (`rev` + 1).
 - Um salto na numeração significa que um evento foi perdido: envie `state.snapshot` para receber um snapshot novo.
 - Se um cliente ler devagar demais, o núcleo também envia a esse cliente um novo `snapshot` por conta própria.
-- Eventos que não são de estado (`link`, `log`, `receiver`, `rfcomm_data`, `rfcomm_closed`, `gatt_notification`, `gatt_closed`, `media_button`, `ui_close`) trazem a revisão atual e não a avançam.
+- Eventos que não são de estado (`link`, `log`, `receiver`, `rfcomm_data`, `rfcomm_closed`, `gatt_notification`, `gatt_closed`, `media_button`, `notification`, `ui_close`) trazem a revisão atual e não a avançam.
 
 Ao ser encerrado, o núcleo envia o evento `bye` e fecha o pipe.
 
 `ui_close` pede que a janela do BlueCaster seja fechada enquanto o núcleo continua em execução como serviço. As ferramentas podem ignorar esse evento.
+
+`notification` traz uma mensagem que a janela do BlueCaster mostra como notificação do macOS. As ferramentas podem ignorar esse evento.
 
 ## Solicitações {#requests}
 

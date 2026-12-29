@@ -310,6 +310,8 @@ impl StackHost {
         prepare_mediatek(&stack, le_audio);
         prepare_broadcom(&stack, voice_over_usb, voice);
         stack.set_cross_keys(cross_keys);
+        // Measured on RTL8761BU; not tried on other makers' controllers
+        stack.set_short_poll(c.manufacturer == afh::REALTEK && stream::not_turned_off("BLUECASTER_SHORT_POLL"));
         if let Some(le) = c.le.as_ref().filter(|_| le_audio) {
             let (count, len) = (le.iso_packets, le.iso_len);
             tracing::info!("LE Audio: ready (controller ISO buffers: {count} x {len} bytes)");
@@ -398,6 +400,7 @@ impl StackHost {
         if let Some(hid) = &self.hid {
             hid.join();
         }
+        self.bonds.wait_saved();
         self.shared.update(|s| s.end_stream());
         *lock(&self.last) = None;
     }

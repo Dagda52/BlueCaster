@@ -233,6 +233,20 @@ pub struct AdapterInfo {
     pub way: Option<AdapterWay>,
 }
 
+impl AdapterInfo {
+    /// BlueCaster can use it: bound to BlueCaster ([`DriverKind::usable`]) and
+    /// not another kind of device
+    pub fn usable(&self) -> bool {
+        self.driver.usable() && !self.not_bluetooth()
+    }
+
+    /// Another kind of device with a driver of BlueCaster's, listed for its
+    /// restore ([`AdapterIssue::NotBluetooth`])
+    pub fn not_bluetooth(&self) -> bool {
+        self.health.as_ref().is_some_and(|h| h.issue == AdapterIssue::NotBluetooth)
+    }
+}
+
 /// The way to an adapter ([`AdapterInfo::way`])
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
@@ -398,6 +412,9 @@ pub enum AdapterIssue {
     /// On BlueCaster's own driver, in an older version than this BlueCaster
     /// ships. The adapter may well work: the driver's handshake decides.
     OwnDriverOutdated,
+    /// Not a Bluetooth adapter but a network adapter with the USB ID of one,
+    /// bound to BlueCaster: no stack opens it, only its driver can be restored
+    NotBluetooth,
 }
 
 /// What adapter.repair does (administrator prompt)
@@ -1049,10 +1066,14 @@ pub struct LeStreamInfo {
     #[serde(default)]
     pub codec_delay_us: u32,
     /// The shift between the channels set for this stream
-    /// (stream.set_channel_shift), us: positive, the left one later. 0
-    /// again for the next stream
+    /// (stream.set_channel_shift), us: positive, the left one later
     #[serde(default)]
     pub channel_shift_us: i32,
+    /// The loudness balance between the channels set for this stream
+    /// (stream.set_channel_balance), millidecibels: positive, the right one
+    /// louder
+    #[serde(default)]
+    pub channel_balance_mdb: i32,
     /// Both channels play the mix of the two (stream.set_mono)
     #[serde(default)]
     pub mono: bool,
@@ -1560,6 +1581,13 @@ pub struct AuracastMix {
     pub mono_front: bool,
     pub mono_rear: bool,
     pub mono_all: bool,
+    /// Tools > TWS, set by ear and not saved: the front pair's loudness balance
+    /// (mdB, positive: the right earbud louder, at most ±12 dB) and time shift
+    /// (us, positive: the left earbud later, at most 100 ms), on top of the matrix's own levels and delays,
+    /// and a Mono fold while setting them
+    pub pair_balance_mdb: i32,
+    pub pair_shift_us: i32,
+    pub pair_mono: bool,
 }
 
 /// The subwoofer of a broadcast, as the mixer feeds it
@@ -3928,6 +3956,18 @@ pub struct ButtonPress {
     pub le_audio: bool,
 }
 
+/// Something the user is told outside of the window (Event::Notification),
+/// in the language of the settings
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+
+pub struct Notification {
+    /// Empty: the text says it all
+    pub title: String,
+    pub text: String,
+    /// The web page a click opens; None: BlueCaster's window
+    pub url: Option<String>,
+}
+
 /// One part of the state changed, or a subscribed stream produced data
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(tag = "kind", content = "value", rename_all = "snake_case")]
@@ -3981,6 +4021,10 @@ pub enum Event {
     /// A headphone button arrived (to every connection, not part of the
     /// state), also with the "media keys" setting off
     MediaButton(ButtonPress),
+    /// A notification for the client that is the application's window to
+    /// show (to every connection, not part of the state). Sent on macOS
+    /// only: on the other systems the core shows its own.
+    Notification(Notification),
     /// A keyboard or mouse was added, removed, connected or went away
     /// (state, hid_devices)
     HidDevices(Vec<HidDevice>),
@@ -4216,16 +4260,32 @@ pub enum Method {
     /// "stream_resync".
     #[serde(rename = "stream.resync")]
     StreamResync,
+    /// Does what a shortcut key is for, as when the core sees the key
+    /// itself -> null at once. The window sends it on macOS, where the
+    /// shortcut keys are the application's. No feature of its own.
+    #[serde(rename = "hotkey.press")]
+    HotkeyPress { action: HotkeyAction },
     /// Delays one channel of the LE Audio stream to a device that plays, by
     /// `shift_us` (positive: the left one, negative: the right one, at most
     /// 100 ms): earbuds that play out of step, corrected by ear. Not saved:
-    /// 0 again when the stream is set up anew. -> number: the shift in
-    /// force. Error stream.not_streaming when no such stream streams.
+    /// kept across a codec change, 0 again once the connection is lost and
+    /// for another device or an A2DP stream. -> number: the shift in force.
+    /// Error stream.not_streaming when no such stream streams.
     #[serde(rename = "stream.set_channel_shift")]
     StreamSetChannelShift { shift_us: i32 },
+    /// Trims the loudness of the left vs. the right channel of the LE Audio
+    /// stream to a device that plays, by `balance_mdb` (millidecibels,
+    /// positive: the right one louder, at most ±12 dB), by turning the
+    /// quieter one down: earbuds that play at different levels, corrected by
+    /// ear. Not saved: 0 again for another device or an A2DP stream.
+    /// -> number: the balance in force. Error stream.not_streaming when no
+    /// such stream streams.
+    #[serde(rename = "stream.set_channel_balance")]
+    StreamSetChannelBalance { balance_mdb: i32 },
     /// The LE Audio stream to a device that plays: both channels play the
     /// mix of the two, so the centre is easy to hear while the shift is
-    /// set. Not saved: off again with the next connection. -> null. Error
+    /// set. Not saved: off again for another device or an A2DP stream.
+    /// -> null. Error
     /// as stream.set_channel_shift.
     #[serde(rename = "stream.set_mono")]
     StreamSetMono { mono: bool },
@@ -6764,6 +6824,10 @@ mod tests {
         let stop: ClientMessage =
             serde_json::from_value(serde_json::json!({"type": "request", "id": 1, "method": "stream.stop"})).unwrap();
         assert_eq!(stop, ClientMessage::Request { id: 1, call: Method::StreamStop });
+        let press: Method =
+            serde_json::from_value(serde_json::json!({"method": "hotkey.press", "params": {"action": "mic_mute"}}))
+                .unwrap();
+        assert_eq!(press, Method::HotkeyPress { action: HotkeyAction::MicMute });
         let e = ServerMessage::Event { rev: 3, event: Box::new(Event::Scanning(true)) };
         assert_eq!(
             serde_json::to_value(&e).unwrap(),
@@ -7018,6 +7082,7 @@ mod tests {
                 presentation_delay_us: 40000,
                 codec_delay_us: 12500,
                 channel_shift_us: -300,
+                channel_balance_mdb: 1500,
                 mono: true,
             }),
             ..info

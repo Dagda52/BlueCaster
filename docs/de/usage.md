@@ -298,7 +298,7 @@ Lassen Sie HCI-Mitschnitte aus, sofern Sie nicht darum gebeten wurden. HCI-Mitsc
 BlueCaster zeichnet außerdem ständig einige Daten auf, damit sich auch ein Problem, das nur einmal aufgetreten ist, noch untersuchen lässt:
 
 - **HCI-Flugschreiber**: die letzten Minuten des Bluetooth-Verkehrs, ohne Kopplungsschlüssel. Sie werden in `logs\hci\` gespeichert, sobald ein Stream fehlschlägt oder eine Verbindung abbricht. Die neuesten 10 Dateien bleiben erhalten.
-- **Absturzberichte**: ein Minidump und eine Textdatei in `logs\crash\`. Die neuesten 5 pro Programm bleiben erhalten.
+- **Absturzberichte**: eine Textdatei in `logs\crash\`, unter Windows zusätzlich ein Minidump. Die neuesten 5 pro Programm bleiben erhalten.
 - **Protokolle**: Das Protokoll eines normalen Tages bleibt deutlich unter 1 MB, und 7 Tage werden aufbewahrt. Mit ausführlicher Protokollierung enthält die Datei eines Tages höchstens 100 MB an Debug-Zeilen.
 
 ### Adapter
@@ -384,15 +384,18 @@ BlueCaster für macOS wurde noch nicht mit echten Bluetooth-Adaptern oder Kopfh�
 
 Der Rest dieser Seite beschreibt BlueCaster unter Windows. Auf dem Mac ist Folgendes anders:
 
-- **Menüleiste:** Statt Infobereich-Symbol und Flyout hat BlueCaster ein Symbol in der Menüleiste. Das Menü zeigt den Verbindungsstatus sowie **BlueCaster öffnen** und **BlueCaster beenden**.
+- **Menüleiste:** Statt Infobereich-Symbol und Flyout hat BlueCaster ein Symbol in der Menüleiste. Das Menü zeigt den Verbindungsstatus und den Akkustand. Über das Menü können Sie außerdem ein Gerät verbinden oder trennen, die Geräuschkontrolle ändern sowie BlueCaster öffnen und beenden.
 - **Fenster schließen:** Der Ton läuft weiter, und BlueCaster bleibt im Dock. Klicken Sie auf das Symbol im Dock, um das Fenster wieder zu öffnen. Um BlueCaster zu beenden, wählen Sie **BlueCaster beenden** oder drücken Sie Cmd+Q.
+- **Automatischer Start:** Schalten Sie **Einstellungen > Allgemein > Bei der Anmeldung starten** ein. Das BlueCaster-Fenster öffnet sich dann bei jeder Anmeldung an Ihrem Mac.
 - **Einstellungen:** Sie können auch in der Menüleiste **BlueCaster > Einstellungen …** wählen oder Cmd+, (Komma) drücken.
+- **Tastenkombinationen:** Statt Strg, Alt und Win verwenden Sie Control, Option und Command.
+- **Mitteilungen:** macOS fragt nach Ihrer Erlaubnis, sobald BlueCaster die erste Mitteilung anzeigen möchte. Wenn Sie Mitteilungen nicht erlauben, fehlen die Optionen dafür in den **Einstellungen**. Ihre Auswahl können Sie unter **Systemeinstellungen > Mitteilungen** ändern.
 - **Ausgabequelle:** Wählen Sie **Systemstandard**, ein Soundgerät oder ein virtuelles Gerät. Den Ton einer einzelnen App kann BlueCaster nicht senden, ebenso wenig den Ton eines Ausgabegeräts, das auch ein Mikrofon hat, zum Beispiel eines USB-Headsets.
 - **Lautstärke:** **Windows-Lautstärke-Sync** heißt hier **Systemlautstärke-Sync**.
 - **Updates:** BlueCaster kann sich unter macOS nicht selbst aktualisieren. Ersetzen Sie die App durch die neue Version.
 - **Einstellungsordner:** BlueCaster speichert seine Einstellungen in `~/Library/Application Support/BlueCaster`.
 - **Treiber:** macOS braucht keinen Treiber. Deshalb gibt es keine Treiberschaltflächen, und Kopplungen aus Windows lassen sich nicht übernehmen.
-- **Noch nicht verfügbar:** Automatischer Start bei der Anmeldung, Tastenkombinationen, Benachrichtigungen sowie die Wiedergabe- und Titeltasten der Kopfhörer.
+- **Noch nicht verfügbar:** Senden des Tons einer einzelnen App sowie die Wiedergabe- und Titeltasten der Kopfhörer.
 
 ## Einstellungsordner {#settings-folder}
 
@@ -784,6 +787,7 @@ Bluetooth meidet belegte Kanäle automatisch (AFH), erfährt von WLAN aber nur �
 | Manuell, z. B. `6,11` | Diese WLAN-Kanäle (1 bis 14) |
 
 - Netze, die der PC nur empfängt, überlässt Automatisch dem eigenen AFH des Adapters. Den Kanal eines Nachbarn zu meiden, nimmt dem Frequenzsprungverfahren 22 MHz weg und kann die Verbindung verschlechtern. Um einen solchen Kanal trotzdem zu meiden, verwenden Sie Manuell.
+- Unter Linux setzt Automatisch den NetworkManager voraus, den die meisten Desktops verwenden.
 - Mindestens 20 Bluetooth-Kanäle bleiben immer in Gebrauch.
 - Ob das Meiden von Kanälen hilft, hängt von Ihrer Umgebung ab. Messen Sie es mit dem [Peer-Empfängertest](advanced#receiver).
 

@@ -68,11 +68,12 @@ cargo build --release -p bluecaster-core-exe -p bluecaster-driver -p bluecaster-
 
 ## Linux에서 빌드하기 {#linux}
 
-Linux에서는 명령줄 프로그램 `bluecaster-core`와 그 도우미 `bluecaster-hci-open`을 빌드할 수 있습니다. 창은 없습니다. Ubuntu 24.04나 Debian에서는 필요한 패키지를 설치한 다음 빌드하세요.
+Linux에서는 창(`bluecaster`), 명령줄 프로그램(`bluecaster-core`), 그 도우미(`bluecaster-hci-open`)를 빌드할 수 있습니다. 창은 아직 실제 Linux 데스크톱에서 테스트하지 않았습니다. Ubuntu 24.04나 Debian에서는 필요한 패키지를 설치한 다음 빌드하세요.
 
 ```bash
-sudo apt install build-essential cmake pkg-config libpipewire-0.3-dev libclang-dev
-cargo build --release -p bluecaster-core-exe -p bluecaster-hci-open
+sudo apt install build-essential cmake pkg-config libpipewire-0.3-dev libclang-dev \
+    libwayland-dev libxkbcommon-x11-dev libfontconfig-dev fonts-dejavu-core
+cargo build --release -p bluecaster-ui -p bluecaster-core-exe -p bluecaster-hci-open
 ```
 
 소리를 캡처하고 재생하는 테스트에는 `pipewire`, `pipewire-bin`, `wireplumber` 패키지도 필요합니다. 이 테스트는 데스크톱의 PipeWire 세션과 분리된 자체 세션에서 실행됩니다.
@@ -80,9 +81,13 @@ cargo build --release -p bluecaster-core-exe -p bluecaster-hci-open
 ```bash
 cargo build --release -p bluecaster-emu-test
 target/release/bluecaster-emu-pipewire cargo test -p audio-capture -p audio-render --test pipewire -- --test-threads 1
+target/release/bluecaster-emu-pipewire cargo test -p audio-devices --test pipewire -- --test-threads 1
+target/release/bluecaster-emu-pipewire cargo test -p bluecaster-core --test pipewire_volume -- --test-threads 1
 ```
 
-`target/release/bluecaster-core --cli`로 프로그램을 시작하세요. 어댑터 접근 설정과 보낼 소리 선택은 [설치 가이드](setup#linux)에서 설명합니다.
+창을 열려면 `target/release/bluecaster`를 실행하세요. 창을 닫아도 소리는 멈추지 않습니다. BlueCaster를 종료하려면 `target/release/bluecaster-core --quit`을 실행하세요.
+
+명령줄에서 사용하려면 `target/release/bluecaster-core --cli`를 실행하세요. 어댑터 접근 설정과 보낼 소리 선택은 [설치 가이드](setup#linux)에서 설명합니다.
 
 ## macOS에서 빌드하기 {#macos}
 
@@ -139,7 +144,7 @@ BlueCaster/
 │   ├── bluecaster-usb/     USB driver for the Bluetooth adapter
 │   └── bluecaster-audio/   Virtual audio cable
 ├── installer/              Release script, Inno Setup script, updater notes (installer/README.md)
-├── packaging/              Linux: Debian package script, udev rule, scripts for adapter access; macOS: app bundle script
+├── packaging/              Linux: Debian package script, desktop and service files, udev rule, scripts for adapter access; macOS: app bundle script
 ├── compat/                 MSVC compatibility headers for the AOSP code
 ├── docs/                   Documentation (this site)
 ├── extern/                 Third-party C libraries (git submodules)
@@ -163,7 +168,9 @@ BlueCaster/
     ├── sign-update/        Signs the installer for in-app updates
     ├── ui-shot/            Takes screenshots of the window's screens
     ├── check_lang.py       Checks the language files
-    └── check_layers.py     Checks the dependencies between the crate layers
+    ├── check_layers.py     Checks the dependencies between the crate layers
+    ├── check_lproj.py      Checks the permission texts of the macOS app
+    └── check_macos.sh      Checks the macOS code on Linux
 ```
 
 ## 테스트 {#tests}
@@ -174,9 +181,12 @@ cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 python tools/check_lang.py
 python tools/check_layers.py
+python tools/check_lproj.py
 ```
 
 `cargo test --workspace`는 창도 테스트합니다. 각 화면의 규칙, 번역, 서식은 `ui-model`에 있어 창 없이 테스트할 수 있습니다.
+
+Linux나 WSL에서 `sh tools/check_macos.sh`를 실행하면 Mac 없이도 macOS용 코드를 Clippy로 검사할 수 있습니다. CI도 풀 리퀘스트마다 이 스크립트를 실행합니다.
 
 ### 코어나 어댑터 없이 화면 확인하기 {#screens-without-a-core-or-an-adapter}
 
@@ -247,7 +257,7 @@ flowchart LR
 - BlueCaster와 헤드폰 사이에서 지정한 코덱이 선택됨
 - `bluecaster_decode`가 양쪽 모두에서 문제를 찾지 못함
 - 헤드폰이 모든 패킷을 받았고, 요청한 길이의 90% 이상이 전송됨
-- 양쪽에서 디코딩한 오디오가 똑같고 테스트 톤과 일치함. LDAC, LHDC V5, aptX Adaptive는 오픈 소스 디코더가 없어 오디오를 비교하지 않음
+- 양쪽에서 디코딩한 오디오가 똑같고 테스트 톤과 일치함. LDAC, LHDC V5, aptX Adaptive는 `bluecaster_decode`가 디코딩할 수 없어 오디오를 비교하지 않음
 
 ### 옵션 {#options}
 
@@ -290,6 +300,8 @@ Rust 크레이트는 Cargo가 내려받습니다. 버전은 `Cargo.lock`에 고�
 | libopenaptx | git submodule | 0.2.0 (업데이트 금지) | LGPL-2.1+ |
 | fdk-aac | git submodule | v3.0.0 | FDK AAC License |
 | LHDC V5 encoder | git submodule | 고정된 버전 | Apache-2.0 |
+| LHDC V5 decoder | `crates/codecs/lhdcv5-dec-sys`에 있는 사본 | 복사된 버전 | Apache-2.0 |
+| LDAC decoder (libldacdec) | git submodule | 고정된 버전 | MIT |
 | libopus | git submodule | v1.6.1 | BSD-3-Clause |
 | SSC encoder | git submodule | 고정된 버전 | BSD-3-Clause |
 | GPUI, Rust 크레이트 | Cargo | `Cargo.lock` | MIT / Apache-2.0 등 (릴리스의 `licenses/third-party/rust-crates.txt`) |

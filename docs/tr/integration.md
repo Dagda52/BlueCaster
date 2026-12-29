@@ -48,7 +48,7 @@ Kanalın adı şöyledir:
 
 ### Linux ve macOS'taki yuva {#socket}
 
-Linux ve macOS desteği deneyseldir ve Linux'ta henüz pencere veya bildirim alanı simgesi yoktur. Çekirdeği `bluecaster-core` ile başlatın ve `bluecaster-core --quit` ile durdurun. Çekirdek, akış türünde bir Unix etki alanı yuvasını dinler:
+Linux ve macOS desteği deneyseldir ve Linux'ta henüz bildirim alanı simgesi yoktur. Çekirdeği `bluecaster-core` ile başlatın ve `bluecaster-core --quit` ile durdurun. Çekirdek, akış türünde bir Unix etki alanı yuvasını dinler:
 
 | Sistem | Yol |
 |:-------|:-----|
@@ -193,11 +193,13 @@ sequenceDiagram
 - Her durum olayı bir sonraki revizyon numarasını (`rev` + 1) taşır.
 - Numaralarda boşluk varsa bir olay kaybolmuştur: yeni bir anlık görüntü almak için `state.snapshot` gönderin.
 - İstemci çok yavaş okursa çekirdek, istenmeden de istemciye yeni bir `snapshot` gönderir.
-- Durumla ilgili olmayan olaylar (`link`, `log`, `receiver`, `rfcomm_data`, `rfcomm_closed`, `gatt_notification`, `gatt_closed`, `media_button`, `ui_close`) geçerli revizyonu taşır ve revizyonu artırmaz.
+- Durumla ilgili olmayan olaylar (`link`, `log`, `receiver`, `rfcomm_data`, `rfcomm_closed`, `gatt_notification`, `gatt_closed`, `media_button`, `notification`, `ui_close`) geçerli revizyonu taşır ve revizyonu artırmaz.
 
 Çekirdek kapanırken `bye` olayını gönderir ve kanalı kapatır.
 
 `ui_close`, çekirdek hizmet olarak çalışmaya devam ederken BlueCaster penceresinin kapanmasını ister. Araçlar bu olayı yok sayabilir.
+
+`notification`, BlueCaster penceresinin macOS bildirimi olarak gösterdiği bir ileti taşır. Araçlar bu olayı yok sayabilir.
 
 ## İstekler {#requests}
 

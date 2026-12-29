@@ -408,6 +408,8 @@ impl Runner {
             }
             Message::Command(opcode, params) => self.engine.send_command(opcode, params),
             Message::AfhChannels(map) => self.engine.set_afh_channels(map),
+            Message::ShortPoll(on) => self.engine.set_short_poll(on),
+            Message::QuietScan(on) => self.engine.set_quiet_scan(on),
             Message::ReadChannels(addr) => self.engine.read_channels(now, addr),
             Message::FollowClock(addr) => {
                 if self.engine.follow_clock(now, addr) {

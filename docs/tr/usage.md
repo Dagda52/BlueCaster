@@ -298,7 +298,7 @@ Sizden istenmedikçe HCI yakalamalarını kapalı bırakın. HCI yakalamaları B
 BlueCaster, yalnızca bir kez yaşanan bir sorunun da incelenebilmesi için bazı verileri sürekli kaydeder:
 
 - **HCI uçuş kaydedicisi**: Bluetooth trafiğinin son birkaç dakikası, eşleştirme anahtarları olmadan. Bir akış başarısız olduğunda veya bir bağlantı koptuğunda `logs\hci\` klasörüne kaydedilir. En yeni 10 dosya saklanır.
-- **Kilitlenme raporları**: `logs\crash\` klasöründe bir mini döküm ve bir metin dosyası. Her program için en yeni 5 rapor saklanır.
+- **Kilitlenme raporları**: `logs\crash\` klasöründe bir metin dosyası, Windows'ta ayrıca bir mini döküm. Her program için en yeni 5 rapor saklanır.
 - **Günlükler**: Normal bir günün günlüğü 1 MB'ın oldukça altındadır ve son 7 günün günlükleri saklanır. Ayrıntılı günlük kaydında bir günün dosyası en fazla 100 MB debug satırı içerir.
 
 ### Bağdaştırıcılar
@@ -384,15 +384,18 @@ macOS için BlueCaster henüz gerçek Bluetooth bağdaştırıcıları veya kula
 
 Bu sayfanın geri kalanı Windows'taki BlueCaster'ı anlatır. Mac'te şunlar farklıdır:
 
-- **Menü çubuğu:** BlueCaster'ın bildirim alanı simgesi ve penceresi yerine menü çubuğunda bir simgesi vardır. Menüde bağlantı durumu, **BlueCaster'ı aç** ve **BlueCaster'dan çık** bulunur.
+- **Menü çubuğu:** BlueCaster'ın bildirim alanı simgesi ve penceresi yerine menü çubuğunda bir simgesi vardır. Menüde bağlantı durumu ve pil düzeyi gösterilir. Menüden bir cihazı bağlayabilir veya bağlantısını kesebilir, gürültü denetimini değiştirebilir, BlueCaster'ı açabilir ve uygulamadan çıkabilirsiniz.
 - **Pencereyi kapatma:** Ses çalmaya devam eder ve BlueCaster Dock'ta kalır. Pencereyi yeniden açmak için Dock'taki simgeye tıklayın. BlueCaster'ı durdurmak için **BlueCaster'dan çık**'ı seçin veya Cmd+Q tuşlarına basın.
+- **Otomatik başlatma:** **Ayarlar > Genel > Oturum açıldığında başlat** seçeneğini açın. Mac'inizde her oturum açtığınızda BlueCaster penceresi açılır.
 - **Ayarlar:** Ayarları, menü çubuğundaki **BlueCaster > Ayarlar…** seçeneğiyle veya Cmd+, (virgül) tuşlarına basarak da açabilirsiniz.
+- **Kısayol tuşları:** Ctrl, Alt ve Win yerine Control, Option ve Command kullanılır.
+- **Bildirimler:** BlueCaster ilk kez bildirim göstereceğinde macOS izninizi ister. Bildirimlere izin vermezseniz **Ayarlar** bölümünde bildirim seçenekleri görünmez. Seçiminizi **Sistem Ayarları > Bildirimler** bölümünde değiştirebilirsiniz.
 - **Çıkış kaynağı:** **Sistem varsayılanı**'nı, bir ses cihazını veya bir sanal cihazı seçin. BlueCaster tek bir uygulamanın sesini gönderemez. USB kulaklık seti gibi mikrofonu da olan bir çıkış cihazının sesini de gönderemez.
 - **Ses düzeyi:** **Windows ses düzeyi eşitleme** seçeneğinin adı **Sistem ses düzeyi eşitleme** olarak görünür.
 - **Güncelleştirmeler:** BlueCaster, macOS'ta kendini güncelleştiremez. Uygulamayı yeni sürümle değiştirin.
 - **Ayarlar klasörü:** BlueCaster ayarlarını `~/Library/Application Support/BlueCaster` klasöründe saklar.
 - **Sürücüler:** macOS'ta sürücü gerekmez. Bu nedenle BlueCaster'da sürücü düğmeleri bulunmaz ve Windows'taki eşleştirmeler içe aktarılamaz.
-- **Henüz kullanılamayanlar:** Oturum açıldığında otomatik başlatma, kısayol tuşları, bildirimler, kulaklığın oynat/duraklat ve parça düğmeleri.
+- **Henüz kullanılamayanlar:** Tek bir uygulamanın sesini gönderme, kulaklığın oynat/duraklat ve parça düğmeleri.
 
 ## Ayarlar klasörü {#settings-folder}
 
@@ -784,6 +787,7 @@ Bluetooth yoğun kanallardan otomatik olarak kaçınır (AFH), ancak Wi-Fi'yi ya
 | El ile, örneğin `6,11` | Bu Wi-Fi kanalları (1-14) |
 
 - Bilgisayarın yalnızca duyduğu ağlar için Otomatik mod bağdaştırıcının kendi AFH'sine güvenir. Bir komşunun kanalından kaçınmak atlamalardan 22 MHz çıkarır ve bağlantıyı kötüleştirebilir. Böyle bir kanaldan yine de kaçınmak için El ile modunu kullanın.
+- Linux'ta Otomatik seçeneği için NetworkManager gerekir. Çoğu masaüstü ortamı NetworkManager kullanır.
 - En az 20 Bluetooth kanalı her zaman kullanımda kalır.
 - Kanallardan kaçınmanın yardımcı olup olmayacağı ortamınıza bağlıdır. Etkisini ölçmek için [eş alıcı testini](advanced#receiver) kullanın.
 

@@ -11,6 +11,7 @@ mod voice;
 
 use std::path::PathBuf;
 use std::sync::atomic::Ordering;
+use std::sync::{Condvar, Mutex};
 use std::time::Duration;
 
 use bt_api::{
@@ -764,6 +765,78 @@ fn another_makers_controller_is_not_waited_for() {
     until("a reading", || host.stats().radio().afh_map == Some(FEWER));
 }
 
+/// Connects and starts a stream as [`BusyStart`] has it, without a wait
+fn play_busy(host: &dyn Host) {
+    host.set_busy_start(Some(BusyStart { afh_wait: Duration::ZERO, leave_bad_channels: false }));
+    play(host);
+}
+
+#[test]
+fn no_device_can_connect_while_a_busy_stream_plays() {
+    let (fake, host) = start(paired());
+    let scans = || fake.world().scans.clone();
+    play_busy(&*host);
+    until("page scan off", || scans() == [2, 0]);
+    host.stop_stream();
+    until("page scan on", || scans() == [2, 0, 2]);
+    assert!(host.start_stream());
+    until("page scan off again", || scans() == [2, 0, 2, 0]);
+    host.disconnect();
+    until("page scan on at the end", || scans() == [2, 0, 2, 0, 2]);
+    // They can come back after a loss, and the next stream is a light one
+    play_busy(&*host);
+    until("page scan off", || scans().len() == 6);
+    fake.world().link_down(status::CONNECTION_TIMEOUT);
+    until("page scan on after the loss", || scans() == [2, 0, 2, 0, 2, 0, 2]);
+    host.set_busy_start(None);
+    play(&*host);
+    host.disconnect();
+    assert_eq!(scans().len(), 7);
+}
+
+#[test]
+fn devices_can_connect_beside_other_streams() {
+    // A light one, and one on a CSR controller
+    let (fake, host) = start(paired());
+    play(&*host);
+    host.disconnect();
+    assert_eq!(fake.world().scans, [2]);
+    let (fake, host) = start(Behaviour { company: 0x0A, ..paired() });
+    play_busy(&*host);
+    host.disconnect();
+    assert_eq!(fake.world().scans, [2]);
+}
+
+#[test]
+fn a_stream_asks_for_a_short_poll_interval() {
+    // Guaranteed, 20 kB/s twice, 7.5 ms, any variation
+    const ASKED: [u8; 18] = [0, 2, 0x20, 0x4E, 0, 0, 0x20, 0x4E, 0, 0, 0x4C, 0x1D, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF];
+    let (fake, host) = start(paired());
+    let asked = || fake.world().qos.clone();
+    play(&*host);
+    until("the poll interval", || asked() == [ASKED]);
+    host.stop_stream();
+    assert!(host.start_stream());
+    until("the poll interval again", || asked() == [ASKED; 2]);
+    // The headphones lead now: theirs to decide
+    fake.world().leads();
+    until("their role", || host.stats().link().central == Some(false));
+    host.stop_stream();
+    assert!(host.start_stream() && host.controller_responds(Duration::from_secs(2)));
+    assert_eq!(asked().len(), 2);
+    // Refused values change nothing
+    let (fake, host) = start(Behaviour { refuses_qos: 0x2D, ..paired() });
+    play(&*host);
+    until("the poll interval", || fake.world().qos.len() == 1);
+    assert!(host.controller_responds(Duration::from_secs(2)) && host.is_streaming());
+    for how in [Behaviour { company: 0x0A, ..paired() }, Behaviour { no_qos_setup: true, ..paired() }] {
+        let (fake, host) = start(how);
+        play(&*host);
+        assert!(host.controller_responds(Duration::from_secs(2)));
+        assert!(!fake.world().commands.contains(&0x0807));
+    }
+}
+
 /// A folder of the test's own
 struct Folder(PathBuf);
 
@@ -781,14 +854,43 @@ impl Drop for Folder {
     }
 }
 
+/// The folder whose files no write gets to for now
+static BUSY_DISK: (Mutex<Option<PathBuf>>, Condvar) = (Mutex::new(None), Condvar::new());
+
+/// While it is there
+struct BusyDisk;
+
+impl BusyDisk {
+    fn new(folder: &Folder) -> BusyDisk {
+        *BUSY_DISK.0.lock().unwrap() = Some(folder.0.clone());
+        BusyDisk
+    }
+}
+
+impl Drop for BusyDisk {
+    fn drop(&mut self) {
+        *BUSY_DISK.0.lock().unwrap() = None;
+        BUSY_DISK.1.notify_all();
+    }
+}
+
+/// The program encrypts the pairing files; made-up keys need none. One hook
+/// for all tests of the process: the first one set stays.
+fn use_plain_files() {
+    bt_store::secret_files::set(bt_store::secret_files::SecretFiles {
+        read: |path| std::fs::read(path),
+        write: |path, data| {
+            let busy = |folder: &mut Option<PathBuf>| folder.as_ref().is_some_and(|f| path.starts_with(f));
+            let _free = BUSY_DISK.1.wait_while(BUSY_DISK.0.lock().unwrap(), busy).unwrap();
+            std::fs::write(path, data)
+        },
+    });
+}
+
 #[test]
 fn keys_are_kept_in_the_adapters_file() {
     let folder = Folder::new("keys");
-    // The program encrypts them; made-up keys need none
-    bt_store::secret_files::set(bt_store::secret_files::SecretFiles {
-        read: |path| std::fs::read(path),
-        write: |path, data| std::fs::write(path, data),
-    });
+    use_plain_files();
     let start = |fake: &Fake| {
         let config = HostConfig { link_key_file: Some(folder.0.join("link_keys.txt")), ..config() };
         try_start(fake, config).unwrap()

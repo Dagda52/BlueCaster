@@ -48,7 +48,7 @@ nav_order: 2.7
 
 ### Linux 和 macOS 上的套接字 {#socket}
 
-对 Linux 和 macOS 的支持是实验性的，Linux 上目前还没有窗口和托盘图标。使用 `bluecaster-core` 启动核心，使用 `bluecaster-core --quit` 停止核心。核心在 Unix 域流套接字上监听：
+对 Linux 和 macOS 的支持是实验性的，Linux 上目前还没有托盘图标。使用 `bluecaster-core` 启动核心，使用 `bluecaster-core --quit` 停止核心。核心在 Unix 域流套接字上监听：
 
 | 系统 | 路径 |
 |:-------|:-----|
@@ -193,11 +193,13 @@ sequenceDiagram
 - 每个状态事件都带有下一个修订号（`rev` + 1）。
 - 出现跳号说明丢失了事件：请发送 `state.snapshot` 获取新快照。
 - 如果客户端读取太慢，核心也会主动向其发送新的 `snapshot`。
-- 非状态事件（`link`、`log`、`receiver`、`rfcomm_data`、`rfcomm_closed`、`gatt_notification`、`gatt_closed`、`media_button`、`ui_close`）带有当前修订号，不会使其递增。
+- 非状态事件（`link`、`log`、`receiver`、`rfcomm_data`、`rfcomm_closed`、`gatt_notification`、`gatt_closed`、`media_button`、`notification`、`ui_close`）带有当前修订号，不会使其递增。
 
 核心关闭时会发送事件 `bye` 并关闭管道。
 
 `ui_close` 要求 BlueCaster 窗口关闭，而核心继续以服务形式运行。工具可以忽略此事件。
+
+`notification` 带有一条消息，由 BlueCaster 窗口显示为 macOS 通知。工具可以忽略此事件。
 
 ## 请求 {#requests}
 

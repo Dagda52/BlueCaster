@@ -298,7 +298,7 @@ flowchart LR
 BlueCaster 也會持續記錄部分資料，即使問題只發生過一次，事後仍可調查：
 
 - **HCI 飛行記錄器**：最近幾分鐘的藍牙通訊（不含配對金鑰），在串流失敗或連線中斷時儲存到 `logs\hci\`。保留最新的 10 個檔案。
-- **當機報告**：`logs\crash\` 中的 minidump 與文字檔。每個程式保留最新的 5 個。
+- **當機報告**：`logs\crash\` 中的文字檔，在 Windows 上還有 minidump。每個程式保留最新的 5 個。
 - **記錄**：平常一天的記錄遠小於 1 MB，並保留 7 天。開啟詳細記錄時，一天的檔案最多寫入 100 MB 的 debug 記錄。
 
 ### 介面卡
@@ -384,15 +384,18 @@ macOS 版 BlueCaster 尚未以實際的藍牙介面卡或耳機測試過。如�
 
 本頁其餘內容說明的是 Windows 版 BlueCaster。在 Mac 上有以下差異：
 
-- **選單列**：BlueCaster 會在選單列顯示圖示，而不是系統匣圖示與快顯視窗。選單中有連線狀態、**開啟 BlueCaster** 與 **結束 BlueCaster**。
+- **選單列**：BlueCaster 會在選單列顯示圖示，而不是系統匣圖示與快顯視窗。選單中會顯示連線狀態與電池電量。您也可以從選單連接裝置或中斷連線、切換噪音控制模式，以及開啟或結束 BlueCaster。
 - **關閉視窗**：聲音會繼續播放，BlueCaster 也會留在 Dock 中。按一下 Dock 中的圖示，即可重新開啟視窗。若要停止 BlueCaster，請選擇 **結束 BlueCaster** 或按下 Cmd+Q。
+- **自動啟動**：開啟**設定 > 一般 > 登入時啟動**後，每次登入 Mac 時都會開啟 BlueCaster 視窗。
 - **設定**：也可以在選單列選擇 **BlueCaster > 設定…**，或按下 Cmd+,（逗號）。
+- **快速鍵**：以 Control、Option 與 Command 取代 Ctrl、Alt 與 Win。
+- **通知**：BlueCaster 第一次需要顯示通知時，macOS 會詢問您是否允許。如果不允許，**設定**中不會顯示通知選項。您可以隨時在**系統設定 > 通知**中變更。
 - **輸出來源**：可選擇 **系統預設**、音效裝置或虛擬裝置。BlueCaster 無法傳送單一應用程式的聲音，也無法傳送同時具備麥克風的輸出裝置（例如 USB 耳機麥克風）的聲音。
 - **音量**：**Windows 音量同步** 會顯示為 **系統音量同步**。
 - **更新**：在 macOS 上，BlueCaster 無法自動更新。請以新版本取代應用程式。
 - **設定資料夾**：BlueCaster 的設定儲存在 `~/Library/Application Support/BlueCaster` 中。
 - **驅動程式**：macOS 不需要驅動程式，因此 BlueCaster 中沒有驅動程式相關按鈕，也無法從 Windows 匯入配對資訊。
-- **尚未支援**：登入時自動啟動、快速鍵、通知，以及耳機的播放/暫停按鈕與切換曲目按鈕。
+- **尚未支援**：傳送單一應用程式的聲音，以及耳機的播放/暫停按鈕與切換曲目按鈕。
 
 ## 設定資料夾 {#settings-folder}
 
@@ -784,6 +787,7 @@ capability discovery complete (LDAC=false aptX HD=false aptX LL=false aptX=true 
 | 手動，例如 `6,11` | 這些 Wi-Fi 通道（1 到 14） |
 
 - 對於電腦只是收得到訊號的網路，「自動」會交由介面卡本身的 AFH 處理。避開鄰居的通道會讓跳頻範圍少掉 22 MHz，反而可能使連線變差。若仍想避開這類通道，請使用「手動」。
+- 在 Linux 上，「自動」需要 NetworkManager。大多數桌面環境都使用 NetworkManager。
 - 一律會保留至少 20 個藍牙通道。
 - 避開通道是否有幫助，取決於您的環境。請使用 [對端接收器測試](advanced#receiver) 來測量。
 
