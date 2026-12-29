@@ -142,6 +142,7 @@ impl Settings {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Settings {
         let core = app::core(cx);
         let host = host::state(cx);
+        host::refresh_offers(cx);
         cx.observe(&core, |_, _, cx| cx.notify()).detach();
         cx.observe(&host, |_, _, cx| cx.notify()).detach();
         // The update notice opens the Updates tab, also while Settings shows

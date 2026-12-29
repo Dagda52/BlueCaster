@@ -3925,6 +3925,18 @@ pub struct ButtonPress {
     pub le_audio: bool,
 }
 
+/// Something the user is told outside of the window (Event::Notification),
+/// in the language of the settings
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+
+pub struct Notification {
+    /// Empty: the text says it all
+    pub title: String,
+    pub text: String,
+    /// The web page a click opens; None: BlueCaster's window
+    pub url: Option<String>,
+}
+
 /// One part of the state changed, or a subscribed stream produced data
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[serde(tag = "kind", content = "value", rename_all = "snake_case")]
@@ -3978,6 +3990,10 @@ pub enum Event {
     /// A headphone button arrived (to every connection, not part of the
     /// state), also with the "media keys" setting off
     MediaButton(ButtonPress),
+    /// A notification for the client that is the application's window to
+    /// show (to every connection, not part of the state). Sent on macOS
+    /// only: on the other systems the core shows its own.
+    Notification(Notification),
     /// A keyboard or mouse was added, removed, connected or went away
     /// (state, hid_devices)
     HidDevices(Vec<HidDevice>),

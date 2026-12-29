@@ -9,6 +9,8 @@
 //!   changing.
 //! - [`audio_process`]: the processes that record, and from which device.
 //! - [`clock`]: the clock every process shares, as a number.
+//! - [`notifications`]: this application's notifications, and the user's
+//!   permission for them.
 //! - [`power`]: sleep and wake, and what powers the Mac.
 //! - [`process`]: the CPU time and the threads of this process, and its
 //!   opt-out of App Nap; the program of another one.
@@ -26,6 +28,7 @@ pub mod audio;
 pub mod audio_notify;
 pub mod audio_process;
 pub mod clock;
+pub mod notifications;
 pub mod power;
 pub mod process;
 pub mod status_item;
@@ -42,7 +45,7 @@ pub struct Error {
     pub call: &'static str,
     /// kern_return_t of a Mach call, errno of a pthread call, OSStatus of a
     /// Core Audio call; 0 for a call that gives no reason (AppKit's,
-    /// CoreWLAN's)
+    /// CoreWLAN's), the NSError's code of a notification
     pub code: i32,
 }
 

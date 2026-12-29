@@ -63,6 +63,7 @@ impl Offers {
         tray: false,
         menu_bar: cfg!(target_os = "macos"),
         autostart: cfg!(target_os = "macos"),
+        // macOS turns them on once it knows the permission (os/macos)
         notifications: false,
         shortcut_keys: false,
         media_keys: false,
