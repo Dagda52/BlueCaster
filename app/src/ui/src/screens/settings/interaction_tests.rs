@@ -179,10 +179,11 @@ fn the_update_notice_opens_the_updates_tab_of_a_new_settings(cx: &mut TestAppCon
 #[gpui_kit::test]
 fn a_system_without_a_tray_shows_no_tray_settings(cx: &mut TestAppContext) {
     use crate::offers::Offers;
+    const NOTHING: Offers = Offers { autostart: false, notifications: false, ..Offers::PORTABLE };
     let (mut h, w, view) = open(cx, json!({}));
     let rows =
         ["start-with-windows", "start-minimized", "minimize-to-tray", "flyout-from", "notify-connected", "battery-low"];
-    for (offers, there) in [(Offers::WINDOWS, true), (Offers::PORTABLE, false)] {
+    for (offers, there) in [(Offers::WINDOWS, true), (NOTHING, false)] {
         cx.update(|cx| host::set_offers(offers, cx));
         select(&mut h, cx, &view, Tab::Advanced);
         select(&mut h, cx, &view, Tab::General);
@@ -191,4 +192,17 @@ fn a_system_without_a_tray_shows_no_tray_settings(cx: &mut TestAppContext) {
         }
         assert!(shows(&mut h, cx, w, "language"));
     }
+}
+
+/// macOS: the window opens at sign-in, as nothing else could show
+#[gpui_kit::test]
+fn a_start_at_sign_in_without_a_tray_has_no_start_in_the_tray(cx: &mut TestAppContext) {
+    use crate::offers::Offers;
+    let (mut h, w, view) = open(cx, json!({}));
+    cx.update(|cx| host::set_offers(Offers { autostart: true, ..Offers::PORTABLE }, cx));
+    select(&mut h, cx, &view, Tab::General);
+    assert!(!shows(&mut h, cx, w, "start-minimized"));
+    click(&mut h, cx, w, "start-with-windows");
+    let saved = h.calls("settings.set").last().map(|p| p["settings"]["start_with_windows"].clone());
+    assert_eq!(saved, Some(json!(true)));
 }

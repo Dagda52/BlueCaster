@@ -57,12 +57,12 @@ impl Offers {
         voice: true,
     };
 
-    /// None of it: the other systems so far
+    /// The other systems: only what they have so far
     #[cfg_attr(windows, allow(dead_code))]
     pub const PORTABLE: Offers = Offers {
         tray: false,
         menu_bar: cfg!(target_os = "macos"),
-        autostart: false,
+        autostart: cfg!(target_os = "macos"),
         notifications: false,
         shortcut_keys: false,
         media_keys: false,
