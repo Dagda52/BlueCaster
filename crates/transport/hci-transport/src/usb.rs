@@ -137,6 +137,8 @@ const CLOSE_RESET_WAIT: Duration = Duration::from_millis(1000);
 const EVENT_IN_MAX_ERRORS: u32 = 10;
 /// Consecutive failed ACL reads before ACL delivery is given up
 const ACL_IN_MAX_ERRORS: u32 = 10;
+/// Failed commands logged one by one while the adapter is open
+const LOGGED_WRITE_FAILURES: u32 = 10;
 /// How often the I/O threads look at the stop flag
 const POLL: Duration = Duration::from_millis(100);
 /// Transfers kept in flight per IN pipe
@@ -2396,6 +2398,7 @@ fn writer_loop(
     upstream: &Upstream,
 ) {
     tracing::debug!("USB: command writer started");
+    let mut failures = 0u32;
     loop {
         let (packet_type, packet) = match rx.recv_timeout(POLL) {
             Ok(p) => p,
@@ -2429,6 +2432,17 @@ fn writer_loop(
                 }
                 match write_failure(packet_type, &e) {
                     WriteFailure::Fatal => {
+                        // The stack tells of the first failure only: a
+                        // command sent again to a chip that takes none
+                        // would look as if it had gone out (#1162)
+                        failures += 1;
+                        if failures <= LOGGED_WRITE_FAILURES {
+                            tracing::warn!(
+                                target: "hci",
+                                "USB: {what} 0x{head:04X} was not taken by the adapter after {} ms: {e}",
+                                started.elapsed().as_millis()
+                            );
+                        }
                         upstream.fail(&format!("{what}: {e}"));
                         if device_gone(&e) {
                             break;
@@ -2449,6 +2463,56 @@ fn writer_loop(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Counts the warnings logged while it is the thread's log
+    #[derive(Clone, Default)]
+    struct Warnings(Arc<Mutex<u32>>);
+
+    impl tracing::Subscriber for Warnings {
+        fn enabled(&self, m: &tracing::Metadata<'_>) -> bool {
+            *m.level() == tracing::Level::WARN
+        }
+        fn new_span(&self, _: &tracing::span::Attributes<'_>) -> tracing::span::Id {
+            tracing::span::Id::from_u64(1)
+        }
+        fn record(&self, _: &tracing::span::Id, _: &tracing::span::Record<'_>) {}
+        fn record_follows_from(&self, _: &tracing::span::Id, _: &tracing::span::Id) {}
+        fn event(&self, _: &tracing::Event<'_>) {
+            *self.0.lock().unwrap() += 1;
+        }
+        fn enter(&self, _: &tracing::span::Id) {}
+        fn exit(&self, _: &tracing::span::Id) {}
+    }
+
+    /// Each command a chip does not take is logged, up to a limit (#1162:
+    /// only the first was, and the ones sent again seemed to have gone out)
+    #[test]
+    fn every_command_not_taken_is_logged() {
+        struct Nowhere;
+        impl bt_hci::UpstreamTap for Nowhere {
+            fn deliver(&self, _: u8, _: &[u8]) {}
+        }
+        for (sent, logged) in [(1, 1), (3, 3), (LOGGED_WRITE_FAILURES + 5, LOGGED_WRITE_FAILURES)] {
+            let (tx, rx) = mpsc::channel();
+            for _ in 0..sent {
+                tx.send((HCI_COMMAND_DATA_PACKET, vec![0x03, 0x0C, 0x00])).unwrap();
+            }
+            drop(tx);
+            let (recycle, _packets) = mpsc::channel();
+            let warnings = Warnings::default();
+            tracing::subscriber::with_default(warnings.clone(), || {
+                writer_loop(
+                    |_, _| Err(TransferError::Stall),
+                    rx,
+                    recycle,
+                    &AtomicBool::new(true),
+                    &AtomicBool::new(false),
+                    &Upstream::for_test(Arc::new(Nowhere)),
+                )
+            });
+            assert_eq!(*warnings.0.lock().unwrap(), logged, "{sent} commands not taken");
+        }
+    }
 
     /// An IN pipe whose reads bring `answers`, the oldest first; then it
     /// sets `stop`. Notes the address and requested length of each buffer.

@@ -205,7 +205,9 @@ impl MainWindow {
                         .flex()
                         .items_center()
                         .gap(theme::S3)
-                        .h(px(36.))
+                        // Taller for a name that wraps
+                        .min_h(px(36.))
+                        .py(theme::S1)
                         .px(theme::S3)
                         .rounded(theme::RADIUS)
                         .cursor_pointer()
@@ -225,8 +227,8 @@ impl MainWindow {
                         })
                         .hover(|s| s.bg(p.surface_2).text_color(p.text))
                         .on_click(cx.listener(move |_, _, _, cx| app::navigate(name, cx)))
-                        .child(icon(*icon_name))
-                        .when(!collapsed, |d| d.child(div().whitespace_nowrap().child(label.clone())))
+                        .child(div().flex_none().child(icon(*icon_name)))
+                        .when(!collapsed, |d| d.child(div().flex_1().min_w_0().child(label.clone())))
                         .when(collapsed, |d| {
                             d.tooltip(move |window, cx| {
                                 gpui_kit::component::tooltip::Tooltip::new(label.clone()).build(window, cx)
@@ -320,11 +322,11 @@ pub fn connection_screen(conn: &ConnStatus, compact: bool, cx: &App) -> impl Int
     match conn {
         ConnStatus::CoreMissing { detail } => base(Some("ui.conn.missing_title"))
             .child(title("ui.conn.missing_title"))
-            .child(div().child(ui::text(t("ui.conn.missing_body"))))
+            .child(div().min_w_0().child(ui::text(t("ui.conn.missing_body"))))
             .child(ui::mono(detail.clone()).text_color(p.text_2)),
         ConnStatus::Rejected { reason } => base(Some("ui.conn.rejected_title"))
             .child(title("ui.conn.rejected_title"))
-            .child(div().child(ui::text(t("ui.conn.rejected_body"))))
+            .child(div().min_w_0().child(ui::text(t("ui.conn.rejected_body"))))
             .child(ui::mono(reason.clone()).text_color(p.text_2)),
         ConnStatus::ServiceNeedsUpdate { version, app } => {
             base(None).child(screens::service_addon::connection_notice(false, Some((version, app)), cx))
@@ -335,7 +337,7 @@ pub fn connection_screen(conn: &ConnStatus, compact: bool, cx: &App) -> impl Int
         ConnStatus::ServiceStopped => base(None).child(screens::service_addon::connection_notice(true, None, cx)),
         ConnStatus::ServiceUntrusted { reason } => base(Some("ui.service.untrusted_title"))
             .child(title("ui.service.untrusted_title"))
-            .child(div().child(ui::text(t("ui.service.untrusted_body"))))
+            .child(div().min_w_0().child(ui::text(t("ui.service.untrusted_body"))))
             .child(ui::mono(reason.clone()).text_color(p.text_2)),
         ConnStatus::Connecting | ConnStatus::Connected { .. } => {
             base(Some("ui.conn.connecting")).child(Spinner::new().large()).child(title("ui.conn.connecting"))
@@ -361,12 +363,13 @@ pub fn notice_line(cx: &App) -> impl IntoElement + use<> {
                 .px(theme::S4)
                 .py(theme::S2)
                 .mx(theme::S4)
+                .min_w_0()
                 .bg(p.surface)
                 .border_1()
                 .border_color(line)
                 .rounded(theme::RADIUS)
-                .child(div().text_color(color).child(icon(name)))
-                .child(n.text),
+                .child(div().flex_none().text_color(color).child(icon(name)))
+                .child(div().min_w_0().child(n.text)),
         )
     })
 }

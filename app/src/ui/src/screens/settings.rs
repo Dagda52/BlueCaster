@@ -33,7 +33,7 @@ pub fn theme_choice(settings: &CoreSettings, cx: &App) -> gpui_kit::Div {
         Choice::new("light".to_owned(), t("settings.theme_light")),
         Choice::new("dark".to_owned(), t("settings.theme_dark")),
     ];
-    ui::setting_row(cx).child(div().child(t("settings.theme"))).child(ui::segmented(
+    ui::setting_row(cx).child(div().min_w_0().child(t("settings.theme"))).child(ui::segmented(
         "theme",
         &settings.theme,
         choices,
@@ -52,7 +52,7 @@ fn device_order_choice(settings: &CoreSettings, cx: &App) -> gpui_kit::Div {
         Choice::new("added".to_owned(), t("settings.device_order_added")),
     ];
     let value = if settings.device_order == "added" { "added" } else { "name" }.to_owned();
-    ui::setting_row(cx).child(div().child(t("settings.device_order"))).child(ui::segmented(
+    ui::setting_row(cx).child(div().min_w_0().child(t("settings.device_order"))).child(ui::segmented(
         "device-order",
         &value,
         choices,
@@ -646,7 +646,7 @@ impl Settings {
                         ),
                 )
                 .child(
-                    ui::setting_row(cx).child(div().child(t("ui.settings.reset_all"))).child(
+                    ui::setting_row(cx).child(div().min_w_0().child(t("ui.settings.reset_all"))).child(
                         ui::button("reset-all", t("ui.settings.reset_button"), ButtonKind::Danger)
                             .icon(icon(IconName::Delete))
                             .on_click(|_, window, cx| ask_reset(window, cx)),
@@ -654,7 +654,7 @@ impl Settings {
                 )
             })
             .child(
-                ui::setting_row(cx).child(div().child(t("ui.setup.title"))).child(
+                ui::setting_row(cx).child(div().min_w_0().child(t("ui.setup.title"))).child(
                     ui::button("run-setup", t("ui.settings.run_setup"), ButtonKind::Default)
                         .icon(icon(IconName::Play))
                         .on_click(|_, _, cx| app::state(cx).update(cx, |s, cx| s.set_setup_active(true, cx))),
@@ -822,7 +822,7 @@ fn ask_restore(path: String, info: BackupInfo, window: &mut Window, cx: &mut App
                 .gap(theme::S3)
                 .child(div().child(t!("ui.settings.restore_made", &info.created, &info.app_version)))
                 .child(div().child(pairings))
-                .child(div().child(t("ui.settings.restart_note")))
+                .child(div().min_w_0().child(t("ui.settings.restart_note")))
                 .into_any_element()
         },
         move |_, cx| {
@@ -853,8 +853,8 @@ fn ask_reset(window: &mut Window, cx: &mut App) {
                 .flex()
                 .flex_col()
                 .gap(theme::S3)
-                .child(div().child(t("ui.settings.reset_text")))
-                .child(div().child(t("ui.settings.restart_note")))
+                .child(div().min_w_0().child(t("ui.settings.reset_text")))
+                .child(div().min_w_0().child(t("ui.settings.restart_note")))
                 .into_any_element()
         },
         |_, cx| {

@@ -516,13 +516,14 @@ impl Adapter {
             .child(
                 div()
                     .flex_1()
+                    .min_w_0()
                     .font_family(theme::FONT_DISPLAY)
                     .text_size(theme::FS_PAGE)
                     .font_weight(FontWeight::SEMIBOLD)
                     .child(t("ui.nav.adapter")),
             )
             .child(
-                div().flex().flex_wrap().gap(theme::S2).child(
+                div().min_w_0().flex().flex_wrap().gap(theme::S2).child(
                     ui::button("adapter-restart", t("ui.adapter.restart"), ButtonKind::Default)
                         .icon(icon(IconName::ArrowReset))
                         .on_click(|_, _, cx| app::send(Method::AdapterRestart, cx)),
@@ -783,12 +784,7 @@ impl Adapter {
                         }))
                         .into_any_element()
                 });
-                d.child(ui::banner_line(
-                    BannerKind::Warn,
-                    line.text.into(),
-                    action.unwrap_or_else(|| div().into_any_element()),
-                    cx,
-                ))
+                d.child(ui::banner_line(BannerKind::Warn, line.text.into(), action, cx))
             })
             .map(|d| {
                 let target = a.clone();

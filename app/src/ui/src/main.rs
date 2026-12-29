@@ -28,6 +28,8 @@ mod hotkey;
 #[cfg(any(target_os = "macos", test))]
 mod menu_bar;
 mod offers;
+#[cfg(test)]
+mod overflow_tests;
 mod screens;
 mod shell;
 #[cfg(feature = "ui-shot")]

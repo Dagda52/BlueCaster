@@ -457,10 +457,11 @@ impl AuracastMixer {
             let invert = st.mix.invert.get(r).copied().unwrap_or(false);
             Some(
                 ui::row()
+                    .flex_wrap()
                     .justify_start()
                     .gap(theme::S3)
                     .child(div().w(px(48.)).font_weight(gpui_kit::FontWeight::SEMIBOLD).child(out))
-                    .child(div().child(t("ui.dev.auracast_mix_delay")))
+                    .child(div().min_w_0().child(t("ui.dev.auracast_mix_delay")))
                     .child(
                         Input::new(&self.input(MixField::Delay(r)))
                             .aria_label(SharedString::from(format!("{} {out}", t("ui.dev.auracast_mix_delay"))))
