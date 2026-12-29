@@ -225,15 +225,33 @@ period, 10 of 59 runs of 20 s lost 1 to 4 packets in the VM.
 
 ### A microphone that BlueCaster feeds (design only)
 
-For the headset microphone, BlueCaster would write into a cable instead of
-playing to its speaker. The private device would get a `WRITE` request beside
-`READ`. The driver would put the samples into the same buffer whenever no
-stream plays.
+**None of this is built.** For now, BlueCaster can play to the speaker of a
+second cable, which needs no new code in the driver.
 
-The clocks differ here: the headset sets the pace of the writes, and the PC
-that of the recording. The driver would report how full the buffer is, and
-BlueCaster would adjust the rate slightly. Until then, BlueCaster can play to
-the speaker of a second cable, which needs no new code in the driver.
+For the headset microphone, BlueCaster would write into a cable instead of
+playing to its speaker:
+
+- **Request:** the private device gets a `WRITE` request beside `READ`, with a new
+  capability flag. Each request carries a header with the format and the position,
+  then whole frames. The access rule stays the same: SYSTEM and administrators.
+- **Owner:** the first handle that writes owns the microphone, until it closes the
+  device. A cable has either a reader or a writer, never both.
+- **Speaker:** a cable that BlueCaster feeds does not mix. While a program plays to the
+  speaker, the driver refuses `WRITE`. While BlueCaster writes, the speaker does not
+  start.
+- **Samples:** the driver puts them into the same buffer. The speaker's volume does not
+  apply to them. If BlueCaster stops writing, recordings get silence.
+- **Clock:** the headset sets the pace of the writes. The driver answers each `WRITE`
+  with how full the buffer is. BlueCaster feeds that to `rate::Control` in
+  `audio-driver-proto` and sends the result with `SET_RATE`. The microphone then runs at
+  the headset's pace, as a USB microphone does, and nothing has to be resampled.
+- **Delay:** the buffer needs one Bluetooth packet (7.5 or 10 ms) plus the usual jitter
+  of the radio link.
+
+We stopped at the design. It needs new rules for when the speaker, the writer and a
+recording start and stop. Only a loaded driver can show whether ACX and Windows'
+audio service accept these rules. The design also builds on the volume and the rate
+correction, which have to pass in the VM first.
 
 ## Several cables
 
@@ -905,7 +923,7 @@ stays in developer mode until the release.
 9. **Short periods** (open) **and rate correction** (built, not loaded yet), together with shorter encoding
    rounds in the app. Proves the lower delay and hours of playback without
    drift.
-10. **A microphone that BlueCaster feeds.**
+10. **A microphone that BlueCaster feeds** ([design](#a-microphone-that-bluecaster-feeds-design-only) only).
 11. **More than two channels.**
 12. **Release**, once signing exists. The bundled cables stay until the new
     device has proven itself.
