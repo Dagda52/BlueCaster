@@ -26,6 +26,10 @@ struct Fake {
     max_acl_payload: Option<u16>,
     /// Its VID:PID
     usb: Option<(u16, u16)>,
+    /// A shared radio with this adapter behind it
+    adapter: Option<Arc<Fake>>,
+    /// It leaves USB as it is closed, as with new firmware
+    restarts: bool,
     /// What the loader had done to it, in order
     log: Arc<Mutex<Vec<String>>>,
     /// Packets sent, and those sent without room
@@ -48,6 +52,11 @@ impl TransportSource for Fake {
     fn backend(&self, _needs: UsbNeeds) -> Box<dyn HciBackend> {
         Box::new(FakeBackend { fake: self.clone(), up: None, busy: Arc::default() })
     }
+
+    fn shared_adapter_backend(&self, needs: UsbNeeds) -> Option<Box<dyn HciBackend>> {
+        assert!(!needs.sco, "no loader sends voice");
+        Some(self.adapter.as_ref()?.backend(needs))
+    }
 }
 
 impl HciBackend for FakeBackend {
@@ -57,10 +66,15 @@ impl HciBackend for FakeBackend {
 
     fn open(&mut self, upstream: Upstream) -> Result<(), String> {
         self.up = Some(upstream);
+        let taken = |adapter: &Arc<Fake>| !adapter.closed.load(Ordering::Acquire);
+        assert!(!self.fake.adapter.as_ref().is_some_and(taken), "the loader still has the adapter");
         if self.fake.refuses_to_open { Err("no such adapter".into()) } else { Ok(()) }
     }
 
     fn close(&mut self) {
+        if let Some(up) = self.up.take().filter(|_| self.fake.restarts) {
+            up.fail("unplugged");
+        }
         self.fake.closed.store(true, Ordering::Release);
     }
 
@@ -331,6 +345,55 @@ fn a_loader_that_fails_ends_the_start() {
     assert!(fake.closed.load(Ordering::Acquire));
     assert_eq!(lock(&shown).last().and_then(|p| p.done), Some(false));
     assert_eq!(events.try_iter().count(), 1);
+}
+
+/// The adapter that is shared takes one packet at a time, the shared radio
+/// any number
+fn shared_radio(adapter: Fake) -> (Fake, Arc<Fake>) {
+    let adapter = Arc::new(Fake { is_async: true, ..adapter });
+    (Fake { adapter: Some(adapter.clone()), ..Fake::default() }, adapter)
+}
+
+#[test]
+fn a_loader_has_a_shared_adapter_to_itself() {
+    let (fake, adapter) = shared_radio(Fake { restarts: true, ..Fake::default() });
+    let (stack, events) = start_loading(&fake, HciCapture::new(), Some(loader(4).0));
+    let stack = stack.unwrap();
+    assert!(stack.probe(Duration::from_secs(5)));
+    // The loader's commands went to the adapter, all others did not
+    let steps = ["bootloader true", "1: 01", "control 06", "2: 02", "2: 03", "1: 04", "bootloader false"];
+    assert_eq!(*lock(&adapter.log), steps);
+    assert_eq!(adapter.sent.load(Ordering::Relaxed), 4);
+    assert!(lock(&fake.log).is_empty() && fake.sent.load(Ordering::Relaxed) > 4);
+    // That the adapter left USB meanwhile is not told
+    assert_eq!(events.try_iter().collect::<Vec<_>>(), ["Ready", "Probed"]);
+    stack.stop(false);
+    assert!(fake.closed.load(Ordering::Acquire));
+}
+
+#[test]
+fn a_shared_adapter_without_a_loader_opens_once() {
+    let (fake, adapter) = shared_radio(Fake::default());
+    // Never opened for a loader, so nobody has it
+    adapter.closed.store(true, Ordering::Release);
+    let (stack, _events) = start(&fake);
+    assert!(stack.is_ok());
+    assert_eq!(adapter.sent.load(Ordering::Relaxed), 0);
+}
+
+#[test]
+fn an_adapter_whose_loader_fails_is_not_shared() {
+    let (fake, adapter) = shared_radio(Fake::default());
+    let (stack, events) = start_loading(&fake, HciCapture::new(), Some(loader(0x0F).0));
+    assert!(matches!(stack, Err(StartError::Firmware(_))));
+    assert!(adapter.closed.load(Ordering::Acquire));
+    assert_eq!((adapter.sent.load(Ordering::Relaxed), fake.sent.load(Ordering::Relaxed)), (4, 0));
+    assert_eq!(events.try_iter().count(), 1);
+
+    let (fake, _) = shared_radio(Fake { refuses_to_open: true, ..Fake::default() });
+    let (stack, _events) = start_loading(&fake, HciCapture::new(), Some(loader(4).0));
+    assert_eq!(stack.unwrap_err(), StartError::Open("no such adapter".into()));
+    assert_eq!(fake.sent.load(Ordering::Relaxed), 0);
 }
 
 #[test]

@@ -6,6 +6,7 @@ mod headset;
 mod hid;
 mod keyboard;
 mod le;
+mod shared_radio;
 mod usb;
 mod voice;
 

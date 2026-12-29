@@ -26,7 +26,7 @@ use bt_chips::tool::Tool;
 use bt_chips::{broadcom, chips, firmware_pick, realtek_btnic, realtek_common};
 use bt_config::HostConfig;
 use bt_config::afh::ControllerHistory;
-use bt_hci::UsbNeeds;
+use bt_hci::{Controller, UsbNeeds};
 use bt_stack_host::{
     BondFiles, ChannelChoice, ChannelChooser, ChipFirmware, Firmware, LeAudio, LeSetup, StackHost, ToolSetup,
 };
@@ -84,6 +84,7 @@ fn start_btstack(_config: StackConfig, _stats: Arc<LinkStats>) -> Result<Arc<dyn
 
 /// What BlueCaster's own stack lacks for this adapter; None: it can start
 fn missing_for(config: &StackConfig) -> Option<&'static str> {
+    #[cfg(not(windows))]
     if let TransportConfig::SharedRadio { adapter, .. } = &config.transport.config {
         return unshareable(adapter);
     }
@@ -99,12 +100,12 @@ fn missing_for(config: &StackConfig) -> Option<&'static str> {
     })
 }
 
-/// Why BlueCaster's own stack cannot share this adapter; None: it can. It
-/// loads no firmware into a shared one.
+/// Why BlueCaster's own stack cannot share this adapter; None: it can. Where
+/// the system's driver can load the firmware, that is left to it
+/// (`adapter_way::share`). Windows has only BlueCaster's loaders: an adapter
+/// is shared there if it can be used at all.
+#[cfg(not(windows))]
 fn unshareable(adapter: &str) -> Option<&'static str> {
-    if cfg!(windows) {
-        return Some("it does not share an adapter with Windows");
-    }
     // The system's driver loaded its firmware, whatever the chip
     if hci_transport::hci_socket::is_controller_name(adapter) {
         return None;
@@ -206,10 +207,10 @@ fn usb_needs(host: &HostConfig, sco: bool) -> UsbNeeds {
     }
 }
 
-/// What the adapter needs before the stack can use it. None for a virtual
-/// controller, and for one the system's driver set up.
-fn firmware(host: &HostConfig, transport: &TransportConfig) -> Option<Firmware> {
-    if !matches!(transport, TransportConfig::Usb(_)) {
+/// What the adapter needs before the stack can use it, by itself or shared.
+/// None for a virtual controller, and for one the system's driver set up.
+fn firmware(host: &HostConfig, transport: &Transport) -> Option<Firmware> {
+    if !Controller::of(transport).is_adapter() {
         return None;
     }
     Some(Firmware {
@@ -244,7 +245,7 @@ fn start_own(config: StackConfig, stats: Arc<LinkStats>) -> Result<Arc<dyn Host>
         return Err(InitFailure::NotSupported);
     }
     let StackConfig { mut host, transport } = config;
-    let firmware = firmware(&host, &transport.config);
+    let firmware = firmware(&host, &transport);
     let le = le_setup(&mut host);
     let usb = usb_needs(&host, host.voice);
     let channels = host.afh.map(|mut source| {
@@ -393,29 +394,29 @@ mod tests {
         }
     }
 
+    fn shared(adapter: &str) -> StackConfig {
+        let (adapter, link) = (adapter.into(), Default::default());
+        config(TransportConfig::SharedRadio { adapter, peers: vec![], all: false, voice: false, link })
+    }
+
     #[test]
     fn the_own_stack_refuses_an_adapter_it_cannot_run() {
         let usb = || config(TransportConfig::Usb(Default::default()));
         assert_eq!(missing_for(&config(TransportConfig::Tcp("127.0.0.1:1".into()))), None);
         assert_eq!(missing_for(&usb()), None);
         let refused = |c: StackConfig| start_own(c, Arc::default()).err();
-        let shared = |adapter: &str| {
-            config(TransportConfig::SharedRadio {
-                adapter: adapter.into(),
-                peers: vec![],
-                all: false,
-                voice: false,
-                link: Default::default(),
-            })
-        };
-        // Intel, Realtek: their firmware is not loaded into a shared adapter
+        // Intel, Realtek: where the system's driver loads firmware, it has to
         for adapter in ["8087:0032", r"USB\VID_8087&PID_0032\1-4", "0BDA:8771"] {
-            assert_eq!(refused(shared(adapter)), Some(InitFailure::NotSupported), "{adapter}");
+            assert_eq!(missing_for(&shared(adapter)).is_some(), cfg!(not(windows)), "{adapter}");
         }
-        // CSR, and the system's driver with any chip. Never on Windows
+        // CSR, and the system's driver with any chip
         for adapter in ["0A12:0001", r"USB\VID_0A12&PID_0001\1-4", "hci0"] {
-            assert_eq!(missing_for(&shared(adapter)).is_some(), cfg!(windows), "{adapter}");
+            assert_eq!(missing_for(&shared(adapter)), None, "{adapter}");
         }
+        // RTL8822E: no more than by itself
+        let mut unknown = shared("0BDA:E822");
+        unknown.host.realtek_adapter = Some((0x0BDA, 0xE822));
+        assert_eq!(refused(unknown), Some(InitFailure::NotSupported));
         let mut realtek = usb();
         realtek.host.realtek_adapter = Some((0x2357, 0x0604));
         realtek.host.realtek_pid = 0x8771;
@@ -428,7 +429,7 @@ mod tests {
         system.host.realtek_pid = 0x8771;
         system.host.intel_loader = true;
         assert_eq!(missing_for(&system), None);
-        assert!(firmware(&system.host, &system.transport.config).is_none());
+        assert!(firmware(&system.host, &system.transport).is_none());
         assert_eq!(refused(realtek), Some(InitFailure::NotSupported));
         let shown = crate::service::start_failure_message(InitFailure::NotSupported, None);
         assert_eq!(shown.key, "error.btstack_not_supported");
@@ -436,7 +437,7 @@ mod tests {
 
     #[test]
     fn each_chip_gets_its_own_loader() {
-        let usb = TransportConfig::Usb(Default::default());
+        let usb = config(TransportConfig::Usb(Default::default())).transport;
         let mut host = HostConfig::new(crate::a2dp_stack::setup());
         assert!(firmware(&host, &usb).is_none(), "a chip that needs none");
         // A Broadcom adapter Broadcom's driver has no patch for
@@ -470,7 +471,11 @@ mod tests {
         host.firmware_adapter = Some((0x0E8D, 0x7925));
         assert!(matches!(chip_firmware(&host), Some(ChipFirmware::MediaTek)));
         assert_eq!(firmware(&host, &usb).unwrap().adapter, Some((0x0E8D, 0x7925)));
-        assert!(firmware(&host, &TransportConfig::Tcp("127.0.0.1:1".into())).is_none(), "a virtual controller");
+        // The same one shared; not one the system's driver set up
+        assert!(matches!(firmware(&host, &shared("0E8D:7925").transport).unwrap().chip, ChipFirmware::MediaTek));
+        assert!(firmware(&host, &shared("hci0").transport).is_none());
+        let tcp = config(TransportConfig::Tcp("127.0.0.1:1".into())).transport;
+        assert!(firmware(&host, &tcp).is_none(), "a virtual controller");
         host.intel_loader = true;
         assert!(matches!(chip_firmware(&host), Some(ChipFirmware::Intel)));
     }
