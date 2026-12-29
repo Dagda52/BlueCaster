@@ -49,9 +49,12 @@ pub(crate) fn read(path: &Path) -> io::Result<Vec<u8>> {
     crate::saver::read(path, |path| (get()?.read)(path))
 }
 
-/// Here and now. Of a file that [`crate::saver`] may save too, only from
-/// there or after [`crate::saver::settle`].
+/// Here and now
 pub(crate) fn write(path: &Path, data: &[u8]) -> io::Result<()> {
-    crate::saver::changed(path);
-    (get()?.write)(path, data).inspect(|()| crate::saver::changed(path))
+    crate::saver::write(path, data, to_disk)
+}
+
+/// For [`crate::saver`], which has one writer of a file at a time
+pub(crate) fn to_disk(path: &Path, data: &[u8]) -> io::Result<()> {
+    (get()?.write)(path, data)
 }

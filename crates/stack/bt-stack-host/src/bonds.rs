@@ -323,7 +323,7 @@ impl Bonds {
         }
         // Before their only other copy goes
         self.wait_saved();
-        if let Err(e) = std::fs::remove_file(&file) {
+        if let Err(e) = le_import::remove(&file) {
             tracing::warn!("Windows' LE keys: cannot remove the file: {e}");
         }
     }

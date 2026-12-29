@@ -252,7 +252,6 @@ impl StackHost {
         let voice_over_usb = over_usb && voice || shares_radio && transport.carries_sco();
         let (events, events_out) = mpsc::channel();
         let shared = Arc::new(Shared::new(events.clone(), stats.clone()));
-        // Before any thread with a raised priority starts
         let saver = Saver::start()
             .map_err(|e| {
                 tracing::warn!("no thread to save the pairing files ({e}), audio may stop while they are saved")
@@ -425,7 +424,7 @@ impl StackHost {
         }
         // The threads that change files are gone
         if let Some(saver) = &self.saver {
-            saver.wait();
+            saver.finish();
         }
         self.shared.update(|s| s.end_stream());
         *lock(&self.last) = None;

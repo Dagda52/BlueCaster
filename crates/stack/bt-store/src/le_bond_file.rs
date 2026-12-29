@@ -206,7 +206,7 @@ pub struct TlvFile {
 }
 
 fn write(path: &Path, data: &[u8]) -> Result<(), ()> {
-    crate::secret_files::write(path, data)
+    crate::secret_files::to_disk(path, data)
         .map_err(|e| tracing::error!(target: LOG_TARGET, "LE Audio: cannot write the bonds file: {e}"))
 }
 

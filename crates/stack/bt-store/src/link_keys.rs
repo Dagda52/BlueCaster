@@ -32,7 +32,7 @@
 //! three words per line: older builds and the service's copy read it.
 
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use bt_api::store::LinkKeyStore;
 
@@ -41,6 +41,15 @@ use crate::saver::{self, Saver};
 /// The target of this module's log lines: its path from when it was in
 /// bt-host, which the diagnostics match on
 const LOG_TARGET: &str = "bt_host::link_keys";
+
+/// One change of the shared file and those beside it at a time: each begins
+/// with a read. The stack's thread makes them with a [`Saver`], and so does
+/// everybody else while there is one, so nobody waits here for a write.
+static CHANGE_LOCK: Mutex<()> = Mutex::new(());
+
+fn changing() -> MutexGuard<'static, ()> {
+    CHANGE_LOCK.lock().unwrap_or_else(|e| e.into_inner())
+}
 
 /// v1 kept at most 32 keys; the oldest goes first
 const MAX_LINK_KEYS: usize = 32;
@@ -211,6 +220,61 @@ impl FileLinkKeyStore {
         &self.entries
     }
 
+    /// Under the [`CHANGE_LOCK`]
+    fn put_key(&mut self, addr: &[u8; 6], key: &[u8; 16], key_type: i32) {
+        // This adapter's own key from now on, from a classic pairing (ctkd
+        // marks a derived one after this)
+        self.copied.retain(|a| a != addr);
+        self.derived.retain(|a| a != addr);
+        match self.entries.iter_mut().find(|e| &e.addr == addr) {
+            Some(e) => {
+                e.key = *key;
+                e.key_type = key_type;
+            }
+            None => {
+                if self.entries.len() >= MAX_LINK_KEYS {
+                    let oldest = self.entries.remove(0);
+                    self.copied.retain(|a| *a != oldest.addr);
+                    self.derived.retain(|a| *a != oldest.addr);
+                }
+                self.entries.push(LinkKeyEntry { addr: *addr, key: *key, key_type });
+            }
+        }
+        self.save();
+        tracing::info!(target: LOG_TARGET, "link keys: stored the key of {}", bt_api::addr_str(addr));
+        tracing::debug!(target: LOG_TARGET, "link keys: key type {key_type}, {} stored in all", self.entries.len());
+        // The shared file keeps the latest key of each device
+        if let Some(shared) = &self.shared {
+            FileLinkKeyStore::open(shared).saved_by(self.saver.clone()).put_key(addr, key, key_type);
+        }
+    }
+
+    /// Under the [`CHANGE_LOCK`]
+    fn drop_key(&mut self, addr: &[u8; 6]) {
+        let gone: Vec<LinkKeyEntry> = self.entries.iter().filter(|e| &e.addr == addr).cloned().collect();
+        if !gone.is_empty() {
+            let was_copied = self.copied.contains(addr);
+            self.copied.retain(|a| a != addr);
+            self.derived.retain(|a| a != addr);
+            self.entries.retain(|e| &e.addr != addr);
+            self.save();
+            tracing::info!(target: LOG_TARGET, "link keys: deleted the key of {}", bt_api::addr_str(addr));
+            // The shared file's copy goes with it if it is this pairing's
+            // (another adapter's key of the device stays, and so does one
+            // this adapter only copied from the shared file)
+            if let Some(shared) = self.shared.as_ref().filter(|_| !was_copied) {
+                let mut s = FileLinkKeyStore::open(shared).saved_by(self.saver.clone());
+                if s.entries.iter().any(|e| gone.contains(e)) {
+                    s.drop_key(addr);
+                }
+            }
+        }
+        // A forgotten or newly paired device has no use for an older key
+        if self.remove_replaced(addr).is_some() {
+            tracing::debug!(target: LOG_TARGET, "link keys: dropped the replaced key of {}", bt_api::addr_str(addr));
+        }
+    }
+
     fn save(&self) {
         let mut text = String::from("# BTstack link key database \u{2014} do not edit while app is running\n");
         for e in &self.entries {
@@ -228,7 +292,7 @@ impl FileLinkKeyStore {
             }
         }
         saver::save(self.saver.as_ref(), &self.path, text.into_bytes(), |path, data| {
-            crate::secret_files::write(path, data)
+            crate::secret_files::to_disk(path, data)
                 .map_err(|e| tracing::error!(target: LOG_TARGET, "link keys: cannot write the file: {e}"))
         });
     }
@@ -247,12 +311,18 @@ pub fn forget(file: &Path, addr: &[u8; 6]) {
 /// nothing of it (a factory reset also fails with the stored key).
 pub fn forget_except(file: &Path, held: Option<&Path>, addr: &[u8; 6]) {
     saver::settle();
+    // Dropped last, which waits for the disk
+    let saver = Saver::running();
     for f in std::iter::once(file.to_path_buf()).chain(adapter_files(file)) {
         if Some(f.as_path()) != held {
-            FileLinkKeyStore::open(&f).delete(addr);
+            // Into memory, if it is kept there: the lock is not held for that
+            drop(FileLinkKeyStore::load(&f));
+            let _one = changing();
+            FileLinkKeyStore::open(&f).saved_by(saver.clone()).drop_key(addr);
         }
     }
-    set_refused(file, addr, false, None);
+    let _one = changing();
+    set_refused(file, addr, false, saver.as_ref());
 }
 
 /// The devices of [`REFUSED_FILE`] beside the shared file `shared`
@@ -301,7 +371,10 @@ pub fn store_for_adapter(file: &Path, local: Option<&[u8; 6]>, addr: &[u8; 6], k
 /// Stores `addr`'s key in `file` while no stack holds the file (a running
 /// stack: `BtHost::store_link_key`)
 pub fn store(file: &Path, addr: &[u8; 6], key: &[u8; 16], key_type: i32) {
-    FileLinkKeyStore::open(file).put(addr, key, key_type);
+    // Dropped last, which waits for the disk
+    let saver = Saver::running();
+    let _one = changing();
+    FileLinkKeyStore::open(file).saved_by(saver.clone()).put_key(addr, key, key_type);
 }
 
 impl LinkKeyStore for FileLinkKeyStore {
@@ -319,59 +392,17 @@ impl LinkKeyStore for FileLinkKeyStore {
     }
 
     fn put(&mut self, addr: &[u8; 6], key: &[u8; 16], key_type: i32) {
-        // This adapter's own key from now on, from a classic pairing (ctkd
-        // marks a derived one after this)
-        self.copied.retain(|a| a != addr);
-        self.derived.retain(|a| a != addr);
-        match self.entries.iter_mut().find(|e| &e.addr == addr) {
-            Some(e) => {
-                e.key = *key;
-                e.key_type = key_type;
-            }
-            None => {
-                if self.entries.len() >= MAX_LINK_KEYS {
-                    let oldest = self.entries.remove(0);
-                    self.copied.retain(|a| *a != oldest.addr);
-                    self.derived.retain(|a| *a != oldest.addr);
-                }
-                self.entries.push(LinkKeyEntry { addr: *addr, key: *key, key_type });
-            }
-        }
-        self.save();
-        tracing::info!(target: LOG_TARGET, "link keys: stored the key of {}", bt_api::addr_str(addr));
-        tracing::debug!(target: LOG_TARGET, "link keys: key type {key_type}, {} stored in all", self.entries.len());
-        // The shared file keeps the latest key of each device
-        if let Some(shared) = &self.shared {
-            FileLinkKeyStore::open(shared).saved_by(self.saver.clone()).put(addr, key, key_type);
-        }
+        let _one = changing();
+        self.put_key(addr, key, key_type);
     }
 
     fn delete(&mut self, addr: &[u8; 6]) {
-        let gone: Vec<LinkKeyEntry> = self.entries.iter().filter(|e| &e.addr == addr).cloned().collect();
-        if !gone.is_empty() {
-            let was_copied = self.copied.contains(addr);
-            self.copied.retain(|a| a != addr);
-            self.derived.retain(|a| a != addr);
-            self.entries.retain(|e| &e.addr != addr);
-            self.save();
-            tracing::info!(target: LOG_TARGET, "link keys: deleted the key of {}", bt_api::addr_str(addr));
-            // The shared file's copy goes with it if it is this pairing's
-            // (another adapter's key of the device stays, and so does one
-            // this adapter only copied from the shared file)
-            if let Some(shared) = self.shared.as_ref().filter(|_| !was_copied) {
-                let mut s = FileLinkKeyStore::open(shared).saved_by(self.saver.clone());
-                if s.entries.iter().any(|e| gone.contains(e)) {
-                    s.delete(addr);
-                }
-            }
-        }
-        // A forgotten or newly paired device has no use for an older key
-        if self.remove_replaced(addr).is_some() {
-            tracing::debug!(target: LOG_TARGET, "link keys: dropped the replaced key of {}", bt_api::addr_str(addr));
-        }
+        let _one = changing();
+        self.drop_key(addr);
     }
 
     fn keep_replaced(&mut self, addr: &[u8; 6], key: &[u8; 16], key_type: i32) {
+        let _one = changing();
         let mut kept = self.replaced();
         kept.entries.retain(|e| &e.addr != addr);
         if kept.entries.len() >= MAX_LINK_KEYS {
@@ -383,6 +414,7 @@ impl LinkKeyStore for FileLinkKeyStore {
     }
 
     fn take_replaced(&mut self, addr: &[u8; 6]) -> Option<([u8; 16], i32)> {
+        let _one = changing();
         self.remove_replaced(addr).map(|e| (e.key, e.key_type))
     }
 
@@ -403,6 +435,7 @@ impl LinkKeyStore for FileLinkKeyStore {
 
     fn refuse_from_le(&mut self, addr: &[u8; 6]) {
         let Some(shared) = self.shared.as_deref() else { return };
+        let _one = changing();
         set_refused(shared, addr, true, self.saver.as_ref());
         tracing::info!(target: LOG_TARGET,
             "link keys: a device turned down the key its LE pairing gave: its later LE pairings leave its classic key alone"

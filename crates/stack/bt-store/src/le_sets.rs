@@ -87,14 +87,13 @@ pub fn read_file(path: &Path) -> std::io::Result<Vec<Stored>> {
 /// Writes the whole file, encrypted, on the thread of `saver` (None: here)
 pub fn save(path: &Path, stored: &[Stored], saver: Option<&Arc<Saver>>) {
     saver::save(saver, path, format_stored(stored).into_bytes(), |path, data| {
-        crate::secret_files::write(path, data)
+        crate::secret_files::to_disk(path, data)
             .map_err(|e| tracing::warn!(target: LOG_TARGET, "CSIP: cannot write the SIRK file: {e}"))
     });
 }
 
 /// Writes the whole file, encrypted
 pub fn write_file(path: &Path, stored: &[Stored]) -> std::io::Result<()> {
-    saver::settle();
     crate::secret_files::write(path, format_stored(stored).as_bytes())
 }
 
