@@ -78,6 +78,7 @@ flowchart TB
   - Beim Schließen wird das Fenster nur ausgeblendet, daher öffnet es sich über den Infobereich sofort wieder.
 - **Unter Linux und macOS ist einiges anders als unter Windows.**
   - Unter Linux zeigt der Kern sein Symbol nur an, wenn der Desktop einen Infobereich hat. Ein Klick auf das Symbol öffnet das Fenster. Weder das Symbol noch das Fenster wurden bisher auf einem echten Linux-Desktop getestet.
+  - Unter Wayland entscheidet der Desktop, ob ein Fenster in den Vordergrund kommen darf. Beim Klick auf das Symbol gibt der Kern die Erlaubnis des Desktops (ein Aktivierungstoken) an das Fenster weiter. Stellt der Desktop kein Token bereit, bleibt das Fenster möglicherweise hinter anderen Fenstern.
   - Unter macOS hat das Fenster ein Symbol in der Menüleiste statt im Infobereich. Wird BlueCaster dort beendet, endet auch der Kern.
   - Unter macOS zeigt der Fensterprozess die Mitteilungen des Kerns an und registriert die Tastenkombinationen, weil macOS beides nur Apps erlaubt. Der Start bei der Anmeldung, die Mitteilungen und die Tastenkombinationen wurden noch nicht auf einem Mac getestet.
   - `bluecaster-core` ohne `--cli` läuft dauerhaft, und andere Programme steuern den Kern über seinen Socket.

@@ -344,7 +344,7 @@ Agora você pode executar o `bluecaster-core` em qualquer pasta. O pacote ainda 
 
 Se você instalou o pacote, o BlueCaster pode ser executado em segundo plano desde o momento em que você entra no sistema. Escolha um destes métodos:
 
-- **Pela janela do BlueCaster:** Se você compilou a janela, ative **Configurações > Geral > Abrir ao iniciar sessão**.
+- **Pela janela do BlueCaster:** Se você compilou a janela, ative **Configurações > Geral > Abrir ao iniciar sessão**. Se **Iniciar na área de notificação** também estiver ativado, apenas o ícone na área de notificação aparece. Em um ambiente de trabalho sem área de notificação, a janela é aberta em vez disso.
 
 - **Com o systemd:** O BlueCaster também reinicia automaticamente após uma falha.
 

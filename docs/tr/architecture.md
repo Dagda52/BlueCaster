@@ -78,6 +78,7 @@ flowchart TB
   - Kapatma pencereyi yalnızca gizler, bu nedenle pencere bildirim alanından anında yeniden açılır.
 - **Linux ve macOS, Windows'tan farklıdır.**
   - Linux'ta çekirdek, simgesini yalnızca masaüstünde bildirim alanı varsa gösterir. Simgeye tıklamak pencereyi açar. Simge de pencere de henüz gerçek bir Linux masaüstünde test edilmedi.
+  - Wayland'da bir pencerenin öne gelip gelemeyeceğine masaüstü karar verir. Simgeye tıkladığınızda çekirdek, masaüstünün iznini (etkinleştirme belirteci) pencereye iletir. Masaüstü belirteç sağlamazsa pencere diğer pencerelerin arkasında kalabilir.
   - macOS'ta bildirim alanı simgesi yerine menü çubuğunda bir simge vardır. Bu simgeyi kullanarak BlueCaster'dan çıktığınızda çekirdek de durur.
   - macOS'ta çekirdeğin bildirimlerini pencere işlemi gösterir, kısayol tuşlarını da o kaydeder. Çünkü macOS bu iki özelliği yalnızca uygulamalara sunar. Oturum açıldığında başlatma, bildirimler ve kısayol tuşları henüz bir Mac'te test edilmedi.
   - `bluecaster-core`, `--cli` olmadan başlatıldığında çalışmaya devam eder ve diğer programlar çekirdeği yuvası üzerinden denetler.

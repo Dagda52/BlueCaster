@@ -77,6 +77,7 @@ flowchart TB
   - Closing only hides the window, so reopening it from the tray is instant.
 - **Linux and macOS differ from Windows.**
   - On Linux, the core shows its tray icon only if the desktop has a system tray. Clicking the icon opens the window. Neither the icon nor the window has been tested on a real Linux desktop.
+  - On Wayland, the desktop decides whether a window may come to the front. When you click the tray icon, the core passes the desktop's permission (an activation token) to the window. If the desktop does not provide a token, the window may stay behind other windows.
   - On macOS, BlueCaster has a menu bar item instead of a tray icon. Quitting the app also stops the core.
   - On macOS, the window process shows the core's notifications and registers the shortcut keys, because macOS offers both only to apps. Start at sign-in, notifications and shortcut keys have not been tested on a Mac yet.
   - `bluecaster-core` without `--cli` keeps running, and other programs control the core over its socket.

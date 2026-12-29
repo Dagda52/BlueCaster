@@ -343,7 +343,7 @@ You can now run `bluecaster-core` from any folder. The package does not include 
 
 If you installed the package, BlueCaster can run in the background from the moment you sign in. Choose one of these methods:
 
-- **From the BlueCaster window:** If you built the window, turn on **Settings > General > Start at sign-in**.
+- **From the BlueCaster window:** If you built the window, turn on **Settings > General > Start at sign-in**. If **Start in the tray** is also on, only the tray icon appears. On a desktop without a system tray, the window opens instead.
 
 - **With systemd:** BlueCaster also restarts automatically after a crash.
 

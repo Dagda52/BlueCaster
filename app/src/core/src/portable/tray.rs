@@ -1,13 +1,19 @@
 //! The core's tray icon on Linux ([`linux_sys::tray`]), with the menu of the
 //! other trays (tray_menu.rs). A click opens the window: there is no flyout.
 //!
+//! A click brings the desktop's token for it, which the window needs to come to
+//! the front on Wayland: the window's process gets it as every program does
+//! that a desktop starts, in XDG_ACTIVATION_TOKEN.
+//!
 //! A thread of its own shows it, so the core never waits for the desktop.
 //! Whether the desktop shows the icon goes to the window (Event::Tray),
 //! whose settings about the tray depend on it. A desktop without a tray, or
 //! no desktop at all, changes nothing else.
 
-use std::sync::mpsc::{self, Receiver, Sender};
+use std::cell::Cell;
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Weak};
+use std::time::{Duration, Instant};
 
 use linux_sys::tray::{Action, Entry, Icon, Tray, View};
 use session_host::shell::{ToCore, TrayItem, TrayModel, UiPage};
@@ -24,11 +30,15 @@ const IMAGES: [&[u8]; 4] = [
     include_bytes!("../../../../../packaging/linux/icons/hicolor/48x48/apps/io.github.seiyafunaokajp.bluecaster.png"),
 ];
 
+/// How long a start at sign-in waits for the desktop's tray, which can come
+/// up after the programs that start with it
+const TRAY_WAIT: Duration = Duration::from_secs(20);
+
 enum Told {
     /// By the core: its state changed
     View(TrayView),
-    /// By the user
-    Act(Action),
+    /// By the user, with the desktop's token for the window
+    Act(Action, Option<String>),
     /// By the desktop: the icon shows, or not any more
     Visible(bool),
     /// By the core: it ends
@@ -51,7 +61,7 @@ impl TrayThread {
         TrayThread { tell, told }
     }
 
-    /// Shows the core's state from now on
+    /// Shows the core's state, from [`TrayThread::start`] on
     pub(crate) fn show(&self) -> impl Fn(TrayView) + Send + Sync + 'static {
         let tell = self.tell.clone();
         move |view| {
@@ -59,17 +69,20 @@ impl TrayThread {
         }
     }
 
-    pub(crate) fn start(self, state: &Arc<CoreState>) -> Running {
+    /// `or_window`: opens the window if the desktop shows no icon, for a core
+    /// that was started to show only that
+    pub(crate) fn start(self, state: &Arc<CoreState>, or_window: bool) -> Running {
         let running = Running(self.tell.clone());
-        let core = Core(Arc::downgrade(state));
-        let run = move || self.run(&core);
+        let core = Core { state: Arc::downgrade(state), token: Cell::new(None) };
+        let run = move || self.run(&core, or_window.then(|| Instant::now() + TRAY_WAIT));
         if let Err(e) = std::thread::Builder::new().name("tray".into()).spawn(run) {
             tracing::warn!("tray icon: cannot start the thread: {e}");
         }
         running
     }
 
-    fn run(self, core: &Core) {
+    /// Until `window_at` the icon has to show, or the window opens
+    fn run(self, core: &Core, mut window_at: Option<Instant>) {
         // Without the window's program the menu has nothing to open
         let window = session_host::shell::has_ui();
         let mut view = first_view();
@@ -78,8 +91,8 @@ impl TrayThread {
             "BlueCaster",
             icons(),
             shown(&tray_model(&view), window),
-            move |a| {
-                let _ = act.send(Told::Act(a));
+            move |a, token| {
+                let _ = act.send(Told::Act(a, token));
             },
             move |v| {
                 let _ = see.send(Told::Visible(v));
@@ -87,17 +100,42 @@ impl TrayThread {
         );
         let tray = match tray {
             Ok(tray) => tray,
-            Err(why) => return tracing::info!("tray icon: none: {why}"),
+            Err(why) => {
+                tracing::info!("tray icon: none: {why}");
+                if window_at.is_some() {
+                    open_window();
+                }
+                return;
+            }
         };
-        while let Ok(told) = self.told.recv() {
+        loop {
+            let told = match next(&self.told, window_at) {
+                Ok(told) => told,
+                Err(RecvTimeoutError::Timeout) => {
+                    window_at = None;
+                    open_window();
+                    continue;
+                }
+                Err(RecvTimeoutError::Disconnected) => break,
+            };
             match told {
                 Told::View(v) => {
                     tray.set(shown(&tray_model(&v), window));
                     view = v;
                 }
-                Told::Act(Action::Click) => tray_action(core, &view, ToCore::Click),
-                Told::Act(Action::Chosen(id)) => tray_action(core, &view, ToCore::Menu { id }),
+                Told::Act(action, token) => {
+                    core.token.set(token);
+                    let action = match action {
+                        Action::Click => ToCore::Click,
+                        Action::Chosen(id) => ToCore::Menu { id },
+                    };
+                    tray_action(core, &view, action);
+                    core.token.set(None);
+                }
                 Told::Visible(v) => {
+                    if v {
+                        window_at = None;
+                    }
                     tracing::info!("tray icon: {}", if v { "shown" } else { "the desktop shows none now" });
                     core.with(|s| s.publish(ipc::Event::Tray(v)));
                 }
@@ -105,6 +143,24 @@ impl TrayThread {
             }
         }
     }
+}
+
+/// The next of `told`; a timeout at `until`
+fn next<T>(told: &Receiver<T>, until: Option<Instant>) -> Result<T, RecvTimeoutError> {
+    match until {
+        Some(at) => told.recv_timeout(at.saturating_duration_since(Instant::now())),
+        None => told.recv().map_err(|_| RecvTimeoutError::Disconnected),
+    }
+}
+
+/// The desktop showed no icon: without the window nothing would tell that
+/// BlueCaster runs. One the user opened meanwhile is left alone.
+fn open_window() {
+    if crate::server::clients().iter().any(|c| c.starts_with("bluecaster-ui/")) {
+        return;
+    }
+    tracing::info!("the desktop has no tray: the window opens instead");
+    session_host::shell::launch_ui(UiPage::Main);
 }
 
 impl Drop for Running {
@@ -163,11 +219,15 @@ fn icon(image: &[u8]) -> Option<Icon> {
     Some(Icon { width: info.width.try_into().ok()?, height: info.height.try_into().ok()?, argb: rgba })
 }
 
-struct Core(Weak<CoreState>);
+struct Core {
+    state: Weak<CoreState>,
+    /// That of the action being done
+    token: Cell<Option<String>>,
+}
 
 impl Core {
     fn with(&self, f: impl FnOnce(&Arc<CoreState>)) {
-        if let Some(s) = self.0.upgrade() {
+        if let Some(s) = self.state.upgrade() {
             f(&s);
         }
     }
@@ -199,7 +259,7 @@ impl TrayCore for Core {
     }
 
     fn launch_ui(&self, page: UiPage) {
-        session_host::shell::launch_ui(page);
+        session_host::shell::start_ui_with(page, self.token.take().as_deref());
     }
 
     fn click_opens_flyout(&self) -> bool {
@@ -254,6 +314,21 @@ mod tests {
     #[test]
     fn nothing_opens_a_window_that_is_not_there() {
         assert_eq!(ids(&shown(&tray_model(&first_view()), false)), ["disconnect", "-", "exit"]);
+    }
+
+    #[test]
+    fn the_wait_for_the_tray_ends() {
+        let (tell, told) = mpsc::channel();
+        let now = Instant::now();
+        assert_eq!(next(&told, Some(now + Duration::from_millis(30))), Err(RecvTimeoutError::Timeout));
+        assert!(now.elapsed() >= Duration::from_millis(30));
+        // What was told first counts, also after the time
+        tell.send(1).unwrap();
+        assert_eq!(next(&told, Some(now)), Ok(1));
+        tell.send(2).unwrap();
+        assert_eq!(next(&told, None), Ok(2));
+        drop(tell);
+        assert_eq!(next(&told, None), Err(RecvTimeoutError::Disconnected));
     }
 
     #[test]

@@ -892,6 +892,7 @@ LE 키를 얻는 방법:
 
 - `--cli` 없이 실행하면 `bluecaster-core.exe`는 상주 프로그램으로 동작하며 창도 함께 시작합니다.
 - `--background`를 지정하면 트레이 아이콘만 표시됩니다. **트레이에서 시작**이 켜져 있으면 **Windows 시작 시 실행**이 이 옵션을 사용합니다.
+- `--tray`(Linux)를 지정하면 트레이 아이콘만 표시됩니다. 20초 안에 트레이 아이콘이 나타나지 않으면 창이 열립니다. Linux에서는 **트레이에서 시작**이 `--background` 대신 `--tray`를 사용합니다.
 - `bluecaster-core.exe --quit`는 실행 중인 BlueCaster에 스트리밍을 중지하고 종료하도록 요청합니다. 설치 프로그램이 이 옵션을 사용합니다.
 - `bluecaster-core.exe --resync`는 실행 중인 BlueCaster의 스트림을 다시 시작합니다. **오디오 지연 초기화**와 같은 동작입니다.
 

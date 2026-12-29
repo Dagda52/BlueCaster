@@ -64,7 +64,7 @@ use gpui_kit::{App, AppContext as _, AsyncApp, KeyBinding, QuitMode, actions};
 use ipc::ServerMessage;
 use os_api::Names as _;
 use ui_host::HostEvent;
-use ui_host::single_instance::{self, Instance, Launch};
+use ui_host::single_instance::{self, Asked, Instance, Launch, Token};
 
 use crate::app::RouteName;
 use crate::core::{Core, Transport};
@@ -95,7 +95,8 @@ fn main() {
     // arguments to the first and ends before anything else starts
     let mut primary = None;
     if demo.is_none() {
-        match single_instance::acquire_with(&single_instance::identifier(), launch) {
+        let asked = Asked { launch, token: Token::of_this_launch() };
+        match single_instance::acquire_with(&single_instance::identifier(), &asked) {
             Instance::Secondary => return,
             Instance::Primary(p) => primary = Some(p),
         }
@@ -142,8 +143,13 @@ fn main() {
         }
         if let Some(mut launches) = launches {
             cx.spawn(async move |cx: &mut AsyncApp| {
-                while let Some(launch) = launches.recv().await {
-                    cx.update(|cx| on_launch(launch, cx));
+                while let Some(asked) = launches.recv().await {
+                    cx.update(|cx| {
+                        on_launch(asked.launch, cx);
+                        if let Some(token) = asked.token {
+                            windows::activate_main(token.as_str(), cx);
+                        }
+                    });
                 }
             })
             .detach();

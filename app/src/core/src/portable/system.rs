@@ -49,7 +49,9 @@ pub(crate) mod autostart {
     /// window's process, which starts the core. It has no start without a
     /// window yet, so the window opens.
     ///
-    /// On Linux `args` say whether only the tray icon shows. Otherwise it is
+    /// On Linux `args` say whether only the tray icon shows (start.rs,
+    /// `TRAY`). The core looks for the desktop's tray at each start, so the
+    /// entry stays right when the tray comes or goes later. Otherwise it is
     /// the window there too, as this core opens none when it starts. The
     /// package has no window: the core starts alone.
     pub(crate) fn command_line(exe: &Path, args: &str) -> String {
@@ -68,11 +70,11 @@ pub(crate) mod autostart {
     #[cfg(test)]
     #[test]
     fn the_entry_starts_the_program_that_shows_something() {
-        let command = command_line(Path::new("/opt/blue caster/bluecaster-core"), "--background");
+        let command = command_line(Path::new("/opt/blue caster/bluecaster-core"), "--tray");
         let expected = if cfg!(target_os = "macos") {
             r#""/opt/blue caster/bluecaster""#
         } else {
-            r#""/opt/blue caster/bluecaster-core" --background"#
+            r#""/opt/blue caster/bluecaster-core" --tray"#
         };
         assert_eq!(command, expected);
         #[cfg(target_os = "linux")]
@@ -83,7 +85,7 @@ pub(crate) mod autostart {
             assert_eq!(starts(""), folder.join("bluecaster-core"), "no window to open");
             std::fs::write(folder.join("bluecaster"), "").unwrap();
             assert_eq!(starts(""), folder.join("bluecaster"));
-            assert_eq!(starts("--background"), folder.join("bluecaster-core"));
+            assert_eq!(starts("--tray"), folder.join("bluecaster-core"));
             std::fs::remove_dir_all(&folder).unwrap();
         }
     }
