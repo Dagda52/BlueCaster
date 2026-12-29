@@ -154,6 +154,11 @@ A2DP sink tool. The phone has no encoder. The runner first runs a case of the su
 then sends the same packets at the stream's average pace. If the codec case fails, the
 `sink` case fails too, and the result gives that reason.
 
+The runner calculates the pace from the timestamps in the recording. The emulated
+devices read the system time only once, when a recording starts, and use a
+monotonic clock from then on. Changing the system time during a test therefore
+does not affect the pace.
+
 ## The measuring receiver
 
 In the suite `receiver`, BlueCaster streams to
