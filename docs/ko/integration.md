@@ -48,7 +48,7 @@ nav_order: 2.7
 
 ### Linux와 macOS의 소켓 {#socket}
 
-Linux와 macOS 지원은 실험적이며, Linux에는 아직 트레이 아이콘이 없습니다. 코어는 `bluecaster-core`로 시작하고 `bluecaster-core --quit`으로 종료합니다. 코어는 다음 경로의 Unix 도메인 스트림 소켓에서 연결을 기다립니다.
+Linux와 macOS 지원은 실험적입니다. 코어는 `bluecaster-core`로 시작하고 `bluecaster-core --quit`으로 종료합니다. 코어는 다음 경로의 Unix 도메인 스트림 소켓에서 연결을 기다립니다.
 
 | 시스템 | 경로 |
 |:-------|:-----|
@@ -155,7 +155,7 @@ sequenceDiagram
 | `update` | `update` |
 | `capture` | `capture` |
 | `hid_check` | `hid_checks`와 `hid_rolled_back` |
-| `v1_running`, `verbose`, `crashes`, `hotkeys_failed`, `audio_endpoints`, `outputs`, `outputs_channel`, `sink`, `pc_link`, `gaia`, `rate_test`, `hid_devices`, `hid_candidates`, `hid_passkey`, `hid_health` | 같은 이름의 필드 |
+| `v1_running`, `verbose`, `crashes`, `hotkeys_failed`, `tray`, `audio_endpoints`, `outputs`, `outputs_channel`, `sink`, `pc_link`, `gaia`, `rate_test`, `hid_devices`, `hid_candidates`, `hid_passkey`, `hid_health` | 같은 이름의 필드 |
 
 - `stream.state`는 `idle`, `connecting`, `streaming`, `reconnecting`, `error` 중 하나입니다.
 - 그 이유는 `stream.message`에 [메시지 키](#errors-and-messages)로 들어 있습니다.

@@ -1,6 +1,7 @@
-//! The core that keeps running on other systems than Windows. It has no
-//! tray, and nothing here starts the window: the clients of its socket
-//! control it.
+//! The core that keeps running on other systems than Windows. The clients of
+//! its socket control it, and on Linux its tray icon (tray.rs), which also
+//! opens the window. macOS has none: the item in the menu bar is the
+//! window's.
 //!
 //! One core per instance: the one that has the socket. A second start finds
 //! that it answers and ends. app.quit ends the core (`--quit`, a client), and
@@ -82,6 +83,12 @@ pub fn run(args: &[String], usb: UsbSelector) -> i32 {
     let service = running::service_on(usb, bluecaster_core::paths::config_dir(), events_tx);
     // The way to the window, once there is a state to send it through
     let window = Arc::new(OnceLock::<Weak<CoreState>>::new());
+    #[cfg(target_os = "linux")]
+    let tray = crate::tray::TrayThread::new();
+    #[cfg(target_os = "linux")]
+    let show = tray.show();
+    #[cfg(not(target_os = "linux"))]
+    let show = |_: crate::state::TrayView| {};
     let state = {
         let end = end.clone();
         let quit = move || {
@@ -97,12 +104,14 @@ pub fn run(args: &[String], usb: UsbSelector) -> i32 {
                 state.publish(Event::Notification(Notification { title: b.title, text: b.text, url: b.url }));
             }
         };
-        // No tray shows the state
-        CoreState::new(service, Box::new(|_| {}), Box::new(quit), Box::new(balloon))
+        CoreState::new(service, Box::new(show), Box::new(quit), Box::new(balloon))
     };
     let _ = window.set(Arc::downgrade(&state));
     // Classic surround's rear core quits with the core that started it
     crate::classic::watch_parent(&state);
+    // Classic surround's rear core plays unseen: the icon is the main core's
+    #[cfg(target_os = "linux")]
+    let tray = (!crate::classic::is_rear_core()).then(|| tray.start(&state));
     // Tells the clients which shortcut keys do not work
     state.apply_hotkeys();
     running::watch(&state, events);
@@ -123,6 +132,8 @@ pub fn run(args: &[String], usb: UsbSelector) -> i32 {
     }
 
     let why = ended.recv().unwrap_or(End::Signal);
+    #[cfg(target_os = "linux")]
+    drop(tray);
     if matches!(why, End::Signal) {
         state.end_with_system();
     }

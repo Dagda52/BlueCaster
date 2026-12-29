@@ -153,6 +153,12 @@ service_mode: boolean,
  */
 hotkeys_failed: Array<string>, 
 /**
+ * Linux: the desktop shows the core's tray icon now. It can come and go
+ * while the core runs. False on the other systems, where the window
+ * knows without being told.
+ */
+tray: boolean, 
+/**
  * The core's codecs as cards, in their default order: what the UI
  * offers for each. Does not change while the core runs (no event).
  * Empty: a core before the catalogue.

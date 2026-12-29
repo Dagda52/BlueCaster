@@ -76,7 +76,7 @@ flowchart TB
   - Closing the window, or a window crash, does not stop the audio.
   - Closing only hides the window, so reopening it from the tray is instant.
 - **Linux and macOS differ from Windows.**
-  - Linux has no tray icon yet. The window has not been tested on a real Linux desktop.
+  - On Linux, the core shows its tray icon only if the desktop has a system tray. Clicking the icon opens the window. Neither the icon nor the window has been tested on a real Linux desktop.
   - On macOS, BlueCaster has a menu bar item instead of a tray icon. Quitting the app also stops the core.
   - On macOS, the window process shows the core's notifications and registers the shortcut keys, because macOS offers both only to apps. Start at sign-in, notifications and shortcut keys have not been tested on a Mac yet.
   - `bluecaster-core` without `--cli` keeps running, and other programs control the core over its socket.
@@ -270,7 +270,7 @@ Every other crate takes what it needs from the operating system through a hook o
 | `crates/transport` | `driver-info` | What Windows says about a USB adapter and its driver, as plain data: the device with its IDs and status, driver package INFs, packages that a tool such as Zadig generated, the installed driver. `win-sys` reads it; `bt-chips` and the core use it |
 | `crates/platform` | `win-sys` | Win32 APIs without a Rust library: MMCSS, the default audio device (IPolicyConfig), the WLAN API (AFH), power notifications, the Run key, media keys, the pipe's DACL, elevation, the WinUSB driver assignment (SetupAPI), and Windows' own Bluetooth (its radios, paired devices and link keys) |
 | `crates/platform` | `mac-sys` | macOS APIs without a safe Rust library: the scheduling of the audio threads, how an audio device is connected, its volume, the default device, notifications when the devices change, the shared clock, sleep and wake, the power source, the macOS version, the CPU time and threads of the process, its App Nap opt-out, the Wi-Fi channels, the item in the menu bar, the accent color, which apps are recording, the app's notifications, and shortcut keys that work in every app. Empty on other systems |
-| `crates/platform` | `linux-sys` | Linux services without a safe Rust library: raises the priority of the audio threads (through RealtimeKit over D-Bus, or by calling the kernel directly), and uses D-Bus for sleep and wake, the devices paired with the system, media players, desktop notifications and the Wi-Fi frequencies (from NetworkManager). Empty on other systems |
+| `crates/platform` | `linux-sys` | Linux services without a safe Rust library: raises the priority of the audio threads (through RealtimeKit over D-Bus, or by calling the kernel directly), and uses D-Bus for sleep and wake, the devices paired with the system, media players, desktop notifications, the tray icon and the Wi-Fi frequencies (from NetworkManager). Empty on other systems |
 | `crates/platform` | `os-api` | What the core needs from the operating system, as one trait per role (encrypted files, USB adapters, Windows' own Bluetooth, Wi-Fi, power, system information, the process, input, names), and their data types |
 | `crates/platform` | `os-host` | Implements the `os-api` traits: with `win-sys` on Windows, with `mac-sys` on macOS, and with `linux-sys`, the kernel and D-Bus on Linux |
 | `crates/platform` | `ipc` | The protocol types shared by core and window (serde; TypeScript types generated with `ts-rs`), the message framing, and the Unix domain socket for Linux and macOS |
@@ -281,7 +281,7 @@ Every other crate takes what it needs from the operating system through a hook o
 | `crates/app` | `ui-model` | The window's logic without the window: the core's state as the window sees it, translations, formatting and the screens' rules; plain `cargo test` covers all of it |
 | `crates/app` | `ui-host` | The window process's non-UI work: the connection to the core, in-app updates (signatures checked with `minisign-verify`), the service add-on, single-instance handling and the log. Off Windows, there is no service add-on, and updates are announced but not installed |
 | `crates/vendored` | `nusb`, `gpui-pre-windows`, `accesskit-windows` | Third-party crates with BlueCaster's changes, used in place of their crates.io versions |
-| `app/src` | `bluecaster-core-exe` (`app/src/core`) | `bluecaster-core.exe`: core, tray (`tray-icon` on a `tao` event loop), IPC server, `--cli` |
+| `app/src` | `bluecaster-core-exe` (`app/src/core`) | `bluecaster-core.exe`: core, tray (`tray-icon` on a `tao` event loop, D-Bus on Linux), IPC server, `--cli` |
 | `app/src` | `bluecaster-ui` (`app/src/ui`) | `bluecaster.exe`: the screens, controls and theme, built on GPUI (`gpui-kit`), and the tray flyout window. On macOS, the window has a menu bar item (`os/macos`) and no flyout; `os/windows` and `os/portable` hold the code that differs |
 | `app/src` | `bluecaster-driver` (`app/src/driver`) | `bluecaster-driver.exe`: the elevated helper. Its `audio-cable` commands use the crate `audio-cables` from the audio driver's workspace (`drivers/bluecaster-audio/cables`) |
 | `app/src` | `bluecaster-hci-open` (`app/src/hci-open`) | The Linux helper that takes over a controller from the kernel's Bluetooth driver for the core. For a shared adapter, the helper also opens the kernel's device node for virtual controllers |

@@ -48,7 +48,7 @@ Até a versão 2.0.x, o pipe se chamava `\\.\pipe\a2dpwb-<user SID>`. O BlueCast
 
 ### O socket no Linux e no macOS {#socket}
 
-O suporte ao Linux e ao macOS é experimental, e no Linux ainda não há ícone na área de notificação. Inicie o núcleo com `bluecaster-core` e encerre-o com `bluecaster-core --quit`. O núcleo escuta em um socket de domínio Unix do tipo stream:
+O suporte ao Linux e ao macOS é experimental. Inicie o núcleo com `bluecaster-core` e encerre-o com `bluecaster-core --quit`. O núcleo escuta em um socket de domínio Unix do tipo stream:
 
 | Sistema | Caminho |
 |:-------|:-----|
@@ -155,7 +155,7 @@ O cliente não precisa manter um estado próprio. Basta guardar o último snapsh
 | `update` | `update` |
 | `capture` | `capture` |
 | `hid_check` | `hid_checks` e `hid_rolled_back` |
-| `v1_running`, `verbose`, `crashes`, `hotkeys_failed`, `audio_endpoints`, `outputs`, `outputs_channel`, `sink`, `pc_link`, `gaia`, `rate_test`, `hid_devices`, `hid_candidates`, `hid_passkey`, `hid_health` | o campo com esse nome |
+| `v1_running`, `verbose`, `crashes`, `hotkeys_failed`, `tray`, `audio_endpoints`, `outputs`, `outputs_channel`, `sink`, `pc_link`, `gaia`, `rate_test`, `hid_devices`, `hid_candidates`, `hid_passkey`, `hid_health` | o campo com esse nome |
 
 - `stream.state` é um destes valores: `idle`, `connecting`, `streaming`, `reconnecting`, `error`.
 - `stream.message` informa o motivo na forma de uma [chave de mensagem](#errors-and-messages).

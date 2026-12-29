@@ -48,7 +48,7 @@ nav_order: 2.7
 
 ### Linux と macOS のソケット {#socket}
 
-Linux と macOS への対応は実験的なもので、Linux にはトレイアイコンがまだありません。コアは `bluecaster-core` で起動し、`bluecaster-core --quit` で終了します。コアは、Unix ドメインのストリームソケットで待ち受けます。
+Linux と macOS への対応は実験的なものです。コアは `bluecaster-core` で起動し、`bluecaster-core --quit` で終了します。コアは、Unix ドメインのストリームソケットで待ち受けます。
 
 | システム | パス |
 |:-------|:-----|
@@ -155,7 +155,7 @@ sequenceDiagram
 | `update` | `update` |
 | `capture` | `capture` |
 | `hid_check` | `hid_checks` と `hid_rolled_back` |
-| `v1_running`、`verbose`、`crashes`、`hotkeys_failed`、`audio_endpoints`、`outputs`、`outputs_channel`、`sink`、`pc_link`、`gaia`、`rate_test`、`hid_devices`、`hid_candidates`、`hid_passkey`、`hid_health` | 同じ名前のフィールド |
+| `v1_running`、`verbose`、`crashes`、`hotkeys_failed`、`tray`、`audio_endpoints`、`outputs`、`outputs_channel`、`sink`、`pc_link`、`gaia`、`rate_test`、`hid_devices`、`hid_candidates`、`hid_passkey`、`hid_health` | 同じ名前のフィールド |
 
 - `stream.state` は `idle`、`connecting`、`streaming`、`reconnecting`、`error` のいずれかです。
 - その理由は、`stream.message` が[メッセージキー](#errors-and-messages)で示します。

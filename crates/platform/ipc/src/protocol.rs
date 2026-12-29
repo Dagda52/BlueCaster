@@ -3240,6 +3240,11 @@ pub struct Snapshot {
     /// has it. Names as in Settings.hotkeys.
     #[serde(default)]
     pub hotkeys_failed: Vec<String>,
+    /// Linux: the desktop shows the core's tray icon now. It can come and go
+    /// while the core runs. False on the other systems, where the window
+    /// knows without being told.
+    #[serde(default)]
+    pub tray: bool,
     /// The core's codecs as cards, in their default order: what the UI
     /// offers for each. Does not change while the core runs (no event).
     /// Empty: a core before the catalogue.
@@ -4063,6 +4068,9 @@ pub enum Event {
     RateTest(Option<RateTestState>),
     /// The shortcut keys were registered again (state, hotkeys_failed)
     HotkeysFailed(Vec<String>),
+    /// Linux: the desktop shows the core's tray icon, or no longer does
+    /// (state, tray)
+    Tray(bool),
     /// The core is shutting down
     Bye,
     /// Service mode: the user chose Exit (app.close, the tray). The UI
@@ -7145,6 +7153,7 @@ mod tests {
             rate_test: None,
             service_mode: false,
             hotkeys_failed: Vec::new(),
+            tray: false,
             codec_catalogue: vec![CodecCard { id: "sbc".into(), ..Default::default() }],
         })
         .unwrap();

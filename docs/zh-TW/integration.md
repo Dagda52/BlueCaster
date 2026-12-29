@@ -48,7 +48,7 @@ nav_order: 2.7
 
 ### Linux 與 macOS 上的 socket {#socket}
 
-對 Linux 與 macOS 的支援仍為實驗性，Linux 上目前沒有系統匣圖示。請用 `bluecaster-core` 啟動核心，用 `bluecaster-core --quit` 停止核心。核心會在 Unix 網域串流 socket 上接聽：
+對 Linux 與 macOS 的支援仍為實驗性。請用 `bluecaster-core` 啟動核心，用 `bluecaster-core --quit` 停止核心。核心會在 Unix 網域串流 socket 上接聽：
 
 | 系統 | 路徑 |
 |:-------|:-----|
@@ -155,7 +155,7 @@ sequenceDiagram
 | `update` | `update` |
 | `capture` | `capture` |
 | `hid_check` | `hid_checks` 與 `hid_rolled_back` |
-| `v1_running`、`verbose`、`crashes`、`hotkeys_failed`、`audio_endpoints`、`outputs`、`outputs_channel`、`sink`、`pc_link`、`gaia`、`rate_test`、`hid_devices`、`hid_candidates`、`hid_passkey`、`hid_health` | 同名的欄位 |
+| `v1_running`、`verbose`、`crashes`、`hotkeys_failed`、`tray`、`audio_endpoints`、`outputs`、`outputs_channel`、`sink`、`pc_link`、`gaia`、`rate_test`、`hid_devices`、`hid_candidates`、`hid_passkey`、`hid_health` | 同名的欄位 |
 
 - `stream.state` 為 `idle`、`connecting`、`streaming`、`reconnecting`、`error` 之一。
 - `stream.message` 以 [訊息鍵](#errors-and-messages) 說明原因。

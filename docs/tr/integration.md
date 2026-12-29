@@ -48,7 +48,7 @@ Kanalın adı şöyledir:
 
 ### Linux ve macOS'taki yuva {#socket}
 
-Linux ve macOS desteği deneyseldir ve Linux'ta henüz bildirim alanı simgesi yoktur. Çekirdeği `bluecaster-core` ile başlatın ve `bluecaster-core --quit` ile durdurun. Çekirdek, akış türünde bir Unix etki alanı yuvasını dinler:
+Linux ve macOS desteği deneyseldir. Çekirdeği `bluecaster-core` ile başlatın ve `bluecaster-core --quit` ile durdurun. Çekirdek, akış türünde bir Unix etki alanı yuvasını dinler:
 
 | Sistem | Yol |
 |:-------|:-----|
@@ -155,7 +155,7 @@ sequenceDiagram
 | `update` | `update` |
 | `capture` | `capture` |
 | `hid_check` | `hid_checks` ve `hid_rolled_back` |
-| `v1_running`, `verbose`, `crashes`, `hotkeys_failed`, `audio_endpoints`, `outputs`, `outputs_channel`, `sink`, `pc_link`, `gaia`, `rate_test`, `hid_devices`, `hid_candidates`, `hid_passkey`, `hid_health` | aynı adlı alan |
+| `v1_running`, `verbose`, `crashes`, `hotkeys_failed`, `tray`, `audio_endpoints`, `outputs`, `outputs_channel`, `sink`, `pc_link`, `gaia`, `rate_test`, `hid_devices`, `hid_candidates`, `hid_passkey`, `hid_health` | aynı adlı alan |
 
 - `stream.state`, şu değerlerden biridir: `idle`, `connecting`, `streaming`, `reconnecting`, `error`.
 - `stream.message`, nedeni bir [ileti anahtarı](#errors-and-messages) olarak bildirir.

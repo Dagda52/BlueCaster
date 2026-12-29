@@ -344,6 +344,8 @@ BlueCaster 使用适配器期间，系统自带的蓝牙无法使用该适配器
 
 如果安装了软件包，BlueCaster 可以从你登录时起在后台运行。请选择以下方法之一：
 
+- **使用 BlueCaster 窗口**：如果你构建了窗口程序，请开启**设置 > 常规 > 登录时启动**。
+
 - **使用 systemd**：BlueCaster 崩溃后也会自动重启。
 
   ```bash
@@ -466,6 +468,7 @@ target/release/bluecaster-core --cli -d XX:XX:XX:XX:XX:XX --headset-mic
 - **曲目信息**：LE Audio 耳机还可以读取当前曲目的标题、时长和播放位置。
 - **通知**：BlueCaster [在后台运行](integration#socket)时，桌面会在耳机连接或电量不足时显示通知。
 - **睡眠**：计算机从睡眠中唤醒后，BlueCaster 会重新连接耳机。此功能需要 systemd 或 elogind。
+- **系统托盘**：如果桌面带有系统托盘，BlueCaster 会在其中显示图标。你可以通过图标的菜单连接或断开设备，以及退出 BlueCaster。在 GNOME 上，显示托盘图标需要安装扩展。
 
 这些功能尚未在真实的耳机或桌面环境中测试。
 
