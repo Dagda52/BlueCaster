@@ -13,7 +13,7 @@ Adapter und Kopfhörer, die mit BlueCaster im Einsatz waren – aus den Tests de
 ✅ Funktioniert · ⚠️ Funktioniert mit Einschränkungen oder teilweise · ❌ Funktioniert nicht · ❓ Nicht bestätigt
 
 {: .note }
-Haben Sie andere Hardware ausprobiert? Berichten Sie bitte in einem [Issue](https://github.com/SeiyaFunaokaJP/BlueCaster/issues) davon (bei Codecs in [#11](https://github.com/SeiyaFunaokaJP/BlueCaster/issues/11)) und fügen Sie den Text aus **Diagnose > Diagnose kopieren** ein.
+Haben Sie andere Hardware ausprobiert? Senden Sie uns bitte einen [Gerätebericht](https://github.com/SeiyaFunaokaJP/BlueCaster/issues/new?template=device_report.yml). Fügen Sie unter „Notes“ den Text aus **Diagnose > Diagnose kopieren** ein. Er enthält die Angaben zu Chip, Treiber und Firmware.
 
 ## Inhalt
 {: .no_toc .text-delta }

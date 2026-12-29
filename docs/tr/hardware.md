@@ -13,7 +13,7 @@ BlueCaster ile kullanılan bağdaştırıcılar ve kulaklıklar. Liste, gelişti
 ✅ Çalışıyor · ⚠️ Kısıtlamalarla veya kısmen çalışıyor · ❌ Çalışmıyor · ❓ Doğrulanmadı
 
 {: .note }
-Başka bir donanım denediniz mi? Lütfen bir [issue](https://github.com/SeiyaFunaokaJP/BlueCaster/issues) açarak (codec'ler için [#11](https://github.com/SeiyaFunaokaJP/BlueCaster/issues/11) numaralı konuya yazarak) bize bildirin ve **Tanılama > Tanılamayı kopyala** ile kopyalanan metni ekleyin.
+Başka bir donanım denediniz mi? Lütfen bir [cihaz raporu](https://github.com/SeiyaFunaokaJP/BlueCaster/issues/new?template=device_report.yml) gönderin. Yonga, sürücü ve üretici yazılımı bilgilerini eklemek için **Tanılama > Tanılamayı kopyala** ile kopyalanan metni Notes alanına yapıştırın.
 
 ## İçindekiler
 {: .no_toc .text-delta }
