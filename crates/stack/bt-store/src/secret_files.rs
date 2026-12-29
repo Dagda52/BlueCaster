@@ -46,7 +46,12 @@ fn get() -> io::Result<SecretFiles> {
 
 /// What a file holds or is about to ([`crate::saver`])
 pub(crate) fn read(path: &Path) -> io::Result<Vec<u8>> {
-    crate::saver::read(path, |path| (get()?.read)(path))
+    crate::saver::read(path, |path| {
+        let files = get()?;
+        // A plain file of an older version is encrypted as it is read: not
+        // over a newer one
+        crate::saver::alone(path, || (files.read)(path))
+    })
 }
 
 /// Here and now

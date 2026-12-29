@@ -197,7 +197,8 @@ impl FileLinkKeyStore {
         };
         store.shared = Some(shared.to_path_buf());
         // Read now, before audio plays: the changes begin with them
-        let _ = (store.replaced(), refused(shared), Self::load(shared));
+        read_ahead(&store.path);
+        read_ahead(shared);
         store
     }
 
@@ -315,14 +316,21 @@ pub fn forget_except(file: &Path, held: Option<&Path>, addr: &[u8; 6]) {
     let saver = Saver::running();
     for f in std::iter::once(file.to_path_buf()).chain(adapter_files(file)) {
         if Some(f.as_path()) != held {
-            // Into memory, if it is kept there: the lock is not held for that
-            drop(FileLinkKeyStore::load(&f));
+            if saver.is_some() {
+                read_ahead(&f);
+            }
             let _one = changing();
             FileLinkKeyStore::open(&f).saved_by(saver.clone()).drop_key(addr);
         }
     }
     let _one = changing();
     set_refused(file, addr, false, saver.as_ref());
+}
+
+/// Reads a link key file and those beside it into memory, so that nobody
+/// holds the [`CHANGE_LOCK`] while the disk is read
+fn read_ahead(file: &Path) {
+    let _ = (FileLinkKeyStore::load(file), FileLinkKeyStore::load(&file.with_file_name(REPLACED_FILE)), refused(file));
 }
 
 /// The devices of [`REFUSED_FILE`] beside the shared file `shared`
@@ -373,6 +381,9 @@ pub fn store_for_adapter(file: &Path, local: Option<&[u8; 6]>, addr: &[u8; 6], k
 pub fn store(file: &Path, addr: &[u8; 6], key: &[u8; 16], key_type: i32) {
     // Dropped last, which waits for the disk
     let saver = Saver::running();
+    if saver.is_some() {
+        read_ahead(file);
+    }
     let _one = changing();
     FileLinkKeyStore::open(file).saved_by(saver.clone()).put_key(addr, key, key_type);
 }

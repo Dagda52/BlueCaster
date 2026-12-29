@@ -13,14 +13,19 @@
 //! reads ([`read`]), so nobody sees a file as it was before. Many changes
 //! begin with a read of the same file. That can take as long as a write: a
 //! virus scanner looks at a file that was just written, and a secret one is
-//! decrypted. So what was read stays in memory, too, until the file on the
-//! disk is another one or the last [`Saver`] goes. Without a [`Saver`] every
-//! read is one of the disk.
+//! decrypted. So what was read or written stays in memory, too, until the
+//! file on the disk is another one or the stack stops. Without a [`Saver`]
+//! every read is one of the disk.
+//!
+//! Another process may write a file so soon after this one that its time and
+//! size stay the same. So the thread reads a file that is that new once more
+//! a little later ([`READ_AGAIN`]).
 
 use std::collections::VecDeque;
 use std::io;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::time::{Duration, Instant, SystemTime};
 
@@ -53,8 +58,7 @@ type Version = (SystemTime, u64);
 
 /// Two writes this close may give a file the same time (FAT counts in 2 s)
 const SAME_TIME: Duration = Duration::from_secs(2);
-/// After a write, when the file is read into memory again: before somebody
-/// needs it who cannot wait
+/// When a file is read again that was that new
 const READ_AGAIN: Duration = Duration::from_secs(5);
 
 /// A file that was read
@@ -72,10 +76,14 @@ struct State {
     /// What is being done, by the thread or a caller of [`write`]. Never two
     /// of the same file.
     writing: Vec<Step>,
+    /// The files that are read under [`alone`]
+    reading: Vec<PathBuf>,
     /// The thread runs
     started: bool,
     /// How many [`Saver`]s there are
     savers: usize,
+    /// How many of them belong to a running stack. 0: nothing is kept.
+    keepers: usize,
     known: Vec<Known>,
     generation: u64,
     read_again: Vec<(PathBuf, Instant)>,
@@ -88,8 +96,13 @@ impl State {
         Some(step.content.clone().filter(|_| step.path == path))
     }
 
-    fn is_writing(&self, step: &Step) -> bool {
-        self.writing.iter().any(|w| w.is_of(&step.path) || step.from.as_deref().is_some_and(|f| w.is_of(f)))
+    /// Somebody writes the file, or reads it alone
+    fn is_busy(&self, path: &Path) -> bool {
+        self.writing.iter().any(|w| w.is_of(path)) || self.reading.iter().any(|r| r == path)
+    }
+
+    fn can_begin(&self, step: &Step) -> bool {
+        !self.is_busy(&step.path) && !step.from.as_deref().is_some_and(|f| self.is_busy(f))
     }
 
     fn next_generation(&mut self) -> u64 {
@@ -106,13 +119,23 @@ impl State {
         &mut self.known[i]
     }
 
-    /// The file on the disk may be another one now
-    fn changed(&mut self, path: &Path) {
+    /// This is on the disk now; None: it is not known what is
+    fn changed(&mut self, path: &Path, content: Option<(Version, Arc<[u8]>)>) {
         let generation = self.next_generation();
         let Some(k) = self.known.iter_mut().find(|k| k.path == path) else { return };
-        (k.generation, k.content) = (generation, None);
+        k.generation = generation;
+        self.keep(path, generation, content);
+    }
+
+    /// Unless the file was changed after that `generation`
+    fn keep(&mut self, path: &Path, generation: u64, content: Option<(Version, Arc<[u8]>)>) {
+        let Some(k) = self.known.iter_mut().find(|k| k.path == path && k.generation == generation) else { return };
         self.read_again.retain(|r| r.0 != path);
-        self.read_again.push((path.to_path_buf(), Instant::now() + READ_AGAIN));
+        if content.as_ref().is_some_and(|(version, _)| !is_settled(version)) {
+            self.read_again.push((path.to_path_buf(), Instant::now() + READ_AGAIN));
+            SHARED.moved.notify_all();
+        }
+        k.content = content;
     }
 
     fn clear(&mut self) {
@@ -130,8 +153,10 @@ static SHARED: Shared = Shared {
     state: Mutex::new(State {
         changes: VecDeque::new(),
         writing: Vec::new(),
+        reading: Vec::new(),
         started: false,
         savers: 0,
+        keepers: 0,
         known: Vec::new(),
         generation: 0,
         read_again: Vec::new(),
@@ -150,9 +175,11 @@ impl Shared {
 }
 
 /// The right to hand files over: the thread runs. Everything handed over is
-/// on the disk once this is dropped, and with the last one goes what was
-/// kept in memory.
-pub struct Saver(());
+/// on the disk once this is dropped.
+pub struct Saver {
+    /// The files stay in memory for this one ([`State::keepers`])
+    keeps: AtomicBool,
+}
 
 impl Saver {
     pub fn start() -> io::Result<Saver> {
@@ -162,7 +189,8 @@ impl Saver {
             s.started = true;
         }
         s.savers += 1;
-        Ok(Saver(()))
+        s.keepers += 1;
+        Ok(Saver { keeps: AtomicBool::new(true) })
     }
 
     /// For a caller without one: if there is any, the disk is waited for when
@@ -171,7 +199,7 @@ impl Saver {
         let mut s = SHARED.lock();
         (s.savers > 0).then(|| {
             s.savers += 1;
-            Arc::new(Saver(()))
+            Arc::new(Saver { keeps: AtomicBool::new(false) })
         })
     }
 
@@ -181,11 +209,17 @@ impl Saver {
         settle();
     }
 
-    /// [`wait`](Self::wait), and nothing of the files stays in memory: the
-    /// stack stops
+    /// [`wait`](Self::wait), and nothing of the files is kept in memory for
+    /// this one any more: the stack stops
     pub fn finish(&self) {
         settle();
-        SHARED.lock().clear();
+        let mut s = SHARED.lock();
+        if self.keeps.swap(false, Ordering::Relaxed) {
+            s.keepers -= 1;
+            if s.keepers == 0 {
+                s.clear();
+            }
+        }
     }
 
     /// Never waits for the disk
@@ -211,54 +245,57 @@ impl Saver {
 
 impl Drop for Saver {
     fn drop(&mut self) {
-        self.wait();
-        let mut s = SHARED.lock();
-        s.savers -= 1;
-        if s.savers == 0 {
-            s.clear();
-        }
+        self.finish();
+        SHARED.lock().savers -= 1;
     }
 }
 
 /// A step that is being done. It ends with this, also if a write panics.
-struct Doing(Step);
+struct Doing {
+    step: Step,
+    /// The disk has it now
+    done: bool,
+}
 
 impl Doing {
     fn begin(s: &mut State, step: Step) -> Doing {
         s.writing.push(step.clone());
-        Doing(step)
+        Doing { step, done: false }
     }
 }
 
 impl Drop for Doing {
     fn drop(&mut self) {
+        let Step { path, content, from } = &self.step;
+        let on_disk = content.clone().filter(|_| self.done).and_then(|data| Some((version(path)?, data)));
         let mut s = SHARED.lock();
-        s.changed(&self.0.path);
-        if let Some(from) = &self.0.from {
-            s.changed(from);
+        s.changed(path, on_disk);
+        if let Some(from) = from {
+            s.changed(from, None);
         }
-        s.writing.retain(|w| w.path != self.0.path);
+        s.writing.retain(|w| w.path != *path);
         SHARED.moved.notify_all();
     }
 }
 
 fn run() {
     loop {
-        let (doing, write) = next();
-        let Step { path, content, from } = &doing.0;
+        let (mut doing, write) = next();
+        let Step { path, content, from } = &doing.step;
         let done = catch_unwind(AssertUnwindSafe(|| match content {
             Some(data) => {
-                if write(path, data).is_ok()
-                    && let Some(from) = from
-                {
+                let done = write(path, data).is_ok();
+                if let Some(from) = from.as_ref().filter(|_| done) {
                     let _ = std::fs::remove_file(from);
                 }
+                done
             }
-            None => drop(std::fs::remove_file(path)),
+            None => std::fs::remove_file(path).is_ok(),
         }));
-        if done.is_err() {
+        doing.done = done.unwrap_or_else(|_| {
             tracing::error!("pairing files: the write of one failed inside the program");
-        }
+            false
+        });
     }
 }
 
@@ -266,7 +303,7 @@ fn run() {
 fn next() -> (Doing, Write) {
     let mut s = SHARED.lock();
     loop {
-        if s.changes.front().is_some_and(|c| !s.is_writing(&c.0))
+        if s.changes.front().is_some_and(|c| s.can_begin(&c.0))
             && let Some((step, write)) = s.changes.pop_front()
         {
             return (Doing::begin(&mut s, step), write);
@@ -277,10 +314,10 @@ fn next() -> (Doing, Write) {
         s = match due {
             Some(Duration::ZERO) => {
                 let (path, _) = s.read_again.remove(0);
-                let disk = s.known.iter().find(|k| k.path == path).map(|k| k.disk);
+                let known = s.known.iter().find(|k| k.path == path).map(|k| (k.disk, k.generation));
                 drop(s);
-                if let Some(disk) = disk {
-                    let _ = catch_unwind(|| read(&path, disk));
+                if let Some((disk, generation)) = known {
+                    let _ = catch_unwind(|| read_disk(&path, disk, generation));
                 }
                 SHARED.lock()
             }
@@ -299,14 +336,14 @@ pub fn settle() {
 /// Begins a change on the caller's thread, after the ones that wait for the
 /// disk or are being made
 fn begin(path: &Path, content: Content) -> Doing {
-    let mut s = SHARED.wait_while(|s| s.change_of(path).is_some());
+    let mut s = SHARED.wait_while(|s| s.change_of(path).is_some() || s.is_busy(path));
     Doing::begin(&mut s, Step { path: path.to_path_buf(), content, from: None })
 }
 
 /// Here and now
 pub(crate) fn write<E>(path: &Path, data: &[u8], write: impl FnOnce(&Path, &[u8]) -> Result<(), E>) -> Result<(), E> {
-    let _doing = begin(path, Some(data.into()));
-    write(path, data)
+    let mut doing = begin(path, Some(data.into()));
+    write(path, data).inspect(|()| doing.done = true)
 }
 
 /// Removes the file, here and now
@@ -337,37 +374,67 @@ fn version(path: &Path) -> Option<Version> {
     Some((file.modified().ok()?, file.len()))
 }
 
+/// A write from now on gives the file another time
+fn is_settled(version: &Version) -> bool {
+    let now = SystemTime::now();
+    now.duration_since(version.0).unwrap_or_else(|e| e.duration()) > SAME_TIME
+}
+
 /// The file's latest content: what waits for the disk, what is known of the
 /// file, or else what `disk` reads
 pub(crate) fn read(path: &Path, disk: Disk) -> io::Result<Vec<u8>> {
-    if SHARED.lock().savers == 0 {
-        return disk(path);
-    }
-    if let Some(content) = waiting(path) {
-        return content.map(|data| data.to_vec()).ok_or_else(|| io::ErrorKind::NotFound.into());
-    }
-    // From before the read: a change of another process meanwhile shows
-    let version = version(path);
-    let generation = {
+    let mut before = None;
+    loop {
+        let version = version(path);
         let mut s = SHARED.lock();
+        if s.savers == 0 {
+            break;
+        }
+        if let Some(content) = s.change_of(path) {
+            return content.map(|data| data.to_vec()).ok_or_else(|| io::ErrorKind::NotFound.into());
+        }
+        if s.keepers == 0 {
+            break;
+        }
         let known = s.known(path, disk);
         match &known.content {
             Some((v, data)) if Some(*v) == version => return Ok(data.to_vec()),
-            _ => known.content = None,
-        }
-        known.generation
-    };
-    // Another process may write it again without a new time
-    let settled = |v: &Version| SystemTime::now().duration_since(v.0).is_ok_and(|age| age > SAME_TIME);
-    let version = version.filter(settled);
-    let data = disk(path)?;
-    if let Some(version) = version {
-        let mut s = SHARED.lock();
-        if let Some(k) = s.known.iter_mut().find(|k| k.path == path && k.generation == generation) {
-            k.content = Some((version, data.as_slice().into()));
+            // Written since its version was asked for
+            _ if before != Some(known.generation) => before = Some(known.generation),
+            _ => {
+                known.content = None;
+                let generation = known.generation;
+                drop(s);
+                return read_disk(path, disk, generation);
+            }
         }
     }
-    Ok(data)
+    disk(path)
+}
+
+/// Reads the file, and keeps it unless it was changed after `generation`
+fn read_disk(path: &Path, disk: Disk, generation: u64) -> io::Result<Vec<u8>> {
+    let before = version(path);
+    let data = disk(path);
+    // The read may have encrypted an old file
+    let after = version(path).filter(|v| before == Some(*v) || !is_settled(v));
+    let content = data.as_ref().ok().and_then(|data| Some((after?, data.as_slice().into())));
+    SHARED.lock().keep(path, generation, content);
+    data
+}
+
+/// Reads the file while nobody writes it: `read` may write it itself
+pub(crate) fn alone<R>(path: &Path, read: impl FnOnce() -> R) -> R {
+    struct Reading<'a>(&'a Path);
+    impl Drop for Reading<'_> {
+        fn drop(&mut self) {
+            SHARED.lock().reading.retain(|r| r != self.0);
+            SHARED.moved.notify_all();
+        }
+    }
+    SHARED.wait_while(|s| s.is_busy(path)).reading.push(path.to_path_buf());
+    let _reading = Reading(path);
+    read()
 }
 
 pub(crate) fn exists(path: &Path) -> bool {
@@ -460,8 +527,7 @@ mod tests {
         let before = SystemTime::now() - Duration::from_secs(60);
         assert_eq!(get(), (None, 1));
         std::fs::write(&file, [1]).unwrap();
-        // Just written: a second write may not show
-        assert_eq!((get(), get()), ((of(&[1]), 1), (of(&[1]), 1)));
+        assert_eq!((get(), get()), ((of(&[1]), 1), (of(&[1]), 0)));
         dated(&file, before);
         assert_eq!((get(), get()), ((of(&[1]), 1), (of(&[1]), 0)));
         // By another process, with another size or time
@@ -477,6 +543,9 @@ mod tests {
             Ok::<(), ()>(())
         })
         .unwrap();
+        assert_eq!(get(), (of(&[4, 5]), 0));
+        // Not what a write had that failed
+        write(&file, &[6, 7], |_, _| Err(())).unwrap_err();
         assert_eq!((get(), get()), ((of(&[4, 5]), 1), (of(&[4, 5]), 0)));
         // Gone, and nothing of it is left in memory
         std::fs::remove_file(&file).unwrap();
@@ -508,18 +577,22 @@ mod tests {
         let _ = std::fs::remove_file(&file);
     }
 
+    /// Another process's write that no time and size shows
     #[test]
-    fn a_file_is_read_into_memory_again_after_a_write() {
+    fn a_new_file_is_read_again_a_little_later() {
         let (file, saver) = (temp("again"), started());
         let get = || read(&file, |path| std::fs::read(path)).ok();
         assert_eq!(get(), None);
         save(Some(&saver), &file, vec![1], to_disk);
-        let known = || SHARED.lock().known.iter().any(|k| k.path == file && k.content.is_some());
+        saver.wait();
+        let time = std::fs::metadata(&file).unwrap().modified().unwrap();
+        std::fs::write(&file, [2]).unwrap();
+        dated(&file, time);
         let until = Instant::now() + 4 * READ_AGAIN;
-        while !known() && Instant::now() < until {
+        while get() != Some(vec![2]) && Instant::now() < until {
             std::thread::sleep(Duration::from_millis(50));
         }
-        assert!(known());
+        assert_eq!(get(), Some(vec![2]));
         let _ = std::fs::remove_file(&file);
     }
 
