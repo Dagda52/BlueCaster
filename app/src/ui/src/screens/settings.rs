@@ -21,6 +21,7 @@ use ui_model::t;
 use crate::app::{self, NoticeKind};
 use crate::core::Core;
 use crate::host::{self, HostState, UpdatePhase, UpdateUnavailable};
+use crate::offers::Offers;
 use crate::screens::shortcut_keys;
 use crate::theme;
 use crate::theme::ActivePalette as _;
@@ -119,6 +120,15 @@ impl Tab {
             Tab::Advanced => IconName::Wrench,
         }
     }
+
+    /// The system has something for it
+    fn offered(self, offers: &Offers) -> bool {
+        match self {
+            Tab::Shortcuts => offers.shortcut_keys,
+            Tab::Updates => offers.updates,
+            Tab::General | Tab::Advanced => true,
+        }
+    }
 }
 
 /// Where the flyout opens from
@@ -186,7 +196,7 @@ impl Settings {
     }
 
     fn open_asked_updates(&mut self, cx: &mut Context<Self>) {
-        if app::state(cx).update(cx, |s, _| s.take_settings_updates()) {
+        if app::state(cx).update(cx, |s, _| s.take_settings_updates()) && Tab::Updates.offered(&host::offers(cx)) {
             self.select_tab(Tab::Updates, cx);
         }
     }
@@ -702,7 +712,7 @@ impl Render for Settings {
         let offers = host::offers(cx);
         let tabs = Tab::ALL
             .into_iter()
-            .filter(|tab| *tab != Tab::Shortcuts || offers.shortcut_keys)
+            .filter(|tab| tab.offered(&offers))
             .map(|tab| Choice::new(tab, tab.name()).icon(tab.icon()))
             .collect();
         let panel = div().flex().flex_col().gap(theme::S4);

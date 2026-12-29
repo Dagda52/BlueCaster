@@ -527,5 +527,5 @@ Ao desativar o Bluetooth, todos os dispositivos Bluetooth são desconectados do 
 
 - **Barra de menus:** O BlueCaster tem um ícone na barra de menus em vez do ícone na área de notificação. O menu mostra o status da conexão e o nível da bateria. Pelo menu, você também pode conectar ou desconectar um dispositivo, mudar o controle de ruído, abrir ou encerrar o BlueCaster.
 - **Ao fechar a janela:** O áudio continua e o BlueCaster permanece no Dock. Para encerrar o BlueCaster, escolha **Sair do BlueCaster** ou pressione Cmd+Q.
-- **Atualizações:** No macOS, o BlueCaster não consegue se atualizar sozinho. Substitua o aplicativo pela nova versão.
+- **Atualizações:** No macOS, o BlueCaster não verifica se há atualizações. Para atualizar, substitua o aplicativo pela nova versão.
 - **Ainda não disponível:** Envio do som de um único aplicativo e os botões de reproduzir/pausar e de troca de faixa dos fones de ouvido.

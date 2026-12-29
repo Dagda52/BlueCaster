@@ -402,7 +402,7 @@ Linux'ta Windows'a göre şunlar farklıdır:
 - **Çıkış kaynağı:** **Sistem varsayılanı**'nı, bir ses cihazını, bir uygulamayı veya **BlueCaster** sanal cihazını seçin. Sanal cihazı seçerseniz sesi yalnızca kulaklığınızdan duyarsınız. Sanal kablo gerekmez. Ses yakalamak için [PipeWire](setup#linux-sound) gerekir.
 - **Ses düzeyi:** **Windows ses düzeyi eşitleme** seçeneğinin adı **Sistem ses düzeyi eşitleme** olarak görünür.
 - **Kulaklık düğmeleri:** Düğmeler, o anda çalan medya oynatıcıyı veya en son kullandığınız oynatıcıyı denetler. Oynatıcının, masaüstünüzün medya denetimlerini desteklemesi gerekir.
-- **Güncelleştirmeler:** BlueCaster, Linux'ta kendini güncelleştiremez. Yeni sürümü kaynak koddan derleyin.
+- **Güncelleştirmeler:** BlueCaster, Linux'ta güncelleştirmeleri denetlemez. Güncelleştirmek için yeni sürümü kaynak koddan derleyin.
 - **Ayarlar klasörü:** BlueCaster ayarlarını `~/.config/bluecaster` klasöründe saklar.
 - **Sürücüler:** Linux'ta sürücü gerekmez. Bu nedenle BlueCaster'da sürücü düğmeleri bulunmaz ve Windows'taki eşleştirmeler içe aktarılamaz.
 - **Henüz kullanılamayanlar:** Kısayol tuşları ve kulaklık mikrofonunun pencereden kullanılması. Mikrofonu kullanmak için BlueCaster'ı [komut satırından](setup#linux-microphone) çalıştırın.
@@ -421,7 +421,7 @@ Mac'te Windows'a göre şunlar farklıdır:
 - **Bildirimler:** BlueCaster ilk kez bildirim göstereceğinde macOS izninizi ister. Bildirimlere izin vermezseniz **Ayarlar** bölümünde bildirim seçenekleri görünmez. Seçiminizi **Sistem Ayarları > Bildirimler** bölümünde değiştirebilirsiniz.
 - **Çıkış kaynağı:** **Sistem varsayılanı**'nı, bir ses cihazını veya bir sanal cihazı seçin. BlueCaster tek bir uygulamanın sesini gönderemez. USB kulaklık seti gibi mikrofonu da olan bir çıkış cihazının sesini de gönderemez.
 - **Ses düzeyi:** **Windows ses düzeyi eşitleme** seçeneğinin adı **Sistem ses düzeyi eşitleme** olarak görünür.
-- **Güncelleştirmeler:** BlueCaster, macOS'ta kendini güncelleştiremez. Uygulamayı yeni sürümle değiştirin.
+- **Güncelleştirmeler:** BlueCaster, macOS'ta güncelleştirmeleri denetlemez. Güncelleştirmek için uygulamayı yeni sürümle değiştirin.
 - **Ayarlar klasörü:** BlueCaster ayarlarını `~/Library/Application Support/BlueCaster` klasöründe saklar.
 - **Sürücüler:** macOS'ta sürücü gerekmez. Bu nedenle BlueCaster'da sürücü düğmeleri bulunmaz ve Windows'taki eşleştirmeler içe aktarılamaz.
 - **Henüz kullanılamayanlar:** Tek bir uygulamanın sesini gönderme, kulaklığın oynat/duraklat ve parça düğmeleri.

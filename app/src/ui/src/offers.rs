@@ -20,6 +20,10 @@ pub struct Offers {
     pub autostart: bool,
     /// Notifications of the system's: a device connected, a battery low
     pub notifications: bool,
+    /// Releases have files for this system, so a check for updates can find
+    /// something. This covers the window only: off Windows, the core has no
+    /// check at its start yet (app/src/core/src/portable/headless.rs).
+    pub updates: bool,
     /// Shortcut keys that work in every application
     pub shortcut_keys: bool,
     /// The headphones' buttons reach the player that plays
@@ -52,6 +56,7 @@ impl Offers {
         menu_bar: false,
         autostart: true,
         notifications: true,
+        updates: true,
         shortcut_keys: true,
         media_keys: true,
         volume_sync: true,
@@ -72,6 +77,7 @@ impl Offers {
         autostart: cfg!(any(target_os = "macos", target_os = "linux")),
         // macOS turns them on once it knows the permission (os/macos)
         notifications: cfg!(target_os = "linux"),
+        updates: false,
         shortcut_keys: cfg!(target_os = "macos"),
         media_keys: cfg!(target_os = "linux"),
         volume_sync: cfg!(any(target_os = "macos", target_os = "linux")),
@@ -88,6 +94,7 @@ impl Offers {
         match id {
             "dev-feature-tray-battery" => self.tray && !self.desktop_tray,
             "dev-hide-cable-warning" => self.cables,
+            "dev-include-alphas" => self.updates,
             "dev-volume-mixer" | "dev-feature-own-cable" => self.windows_tools,
             "dev-feature-peripherals" => self.peripherals,
             ui_model::view::developer::OWN_DRIVER_SWITCH

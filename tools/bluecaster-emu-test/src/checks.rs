@@ -74,7 +74,11 @@ fn scan(log: &str, check: &ScanCheck, outcome: &mut Outcome) {
     };
     let start = first("starting inquiry");
     let mut judge = |what: &str, pattern: String, most: f64| {
-        let after = start.zip(first(&pattern)).map(|(start, at)| (at - start).rem_euclid(DAY_S));
+        let after = start.zip(first(&pattern)).map(|(start, at)| {
+            // Past midnight, or before the inquiry: the LE scan starts first
+            let after = (at - start).rem_euclid(DAY_S);
+            if after > DAY_S / 2.0 { 0.0 } else { after }
+        });
         let text = after.map_or("never".to_string(), |s| format!("{s:.2} s after the inquiry started"));
         if after.is_none_or(|s| s > most) {
             failures.push(format!("{what} {text} (at most {most} s)"));
@@ -420,6 +424,9 @@ mod tests {
         assert_eq!(scanned(&good.replace("RSSI -55  (", "("), false, false).len(), 1);
         assert_eq!(scanned(&good.replace("Sink  CoD", "Si  CoD"), false, false).len(), 1);
         let le = row.replace("(audio)", "(LE Audio)");
+        // The LE scan started first and found them before the inquiry began
+        let early = at(0.99, "LE Audio: found BlueCaster Test Sink (00:A2:D0:00:00:02)") + &good + &le;
+        assert_eq!(scanned(&early, false, true), Vec::<String>::new());
         assert_eq!(scanned(&(good.clone() + &le), false, false).len(), 1, "with LE Audio off");
         let missing = scanned(&good, false, true);
         assert_eq!(missing.len(), 2, "{missing:?}");

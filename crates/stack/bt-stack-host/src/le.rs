@@ -709,13 +709,14 @@ impl StackHost {
         &self,
         addr: LeAddr,
         name: &str,
+        within: Duration,
         timeout: Duration,
         link: LeLinkParams,
     ) -> Result<LeDeviceId, (String, u8)> {
         let LeLinkParams { interval, latency, supervision_timeout } = link;
         let params =
             ConnectionParams { interval_min: interval, interval_max: interval, latency, timeout: supervision_timeout };
-        self.connect_with(addr, name, timeout, timeout, How::Paired, true, (params, 0))
+        self.connect_with(addr, name, within, timeout, How::Paired, true, (params, 0))
     }
 
     /// `first`: the link's parameters, and how often one that fails to be
