@@ -1,5 +1,8 @@
 //! The link keys: one store, asked by the stack's thread when a device
-//! authenticates and by the calls of `Pairing`
+//! authenticates and by the calls of `Pairing`. That thread also stores them,
+//! while other headphones may play, so the files are written on the thread of
+//! the [`Saver`]. The calls that change keys for a user wait for it
+//! ([`Keys::wait_saved`]).
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -8,6 +11,7 @@ use bt_api::store::LinkKeyStore;
 use bt_api::{LeAddr, addr_str};
 use bt_stack::BdAddr;
 use bt_store::link_keys::{self, FileLinkKeyStore};
+use bt_store::saver::Saver;
 
 use crate::bonds::Bonds;
 use crate::state::{Addr, lock};
@@ -40,21 +44,32 @@ pub struct Keys {
     /// The file all adapters share
     file: Option<Arc<Path>>,
     store: Arc<Mutex<Box<dyn LinkKeyStore + Send>>>,
+    /// Writes the files; None: a change waits until they are written
+    saver: Option<Arc<Saver>>,
 }
 
 impl Keys {
-    pub fn new(file: Option<PathBuf>) -> Keys {
+    pub fn new(file: Option<PathBuf>, saver: Option<Arc<Saver>>) -> Keys {
         let store: Box<dyn LinkKeyStore + Send> = match &file {
-            Some(f) => Box::new(FileLinkKeyStore::open(f)),
+            Some(f) => Box::new(FileLinkKeyStore::open(f).saved_by(saver.clone())),
             None => Box::<Memory>::default(),
         };
-        Keys { file: file.map(Into::into), store: Arc::new(Mutex::new(store)) }
+        Keys { file: file.map(Into::into), store: Arc::new(Mutex::new(store)), saver }
     }
 
     /// The adapter's address is known: its own keys from now on
     pub fn open_for_adapter(&self, local: Addr) {
         if let Some(file) = &self.file {
-            *lock(&self.store) = Box::new(FileLinkKeyStore::open_for_adapter(file, &local));
+            let own = FileLinkKeyStore::open_for_adapter(file, &local);
+            *lock(&self.store) = Box::new(own.saved_by(self.saver.clone()));
+        }
+    }
+
+    /// The changes so far are on the disk after this. Not for a thread that
+    /// paces audio.
+    pub fn wait_saved(&self) {
+        if let Some(saver) = &self.saver {
+            saver.wait();
         }
     }
 
@@ -64,9 +79,11 @@ impl Keys {
         f(&mut **lock(&self.store))
     }
 
-    /// Drops the key from this adapter's file and every other one's
+    /// Drops the key from this adapter's file and every other one's, and
+    /// waits for the disk
     pub fn forget(&self, addr: Addr, local: Option<Addr>) {
         self.with(|k| k.delete(&addr));
+        self.wait_saved();
         if let Some(file) = self.file.as_deref() {
             let held = local.map(|l| link_keys::adapter_file(file, &l));
             link_keys::forget_except(file, Some(held.as_deref().unwrap_or(file)), &addr);

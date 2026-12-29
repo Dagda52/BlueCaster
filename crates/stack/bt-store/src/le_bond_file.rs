@@ -17,7 +17,7 @@ use std::sync::Arc;
 
 use bt_api::store::TlvStore;
 
-use crate::saver::Saver;
+use crate::saver::{self, Saver};
 
 /// The target of this module's log lines: its path from when it was in
 /// bt-host, which the diagnostics match on
@@ -151,6 +151,7 @@ pub fn forget(path: &Path, addr: &[u8; 6]) -> std::io::Result<usize> {
 /// not keep the bond in the files after it: every file is tried, then the
 /// first error is returned.
 pub fn forget_except(path: &Path, held: Option<&Path>, addr: &[u8; 6]) -> std::io::Result<usize> {
+    saver::settle();
     let mut dropped = 0;
     let mut failed = None;
     for file in std::iter::once(path.to_path_buf()).chain(adapter_files(path)) {
@@ -173,7 +174,7 @@ pub fn forget_except(path: &Path, held: Option<&Path>, addr: &[u8; 6]) -> std::i
 /// the shared file `shared` for an adapter that has none yet (None: the
 /// adapter is not known). Err as [`read`].
 pub fn read_for_adapter(shared: &Path, local: Option<&[u8; 6]>) -> std::io::Result<Vec<StoredLeBond>> {
-    match local.map(|l| adapter_file(shared, l)).filter(|own| own.exists()) {
+    match local.map(|l| adapter_file(shared, l)).filter(|own| saver::exists(own)) {
         Some(own) => read(&own),
         None => read(shared),
     }
@@ -204,10 +205,9 @@ pub struct TlvFile {
     saver: Option<Arc<Saver>>,
 }
 
-pub(crate) fn write(path: &Path, data: &[u8]) {
-    if let Err(e) = crate::secret_files::write(path, data) {
-        tracing::error!(target: LOG_TARGET, "LE Audio: cannot write the bonds file: {e}");
-    }
+fn write(path: &Path, data: &[u8]) -> Result<(), ()> {
+    crate::secret_files::write(path, data)
+        .map_err(|e| tracing::error!(target: LOG_TARGET, "LE Audio: cannot write the bonds file: {e}"))
 }
 
 impl TlvFile {
@@ -239,7 +239,7 @@ impl TlvFile {
     /// them; another adapter re-pairs a device whose keys were not its own.
     pub fn open_for_adapter(shared: &Path, local: &[u8; 6]) -> TlvFile {
         let path = adapter_file(shared, local);
-        if path.exists() {
+        if saver::exists(&path) {
             let file = TlvFile::open(&path);
             tracing::info!(target: LOG_TARGET, "LE Audio: the bonds of this adapter, its own file");
             return file;
@@ -254,11 +254,7 @@ impl TlvFile {
     }
 
     fn save(&self) {
-        let data = format(&self.entries);
-        match &self.saver {
-            Some(saver) => saver.save(&self.path, data),
-            None => write(&self.path, &data),
-        }
+        saver::save(self.saver.as_ref(), &self.path, format(&self.entries), write);
     }
 }
 

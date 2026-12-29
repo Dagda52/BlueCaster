@@ -44,10 +44,14 @@ fn get() -> io::Result<SecretFiles> {
     })
 }
 
+/// What a file holds or is about to ([`crate::saver`])
 pub(crate) fn read(path: &Path) -> io::Result<Vec<u8>> {
-    (get()?.read)(path)
+    crate::saver::read(path, |path| (get()?.read)(path))
 }
 
+/// Here and now. Of a file that [`crate::saver`] may save too, only from
+/// there or after [`crate::saver::settle`].
 pub(crate) fn write(path: &Path, data: &[u8]) -> io::Result<()> {
-    (get()?.write)(path, data)
+    crate::saver::changed(path);
+    (get()?.write)(path, data).inspect(|()| crate::saver::changed(path))
 }

@@ -2068,7 +2068,7 @@ impl<'a> LeCtx<'a> {
         let (Some(file), Some((addr, _))) = (self.core.gatt_cache_file.clone(), d_identity(self, id)) else {
             return;
         };
-        if super::gatt_cache::remove(&file, &addr) {
+        if super::gatt_cache::remove(&file, &addr, None) {
             tracing::info!("LE Audio: {addr}: kept services dropped ({why})");
         }
     }
@@ -2145,7 +2145,7 @@ impl<'a> LeCtx<'a> {
             } else {
                 "discovered on every connection"
             };
-            if !super::gatt_cache::store(&file, db.clone()) && !services.iter().any(|s| s.primary) {
+            if !super::gatt_cache::store(&file, db.clone(), None) && !services.iter().any(|s| s.primary) {
                 tracing::info!("LE Audio: device {}: discovery found no service, the kept ones stay", id.0);
             }
             match super::gatt_cache::hash_handle(&services) {
@@ -2157,7 +2157,7 @@ impl<'a> LeCtx<'a> {
                         match hash {
                             Some(_) => {
                                 tracing::info!("LE Audio: {}: services kept with their Database Hash", db.address);
-                                super::gatt_cache::store(&file, super::gatt_cache::CachedDb { hash, ..db });
+                                super::gatt_cache::store(&file, super::gatt_cache::CachedDb { hash, ..db }, None);
                             }
                             None => tracing::info!(
                                 "LE Audio: {}: no usable Database Hash (0x{status:02x}, {} bytes): {kept_without}",
