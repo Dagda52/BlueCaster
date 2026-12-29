@@ -3,7 +3,9 @@
 //! The system may set the wall clock while the stack runs, and on some
 //! machines does so again and again. Whoever reads a capture takes the pace
 //! of a stream from its times, so the wall clock only says when a run of the
-//! stack began. From then on the monotonic clock counts.
+//! stack began. From then on the monotonic clock counts. If the wall clock
+//! was wrong then, all times are: a note in each file tells by how much
+//! ([`Clock::note`]).
 //!
 //! The emulated devices' captures do the same with code of their own: they
 //! share none with BlueCaster.
@@ -21,10 +23,14 @@ pub(super) struct Clock {
     began: Instant,
 }
 
-/// Reads the wall clock, the only time it is
+fn wall_clock() -> Duration {
+    SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default()
+}
+
+/// Reads the wall clock
 impl Default for Clock {
     fn default() -> Clock {
-        Clock { wall: SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default(), began: Instant::now() }
+        Clock { wall: wall_clock(), began: Instant::now() }
     }
 }
 
@@ -39,8 +45,23 @@ impl Clock {
         self.stamp(Instant::now())
     }
 
+    /// How far the wall clock is from these times now. The times themselves
+    /// stay as they are: the packets of one file keep their order and pace.
+    pub fn note(&self) -> String {
+        self.note_at(wall_clock(), Instant::now())
+    }
+
+    fn note_at(&self, wall: Duration, now: Instant) -> String {
+        let ahead = wall.as_secs_f64() - self.time(now).as_secs_f64();
+        format!("BlueCaster: add {ahead:.1} s to the times in this file for the time on the computer's clock")
+    }
+
+    fn time(&self, now: Instant) -> Duration {
+        self.wall + now.saturating_duration_since(self.began)
+    }
+
     fn stamp(&self, now: Instant) -> Stamp {
-        let time = self.wall + now.saturating_duration_since(self.began);
+        let time = self.time(now);
         let mut stamp = [0; 8];
         stamp[..4].copy_from_slice(&(time.as_secs() as u32).to_be_bytes());
         stamp[4..].copy_from_slice(&time.subsec_micros().to_be_bytes());
@@ -51,6 +72,18 @@ impl Clock {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_note_tells_how_far_the_wall_clock_is() {
+        let began = Instant::now();
+        let clock = Clock::at(Duration::from_secs(1_000), began);
+        let add = |wall| {
+            let note = clock.note_at(Duration::from_secs(wall), began + Duration::from_secs(5));
+            note.split_whitespace().nth(2).unwrap().to_string()
+        };
+        // Set right after the stack started, and set back
+        assert_eq!((add(1_795_000_000), add(1_002)), ("1794998995.0".into(), "-3.0".into()));
+    }
 
     #[test]
     fn the_wall_clock_only_says_when_a_run_began() {
