@@ -205,7 +205,7 @@ impl Render for Sink {
         };
         let headphones = (!receiving_on.is_empty()).then(|| {
             ui::setting_row(cx)
-                .child(div().child(t("ui.dev.sink_adapter_headphones")))
+                .child(div().min_w_0().child(t("ui.dev.sink_adapter_headphones")))
                 .child(ui::mono(headphones.unwrap_or_else(|| "\u{2013}".to_string())))
         });
         // While on: the codecs the running tool offers
@@ -221,7 +221,9 @@ impl Render for Sink {
             .child(codecs)
             .when_some(state.as_ref(), |d, s| {
                 d.child(ui::setting_row(cx).child(div().child(Self::status_line(s))))
-                    .when(s.relaying, |d| d.child(ui::setting_row(cx).child(div().child(t("ui.dev.sink_relaying")))))
+                    .when(s.relaying, |d| {
+                        d.child(ui::setting_row(cx).child(div().min_w_0().child(t("ui.dev.sink_relaying"))))
+                    })
                     .when(s.codec.is_some(), |d| d.children(Self::figures(s, cx)))
             });
         let stopped = state
