@@ -1,5 +1,7 @@
-//! A cable's private device in Windows. Only SYSTEM and administrators can
-//! open it: BlueCaster's service, or a core that runs elevated.
+//! A cable's private devices in Windows. Only SYSTEM and administrators can
+//! open the one with the audio: BlueCaster's service, or a core that runs
+//! elevated. The one that tells the status ([`status_lines`]) is open to everyone
+//! who is signed in.
 //!
 //! Compiled and tested without a cable; not yet run on the driver.
 
@@ -7,12 +9,12 @@ use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use audio_driver_proto::{INTERFACE_GUID, cable, ioctl};
+use audio_driver_proto::{INTERFACE_GUID, STATUS_INTERFACE_GUID, Status, VersionInfo, cable, ioctl};
 use win_sys::driver_port::{self, DriverFile, DriverIo, Guid};
 use win_sys::handle_notify::{HandleEvent, HandleNotifier};
 use win_sys::usb_isoch::wait_any;
 
-use crate::cable::{Cable, Code, Device, Notice, PENDING_READS, Port, READ_BYTES, Removal};
+use crate::cable::{Cable, Code, Device, Notice, PENDING_READS, Port, READ_BYTES, Removal, describe};
 
 /// How long the driver may take for a request it answers at once
 const ANSWER: Duration = Duration::from_secs(1);
@@ -21,15 +23,44 @@ const ERROR_SEM_TIMEOUT: Code = 121;
 #[derive(Clone, Copy)]
 pub(crate) struct SystemPort;
 
+/// The devices with an interface, one per cable that runs
+fn devices((a, b, c, d): (u32, u16, u16, [u8; 8])) -> Result<Vec<Cable>, Code> {
+    let devices = driver_port::devices(&Guid::from_values(a, b, c, d))?;
+    // Both private devices are children of the cable's
+    let number = |id: &str| cable::number(&driver_port::parent(id)?);
+    Ok(devices.into_iter().map(|d| Cable { number: number(&d.instance_id), path: d.path }).collect())
+}
+
+/// What every cable that runs does, a line each ([`describe`]). Needs no
+/// administrator rights and disturbs no reader.
+pub(crate) fn status_lines() -> Result<Vec<String>, Code> {
+    let mut cables = devices(STATUS_INTERFACE_GUID)?;
+    cables.sort_by_key(|c| c.number.unwrap_or(u32::MAX));
+    Ok(cables.into_iter().map(|c| describe(c.number, status(&c.path).as_ref())).collect())
+}
+
+fn status(path: &str) -> Option<Status> {
+    let file = DriverFile::open_to_ask(path).ok()?;
+    let version = VersionInfo::decode(&call(&file, ioctl::GET_VERSION, &[], VersionInfo::SIZE).ok()?)?;
+    version.compatible().ok()?;
+    Status::decode(&call(&file, ioctl::GET_STATUS, &[], Status::SIZE).ok()?)
+}
+
+/// One request that answers at once, and its answer
+fn call(file: &DriverFile, request: u32, input: &[u8], room: usize) -> Result<Vec<u8>, Code> {
+    let mut io = file.start(request, input, vec![0; room])?;
+    wait_any(&[io.wait_handle()], ANSWER);
+    let length = io.poll().unwrap_or(Err(ERROR_SEM_TIMEOUT))?;
+    let mut answer = io.take_buffer();
+    answer.truncate(length as usize);
+    Ok(answer)
+}
+
 impl Port for SystemPort {
     type Device = SystemDevice;
 
     fn cables(&self) -> Result<Vec<Cable>, Code> {
-        let (a, b, c, d) = INTERFACE_GUID;
-        let devices = driver_port::devices(&Guid::from_values(a, b, c, d))?;
-        // The private device is a child of the cable's
-        let number = |id: &str| cable::number(&driver_port::parent(id)?);
-        Ok(devices.into_iter().map(|d| Cable { number: number(&d.instance_id), path: d.path }).collect())
+        devices(INTERFACE_GUID)
     }
 
     fn open(&self, path: &str, removal: &Arc<Removal>) -> Result<SystemDevice, Code> {
@@ -84,12 +115,11 @@ impl SystemDevice {
 
 impl Device for SystemDevice {
     fn ask(&self, request: u32, room: usize) -> Result<Vec<u8>, Code> {
-        let mut io = self.file.start(request, &[], vec![0; room])?;
-        wait_any(&[io.wait_handle()], ANSWER);
-        let length = io.poll().unwrap_or(Err(ERROR_SEM_TIMEOUT))?;
-        let mut answer = io.take_buffer();
-        answer.truncate(length as usize);
-        Ok(answer)
+        call(&self.file, request, &[], room)
+    }
+
+    fn set_rate(&self, ppb: i32) -> Result<(), Code> {
+        call(&self.file, ioctl::SET_RATE, &ppb.to_le_bytes(), 0).map(|_| ())
     }
 
     fn begin(&mut self) -> Result<(), Code> {
@@ -129,5 +159,6 @@ mod tests {
     fn the_cables_can_be_listed() {
         let cables = SystemPort.cables().expect("Windows lists its devices");
         assert!(cables.iter().all(|c| !c.path.is_empty()));
+        status_lines().expect("Windows lists its devices");
     }
 }

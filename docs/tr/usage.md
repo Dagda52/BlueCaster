@@ -298,7 +298,7 @@ Sizden istenmedikçe HCI yakalamalarını kapalı bırakın. HCI yakalamaları B
 BlueCaster, yalnızca bir kez yaşanan bir sorunun da incelenebilmesi için bazı verileri sürekli kaydeder:
 
 - **HCI uçuş kaydedicisi**: Bluetooth trafiğinin son birkaç dakikası, eşleştirme anahtarları olmadan. Bir akış başarısız olduğunda veya bir bağlantı koptuğunda `logs\hci\` klasörüne kaydedilir. En yeni 10 dosya saklanır.
-- **Kilitlenme raporları**: `logs\crash\` klasöründe bir mini döküm ve bir metin dosyası. Her program için en yeni 5 rapor saklanır.
+- **Kilitlenme raporları**: `logs\crash\` klasöründe bir metin dosyası, Windows'ta ayrıca bir mini döküm. Her program için en yeni 5 rapor saklanır.
 - **Günlükler**: Normal bir günün günlüğü 1 MB'ın oldukça altındadır ve son 7 günün günlükleri saklanır. Ayrıntılı günlük kaydında bir günün dosyası en fazla 100 MB debug satırı içerir.
 
 ### Bağdaştırıcılar

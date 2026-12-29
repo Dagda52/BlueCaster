@@ -35,11 +35,11 @@ target/release/bluecaster-emu-test "peer/*" --bluecaster target/debug/bluecaster
 | Suite | Needs |
 |---|---|
 | `b2b` | `bluecaster-emu` |
-| `codecs` | `bluecaster-emu`, `bluecaster-emu-headset` and `bluecaster_decode` (see [Building](building.md)) |
-| `link`, `scan` | `bluecaster-emu` and `bluecaster-emu-headset`. `link` also needs `bluecaster_decode`. |
+| `codecs` | `bluecaster-emu`, `bluecaster-emu-headset` and `bluecaster_decode` (see [Building](building.md)). The `sbc-agent*` cases, `aac-agent` and `sbcxq-44k-agent` need Windows, `sbc-system-sound` and `sbc-own-device` need Linux. |
+| `link`, `scan` | `bluecaster-emu` and `bluecaster-emu-headset`. `link` also needs `bluecaster_decode`, and its case `avrcp-keys-agent` needs Windows. |
 | `multi`, `sink` | `bluecaster-emu`, `bluecaster-emu-headset`, `bluecaster-emu-phone` and `bluecaster_decode`. `sink` also needs `bluecaster-emu-broadcast-sink`. |
 | `receiver` | `bluecaster-emu` and `bluecaster-sink`. `receiver-auto` does not run on Windows. |
-| `voice` | `bluecaster-emu`, `bluecaster-emu-headset` and `bluecaster_decode`. The `-agent` cases need Windows. |
+| `voice` | `bluecaster-emu`, `bluecaster-emu-headset` and `bluecaster_decode`. The cases with `agent` in their name need Windows. |
 | `peer` | `bluecaster-emu`, `bluecaster-emu-peer`, and a debug build of `bluecaster-core` for most cases. The cases that stream audio, such as `share-audio`, also need `bluecaster-emu-headset`. |
 | `hid` | `bluecaster-emu` and `bluecaster-emu-peer`. The `-helper` cases need Windows and a debug build. |
 | `le-audio` | `bluecaster-emu`, `bluecaster-emu-le-headset` and `bluecaster_decode`. The four `*-agent` cases need Windows. |
@@ -232,6 +232,11 @@ cargo build --release -p bt-stack-host --example host_smoke
 target/release/bluecaster-emu-test "stack/*"
 ```
 
+In the `stack-busy` case, the PC's virtual adapter reports Realtek as its
+manufacturer, and the stream is set up as one that needs most of the radio time. The case checks
+that page scan is off only while the stream plays, and that the stack asks for a
+short poll interval.
+
 ## Sound from PipeWire
 
 On Linux, the cases `sbc-system-sound` and `sbc-own-device` play the test tone
@@ -289,7 +294,7 @@ sudo ROOT=/path/to/system tools/emu/share_linux_test.sh
 
 ## Good to know
 
-- In the four `*-agent` cases of the `voice` suite, the runner accepts up to
+- In the four `*-agent` cases of the `le-audio` suite, the runner accepts up to
   1 second of silence at the start. The virtual controllers connect so quickly
   that the stream starts before the session agent is ready. For the same reason,
   `mic.wav` may lack audio that the headphones sent before the agent was ready.

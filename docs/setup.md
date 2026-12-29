@@ -287,7 +287,7 @@ BlueCaster uses the first adapter with WinUSB it finds. To use another one, pres
 
 ## Linux (Experimental) {#linux}
 
-There is no Linux release yet. You can build `bluecaster-core`, BlueCaster's command-line program, [from source](building#linux). BlueCaster has not been tested with real USB adapters on Linux yet.
+There is no Linux release yet, but you can build BlueCaster [from source](building#linux). BlueCaster has not been tested with real USB adapters on Linux yet, and its window has not been tested on a real Linux desktop. This guide uses `bluecaster-core`, BlueCaster's command-line program.
 
 You do not need to install a driver on Linux. BlueCaster can use an adapter in two ways and chooses one automatically:
 
@@ -333,7 +333,7 @@ On Debian and Ubuntu, a package sets up both ways at once, so you can skip the m
 
 4. If your adapter was already plugged in, unplug it and plug it back in.
 
-You can now run `bluecaster-core` from any folder. BlueCaster does not appear in the app menu, because it has no window on Linux yet.
+You can now run `bluecaster-core` from any folder. The package does not include BlueCaster's window yet, so BlueCaster does not appear in the app menu.
 
 - **Updates:** Build and install the new package. You do not need to run any script afterwards.
 - **Uninstalling:** Run `sudo apt remove bluecaster`. Your settings and pairings are kept.
@@ -384,9 +384,12 @@ While BlueCaster runs in the background, other programs can control BlueCaster t
 
    If you also installed the udev rule and your adapter's chip needs no firmware, add `--adapter-way system`.
 
+   If your headphones are already paired in your system's Bluetooth settings, you can leave out `-d`: BlueCaster connects to the first paired audio device. `target/release/bluecaster-core -l` lists the paired devices with their addresses. You still need to pair your headphones with BlueCaster, so put them in pairing mode the first time.
+
 - **Permission:** The helper opens the adapter for BlueCaster, so you can run BlueCaster without `sudo`. Every user of this computer can use the helper.
 - **Updates:** Run the install script again after you update BlueCaster.
 - **Adapter in use:** If BlueCaster reports that the adapter is in use, turn off Bluetooth in your system settings and try again.
+- **Bluetooth turned off:** If BlueCaster reports that Bluetooth is turned off, turn off airplane mode or turn on Bluetooth in your system settings, then try again.
 - **Returning the adapter to the system:** Quit BlueCaster. If Bluetooth stays off, turn on Bluetooth in your system settings.
 
 ### Using the adapter directly {#linux-direct}
@@ -454,6 +457,15 @@ While the microphone is on, your system has an input device named **BlueCaster M
 
 - `--headset-mic auto` does not work on Linux yet. This option turns on the microphone only while an app is recording.
 - BlueCaster's microphone support on Linux has not been tested with real headphones yet.
+
+### Media buttons, notifications and sleep {#linux-desktop}
+
+- **Media buttons:** The play, pause, stop and track buttons on your headphones control the media player that is playing, or the one you used last. The player must support your desktop's media controls.
+- **Track info:** LE Audio headphones can also read the title, length and position of the current track.
+- **Notifications:** While BlueCaster [runs in the background](integration#socket), your desktop shows a notification when your headphones connect or their battery is low.
+- **Sleep:** BlueCaster reconnects to your headphones after your computer wakes from sleep. This feature requires systemd or elogind.
+
+These features have not been tested with real headphones or on a real desktop yet.
 
 ## macOS (Experimental) {#macos}
 

@@ -297,7 +297,7 @@ Leave HCI captures off unless you were asked for them. HCI captures keep Bluetoo
 BlueCaster also records some data all the time, so that a problem that happened only once can still be investigated:
 
 - **HCI flight recorder**: the last few minutes of Bluetooth traffic, without pairing keys, saved to `logs\hci\` when a stream fails or a connection is lost. The newest 10 files are kept.
-- **Crash reports**: a minidump and a text file in `logs\crash\`. The newest 5 per program are kept.
+- **Crash reports**: a text file in `logs\crash\`, plus a minidump on Windows. The newest 5 per program are kept.
 - **Logs**: a normal day's log is well under 1 MB, and 7 days are kept. With verbose logging, a day's file holds at most 100 MB of debug lines.
 
 ### Adapters

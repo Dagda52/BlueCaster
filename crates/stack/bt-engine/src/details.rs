@@ -24,6 +24,13 @@ const CENTRAL_TIMEOUT: Duration = Duration::from_secs(1);
 
 const POLICY_SNIFF: u16 = 0x0004;
 
+/// The poll interval of [`Details::short_poll`], in µs
+const SHORT_POLL_US: u32 = 7_500;
+/// ... and its data rate in bytes/s: far below a stream's, so that no
+/// controller refuses the interval over it
+const SHORT_POLL_RATE: u32 = 20_000;
+const SERVICE_GUARANTEED: u8 = 2;
+
 /// One thing told of a link; None: the controller did not say
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Detail {
@@ -55,6 +62,8 @@ pub enum Detail {
     },
     /// The device keeps the central's role (HCI status; None: no answer)
     StaysCentral(Option<u8>),
+    /// The end of [`Details::short_poll`] (HCI status)
+    ShortPoll(u8),
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -73,10 +82,11 @@ pub enum Output {
 }
 
 /// The commands sent here, and their bits in Read Local Supported Commands
-const COMMANDS: [(u16, usize, u8); 10] = [
+const COMMANDS: [(u16, usize, u8); 11] = [
     (opcode::CHANGE_CONNECTION_PACKET_TYPE, 1, 6),
     (opcode::READ_REMOTE_SUPPORTED_FEATURES, 2, 5),
     (opcode::READ_REMOTE_VERSION, 2, 7),
+    (opcode::QOS_SETUP, 4, 6),
     (opcode::WRITE_LINK_POLICY_SETTINGS, 5, 2),
     (opcode::READ_LINK_SUPERVISION_TIMEOUT, 11, 0),
     (opcode::READ_FAILED_CONTACT_COUNTER, 15, 2),
@@ -201,6 +211,23 @@ impl Details {
         self.send(opcode::WRITE_LINK_POLICY_SETTINGS, handle, &policy.to_le_bytes());
     }
 
+    /// Asks for a poll every 7.5 ms. The central polls an idle link every 40
+    /// slots (25 ms) unless asked for less, and an RTL8761BU sends nothing
+    /// before that poll, also when audio came in meanwhile. Only the central
+    /// sets the interval.
+    pub fn short_poll(&mut self, handle: u16) {
+        if self.link(handle).is_none() {
+            return;
+        }
+        // Flags (none), service type
+        let mut params = vec![0, SERVICE_GUARANTEED];
+        // Token rate, peak bandwidth, latency, delay variation (any)
+        for v in [SHORT_POLL_RATE, SHORT_POLL_RATE, SHORT_POLL_US, u32::MAX] {
+            params.extend_from_slice(&v.to_le_bytes());
+        }
+        self.send(opcode::QOS_SETUP, handle, &params);
+    }
+
     /// A voice link to the device is up: sniff as the headphones like it
     pub fn on_voice(&mut self, handle: u16) {
         if let Some(l) = self.link(handle) {
@@ -277,6 +304,7 @@ impl Details {
             Event::ModeChange { status: status::SUCCESS, handle, mode, interval } => {
                 self.told(handle, Detail::Mode { mode, interval });
             }
+            Event::QosSetup { status, handle } => self.told(handle, Detail::ShortPoll(status)),
             _ => {}
         }
     }
@@ -402,6 +430,32 @@ mod tests {
             Output::Told { handle: H, detail } => Some(detail),
             other => panic!("{other:?}"),
         }
+    }
+
+    #[test]
+    fn a_short_poll_interval_is_asked_for() {
+        let mut d = details();
+        d.short_poll(H);
+        let params = vec![0x0B, 0, 0, 2, 0x20, 0x4E, 0, 0, 0x20, 0x4E, 0, 0, 0x4C, 0x1D, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF];
+        assert_eq!(sent(&mut d), [Command::Raw { opcode: 0x0807, params: params.clone() }]);
+        d.on_event(&Event::QosSetup { status: 0x11, handle: H });
+        assert_eq!(d.next_output(), Some(Output::Told { handle: H, detail: Detail::ShortPoll(0x11) }));
+        // No such link
+        d.short_poll(H + 1);
+        assert_eq!(sent(&mut d), []);
+        // Not once the controller turned out not to have it
+        d.on_refused(&Command::Raw { opcode: 0x0807, params }, Some(status::UNKNOWN_COMMAND));
+        assert_eq!(d.next_output(), Some(Output::Missing { opcode: 0x0807, status: Some(1) }));
+        d.short_poll(H);
+        assert_eq!(sent(&mut d), []);
+        // Nor where it lists others only
+        let mut listed = [0xFF; 64];
+        listed[4] = 0xBF;
+        let mut d = Details::default();
+        d.on_ready(Commands(listed), 0x0005);
+        d.on_link_up(H);
+        d.short_poll(H);
+        assert_eq!(sent(&mut d), []);
     }
 
     #[test]

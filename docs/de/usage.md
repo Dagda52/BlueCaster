@@ -298,7 +298,7 @@ Lassen Sie HCI-Mitschnitte aus, sofern Sie nicht darum gebeten wurden. HCI-Mitsc
 BlueCaster zeichnet außerdem ständig einige Daten auf, damit sich auch ein Problem, das nur einmal aufgetreten ist, noch untersuchen lässt:
 
 - **HCI-Flugschreiber**: die letzten Minuten des Bluetooth-Verkehrs, ohne Kopplungsschlüssel. Sie werden in `logs\hci\` gespeichert, sobald ein Stream fehlschlägt oder eine Verbindung abbricht. Die neuesten 10 Dateien bleiben erhalten.
-- **Absturzberichte**: ein Minidump und eine Textdatei in `logs\crash\`. Die neuesten 5 pro Programm bleiben erhalten.
+- **Absturzberichte**: eine Textdatei in `logs\crash\`, unter Windows zusätzlich ein Minidump. Die neuesten 5 pro Programm bleiben erhalten.
 - **Protokolle**: Das Protokoll eines normalen Tages bleibt deutlich unter 1 MB, und 7 Tage werden aufbewahrt. Mit ausführlicher Protokollierung enthält die Datei eines Tages höchstens 100 MB an Debug-Zeilen.
 
 ### Adapter

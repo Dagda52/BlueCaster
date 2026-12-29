@@ -42,6 +42,10 @@ const EARLY_TIMEOUT: Duration = Duration::from_millis(200);
 /// and must not be taken for that of the next link with the same handle.
 /// Less than a new link takes to come up.
 const STALE_TIME: Duration = Duration::from_millis(50);
+/// Write Scan Enable: devices find this PC, and can connect to it (as after
+/// bring-up)
+const INQUIRY_SCAN: u8 = 0x01;
+const PAGE_SCAN: u8 = 0x02;
 
 /// Service record handles
 const AVRCP_RECORDS: u32 = 0x0001_0001;
@@ -164,6 +168,11 @@ pub enum Event {
         addr: BdAddr,
         note: Note,
     },
+    /// Devices can connect to this PC again, or not for now
+    /// ([`Engine::set_quiet_scan`])
+    PageScan {
+        on: bool,
+    },
     Inquiry(InquiryEvent),
     /// Something the controllers tell of a link
     Detail {
@@ -242,6 +251,14 @@ pub struct Engine {
     hfp: Hfp,
     sink: Sink,
     hid: Hid,
+    /// The device the stream plays to
+    playing: Option<BdAddr>,
+    short_poll: bool,
+    quiet_scan: bool,
+    /// Devices find this PC
+    discoverable: bool,
+    /// What the controller was last told to listen for
+    scans: u8,
     /// Opcodes of [`Engine::send_command`] not answered yet
     asked: Vec<u16>,
     flushed: u64,
@@ -296,6 +313,11 @@ impl Engine {
             hfp: Hfp::new(config.battery, config.voice),
             sink: Sink::default(),
             hid,
+            playing: None,
+            short_poll: false,
+            quiet_scan: false,
+            discoverable: false,
+            scans: PAGE_SCAN,
             asked: Vec::new(),
             flushed: 0,
             malformed: 0,
@@ -321,6 +343,7 @@ impl Engine {
 
     /// Sets the controller up; [`Event::Ready`] or [`Event::Failed`] follows
     pub fn start(&mut self) {
+        self.scans = PAGE_SCAN;
         self.hci.start();
     }
 
@@ -383,6 +406,7 @@ impl Engine {
     /// See [`Avrcp::set_beside`]; before the connection
     pub fn set_beside(&mut self, addr: BdAddr, control: Option<bool>) {
         self.avrcp.set_beside(addr, control);
+        self.update_scans();
     }
 
     /// What the player does, for the headphones' buttons
@@ -430,6 +454,38 @@ impl Engine {
     /// [`Config::media_flush`] of the links that come up from now on
     pub fn set_media_flush(&mut self, flush: Option<Duration>) {
         self.config.media_flush = flush;
+    }
+
+    /// Whether each start of the stream asks for a short poll interval
+    /// ([`Details::short_poll`]); not for headphones beside it
+    pub fn set_short_poll(&mut self, on: bool) {
+        self.short_poll = on;
+    }
+
+    /// Whether the stream needs the radio time page scan takes: 11.25 ms of
+    /// every 1.28 s, about 0.9 %. No device can connect while it plays then.
+    /// The scan stays on for what needs it: keyboards and mice, headphones
+    /// beside the stream's, and this PC as a speaker.
+    pub fn set_quiet_scan(&mut self, on: bool) {
+        self.quiet_scan = on;
+        self.update_scans();
+    }
+
+    fn update_scans(&mut self) {
+        let quiet = self.quiet_scan
+            && self.playing.is_some()
+            && !self.config.hid
+            && !self.avrcp.has_beside()
+            && !self.sink.is_on();
+        let scans = if quiet { 0 } else { PAGE_SCAN } | if self.discoverable { INQUIRY_SCAN } else { 0 };
+        let before = std::mem::replace(&mut self.scans, scans);
+        if before == scans {
+            return;
+        }
+        self.hci.send(Command::WriteScanEnable { scans });
+        if (before ^ scans) & PAGE_SCAN != 0 {
+            self.events.push_back(Event::PageScan { on: !quiet });
+        }
     }
 
     /// Packets of the link to a device the controller holds, and those it
@@ -563,7 +619,7 @@ impl Engine {
     }
 
     fn sink_visible(&mut self, on: bool) {
-        self.hci.set_discoverable(on);
+        self.discoverable = on;
         self.core.links.set_pair_incoming(on || self.config.pair_incoming);
     }
 
@@ -886,7 +942,10 @@ impl Engine {
             HciEvent::InquiryComplete { .. } | HciEvent::InquiryResult { .. } | HciEvent::RemoteName { .. } => {
                 self.inquiry.on_event(event);
             }
-            HciEvent::RemoteVersion { .. } | HciEvent::RemoteFeatures { .. } | HciEvent::ModeChange { .. } => {
+            HciEvent::RemoteVersion { .. }
+            | HciEvent::RemoteFeatures { .. }
+            | HciEvent::QosSetup { .. }
+            | HciEvent::ModeChange { .. } => {
                 self.details.on_event(&event);
                 self.iso.on_event(now, &event);
             }
@@ -1039,6 +1098,11 @@ impl Engine {
     // ---- from module to module ----
 
     fn settle(&mut self, now: Time) {
+        self.pass_on(now);
+        self.update_scans();
+    }
+
+    fn pass_on(&mut self, now: Time) {
         loop {
             if let Some(o) = self.hci.next_output() {
                 self.on_hci(now, o);
@@ -1195,15 +1259,27 @@ impl Engine {
                     self.hfp.connect(now, &mut self.core, &mut self.app, *addr);
                 }
             }
-            A2dpEvent::Disconnected { addr, .. } => self.hfp.close(now, &mut self.core, &mut self.app, *addr),
+            A2dpEvent::Disconnected { addr, .. } => {
+                self.playing.take_if(|p| p == addr);
+                self.hfp.close(now, &mut self.core, &mut self.app, *addr);
+            }
             A2dpEvent::Stream { addr, event } => {
                 let plays = match event {
                     SessionEvent::Started { .. } => true,
                     SessionEvent::Suspended { .. } | SessionEvent::Closed { .. } => false,
                     _ => return,
                 };
+                let main = !self.avrcp.is_beside(*addr);
+                if !plays {
+                    self.playing.take_if(|p| p == addr);
+                } else if main {
+                    self.playing = Some(*addr);
+                }
                 if let Some(handle) = self.core.links.handle(*addr) {
                     self.details.on_stream(handle, plays);
+                    if plays && main && self.short_poll && self.core.links.role(handle) != Some(Role::Peripheral) {
+                        self.details.short_poll(handle);
+                    }
                 }
             }
             _ => {}

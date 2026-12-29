@@ -77,7 +77,7 @@ flowchart TB
   - 關閉視窗或視窗當機，都不會停止音訊。
   - 關閉視窗只是將視窗隱藏，因此從系統匣重新開啟時會立即出現。
 - **Linux 和 macOS 與 Windows 有所不同。**
-  - Linux 上目前沒有視窗，也沒有系統匣圖示。
+  - Linux 上目前沒有系統匣圖示。視窗尚未在實際的 Linux 桌面上測試過。
   - 在 macOS 上，選單列圖示取代了系統匣圖示。從選單列圖示結束 BlueCaster 時，核心也會停止。
   - 在 macOS 上，由視窗處理程序顯示核心的通知並註冊快速鍵，因為 macOS 只允許應用程式使用這兩項功能。登入時啟動、通知與快速鍵尚未在 Mac 上測試。
   - 不加 `--cli` 啟動的 `bluecaster-core` 會持續執行，其他程式可以透過核心的 socket 控制核心。
@@ -220,7 +220,7 @@ flowchart LR
 
 | 資料夾 | Crate | 工作內容 |
 |:--|:--|:--|
-| `crates/audio` | `audio-capture` | WASAPI 擷取（`wasapi` crate）：系統回送、虛擬裝置、單一應用程式（處理程序回送）；在 Linux 上則是 PipeWire 擷取（`pipewire` crate）：預設輸出裝置、BlueCaster 自有的輸出裝置；在 macOS 上則是 Core Audio 擷取（`cpal` crate）：輸出裝置或輸入裝置；應用程式清單、測試音、重新開啟已停止的音源（`supervise`） |
+| `crates/audio` | `audio-capture` | WASAPI 擷取（`wasapi` crate）：系統回送、虛擬裝置、單一應用程式（處理程序回送）、BlueCaster 自有的虛擬音訊線；在 Linux 上則是 PipeWire 擷取（`pipewire` crate）：預設輸出裝置、BlueCaster 自有的輸出裝置；在 macOS 上則是 Core Audio 擷取（`cpal` crate）：輸出裝置或輸入裝置；應用程式清單、測試音、重新開啟已停止的音源（`supervise`） |
 | `crates/audio` | `audio-render` | 播放：在輸出裝置上播放耳機麥克風與 A2DP 接收工具的音樂（WASAPI、Core Audio 或 PipeWire）、Linux 上 BlueCaster 自有的麥克風裝置、WAV 檔案、在第二個輸出上播放測試訊號 |
 | `crates/audio` | `audio-devices` | 系統的音訊裝置：裝置清單、預設裝置、輸出音量、各應用程式的音量（音量混音程式，僅限 Windows 與 Linux） |
 | `crates/audio` | `audio-driver-proto` | 應用程式與 BlueCaster 自有虛擬音訊驅動程式之間的訊息 |
@@ -228,6 +228,7 @@ flowchart LR
 | `crates/audio` | `resample` | 在音訊 API 不會自行轉換取樣率的系統上，轉換串流音訊的取樣率。轉換採頻寬限制，並可安全地在音訊回呼中執行 |
 | `crates/audio` | `test-signal` | 量測用的測試訊號（音調、掃頻、雜訊、喀噠聲）及其 WAV 檔案 |
 | `crates/codecs` | `ldac-sys`、`openaptx-sys`、`fdkaac-sys`、`lhdcv5-sys`、`opus-sys`、`ssc-sys`、`lc3-sys` | 建置 C 編碼器並對外提供；每個程式庫各一個 crate，讓各自的授權維持分離 |
+| `crates/codecs` | `ldacdec-sys`、`lhdcv5-dec-sys` | 建置 A2DP 接收工具的 LDAC 與 LHDC V5 解碼器並對外提供 |
 | `crates/codecs` | `sbc-voice-sys` | 獨立於協定堆疊建置 BTstack 隨附的編解碼器：SBC 解碼器、mSBC 編碼器與解碼器、CVSD 封包遺失補償 |
 | `crates/codecs` | `a2dp-caps` | A2DP 編解碼器及其協商所用的型別（不含編碼器）：編解碼器表（`CodecKind`）、SBC 與 AAC 的 Codec Information 格式、`Negotiate` trait 及其讀取的 `Offer`、設定用的型別、開發人員模式的覆寫值 |
 | `crates/codecs` | `codec-api` | 編碼器的共用介面：`Encoder` trait 及其設定與錯誤型別，以及描述元 trait `Codec`；不含任何編解碼器專用內容 |
@@ -268,8 +269,8 @@ flowchart LR
 | `crates/transport` | `driver-logic` | BlueCaster 自有 USB 驅動程式中不需呼叫 Windows 就能做出的判斷，因此不用驅動程式套件也能測試。只有該驅動程式使用 |
 | `crates/transport` | `driver-info` | 以純資料表示 Windows 中有關 USB 介面卡及其驅動程式的資訊：裝置的 ID 和狀態、驅動程式套件的 INF、Zadig 等工具產生的套件、已安裝的驅動程式。由 `win-sys` 讀取，供 `bt-chips` 和核心使用 |
 | `crates/platform` | `win-sys` | 沒有 Rust 程式庫的 Win32 API：MMCSS、預設音訊裝置（IPolicyConfig）、WLAN API（AFH）、電源通知、Run 機碼、媒體鍵、管道的 DACL、提高權限、WinUSB 驅動程式指派（SetupAPI），以及 Windows 本身的藍牙（其無線電、已配對的裝置與連結金鑰） |
-| `crates/platform` | `mac-sys` | 沒有安全 Rust 程式庫的 macOS API：音訊執行緒的排程、音訊裝置的連接方式與音量、預設裝置、裝置變更通知、共用時鐘、睡眠與喚醒、電源來源、macOS 版本、處理程序的 CPU 時間與執行緒、為處理程序停用 App Nap、Wi-Fi 頻道、選單列中的圖示、應用程式的通知，以及在所有應用程式中都有效的快速鍵。在其他系統上為空 |
-| `crates/platform` | `linux-sys` | 在 Linux 上提高音訊執行緒的優先順序：透過 D-Bus 使用 RealtimeKit，或直接呼叫 Linux 核心。在其他系統上為空 |
+| `crates/platform` | `mac-sys` | 沒有安全 Rust 程式庫的 macOS API：音訊執行緒的排程、音訊裝置的連接方式與音量、預設裝置、裝置變更通知、共用時鐘、睡眠與喚醒、電源來源、macOS 版本、處理程序的 CPU 時間與執行緒、為處理程序停用 App Nap、Wi-Fi 頻道、選單列中的圖示、強調色、正在錄音的應用程式、應用程式的通知，以及在所有應用程式中都有效的快速鍵。在其他系統上為空 |
+| `crates/platform` | `linux-sys` | 沒有安全 Rust 程式庫的 Linux 服務：提高音訊執行緒的優先順序（透過 D-Bus 使用 RealtimeKit，或直接呼叫 Linux 核心），並透過 D-Bus 處理睡眠與喚醒、與系統配對的裝置、媒體播放器和桌面通知。在其他系統上為空 |
 | `crates/platform` | `os-api` | 核心需要作業系統提供的功能：每種角色一個 trait（加密檔案、USB 介面卡、Windows 本身的藍牙、Wi-Fi、電源、系統資訊、處理程序、輸入、名稱）及其資料型別 |
 | `crates/platform` | `os-host` | 實作 `os-api` 的 trait：在 Windows 上使用 `win-sys`，在 macOS 上使用 `mac-sys`，在 Linux 上使用 `linux-sys`、Linux 核心與 D-Bus |
 | `crates/platform` | `ipc` | 核心與視窗共用的通訊協定型別（serde；TypeScript 型別以 `ts-rs` 產生）、訊息的訊框處理，以及供 Linux 與 macOS 使用的 Unix 網域 socket |
@@ -278,7 +279,7 @@ flowchart LR
 | `crates/platform` | `extern-version` | 建置時檢查 `extern/` 中的每個程式庫是否位於 `extern/versions.txt` 列出的提交 |
 | `crates/app` | `bluecaster-core`（目錄 `core`） | 狀態機、重新連線、睡眠 / 恢復、設定檔、設定與 v1 移轉、音量同步、輸出靜音、更新檢查、Realtek 韌體下載、接收器測試用戶端、統計資料 |
 | `crates/app` | `ui-model` | 不含視窗本身的視窗邏輯：視窗所見的核心狀態、翻譯、格式化與各畫面的規則；全部都能以一般的 `cargo test` 測試 |
-| `crates/app` | `ui-host` | 視窗處理程序中與 UI 無關的工作：與核心的連線、應用程式內更新（以 `minisign-verify` 驗證簽章）、服務附加元件、單一執行個體處理與記錄。在 Windows 以外的系統上，只有與核心的連線、單一執行個體處理與記錄可以運作 |
+| `crates/app` | `ui-host` | 視窗處理程序中與 UI 無關的工作：與核心的連線、應用程式內更新（以 `minisign-verify` 驗證簽章）、服務附加元件、單一執行個體處理與記錄。在 Windows 以外的系統上，沒有服務附加元件，有更新時只會通知，不會安裝 |
 | `crates/vendored` | `nusb`、`gpui-pre-windows`、`accesskit-windows` | 經 BlueCaster 修改的第三方 crate，用來取代其 crates.io 版本 |
 | `app/src` | `bluecaster-core-exe`（`app/src/core`） | `bluecaster-core.exe`：核心、系統匣（在 `tao` 事件迴圈上使用 `tray-icon`）、IPC 伺服器、`--cli` |
 | `app/src` | `bluecaster-ui`（`app/src/ui`） | `bluecaster.exe`：以 GPUI（`gpui-kit`）建構的畫面、控制項與佈景主題，以及系統匣視窗。在 macOS 上有選單列圖示（`os/macos`），沒有系統匣視窗；`os/windows` 與 `os/portable` 包含各系統不同的程式碼 |
@@ -759,7 +760,7 @@ AAC 與 SBC 使用 A2DP 規格中定義的標準 Codec ID。
 | `hci_<date>_<time>.pklg` | 您自行開始的 HCI 擷取檔（診斷）。其中保留配對金鑰，因此不會放入診斷套件 |
 | `logs\hci\*.pklg` | HCI 擷取檔：飛行記錄器的擷取檔，在串流失敗或連線中斷時寫入（最新的 10 個） |
 | `logs\probe\` | 晶片探測與晶片指令碼的報告（最新的 10 個） |
-| `logs\crash\` | 當機報告：每次當機一個 minidump（`*.dmp`）與一個文字檔（每個程式最新的 5 個） |
+| `logs\crash\` | 當機報告：每次當機一個文字檔，在 Windows 上還有一個 minidump（`*.dmp`）（每個程式最新的 5 個） |
 | `logs\bundles\*.zip` | 診斷套件（最新的 3 個） |
 | `backup\v1\` | v1 設定的複本，在 v2 首次啟動時建立一次 |
 | `backup\v2\` | 2.0.x 設定與配對的複本，在 3.0.0 首次啟動時建立一次 |

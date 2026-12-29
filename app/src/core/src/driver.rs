@@ -1048,6 +1048,34 @@ mod tests {
     const TPLINK: &str = r"USB\VID_2357&PID_0604\E848B8C82000";
     const INTEL: &str = r"USB\VID_8087&PID_0033\5&3B72E4CF&0&14";
 
+    /// Without a prompt: both end before the adapter is released and the
+    /// helper starts
+    #[test]
+    fn a_device_that_is_not_listed_is_neither_assigned_nor_repaired() {
+        crate::os::install();
+        let dir = std::env::temp_dir().join(format!("bluecaster-not-listed-{}", std::process::id()));
+        let (tx, _rx) = std::sync::mpsc::channel();
+        let options = bluecaster_core::ServiceOptions {
+            config_dir: dir.clone(),
+            hci_tcp: None,
+            capture: bt_hci::capture::HciCapture::new(),
+            afh: None,
+            usb: Default::default(),
+        };
+        let service = Arc::new(bluecaster_core::Service::new(options, tx));
+        let state = CoreState::new(service, Box::new(|_| {}), Box::new(|| {}), Box::new(|_| {}));
+        // No device has this ID, whatever is plugged into this PC
+        let id = r"USB\VID_0000&PID_0000\NOT_LISTED";
+        let assigned = assign(&state, id, ipc::BindingMethod::Winusb).unwrap_err();
+        let repaired = repair(&state, id, ipc::RepairAction::Restart, &[]).unwrap_err();
+        for e in [assigned, repaired] {
+            assert_eq!((e.code.as_str(), e.message.key.as_str()), ("adapter.device_gone", "error.adapter_gone"));
+        }
+        assert!(!helper_running());
+        drop(state);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     #[test]
     fn replaced_windows_keys_are_kept_but_never_logged() {
         let config = std::env::temp_dir().join(format!("bluecaster-replaced-{}", std::process::id()));
