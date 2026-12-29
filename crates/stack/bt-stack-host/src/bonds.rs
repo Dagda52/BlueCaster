@@ -17,9 +17,9 @@
 //!
 //! The threads that pace audio change the store, and wait for its lock: LE
 //! Audio headphones subscribe to a dozen values while they play. So the file
-//! is written on a thread of its own ([`Saver`]). The calls that make or
-//! remove bonds for a user wait for it, without the lock
-//! ([`Bonds::wait_saved`]).
+//! is written on a thread of its own ([`Saver`]), as every file of the stack
+//! is. The calls that make or remove bonds for a user wait for it, without the
+//! lock ([`Bonds::wait_saved`]).
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -268,13 +268,7 @@ impl Store {
 pub struct Bonds(Option<Arc<Mutex<Store>>>);
 
 impl Bonds {
-    pub fn new(files: BondFiles, cross_keys: bool) -> Bonds {
-        let start = |_: &PathBuf| {
-            let failed =
-                |e| tracing::warn!("LE bonds: no thread to save them ({e}), audio may stop while they are saved");
-            Saver::start().map_err(failed).ok().map(Arc::new)
-        };
-        let saver = files.bonds.as_ref().and_then(start);
+    pub fn new(files: BondFiles, cross_keys: bool, saver: Option<Arc<Saver>>) -> Bonds {
         let tlv: Box<dyn TlvStore + Send> = match &files.bonds {
             Some(f) => Box::new(le_bond_file::TlvFile::open(f).saved_by(saver.clone())),
             None => Box::<Memory>::default(),
@@ -329,7 +323,7 @@ impl Bonds {
         }
         // Before their only other copy goes
         self.wait_saved();
-        if let Err(e) = std::fs::remove_file(&file) {
+        if let Err(e) = le_import::remove(&file) {
             tracing::warn!("Windows' LE keys: cannot remove the file: {e}");
         }
     }
@@ -388,18 +382,19 @@ impl Bonds {
             // No address here: logs go into public issues
             tracing::info!(target: "le", "LE pairing: BR/EDR link key {outcome}");
         }
+        self.wait_saved();
         (identity, count)
     }
 
     /// The same without the BR/EDR key: of a device that connected to the
     /// sink tool, which is an LE device to it. None: it gave no key to keep.
+    /// Does not wait until the bond is saved: the LE Audio thread asks.
     pub fn store_le_pairing(&self, peer: LeAddr, bond: &Bond) -> Option<(LeAddr, usize)> {
         let b = bond_of(bond, peer)?;
         let count = self.with(|s| {
             s.add(&b);
             s.bonds().len()
         });
-        self.wait_saved();
         Some((LeAddr { addr: b.identity_addr, addr_type: b.identity_addr_type }, count))
     }
 
@@ -644,7 +639,7 @@ mod tests {
     }
 
     fn bonds() -> Bonds {
-        Bonds::new(BondFiles::default(), true)
+        Bonds::new(BondFiles::default(), true, None)
     }
 
     #[test]
@@ -739,7 +734,7 @@ mod tests {
 
     #[test]
     fn a_link_key_from_an_le_pairing_never_replaces_a_confirmed_one() {
-        let keys = Keys::new(None);
+        let keys = Keys::new(None, None);
         let public = LeAddr { addr: DEVICE, addr_type: 0 };
         let stored = |addr, b: &Bond| keys.with(|k| from_le(k, &addr, b));
         let now = || keys.with(|k| k.get(&DEVICE));
