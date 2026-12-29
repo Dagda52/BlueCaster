@@ -2092,6 +2092,7 @@
   "ui.home.receiver_near": "Para reducir los cortes, conecte el adaptador Bluetooth más lejos del receptor del ratón o teclado inalámbrico, o use un cable alargador USB.",
   "ui.home.hi_res_set": "Hi-Res ya está activado en los auriculares, que se reconectaron una vez para aplicarlo. El ajuste se mantiene en los auriculares.",
   "ui.home.works_ask": "¿Funciona bien %s con %s?",
+  "ui.home.works_about": "Puede enviar un informe en cualquier momento desde «%s».",
   "ui.home.works_yes": "Informar de que funciona",
   "ui.home.works_never": "No volver a preguntar",
   "ui.profile.sbc_frame": "Estructura de las tramas",

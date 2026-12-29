@@ -2092,6 +2092,7 @@
   "ui.home.receiver_near": "Um Aussetzer zu verringern, stecken Sie den Bluetooth-Adapter weiter entfernt vom Empfänger der Funkmaus oder -tastatur ein oder verwenden Sie ein USB-Verlängerungskabel.",
   "ui.home.hi_res_set": "Hi-Res ist jetzt in den Ohrhörern eingeschaltet; dafür haben sie sich einmal neu verbunden. Die Einstellung bleibt in den Ohrhörern erhalten.",
   "ui.home.works_ask": "Funktioniert %s mit %s einwandfrei?",
+  "ui.home.works_about": "Unter „%s“ können Sie jederzeit einen Bericht senden.",
   "ui.home.works_yes": "Als funktionierend melden",
   "ui.home.works_never": "Nicht mehr fragen",
   "ui.profile.sbc_frame": "Frame-Aufbau",

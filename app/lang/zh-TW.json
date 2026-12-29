@@ -2092,6 +2092,7 @@
   "ui.home.receiver_near": "若要減少斷音，請將藍牙介面卡插在離無線滑鼠或鍵盤接收器較遠的位置，或使用 USB 延長線。",
   "ui.home.hi_res_set": "耳機已開啟 Hi-Res，並為了套用設定重新連線一次。此設定會保留在耳機中。",
   "ui.home.works_ask": "%s 使用 %s 時運作正常嗎？",
+  "ui.home.works_about": "您可以隨時在「%s」中回報。",
   "ui.home.works_yes": "回報可正常使用",
   "ui.home.works_never": "不要再詢問",
   "ui.profile.sbc_frame": "訊框結構",

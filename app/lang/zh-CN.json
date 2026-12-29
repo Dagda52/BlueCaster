@@ -2092,6 +2092,7 @@
   "ui.home.receiver_near": "为减少断音，请将蓝牙适配器插在离无线鼠标或键盘接收器更远的位置，或使用 USB 延长线。",
   "ui.home.hi_res_set": "耳机已开启 Hi-Res，并为此重新连接了一次。该设置会一直保留在耳机中。",
   "ui.home.works_ask": "%s 使用 %s 时工作正常吗？",
+  "ui.home.works_about": "您可以随时在“%s”中提交报告。",
   "ui.home.works_yes": "报告可正常使用",
   "ui.home.works_never": "不再询问",
   "ui.profile.sbc_frame": "帧结构",

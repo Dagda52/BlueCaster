@@ -203,7 +203,16 @@ fn works_question(snap: &Snapshot, cx: &App) -> Option<AnyElement> {
         .flex_wrap()
         .items_center()
         .gap(theme::S2)
-        .child(div().flex_1().min_w(px(240.)).child(words.clone()))
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .flex_1()
+                .min_w(px(240.))
+                .child(words.clone())
+                // Also after "Don't ask again"
+                .child(ui::hint(ui_model::t!("ui.home.works_about", t("ui.nav.about")), cx)),
+        )
         .child(actions);
     let dismiss: OnDismiss = Box::new(|_, _, cx| works_answered(cx));
     Some(
