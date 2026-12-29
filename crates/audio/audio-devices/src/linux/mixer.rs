@@ -8,7 +8,7 @@
 //!
 //! It has run with PipeWire's own player only, not yet on a Linux desktop.
 
-use crate::{MixerApp, watch};
+use crate::{CaptureError, MixerApp, PlayingApp, watch};
 
 /// The log target this module had in audio-capture, which log filters match on
 const LOG_TARGET: &str = "audio_capture::mixer";
@@ -28,4 +28,15 @@ pub fn set_mixer_app(key: &str, volume: Option<u8>, muted: Option<bool>) -> bool
     let r = watch::set_app(key, level, muted);
     tracing::debug!(target: LOG_TARGET, "mixer: volume {volume:?}, muted {muted:?}: {r:?}");
     r.is_ok()
+}
+
+/// The programs that have a stream, whether or not it plays right now
+pub fn playing_apps() -> Result<Vec<PlayingApp>, CaptureError> {
+    watch::streams(|s| s.playing())
+}
+
+/// The streams of the app with this key ([`PlayingApp::key`]): the global IDs
+/// of their nodes, sorted
+pub fn app_streams(key: &str) -> Result<Vec<u32>, CaptureError> {
+    watch::streams(|s| s.nodes_of(key))
 }

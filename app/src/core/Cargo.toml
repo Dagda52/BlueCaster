@@ -92,6 +92,11 @@ linux-sys.workspace = true
 [target.'cfg(not(windows))'.dev-dependencies]
 os-api = { workspace = true, features = ["fake"] }
 
+# tests/resident_unix.rs: a desktop on a D-Bus of the test's own
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+linux-sys = { workspace = true, features = ["test-bus"] }
+zbus = { version = "6.9", default-features = false, features = ["default-rt"] }
+
 # build.rs: the program's resources
 [target.'cfg(windows)'.build-dependencies]
 embed-resource = "3"

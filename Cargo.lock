@@ -967,6 +967,7 @@ dependencies = [
  "ipc",
  "lan-audio",
  "le-audio",
+ "linux-sys",
  "media-queue",
  "multi-output",
  "os-api",
@@ -985,6 +986,7 @@ dependencies = [
  "ureq",
  "vendor-control",
  "voice-link",
+ "zbus 6.9.0",
  "zeroize",
 ]
 
@@ -1030,6 +1032,7 @@ dependencies = [
  "tray-icon",
  "ureq",
  "win-sys",
+ "zbus 6.9.0",
  "zeroize",
 ]
 

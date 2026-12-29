@@ -27,6 +27,7 @@
 //! - `linux_power`: what powers the computer, from the files in /sys.
 //! - `linux_hci`: the Bluetooth controllers of the kernel's driver, from the
 //!   files in /sys.
+//! - `linux_wifi`: what a Wi-Fi frequency means, and whether there is Wi-Fi.
 //! - `linux_keystore`: the key of the secret files in the desktop's keyring.
 //! - `secret_store`: the secret files on every system but Windows, encrypted
 //!   with a key in the system's keystore.
@@ -56,6 +57,8 @@ mod linux_text;
 mod linux_usb;
 #[cfg(target_os = "linux")]
 mod linux_usb_events;
+#[cfg(target_os = "linux")]
+mod linux_wifi;
 #[cfg(target_os = "macos")]
 mod macos;
 #[cfg(target_os = "macos")]

@@ -787,6 +787,7 @@ Le Bluetooth évite automatiquement les canaux encombrés (AFH), mais il ne dét
 | Manuel, p. ex. `6,11` | Ces canaux Wi-Fi (1 à 14) |
 
 - Pour les réseaux que le PC ne fait que capter, Auto s'en remet à l'AFH de l'adaptateur. Éviter le canal d'un voisin retire 22 MHz aux sauts de fréquence et peut dégrader la liaison. Pour éviter malgré tout un tel canal, utilisez Manuel.
+- Sous Linux, Auto nécessite NetworkManager, que la plupart des environnements de bureau utilisent.
 - Au moins 20 canaux Bluetooth restent toujours utilisés.
 - L'efficacité dépend de votre environnement. Pour la mesurer, utilisez le [test avec récepteur pair](advanced#receiver).
 

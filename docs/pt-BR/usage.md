@@ -787,6 +787,7 @@ O Bluetooth evita canais ocupados automaticamente (AFH), mas só descobre o Wi-F
 | Manual, por exemplo `6,11` | Estes canais Wi-Fi (1 a 14) |
 
 - Para redes que o PC apenas detecta, o modo Automático depende do AFH do próprio adaptador. Evitar o canal de um vizinho tira 22 MHz dos saltos e pode piorar a conexão. Para evitar um canal desses mesmo assim, use Manual.
+- No Linux, o modo Automático precisa do NetworkManager, usado pela maioria dos ambientes de área de trabalho.
 - Pelo menos 20 canais Bluetooth sempre continuam em uso.
 - Se evitar canais ajuda ou não depende do seu ambiente. Para medir, use o [teste com receptor par](advanced#receiver).
 
