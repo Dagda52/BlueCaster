@@ -344,6 +344,8 @@ Agora você pode executar o `bluecaster-core` em qualquer pasta. O pacote ainda 
 
 Se você instalou o pacote, o BlueCaster pode ser executado em segundo plano desde o momento em que você entra no sistema. Escolha um destes métodos:
 
+- **Pela janela do BlueCaster:** Se você compilou a janela, ative **Configurações > Geral > Abrir ao iniciar sessão**.
+
 - **Com o systemd:** O BlueCaster também reinicia automaticamente após uma falha.
 
   ```bash
@@ -466,6 +468,7 @@ Enquanto o microfone está ativado, o sistema tem um dispositivo de entrada cham
 - **Informações da faixa:** Fones de ouvido LE Audio também podem consultar o título, a duração e a posição da faixa atual.
 - **Notificações:** Enquanto o BlueCaster [é executado em segundo plano](integration#socket), sua área de trabalho mostra uma notificação quando os fones se conectam ou estão com a bateria fraca.
 - **Suspensão:** O BlueCaster se reconecta aos fones quando o computador sai da suspensão. Isso requer o systemd ou o elogind.
+- **Área de notificação:** Se o seu ambiente de trabalho tiver uma área de notificação, o BlueCaster mostra um ícone nela. No menu do ícone, você pode conectar ou desconectar um dispositivo e sair do BlueCaster. No GNOME, esses ícones precisam de uma extensão.
 
 Esses recursos ainda não foram testados com fones de ouvido reais nem em uma área de trabalho real.
 

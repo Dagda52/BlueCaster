@@ -240,6 +240,10 @@ impl Runner {
                     None => self.start_engine(),
                 }
                 self.serve(inbox);
+                // The adapter went away under a chip tool
+                if let Some(End::Transport(why)) = &self.ended {
+                    self.report(Some(why.clone()));
+                }
             }
             Err(e) => self.ended = Some(End::Open(e)),
         }
@@ -610,10 +614,22 @@ impl Runner {
                     }
                     true
                 }
+                Next::Report(error) => {
+                    self.report(error.map(|e| e.to_string()));
+                    self.fail(End::Asked);
+                    true
+                }
             };
             if let Some(l) = self.loading.as_mut().filter(|_| !taken) {
                 l.give_up("the adapter does not take commands");
             }
+        }
+    }
+
+    /// What a chip tool read so far goes to who asked for it
+    fn report(&mut self, error: Option<String>) {
+        if let Some(l) = self.loading.take() {
+            l.report(error, self.backend.usb_descriptors());
         }
     }
 

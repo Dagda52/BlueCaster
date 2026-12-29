@@ -343,6 +343,8 @@ You can now run `bluecaster-core` from any folder. The package does not include 
 
 If you installed the package, BlueCaster can run in the background from the moment you sign in. Choose one of these methods:
 
+- **From the BlueCaster window:** If you built the window, turn on **Settings > General > Start at sign-in**.
+
 - **With systemd:** BlueCaster also restarts automatically after a crash.
 
   ```bash
@@ -465,6 +467,7 @@ While the microphone is on, your system has an input device named **BlueCaster M
 - **Track info:** LE Audio headphones can also read the title, length and position of the current track.
 - **Notifications:** While BlueCaster [runs in the background](integration#socket), your desktop shows a notification when your headphones connect or their battery is low.
 - **Sleep:** BlueCaster reconnects to your headphones after your computer wakes from sleep. This feature requires systemd or elogind.
+- **System tray:** If your desktop has a system tray, BlueCaster shows an icon there. From the icon's menu, you can connect or disconnect a device and quit BlueCaster. On GNOME, tray icons need an extension.
 
 These features have not been tested with real headphones or on a real desktop yet.
 

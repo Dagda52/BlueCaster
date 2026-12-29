@@ -19,12 +19,14 @@ pub const USB_DRIVER: &str = "USB";
 /// What `--help` says about options this system lacks. The first lines are
 /// Linux', where BlueZ tells its paired devices.
 macro_rules! usage_note {
-    ($paired:literal) => {
+    ($paired:literal, $tray:literal) => {
         concat!(
             $paired,
             "
 Without --cli, BlueCaster keeps running until you stop it, and other programs
-can control it. There is no tray icon on this system.
+can control it.",
+            $tray,
+            "
 
   bluecaster-core            start BlueCaster (Ctrl+C stops it)
                              -u chooses the adapter for this run,
@@ -45,14 +47,16 @@ Use --scan to list nearby devices.
 
 Not available on this system yet: --session-agent, --hid-inject and
 --hid-helper-record.
-"
+",
+    " On a desktop with a system tray, BlueCaster shows an icon there."
 );
 #[cfg(not(target_os = "linux"))]
 pub const USAGE_NOTE: &str = usage_note!(
     "
 Not available on this system yet: -l, --session-agent, --hid-inject and
 --hid-helper-record. Use -d to choose the device to stream to. --scan lists nearby devices.
-"
+",
+    " There is no tray icon on this system."
 );
 
 /// The option of `a` this system cannot do

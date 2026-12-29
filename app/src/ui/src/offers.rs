@@ -8,6 +8,11 @@ pub struct Offers {
     /// The core's tray icon: a window can go there, and comes back from it.
     /// The item in macOS' menu bar is none: there the window goes to the Dock
     pub tray: bool,
+    /// That icon is in the desktop's tray (Linux), so there is one only while
+    /// the core says that the desktop has a tray: `host::offers` asks. It opens
+    /// no flyout and shows no battery level. Only closing the window goes
+    /// there: nothing tells that a window was minimized.
+    pub desktop_tray: bool,
     /// The application has a menu bar and stays in the Dock without a window
     /// until the user quits it
     pub menu_bar: bool,
@@ -43,6 +48,7 @@ impl Offers {
     /// Everything Windows has
     pub const WINDOWS: Offers = Offers {
         tray: true,
+        desktop_tray: false,
         menu_bar: false,
         autostart: true,
         notifications: true,
@@ -61,8 +67,9 @@ impl Offers {
     #[cfg_attr(windows, allow(dead_code))]
     pub const PORTABLE: Offers = Offers {
         tray: false,
+        desktop_tray: cfg!(target_os = "linux"),
         menu_bar: cfg!(target_os = "macos"),
-        autostart: cfg!(target_os = "macos"),
+        autostart: cfg!(any(target_os = "macos", target_os = "linux")),
         // macOS turns them on once it knows the permission (os/macos)
         notifications: cfg!(target_os = "linux"),
         shortcut_keys: cfg!(target_os = "macos"),
@@ -79,7 +86,7 @@ impl Offers {
     /// Developer shows the switch `id`
     pub fn developer_switch(&self, id: &str) -> bool {
         match id {
-            "dev-feature-tray-battery" => self.tray,
+            "dev-feature-tray-battery" => self.tray && !self.desktop_tray,
             "dev-hide-cable-warning" => self.cables,
             "dev-volume-mixer" | "dev-feature-own-cable" => self.windows_tools,
             "dev-feature-peripherals" => self.peripherals,

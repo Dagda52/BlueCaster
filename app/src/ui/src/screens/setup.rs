@@ -826,7 +826,7 @@ impl Setup {
                             d.child(ui::toggle(
                                 "setup-start-minimized",
                                 t("ui.settings.start_minimized"),
-                                Some(t("ui.settings.start_minimized_logon").into()),
+                                (!offers.desktop_tray).then(|| t("ui.settings.start_minimized_logon").into()),
                                 s.start_minimized,
                                 !s.start_with_windows,
                                 |v, _, cx| {
@@ -1112,7 +1112,14 @@ mod tests {
     /// start with the system and in the tray show, and how often the step
     /// saved the settings by itself
     fn last_step(cx: &mut TestAppContext, offers: Offers) -> (bool, bool, usize) {
-        let mut h = Harness::start(cx, snapshot());
+        last_step_with(cx, offers, false)
+    }
+
+    /// `tray`: what the core says of the desktop's tray
+    fn last_step_with(cx: &mut TestAppContext, offers: Offers, tray: bool) -> (bool, bool, usize) {
+        let mut state = snapshot();
+        state["tray"] = tray.into();
+        let mut h = Harness::start(cx, state);
         h.answer("settings.set", Answer::Ok(serde_json::Value::Null));
         cx.update(|cx| host::set_offers(offers, cx));
         let (w, view) = h.open_sized(cx, (1000., 2400.), |window, cx| cx.new(|cx| Setup::new(window, cx)));
@@ -1132,6 +1139,14 @@ mod tests {
     #[gpui_kit::test]
     fn the_start_with_windows_is_turned_on_in_the_tray(cx: &mut TestAppContext) {
         assert_eq!(last_step(cx, Offers::WINDOWS), (true, true, 1));
+    }
+
+    /// Linux: as on Windows once the desktop has a tray
+    #[gpui_kit::test]
+    fn a_desktop_with_a_tray_starts_in_it(cx: &mut TestAppContext) {
+        let linux = Offers { autostart: true, desktop_tray: true, ..Offers::PORTABLE };
+        assert_eq!(last_step(cx, linux), (true, false, 0));
+        assert_eq!(last_step_with(cx, linux, true), (true, true, 1));
     }
 
     /// macOS: a window at every sign-in is the user's choice

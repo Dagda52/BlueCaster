@@ -225,6 +225,7 @@
   "settings.start_with_windows": "Запускать вместе с Windows",
   "settings.start_with_windows_system": "Запускать при входе в систему",
   "settings.minimize_to_tray": "Сворачивать в область уведомлений",
+  "settings.close_to_tray": "При закрытии сворачивать в область уведомлений",
   "settings.theme": "Тема",
   "settings.theme_dark": "Тёмная",
   "settings.theme_light": "Светлая",

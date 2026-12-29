@@ -48,7 +48,7 @@ Hasta la 2.0.x, la canalización se llamaba `\\.\pipe\a2dpwb-<user SID>`. BlueCa
 
 ### El socket en Linux y macOS {#socket}
 
-La compatibilidad con Linux y macOS es experimental, y en Linux todavía no hay icono de la bandeja. Inicie el núcleo con `bluecaster-core` y deténgalo con `bluecaster-core --quit`. El núcleo escucha en un socket de flujo de dominio Unix:
+La compatibilidad con Linux y macOS es experimental. Inicie el núcleo con `bluecaster-core` y deténgalo con `bluecaster-core --quit`. El núcleo escucha en un socket de flujo de dominio Unix:
 
 | Sistema | Ruta |
 |:-------|:-----|
@@ -155,7 +155,7 @@ El cliente no necesita un estado propio. El cliente conserva la última instant�
 | `update` | `update` |
 | `capture` | `capture` |
 | `hid_check` | `hid_checks` y `hid_rolled_back` |
-| `v1_running`, `verbose`, `crashes`, `hotkeys_failed`, `audio_endpoints`, `outputs`, `outputs_channel`, `sink`, `pc_link`, `gaia`, `rate_test`, `hid_devices`, `hid_candidates`, `hid_passkey`, `hid_health` | el campo de ese nombre |
+| `v1_running`, `verbose`, `crashes`, `hotkeys_failed`, `tray`, `audio_endpoints`, `outputs`, `outputs_channel`, `sink`, `pc_link`, `gaia`, `rate_test`, `hid_devices`, `hid_candidates`, `hid_passkey`, `hid_health` | el campo de ese nombre |
 
 - `stream.state` es uno de `idle`, `connecting`, `streaming`, `reconnecting`, `error`.
 - `stream.message` indica el motivo, como una [clave de mensaje](#errors-and-messages).

@@ -15,9 +15,7 @@ use win_sys::notify::{Balloon, BalloonIcon, ClickAction, TrayNotifier};
 
 use crate::running::RESTART_WAIT;
 use crate::state::{BalloonRequest, CoreState, TrayView};
-
-/// Profiles listed in the tray menu (as v1)
-pub(crate) const TRAY_PROFILES: usize = 10;
+use crate::tray_menu::{TRAY_PROFILES, noise_menu, noise_mode_of};
 
 enum UserEvent {
     Tray(TrayView),
@@ -46,45 +44,6 @@ fn launch_ui(arg: Option<&str>) {
 
 fn tr(lang: &str, key: &str, default: &str) -> String {
     bluecaster_core::messages::translate(lang, key, default)
-}
-
-/// The tray menu's noise control (AirPods, #595): a heading that cannot be
-/// chosen, then each listening mode
-pub(crate) struct NoiseMenu {
-    pub title: String,
-    pub modes: Vec<NoiseItem>,
-}
-
-/// A listening mode in the tray menu: "noise:<i>" of `TrayView::noise_modes`,
-/// checked when in force
-pub(crate) struct NoiseItem {
-    pub id: String,
-    pub label: String,
-    pub checked: bool,
-}
-
-/// None when the earbuds offer no listening modes
-pub(crate) fn noise_menu(view: &TrayView) -> Option<NoiseMenu> {
-    if view.noise_modes.is_empty() {
-        return None;
-    }
-    let lang = view.language.as_str();
-    let modes = view.noise_modes.iter().enumerate().map(|(i, &m)| {
-        let (key, default) = match m {
-            ipc::NoiseMode::Off => ("ui.home.noise_off", "Off"),
-            ipc::NoiseMode::NoiseCancellation => ("ui.home.noise_cancellation", "Noise cancellation"),
-            ipc::NoiseMode::Transparency => ("ui.home.noise_transparency", "Transparency"),
-            ipc::NoiseMode::Adaptive => ("ui.home.noise_adaptive", "Adaptive"),
-        };
-        NoiseItem { id: format!("noise:{i}"), label: tr(lang, key, default), checked: view.noise == Some(m) }
-    });
-    Some(NoiseMenu { title: tr(lang, "ui.home.noise_control", "Noise control"), modes: modes.collect() })
-}
-
-/// The listening mode a "noise:<i>" menu item stands for
-pub(crate) fn noise_mode_of(view: &TrayView, id: &str) -> Option<ipc::NoiseMode> {
-    let i = id.strip_prefix("noise:")?.parse::<usize>().ok()?;
-    view.noise_modes.get(i).copied()
 }
 
 fn build_menu(view: &TrayView) -> Menu {

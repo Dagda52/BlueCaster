@@ -10,6 +10,7 @@
 //! - [`bluez`]: the devices paired with the system's own Bluetooth.
 //! - [`mpris`]: the media players of the user's session, over D-Bus.
 //! - [`notifications`]: those of the user's desktop, over D-Bus.
+//! - [`tray`]: the icon in the desktop's tray and its menu, over D-Bus.
 //! - [`wifi`]: the frequencies the Wi-Fi is on, from NetworkManager.
 //!
 //! `test_bus` is for tests alone, also those of other crates (feature
@@ -28,4 +29,5 @@ pub mod sleep;
 #[cfg(any(test, feature = "test-bus"))]
 pub mod test_bus;
 pub mod thread_priority;
+pub mod tray;
 pub mod wifi;

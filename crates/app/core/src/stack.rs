@@ -8,24 +8,28 @@
 //! other systems; on Windows the environment variable BLUECASTER_STACK=rust
 //! chooses it, for development and the emulator.
 //!
-//! The functions below the start are calls only BTstack has. They go to
-//! bt-host on Windows, whichever stack runs: BTstack reads what they set
-//! when it starts, and tells nothing while it never ran. Elsewhere they give
-//! the answer that fits a stack without the feature.
+//! Below the start are the chip tools, which run in place of a stack, and
+//! calls only BTstack has. Those go to bt-host on Windows, whichever stack
+//! runs: BTstack reads what they set when it starts, and tells nothing while
+//! it never ran. Elsewhere they give the answer that fits a stack without the
+//! feature.
 
 use std::any::Any;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock};
 
 use bt_api::{FirmwareFailure, Host, InitFailure};
 use bt_chips::chips::ChipVendor;
 use bt_chips::probe::ProbeReport;
-use bt_chips::script::Script;
+use bt_chips::tool::Tool;
 use bt_chips::{broadcom, chips, firmware_pick, realtek_btnic, realtek_common};
 use bt_config::HostConfig;
 use bt_config::afh::ControllerHistory;
 use bt_hci::UsbNeeds;
-use bt_stack_host::{BondFiles, ChannelChoice, ChannelChooser, ChipFirmware, Firmware, LeAudio, LeSetup, StackHost};
+use bt_stack_host::{
+    BondFiles, ChannelChoice, ChannelChooser, ChipFirmware, Firmware, LeAudio, LeSetup, StackHost, ToolSetup,
+};
 use hci_transport::{Transport, TransportConfig};
 use media_queue::LinkStats;
 
@@ -184,16 +188,33 @@ fn chip_firmware(host: &HostConfig) -> Option<ChipFirmware> {
     patched.then(|| ChipFirmware::Broadcom { marks: host.broadcom_marks.clone() })
 }
 
+/// The app's firmware folder
+fn firmware_dir(host: &HostConfig) -> PathBuf {
+    let beside_the_program = || std::env::current_exe().ok()?.parent().map(|d| d.to_path_buf());
+    host.firmware_dir.clone().or_else(beside_the_program).unwrap_or_default()
+}
+
+/// What a USB transport of BlueCaster's own stack is told
+fn usb_needs(host: &HostConfig, sco: bool) -> UsbNeeds {
+    // The adapter of a loader opens whatever class it names, unless a network
+    // adapter may have its ID
+    let loaders = host.firmware_adapter.into_iter().chain(host.realtek_adapter);
+    UsbNeeds {
+        sco,
+        known: loaders.filter(|&(vid, pid)| !chips::also_network(vid, pid)).collect(),
+        mediatek: chips::mediatek_usb_ids().collect(),
+    }
+}
+
 /// What the adapter needs before the stack can use it. None for a virtual
 /// controller, and for one the system's driver set up.
 fn firmware(host: &HostConfig, transport: &TransportConfig) -> Option<Firmware> {
     if !matches!(transport, TransportConfig::Usb(_)) {
         return None;
     }
-    let beside_the_program = || std::env::current_exe().ok()?.parent().map(|d| d.to_path_buf());
     Some(Firmware {
         chip: chip_firmware(host)?,
-        dir: host.firmware_dir.clone().or_else(beside_the_program).unwrap_or_default(),
+        dir: firmware_dir(host),
         adapter: host.firmware_adapter.or(host.realtek_adapter),
         progress: host.on_loader.clone(),
     })
@@ -225,14 +246,7 @@ fn start_own(config: StackConfig, stats: Arc<LinkStats>) -> Result<Arc<dyn Host>
     let StackConfig { mut host, transport } = config;
     let firmware = firmware(&host, &transport.config);
     let le = le_setup(&mut host);
-    // The adapter of a loader opens whatever class it names, unless a network
-    // adapter may have its ID
-    let loaders = host.firmware_adapter.into_iter().chain(host.realtek_adapter);
-    let usb = UsbNeeds {
-        sco: host.voice,
-        known: loaders.filter(|&(vid, pid)| !chips::also_network(vid, pid)).collect(),
-        mediatek: chips::mediatek_usb_ids().collect(),
-    };
+    let usb = usb_needs(&host, host.voice);
     let channels = host.afh.map(|mut source| {
         let choose = move |policy: &str, controller: &ControllerHistory| {
             let c = source.classify(policy, controller)?;
@@ -258,25 +272,31 @@ fn start_own(config: StackConfig, stats: Arc<LinkStats>) -> Result<Arc<dyn Host>
     Ok(Arc::new(StackHost::start(config, Box::new(transport), stats)?))
 }
 
-/// The chip probe in place of a start (`BtHost::probe`)
+/// A chip tool (the probe, a script) in place of a start, on the stack that
+/// would run. Also on an adapter it does not support: the tools are there to
+/// find out what such a chip needs.
+pub fn run_tool(config: StackConfig, tool: Tool) -> Result<ProbeReport, InitFailure> {
+    if own_stack() { Ok(run_own_tool(config, tool)) } else { run_btstack_tool(config, tool) }
+}
+
+fn run_own_tool(config: StackConfig, tool: Tool) -> ProbeReport {
+    let StackConfig { host, transport } = config;
+    bt_stack_host::run_tool(ToolSetup {
+        tool,
+        transport: Box::new(transport),
+        usb: usb_needs(&host, false),
+        firmware_dir: firmware_dir(&host),
+        capture: host.capture,
+    })
+}
+
 #[cfg(windows)]
-pub fn probe(config: StackConfig) -> Result<ProbeReport, InitFailure> {
-    bt_host::BtHost::probe(config.host, Box::new(config.transport))
+fn run_btstack_tool(config: StackConfig, tool: Tool) -> Result<ProbeReport, InitFailure> {
+    bt_host::BtHost::run_tool(config.host, Box::new(config.transport), tool)
 }
 
 #[cfg(not(windows))]
-pub fn probe(_config: StackConfig) -> Result<ProbeReport, InitFailure> {
-    Err(InitFailure::NotSupported)
-}
-
-/// A chip script in place of a start (`BtHost::run_script`)
-#[cfg(windows)]
-pub fn run_script(config: StackConfig, script: Script) -> Result<ProbeReport, InitFailure> {
-    bt_host::BtHost::run_script(config.host, Box::new(config.transport), script)
-}
-
-#[cfg(not(windows))]
-pub fn run_script(_config: StackConfig, _script: Script) -> Result<ProbeReport, InitFailure> {
+fn run_btstack_tool(_config: StackConfig, _tool: Tool) -> Result<ProbeReport, InitFailure> {
     Err(InitFailure::NotSupported)
 }
 

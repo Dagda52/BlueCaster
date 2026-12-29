@@ -225,6 +225,7 @@
   "settings.start_with_windows": "Iniciar con Windows",
   "settings.start_with_windows_system": "Abrir al iniciar sesión",
   "settings.minimize_to_tray": "Minimizar en la bandeja del sistema",
+  "settings.close_to_tray": "Minimizar en la bandeja del sistema al cerrar",
   "settings.theme": "Tema",
   "settings.theme_dark": "Oscuro",
   "settings.theme_light": "Claro",

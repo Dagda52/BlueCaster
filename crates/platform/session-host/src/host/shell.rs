@@ -119,6 +119,11 @@ pub trait ShellHost {
     fn launch_ui(&self, page: UiPage) -> bool;
 }
 
+/// The UI's program is there to start
+pub fn has_ui() -> bool {
+    system::ui_program().is_some_and(|ui| ui.exists())
+}
+
 /// Starts the UI (`system::ui_program`) with `page`'s argument
 pub fn start_ui(page: UiPage) -> bool {
     let Some(ui) = system::ui_program() else { return false };
@@ -129,7 +134,12 @@ pub fn start_ui(page: UiPage) -> bool {
     let mut cmd = std::process::Command::new(ui);
     cmd.args(page.arg());
     match cmd.spawn() {
-        Ok(_) => true,
+        #[cfg_attr(windows, allow(unused_variables))]
+        Ok(ui) => {
+            #[cfg(unix)]
+            wait_for(ui);
+            true
+        }
         Err(e) => {
             tracing::warn!("shell: cannot start the UI ({})", e.kind());
             false
@@ -137,9 +147,21 @@ pub fn start_ui(page: UiPage) -> bool {
     }
 }
 
-/// In this process: the resident mode's own tray (resident.rs) shows the
-/// tray and balloons; only the UI starts from here. Linux has no tray, and
-/// its desktop shows the balloons.
+/// Unix keeps the entry of a program that ended until the one that started
+/// it has asked for the result
+#[cfg(unix)]
+fn wait_for(mut ui: std::process::Child) {
+    let wait = move || {
+        let _ = ui.wait();
+    };
+    if let Err(e) = std::thread::Builder::new().name("ui-wait".into()).spawn(wait) {
+        tracing::warn!("shell: cannot start a thread: {e}");
+    }
+}
+
+/// In this process: the core's own tray (resident.rs, on Linux
+/// portable/tray.rs) shows the tray and balloons; only the UI starts from
+/// here. On Linux the desktop shows the balloons.
 impl ShellHost for LocalHost {
     fn show_tray(&self, _model: &TrayModel) -> bool {
         false
