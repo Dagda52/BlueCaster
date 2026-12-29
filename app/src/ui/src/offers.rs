@@ -57,15 +57,16 @@ impl Offers {
         voice: true,
     };
 
-    /// None of it: the other systems so far
+    /// What the other systems have so far
     #[cfg_attr(windows, allow(dead_code))]
     pub const PORTABLE: Offers = Offers {
         tray: false,
         menu_bar: cfg!(target_os = "macos"),
         autostart: false,
-        notifications: false,
+        // macOS' own are not there yet (session-host)
+        notifications: cfg!(target_os = "linux"),
         shortcut_keys: false,
-        media_keys: false,
+        media_keys: cfg!(target_os = "linux"),
         volume_sync: cfg!(any(target_os = "macos", target_os = "linux")),
         volume_indicator: false,
         adapter_drivers: false,

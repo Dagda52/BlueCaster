@@ -106,9 +106,9 @@ pub fn speak(_text: &str, _lang: &str) -> Result<Speech, String> {
     Err("no speech on this system yet".into())
 }
 
-/// No capture of one application here yet
+/// Whether BlueCaster can capture one application here
 pub fn captures_apps() -> bool {
-    false
+    cfg!(target_os = "linux")
 }
 
 #[cfg(test)]

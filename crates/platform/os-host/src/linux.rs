@@ -30,6 +30,7 @@ use crate::linux_power;
 use crate::linux_text;
 use crate::linux_usb;
 use crate::linux_usb_events;
+use crate::linux_wifi;
 use crate::secret_store::{SecretStore, WithoutKeystore};
 use crate::unix::{self, MACHINE_ARM64, MACHINE_X64, NOT_IMPLEMENTED, not_yet};
 
@@ -292,13 +293,20 @@ impl os_api::System for LinuxOs {
     }
 }
 
-/// Not there yet. An error, as an empty answer would say that the PC has no
-/// Wi-Fi.
 impl os_api::Wifi for LinuxOs {
+    /// From NetworkManager. An error where that does not run: an empty answer
+    /// would say that the computer has no Wi-Fi.
     fn wifi_survey(&self) -> Result<WifiSurvey, OsError> {
-        Err(not_yet("reading the Wi-Fi channels"))
+        if !linux_wifi::there(Path::new(linux_wifi::INTERFACES)) {
+            return Ok(WifiSurvey::default());
+        }
+        let found =
+            linux_sys::wifi::interfaces().map_err(|e| OsError { code: 0, text: format!("NetworkManager: {e}") })?;
+        let interface = |i: linux_sys::wifi::Interface| linux_wifi::interface(i.name, i.connected, i.mhz);
+        Ok(WifiSurvey { interfaces: found.into_iter().map(interface).collect() })
     }
 
+    /// Not there yet: NetworkManager scans, too
     fn wifi_scan_24ghz(&self, _wait: Duration) -> Result<Vec<AccessPoint>, ScanError> {
         Err(ScanError::Failed(NOT_IMPLEMENTED))
     }

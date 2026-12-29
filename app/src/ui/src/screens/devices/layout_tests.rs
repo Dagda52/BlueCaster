@@ -150,6 +150,23 @@ fn volume_sync_shows_where_the_system_has_it(cx: &mut TestAppContext) {
     assert_eq!(Offers::PORTABLE.volume_sync, cfg!(any(target_os = "macos", target_os = "linux")));
 }
 
+/// The headphones' buttons, where the system's players can be reached
+#[gpui_kit::test]
+fn media_keys_show_where_the_system_has_them(cx: &mut TestAppContext) {
+    use crate::offers::Offers;
+    let mut h = Harness::start(cx, snapshot());
+    let (w, d) = h.open_sized(cx, (900., 700.), |window, cx| cx.new(|cx| Devices::new(window, cx)));
+    for media_keys in [true, false] {
+        cx.update(|cx| {
+            crate::host::set_offers(Offers { media_keys, ..Offers::PORTABLE }, cx);
+            d.update(cx, |_, cx| cx.notify());
+        });
+        h.settle(cx);
+        assert_eq!(shown(&mut h, cx, w, &["media-keys", "auto-reconnect"]), [media_keys, true]);
+    }
+    assert_eq!(Offers::PORTABLE.media_keys, cfg!(target_os = "linux"));
+}
+
 #[gpui_kit::test]
 fn out_of_range_reconnecting_is_set_in_developer_mode_only(cx: &mut TestAppContext) {
     for developer in [false, true] {

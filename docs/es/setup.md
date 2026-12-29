@@ -431,13 +431,14 @@ Para capturar el sonido, BlueCaster necesita [PipeWire](https://pipewire.org) co
 | Ninguna | El sonido del dispositivo de salida predeterminado | Siguen sonando |
 | `-m virtual` | Todo lo que las aplicaciones reproducen en el dispositivo de salida **BlueCaster** | En silencio |
 | `-m virtual --audio-device <name>` | El sonido del dispositivo de salida cuyo nodo de PipeWire tiene ese nombre | En silencio, salvo que elija el dispositivo de los propios altavoces |
+| `-m app --app <name>` | El sonido de una sola aplicación, por ejemplo `firefox` | Siguen sonando |
 
 - **Para oír el sonido solo en los auriculares**, use `-m virtual`. BlueCaster añade un dispositivo de salida llamado **BlueCaster** y lo establece como predeterminado mientras transmite. Cuando termina la transmisión, BlueCaster restaura el dispositivo de salida predeterminado anterior.
 - **Sin ninguna opción**, los altavoces también siguen sonando. Si silencia los altavoces, los auriculares siguen sonando.
 - Si cambia el dispositivo de salida predeterminado durante la transmisión, BlueCaster pasa al nuevo dispositivo.
 - **Volumen:** Cuando BlueCaster [se ejecuta en segundo plano](integration#socket), el control de volumen de los altavoces también ajusta el volumen de los auriculares, y los botones de volumen de los auriculares mueven ese control. Cuando termina la transmisión, los altavoces recuperan su volumen anterior. Con `--cli`, los dos volúmenes son independientes.
 - **Volumen con `-m virtual`:** El control de volumen del dispositivo de salida **BlueCaster** cambia el nivel del audio que se envía a los auriculares. El volumen de los propios auriculares no cambia.
-- En Linux, BlueCaster todavía no puede capturar una sola aplicación.
+- **Una sola aplicación:** `<name>` es el nombre del archivo del programa, por ejemplo `firefox`. Si la aplicación aún no se está ejecutando, BlueCaster espera a que se inicie.
 - **Si el sonido se corta cuando el equipo está muy ocupado**, busque `normal priority` en el registro de BlueCaster. Si encuentra ese texto, instale el paquete `rtkit` y reinicie BlueCaster.
 
 ### Usar el micrófono de los auriculares {#linux-microphone}

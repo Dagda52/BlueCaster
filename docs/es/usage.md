@@ -784,6 +784,7 @@ Bluetooth evita automáticamente los canales ocupados (AFH), pero solo detecta e
 | Manual, p. ej. `6,11` | Estos canales Wi-Fi (1 a 14) |
 
 - Para las redes que el PC solo detecta, Automático se basa en el AFH propio del adaptador. Evitar el canal de un vecino resta 22 MHz a los saltos de frecuencia y puede empeorar el enlace. Si aun así quiere evitar un canal así, use Manual.
+- En Linux, Automático necesita NetworkManager, que usa la mayoría de los escritorios.
 - Siempre quedan en uso al menos 20 canales Bluetooth.
 - Si evitar canales ayuda o no depende de su entorno. Para medirlo, use la [prueba con receptor par](advanced#receiver).
 

@@ -430,13 +430,14 @@ BlueCaster needs [PipeWire](https://pipewire.org) with the WirePlumber session m
 | None | The sound of the default output device | Keep playing |
 | `-m virtual` | Everything apps play to the **BlueCaster** output device | Silent |
 | `-m virtual --audio-device <name>` | The sound of the output device with that PipeWire node name | Silent, unless you choose the speakers' own device |
+| `-m app --app <name>` | The sound of one app, such as `firefox` | Keep playing |
 
 - **To hear the sound only in your headphones**, use `-m virtual`. BlueCaster adds an output device named **BlueCaster** and makes it the default while streaming. When streaming ends, BlueCaster restores your previous default output device.
 - **Without an option**, your speakers keep playing too. If you mute the speakers, the headphones keep playing.
 - If you change the default output device while streaming, BlueCaster switches to the new device.
 - **Volume:** When BlueCaster [runs in the background](integration#socket), your speakers' volume slider also controls the headphones' volume, and the volume buttons on the headphones move the slider. When streaming ends, your speakers return to their previous volume. With `--cli`, the two volumes are separate.
 - **Volume with `-m virtual`:** The volume slider of the **BlueCaster** output device changes the level of the audio sent to the headphones. The headphones' own volume stays the same.
-- BlueCaster cannot capture a single app on Linux yet.
+- **One app:** `<name>` is the name of the app's program file, such as `firefox`. If the app is not running yet, BlueCaster waits until it starts.
 - **If the sound cuts out while your computer is busy**, look for `normal priority` in BlueCaster's log. If you find this text, install the `rtkit` package and restart BlueCaster.
 
 ### Using the headphones' microphone {#linux-microphone}

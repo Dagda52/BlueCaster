@@ -219,7 +219,7 @@ Diğer crate'ler, işletim sisteminden gerekenleri bir hook veya trait aracılı
 
 | Klasör | Crate | Ne yapar |
 |:--|:--|:--|
-| `crates/audio` | `audio-capture` | WASAPI yakalama (`wasapi` crate'i): sistem geri döngüsü, sanal cihaz, tek uygulama (işlem geri döngüsü), BlueCaster'ın kendi sanal kablosu; Linux'ta PipeWire yakalama (`pipewire` crate'i): varsayılan çıkış cihazı, BlueCaster'ın kendi çıkış cihazı; macOS'ta Core Audio yakalama (`cpal` crate'i): bir çıkış veya giriş cihazı; uygulama listesi, test sesi, duran bir kaynağın yeniden açılması (`supervise`) |
+| `crates/audio` | `audio-capture` | WASAPI yakalama (`wasapi` crate'i): sistem geri döngüsü, sanal cihaz, tek uygulama (işlem geri döngüsü), BlueCaster'ın kendi sanal kablosu; Linux'ta PipeWire yakalama (`pipewire` crate'i): varsayılan çıkış cihazı, BlueCaster'ın kendi çıkış cihazı, tek uygulama; macOS'ta Core Audio yakalama (`cpal` crate'i): bir çıkış veya giriş cihazı; uygulama listesi, test sesi, duran bir kaynağın yeniden açılması (`supervise`) |
 | `crates/audio` | `audio-render` | Çalma: kulaklık seti mikrofonunu ve A2DP alıcı aracının müziğini bir çıkış cihazında çalma (WASAPI, Core Audio veya PipeWire), Linux'ta BlueCaster'ın kendi mikrofon cihazı, WAV dosyaları, ikinci bir çıkışta test sinyalleri |
 | `crates/audio` | `audio-devices` | Sistemin ses cihazları: cihaz listeleri, varsayılan cihaz, çıkış ses düzeyi, uygulama başına ses düzeyi (Ses karıştırıcısı, yalnızca Windows ve Linux) |
 | `crates/audio` | `audio-driver-proto` | Uygulama ile BlueCaster'ın kendi sanal ses sürücüsü arasındaki iletiler |
@@ -269,7 +269,7 @@ Diğer crate'ler, işletim sisteminden gerekenleri bir hook veya trait aracılı
 | `crates/transport` | `driver-info` | Windows'un bir USB bağdaştırıcısı ve sürücüsü hakkında bildikleri, düz veri olarak: kimlikleri ve durumuyla aygıt, sürücü paketlerinin INF dosyaları, Zadig gibi araçların oluşturduğu paketler, yüklü sürücü. `win-sys` bu verileri okur, `bt-chips` ve çekirdek kullanır |
 | `crates/platform` | `win-sys` | Rust kitaplığı olmayan Win32 API'leri: MMCSS, varsayılan ses cihazı (IPolicyConfig), WLAN API (AFH), güç bildirimleri, Run anahtarı, medya tuşları, kanalın DACL'si, yetki yükseltme, WinUSB sürücü ataması (SetupAPI) ve Windows'un kendi Bluetooth'u (radyoları, eşleştirilmiş cihazları ve bağlantı anahtarları) |
 | `crates/platform` | `mac-sys` | Güvenli bir Rust kitaplığı olmayan macOS API'leri: ses iş parçacıklarının zamanlanması, bir ses cihazının nasıl bağlı olduğu, ses düzeyi, varsayılan cihaz, cihazlar değiştiğinde gelen bildirimler, ortak saat, uyku ve uyanma, güç kaynağı, macOS sürümü, işlemin CPU süresi ve iş parçacıkları, App Nap'in işlem için devre dışı bırakılması, Wi-Fi kanalları, menü çubuğundaki simge, vurgu rengi ve kayıt yapan uygulamalar. Diğer sistemlerde boştur |
-| `crates/platform` | `linux-sys` | Güvenli bir Rust kitaplığı olmayan Linux hizmetleri: ses iş parçacıklarının önceliğini yükseltir (D-Bus üzerinden RealtimeKit ile veya Linux çekirdeğini doğrudan çağırarak); uyku ve uyanma, sistemle eşleştirilmiş cihazlar, medya oynatıcılar ve masaüstü bildirimleri için D-Bus kullanır. Diğer sistemlerde boştur |
+| `crates/platform` | `linux-sys` | Güvenli bir Rust kitaplığı olmayan Linux hizmetleri: ses iş parçacıklarının önceliğini yükseltir (D-Bus üzerinden RealtimeKit ile veya Linux çekirdeğini doğrudan çağırarak); uyku ve uyanma, sistemle eşleştirilmiş cihazlar, medya oynatıcılar, masaüstü bildirimleri ve Wi-Fi frekansları (NetworkManager'dan) için D-Bus kullanır. Diğer sistemlerde boştur |
 | `crates/platform` | `os-api` | Çekirdeğin işletim sisteminden ihtiyaç duydukları: her rol için bir trait (şifreli dosyalar, USB bağdaştırıcıları, Windows'un kendi Bluetooth'u, Wi-Fi, güç, sistem bilgileri, işlem, giriş, adlar) ve veri türleri |
 | `crates/platform` | `os-host` | `os-api` trait'lerini uygular: Windows'ta `win-sys`, macOS'ta `mac-sys`, Linux'ta ise `linux-sys`, Linux çekirdeği ve D-Bus ile |
 | `crates/platform` | `ipc` | Çekirdek ve pencerenin paylaştığı protokol türleri (serde; TypeScript türleri `ts-rs` ile üretilir), iletilerin çerçevelenmesi ve Linux ile macOS için Unix etki alanı yuvası |
@@ -516,7 +516,8 @@ Windows'ta `audio-capture`, Windows Audio Session API'yi kullanır:
 - **Biçim**: cihazın paylaşılan moddaki karıştırma biçimini (genellikle float32) verir. Kodlama hattı bu biçimi kodlayıcı için dönüştürür.
 - **Uygulama modu**: uygulamanın başlamasını bekler ve uygulama yeniden başlatıldıktan sonra yakalamaya devam eder
 - **macOS'ta** (`src/macos/`) sesi Core Audio üzerinden yakalar (`cpal` crate'i). Tek bir uygulama için kaynak yoktur. Bir çıkış cihazını yakalamak için macOS 14.6 veya üzeri gerekir.
-- **Linux'ta** (`src/linux/`) sesi PipeWire üzerinden yakalar (`pipewire` crate'i). Tek bir uygulama için kaynak yoktur.
+- **Linux'ta** (`src/linux/`) sesi PipeWire üzerinden yakalar (`pipewire` crate'i).
+  - Uygulama modu, uygulamanın tüm PipeWire akışlarını yakalama akışına bağlar. Uygulamanın sesi kendi çıkış cihazında çalmaya devam eder.
   - Sistem geri döngüsü varsayılan çıkış cihazını kaydeder ve varsayılan cihaz değişince yeni cihaza geçer.
   - Sanal cihaz, BlueCaster'ın kendi sanal ses cihazıdır (yalnızca hoparlör). Cihaz, yakalama akışının kendisidir. Bu nedenle yalnızca yakalama sırasında vardır ve sürücü gerektirmez. Aynı amaçlı [Windows sürücüsü](../virtual-audio-driver-dev) geliştirme aşamasındadır.
   - PipeWire sesi istenen örnekleme hızına dönüştürür ve float32 olarak kendi gerçek zamanlı iş parçacığında verir.

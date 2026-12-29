@@ -81,9 +81,13 @@ pub use error::CaptureError;
 #[cfg(not(windows))]
 pub use info::EndpointRole;
 pub use info::{DeviceInfo, MixFormat};
+#[cfg(target_os = "linux")]
+pub use mixer::{app_streams, playing_apps};
 pub use mixer::{mixer_apps, set_mixer_app};
 pub use mixer_app::{MixerApp, SYSTEM_SOUNDS};
 #[cfg(target_os = "linux")]
 pub use notify::{DeviceWatch, watch_devices};
+#[cfg(target_os = "linux")]
+pub use streams::PlayingApp;
 #[cfg(windows)]
 pub use win_sys::audio_policy::EndpointRole;

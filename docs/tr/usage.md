@@ -784,6 +784,7 @@ Bluetooth yoğun kanallardan otomatik olarak kaçınır (AFH), ancak Wi-Fi'yi ya
 | El ile, örneğin `6,11` | Bu Wi-Fi kanalları (1-14) |
 
 - Bilgisayarın yalnızca duyduğu ağlar için Otomatik mod bağdaştırıcının kendi AFH'sine güvenir. Bir komşunun kanalından kaçınmak atlamalardan 22 MHz çıkarır ve bağlantıyı kötüleştirebilir. Böyle bir kanaldan yine de kaçınmak için El ile modunu kullanın.
+- Linux'ta Otomatik seçeneği için NetworkManager gerekir. Çoğu masaüstü ortamı NetworkManager kullanır.
 - En az 20 Bluetooth kanalı her zaman kullanımda kalır.
 - Kanallardan kaçınmanın yardımcı olup olmayacağı ortamınıza bağlıdır. Etkisini ölçmek için [eş alıcı testini](advanced#receiver) kullanın.
 

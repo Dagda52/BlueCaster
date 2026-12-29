@@ -431,13 +431,14 @@ Pour capturer le son, BlueCaster a besoin de [PipeWire](https://pipewire.org) av
 | Aucune | Le son du périphérique de sortie par défaut | Restent actifs |
 | `-m virtual` | Tout ce que les applications lisent sur le périphérique de sortie **BlueCaster** | Muets |
 | `-m virtual --audio-device <name>` | Le son du périphérique de sortie dont le nœud PipeWire porte ce nom | Muets, sauf si vous choisissez le périphérique des haut-parleurs eux-mêmes |
+| `-m app --app <name>` | Le son d'une seule application, par exemple `firefox` | Restent actifs |
 
 - **Pour n'entendre le son que dans votre casque**, utilisez `-m virtual`. BlueCaster ajoute un périphérique de sortie nommé **BlueCaster** et le définit comme périphérique par défaut pendant la diffusion. À la fin de la diffusion, BlueCaster rétablit votre périphérique de sortie par défaut précédent.
 - **Sans option**, vos haut-parleurs restent actifs eux aussi. Si vous coupez le son des haut-parleurs, le son continue dans le casque.
 - Si vous changez de périphérique de sortie par défaut pendant la diffusion, BlueCaster passe au nouveau périphérique.
 - **Volume :** Quand BlueCaster [s'exécute en arrière-plan](integration#socket), le curseur de volume de vos haut-parleurs règle aussi le volume du casque, et les boutons de volume du casque déplacent ce curseur. À la fin de la diffusion, vos haut-parleurs retrouvent leur volume précédent. Avec `--cli`, les deux volumes sont indépendants.
 - **Volume avec `-m virtual` :** Le curseur de volume du périphérique de sortie **BlueCaster** modifie le niveau du son envoyé au casque. Le volume propre au casque ne change pas.
-- Sous Linux, BlueCaster ne peut pas encore capturer une seule application.
+- **Une seule application :** `<name>` est le nom du fichier du programme, par exemple `firefox`. Si l'application n'est pas encore lancée, BlueCaster attend son démarrage.
 - **Si le son se coupe lorsque votre ordinateur est très sollicité**, recherchez `normal priority` dans le journal de BlueCaster. Si vous y trouvez ce texte, installez le paquet `rtkit` et redémarrez BlueCaster.
 
 ### Utiliser le micro du casque {#linux-microphone}
