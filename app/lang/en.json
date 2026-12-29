@@ -2116,6 +2116,7 @@
   "ui.home.receiver_near": "To reduce dropouts, plug the Bluetooth adapter in farther from the wireless mouse or keyboard receiver, or use a USB extension cable.",
   "ui.home.hi_res_set": "Hi-Res is now on in the earbuds, which reconnected once to apply it. The setting stays on in the earbuds.",
   "ui.home.works_ask": "Is %s working well with %s?",
+  "ui.home.works_about": "You can always send a report from %s.",
   "ui.home.works_yes": "Report that it works",
   "ui.home.works_never": "Don't ask again",
   "ui.profile.sbc_frame": "Frame setup",
