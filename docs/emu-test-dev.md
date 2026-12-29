@@ -71,16 +71,13 @@ The workflow `ci` runs these suites:
 |---|---|---|
 | Emulator short set (Windows) | Pull requests | Some cases of `codecs` and `voice`, all of `b2b`, `hid` and `peer` |
 | Emulator end to end (Windows) | Pushes to the main branches, nightly, manual runs | Every suite that runs on Windows |
-| Check (Linux) | Pull requests, pushes to the main branches, nightly, manual runs | Four cases of `codecs`, all of `b2b`, `receiver`, `le-probe`, `link`, `scan`, `voice`, `le-audio`, `le-pairing`, `stack`, `sink`, `hid` and `peer`, most of `asha` |
+| Check (Linux) | Pull requests, pushes to the main branches, nightly, manual runs | All of `codecs`, `b2b`, `receiver`, `le-probe`, `link`, `scan`, `voice`, `le-audio`, `le-pairing`, `asha`, `stack`, `sink`, `multi`, `auracast`, `hid` and `peer`, except the cases that need Windows |
 
 On Windows, all suites except `stack` use BTstack. On Linux, all suites use
 BlueCaster's own Bluetooth stack.
 
-The Linux job skips the remaining `codecs` cases, the `asha-new-address` case,
-and all of `multi` and `auracast`.
-Some of these cases pass only on a retry. CI does not
-run the suites `usb`, `hci-socket` and `share-linux`, which need a virtual
-machine.
+CI does not run the suites `usb`, `hci-socket` and `share-linux`, which need
+a virtual machine.
 
 The `macos` workflow runs `codecs/sbc` and the `window` suite on a Mac. This
 workflow only runs when you start it manually. For pull requests, `ci` checks
