@@ -195,6 +195,7 @@ LE Audio 対応のスマートフォンや PC の音を、この PC で鳴らし
 - チップへの対応を追加する人向けのツールです（[チップ対応の追加](chip-support#chip-scripts)を参照）。
 - チップを変更するおそれのある行は、**実行を許可** を押したあとにだけ実行されます。
 - その間 Bluetooth は停止し、次に必要になったときに再起動します。
+- チップツールは Linux と macOS でも使えます。WinUSB は必要ありません。[Linux と macOS](chip-support#linux-macos)を参照してください。
 
 同じスイッチがオンのときは、**アダプター** 画面にも次のものが加わります:
 
@@ -791,7 +792,7 @@ LE のキーの入手元:
 
 | コンポーネント | Windows 10 (x64 / ARM64) | Windows 11 (x64 / ARM64) | Linux (Ubuntu) |
 |:---------------|:----------------:|:----------------:|:--------------:|
-| **BlueCaster**（ウィンドウ、トレイ） | ✅（実機では未確認） | ✅ | 実験的、ウィンドウのみ |
+| **BlueCaster**（ウィンドウ、トレイ） | ✅（実機では未確認） | ✅ | 実験的、未リリース（[Linux](usage#linux)を参照） |
 | `bluecaster-core --cli`（コマンドライン） | ✅（実機では未確認） | ✅ | 実験的、未リリース（[Linux](setup#linux)を参照） |
 | [ソースからのビルド](building) | ✅（Rust、Visual Studio 2022 以降） | ✅（Rust、Visual Studio 2022 以降） | ✅（[Linux でのビルド](building#linux)を参照） |
 | `bluecaster_decode`（ストリーム検査ツール） | ✅ | ✅ | ✅ |

@@ -461,6 +461,14 @@ While the microphone is on, your system has an input device named **BlueCaster M
 - `--headset-mic auto` does not work on Linux yet. This option turns on the microphone only while an app is recording.
 - BlueCaster's microphone support on Linux has not been tested with real headphones yet.
 
+### Unlocking the keyring {#linux-keyring}
+
+BlueCaster encrypts your saved pairings with a key. Your desktop's keyring, such as GNOME Keyring or KWallet, stores this key.
+
+- **If your desktop asks you to unlock the keyring**, enter the keyring's password. This is often the password you sign in with.
+- **If you do not unlock the keyring within a minute**, BlueCaster cannot read your saved pairings or save new ones. To be asked again, restart BlueCaster.
+- **If your system has no keyring**, BlueCaster saves the pairings without encryption in `~/.config/bluecaster/pairing`. Only your user account can read these files.
+
 ### Media buttons, notifications and sleep {#linux-desktop}
 
 - **Media buttons:** The play, pause, stop and track buttons on your headphones control the media player that is playing, or the one you used last. The player must support your desktop's media controls.

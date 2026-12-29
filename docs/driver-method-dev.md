@@ -503,6 +503,7 @@ proven itself. This is a direction, not a plan with dates.
      and RTL8851A. The Rust stack refuses these adapters (`NOT_SERVED` in
      `bt-chips/src/realtek_common/table.rs`). On Linux, BlueCaster can
      still use them through the system's driver, which loads the firmware itself.
+     The RTL8922D is refused too, because neither stack has a loader for it.
 
    Both stacks tune streams on Realtek controllers in the same way. To turn off
    a tuning for tests, set its environment variable to `0`:

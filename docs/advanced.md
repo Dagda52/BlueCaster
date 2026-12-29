@@ -194,6 +194,7 @@ If a shift centres the sound, please report it on GitHub with your earbuds, adap
 - The tool is for anyone adding support for a chip (see [Adding Chip Support](chip-support#chip-scripts)).
 - Lines that may change the chip run only after you click **Run them**.
 - Bluetooth stops for this, and restarts the next time it is needed.
+- The chip tools also work on Linux and macOS, without WinUSB. See [Linux and macOS](chip-support#linux-macos).
 
 With the same switch on, **Adapters** also has:
 
@@ -790,7 +791,7 @@ Anyone with these keys can impersonate the device. Do not share them.
 
 | Component | Windows 10 (x64 / ARM64) | Windows 11 (x64 / ARM64) | Linux (Ubuntu) |
 |:----------|:----------------:|:----------------:|:--------------:|
-| **BlueCaster** (window, tray) | ✅ (not yet tried on real hardware) | ✅ | Experimental, window only |
+| **BlueCaster** (window, tray) | ✅ (not yet tried on real hardware) | ✅ | Experimental, no release yet (see [Linux](usage#linux)) |
 | `bluecaster-core --cli` (command line) | ✅ (not yet tried on real hardware) | ✅ | Experimental, no release yet (see [Linux](setup#linux)) |
 | [Building from source](building) | ✅ (Rust, Visual Studio 2022+) | ✅ (Rust, Visual Studio 2022+) | ✅ (see [Building on Linux](building#linux)) |
 | `bluecaster_decode` (stream checker) | ✅ | ✅ | ✅ |
