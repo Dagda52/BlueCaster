@@ -434,8 +434,8 @@ The tool follows the AVDTP signaling (SET_CONFIGURATION / RECONFIGURE, and wheth
 | Codec | What is checked | Output |
 |:------|:----------------|:-------|
 | SBC, SBC XQ, FastStream, AAC, aptX, aptX HD, aptX LL, Opus, Opus 05, SSC | Full decode with the reference decoders; frame parameters vs configuration; media payload header frame count | `<prefix>.<n>.<codec>.wav` to listen to |
-| LDAC | Frame headers only (sync word, sampling rate, channel mode, frame length), frame count, bitrate. No open-source LDAC decoder exists | Report only |
-| LHDC V5 | Frame headers only (media payload header frame count, sequence numbers), bitrate. No open-source decoder exists | Report only |
+| LDAC | Frame headers only (sync word, sampling rate, channel mode, frame length), frame count, bitrate. `bluecaster_decode` has no LDAC decoder | Report only |
+| LHDC V5 | Frame headers only (media payload header frame count, sequence numbers), bitrate. `bluecaster_decode` has no LHDC V5 decoder | Report only |
 | aptX Adaptive | Its own RTP header (sample count timestamp, latency mode) and the codec packet header only. No open-source decoder exists | Report only |
 
 - `bluecaster_decode --le-audio` does the same for an LE Audio capture (LC3 over CIS).

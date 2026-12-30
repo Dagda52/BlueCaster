@@ -290,7 +290,7 @@ In developer mode, **All audio devices** also has a **Developer** tab, where you
 - Bundles are saved in `logs\bundles\` of the settings folder. The newest 3 are kept.
 
 {: .note }
-Leave HCI captures off unless you were asked for them. HCI captures keep Bluetooth addresses and device names, but not the pairing keys.
+Leave HCI captures off unless you were asked for them. HCI captures in the bundle contain no audio, Bluetooth addresses, device names or pairing keys. If you include HCI captures and have used **Read chip info** in developer mode, the bundle also contains that report, with the adapter's address.
 
 #### Always recorded {#always-recorded}
 
