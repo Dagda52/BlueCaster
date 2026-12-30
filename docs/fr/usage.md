@@ -413,7 +413,7 @@ BlueCaster pour macOS n'a pas encore été testé avec de vrais adaptateurs Blue
 
 Sur un Mac, voici ce qui change par rapport à Windows :
 
-- **Barre des menus :** BlueCaster a une icône dans la barre des menus au lieu de l'icône de zone de notification et du volet. Le menu affiche l'état de la connexion et le niveau de batterie. Il permet aussi de connecter ou déconnecter un appareil, de couper le micro, de réinitialiser le retard audio, de changer de mode de contrôle du bruit, d'ouvrir BlueCaster et de le quitter.
+- **Barre des menus :** BlueCaster a une icône dans la barre des menus au lieu de l'icône de zone de notification et du volet. Le menu affiche l'état de la connexion et le niveau de batterie. Il permet aussi de connecter ou déconnecter un appareil, de couper le micro, de réinitialiser le retard audio, d'activer ou de désactiver l'égaliseur, de changer de mode de contrôle du bruit, d'ouvrir BlueCaster et de le quitter.
 - **Fermeture de la fenêtre :** Le son continue et BlueCaster reste dans le Dock. Cliquez sur l'icône du Dock pour rouvrir la fenêtre. Pour arrêter BlueCaster, choisissez **Quitter BlueCaster** ou appuyez sur Cmd+Q.
 - **Démarrage automatique :** Activez **Paramètres > Général > Lancer à l'ouverture de session**. La fenêtre de BlueCaster s'ouvre à chaque ouverture de session sur votre Mac.
 - **Réglages :** Vous pouvez aussi choisir **BlueCaster > Réglages…** dans la barre des menus ou appuyer sur Cmd+, (virgule).

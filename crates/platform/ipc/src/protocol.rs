@@ -3282,6 +3282,12 @@ pub struct Snapshot {
     /// knows without being told.
     #[serde(default)]
     pub tray: bool,
+    /// macOS: the menu of the window's menu bar item, which is the tray's
+    /// menu of the other systems (tray.choose). None on those, where the
+    /// core shows its tray itself.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub tray_menu: Option<TrayModel>,
     /// The core's codecs as cards, in their default order: what the UI
     /// offers for each. Does not change while the core runs (no event).
     /// Empty: a core before the catalogue.
@@ -3328,6 +3334,60 @@ pub struct CrashReport {
     /// The whole report (the version, the reason, the backtrace), cut to
     /// a size that fits a bug report
     pub text: String,
+}
+
+/// One entry of the tray menu
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum TrayItem {
+    Item {
+        id: String,
+        label: String,
+        enabled: bool,
+    },
+    Check {
+        id: String,
+        label: String,
+        enabled: bool,
+        checked: bool,
+    },
+    /// Opens `items` beside it
+    Submenu {
+        label: String,
+        items: Vec<TrayItem>,
+    },
+    Separator,
+}
+
+/// What the tray shows. No items: no icon at all (service mode, after the
+/// user's Exit).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+pub struct TrayModel {
+    pub tooltip: String,
+    pub items: Vec<TrayItem>,
+    /// The streaming device's battery level, drawn as the icon (#807);
+    /// None: the app icon
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub battery: Option<u8>,
+}
+
+impl TrayModel {
+    /// The menu's selectable items, by id, a submenu's in its place
+    pub fn item_ids(&self) -> impl Iterator<Item = &str> {
+        fn add<'a>(items: &'a [TrayItem], ids: &mut Vec<&'a str>) {
+            for i in items {
+                match i {
+                    TrayItem::Item { id, .. } | TrayItem::Check { id, .. } => ids.push(id),
+                    TrayItem::Submenu { items, .. } => add(items, ids),
+                    TrayItem::Separator => {}
+                }
+            }
+        }
+        let mut ids = Vec::new();
+        add(&self.items, &mut ids);
+        ids.into_iter()
+    }
 }
 
 /// Verbose logging (diag.set_verbose): BlueCaster's own modules log at `level`
@@ -4108,6 +4168,9 @@ pub enum Event {
     /// Linux: the desktop shows the core's tray icon, or no longer does
     /// (state, tray)
     Tray(bool),
+    /// macOS: the menu of the window's menu bar item changed (state,
+    /// tray_menu)
+    TrayMenu(TrayModel),
     /// The core is shutting down
     Bye,
     /// Service mode: the user chose Exit (app.close, the tray). The UI
@@ -4310,6 +4373,12 @@ pub enum Method {
     /// shortcut keys are the application's. No feature of its own.
     #[serde(rename = "hotkey.press")]
     HotkeyPress { action: HotkeyAction },
+    /// Does what the item `id` of the tray's menu is for (state, tray_menu),
+    /// as when the core shows the menu itself -> null at once. The window
+    /// sends it on macOS, where the menu is in its menu bar item. "open" and
+    /// "exit" are the window's own. No feature of its own.
+    #[serde(rename = "tray.choose")]
+    TrayChoose { id: String },
     /// Delays one channel of the LE Audio stream to a device that plays, by
     /// `shift_us` (positive: the left one, negative: the right one, at most
     /// 100 ms): earbuds that play out of step, corrected by ear. Not saved:
@@ -7198,6 +7267,7 @@ mod tests {
             rate_test: None,
             service_mode: false,
             hotkeys_failed: Vec::new(),
+            tray_menu: None,
             tray: false,
             codec_catalogue: vec![CodecCard { id: "sbc".into(), ..Default::default() }],
         })

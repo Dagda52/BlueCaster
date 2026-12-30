@@ -1,6 +1,8 @@
 //! The tray's menu and what its items do, for every tray: the resident
 //! core's own (resident.rs), the session agent's on Windows (headless.rs,
-//! shown by agent_shell.rs) and the desktop's on Linux (portable/tray.rs).
+//! shown by agent_shell.rs), the desktop's on Linux (portable/tray.rs) and
+//! the window's menu bar item on macOS, which gets the menu with the state
+//! (Snapshot::tray_menu) and sends back what the user chose (tray.choose).
 //!
 //! [`tray_model`] makes the menu from the core's view of the state, and
 //! [`tray_action`] does what the user chose.
@@ -16,6 +18,7 @@ use crate::state::{CoreState, TrayView};
 const TRAY_PROFILES: usize = 10;
 
 /// The tray before the core's first view
+#[cfg(any(windows, target_os = "linux", test))]
 pub(crate) fn first_view() -> TrayView {
     TrayView { tooltip: "BlueCaster".into(), language: "en".into(), ..TrayView::default() }
 }
@@ -209,6 +212,26 @@ pub(crate) trait TrayCore {
     fn flyout_with_quick_settings(&self) -> bool {
         self.state().is_some_and(|s| s.flyout_with_quick_settings())
     }
+}
+
+/// The core for a menu that a client shows (macOS): it has no icon to click
+/// and opens its window itself
+pub(crate) struct ClientMenu(pub Arc<CoreState>);
+
+impl TrayCore for ClientMenu {
+    fn state(&self) -> Option<Arc<CoreState>> {
+        Some(self.0.clone())
+    }
+
+    fn quit(&self) {
+        self.0.quit();
+    }
+
+    fn launch_ui(&self, _: UiPage) {
+        tracing::debug!("tray: the window opens itself");
+    }
+
+    fn agent_ready(&self) {}
 }
 
 /// Does what the user did with the tray (`view`: the tray's last view, whose

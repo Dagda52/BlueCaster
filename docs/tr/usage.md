@@ -413,7 +413,7 @@ macOS için BlueCaster henüz gerçek Bluetooth bağdaştırıcıları veya kula
 
 Mac'te Windows'a göre şunlar farklıdır:
 
-- **Menü çubuğu:** BlueCaster'ın bildirim alanı simgesi ve penceresi yerine menü çubuğunda bir simgesi vardır. Menüde bağlantı durumu ve pil düzeyi gösterilir. Menüden bir cihazı bağlayabilir veya bağlantısını kesebilir, mikrofonu sessize alabilir, ses gecikmesini sıfırlayabilir, gürültü denetimini değiştirebilir, BlueCaster'ı açabilir ve uygulamadan çıkabilirsiniz.
+- **Menü çubuğu:** BlueCaster'ın bildirim alanı simgesi ve penceresi yerine menü çubuğunda bir simgesi vardır. Menüde bağlantı durumu ve pil düzeyi gösterilir. Menüden bir cihazı bağlayabilir veya bağlantısını kesebilir, mikrofonu sessize alabilir, ses gecikmesini sıfırlayabilir, ekolayzeri açıp kapatabilir, gürültü denetimini değiştirebilir, BlueCaster'ı açabilir ve uygulamadan çıkabilirsiniz.
 - **Pencereyi kapatma:** Ses çalmaya devam eder ve BlueCaster Dock'ta kalır. Pencereyi yeniden açmak için Dock'taki simgeye tıklayın. BlueCaster'ı durdurmak için **BlueCaster'dan çık**'ı seçin veya Cmd+Q tuşlarına basın.
 - **Otomatik başlatma:** **Ayarlar > Genel > Oturum açıldığında başlat** seçeneğini açın. Mac'inizde her oturum açtığınızda BlueCaster penceresi açılır.
 - **Ayarlar:** Ayarları, menü çubuğundaki **BlueCaster > Ayarlar…** seçeneğiyle veya Cmd+, (virgül) tuşlarına basarak da açabilirsiniz.

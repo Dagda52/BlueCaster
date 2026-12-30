@@ -3445,7 +3445,9 @@ fn tray_view(s: &Snapshot) -> TrayView {
         adapter: if cfg!(windows) { adapter_switch::offered(&s.adapter, &s.settings.adapter_id) } else { None },
         adapter_busy: false,
         eq: tray_eq(s),
-        mute_output: (s.settings.developer_mode && s.settings.volume_mixer).then_some(s.settings.mute_output),
+        // Windows' own output: nothing to mute elsewhere
+        mute_output: (cfg!(windows) && s.settings.developer_mode && s.settings.volume_mixer)
+            .then_some(s.settings.mute_output),
     }
 }
 
@@ -3549,6 +3551,7 @@ impl CoreState {
             service_mode,
             hotkeys_failed: Vec::new(),
             tray: false,
+            tray_menu: None,
             codec_catalogue: bluecaster_core::codec_catalogue::catalogue(),
             sink: None,
             le_sink: None,
@@ -3752,6 +3755,7 @@ impl CoreState {
                 Event::RateTest(v) => s.rate_test = v.clone(),
                 Event::HotkeysFailed(v) => s.hotkeys_failed = v.clone(),
                 Event::Tray(b) => s.tray = *b,
+                Event::TrayMenu(m) => s.tray_menu = Some(m.clone()),
                 // Not state: no revision
                 Event::Link(_)
                 | Event::Log(_)
@@ -3846,7 +3850,31 @@ impl CoreState {
         // of the whole state. The tray itself is told without the lock.
         let mut view = self.with_snapshot(tray_view);
         view.adapter_busy = self.adapter_switching.load(Ordering::Acquire);
+        // The window shows the menu there, in its menu bar item
+        if cfg!(target_os = "macos") {
+            self.publish_tray_menu(&view);
+        }
         (self.tray)(view);
+    }
+
+    /// The tray's menu to the clients, when it changed
+    fn publish_tray_menu(&self, view: &TrayView) {
+        let model = crate::tray_menu::tray_model(view);
+        if self.with_snapshot(|s| s.tray_menu.as_ref() != Some(&model)) {
+            // Comes back here once, with the same menu
+            self.publish(Event::TrayMenu(model));
+        }
+    }
+
+    /// tray.choose: an item of the menu the clients show. Nothing where the
+    /// core shows its tray itself.
+    fn tray_chosen(self: &Arc<Self>, id: String) {
+        if self.with_snapshot(|s| s.tray_menu.is_none()) {
+            return tracing::debug!("IPC: tray.choose without a menu of the clients");
+        }
+        let view = self.with_snapshot(tray_view);
+        let core = crate::tray_menu::ClientMenu(self.clone());
+        crate::tray_menu::tray_action(&core, &view, session_host::shell::ToCore::Menu { id });
     }
 
     /// A microphone note out of date: the message it replaced comes back
@@ -7805,6 +7833,13 @@ impl CoreState {
             Method::HotkeyPress { action } => {
                 blocking(Box::new(move |me| {
                     me.hotkey_pressed(action);
+                    Ok(Value::Null)
+                }))
+                .await
+            }
+            Method::TrayChoose { id } => {
+                blocking(Box::new(move |me| {
+                    me.tray_chosen(id);
                     Ok(Value::Null)
                 }))
                 .await
@@ -12495,6 +12530,29 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// macOS: the window shows the tray's menu, which comes with the state
+    #[test]
+    fn the_clients_get_the_menu_when_it_changed() {
+        crate::os::install();
+        let dir = std::env::temp_dir().join(format!("bluecaster-state-tray-menu-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let state = state_in(&dir);
+        // Where the core shows its tray itself, a client chooses nothing
+        state.tray_chosen("resync".into());
+        let view = state.with_snapshot(tray_view);
+        state.publish_tray_menu(&view);
+        let (rev, snap) = state.snapshot();
+        let menu = snap.tray_menu.expect("a menu");
+        assert_eq!((menu.item_ids().next(), menu.item_ids().last()), (Some("open"), Some("exit")));
+        // The same menu again is no change
+        state.publish_tray_menu(&view);
+        assert_eq!(state.rev(), rev);
+        // Nothing streams: nothing happens, and nothing fails
+        state.tray_chosen("resync".into());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     /// The tray's items of the stream, only while they do something
     #[test]
     fn the_tray_offers_what_the_stream_has() {
@@ -12534,7 +12592,7 @@ mod tests {
         (s.settings.developer_mode, s.settings.volume_mixer) = (true, false);
         assert_eq!(tray_view(&s).mute_output, None);
         s.settings.volume_mixer = true;
-        assert_eq!(tray_view(&s).mute_output, Some(true));
+        assert_eq!(tray_view(&s).mute_output, cfg!(windows).then_some(true));
         s.settings.developer_mode = false;
         assert_eq!(tray_view(&s).mute_output, None);
         // A broadcast is no A2DP stream
