@@ -236,7 +236,7 @@ fn wait_for_the_forgotten(limit: Duration) {
     let s = SHARED.moved.wait_timeout_while(SHARED.lock(), limit, |s| s.forgetting > 0);
     let left = s.unwrap_or_else(|e| e.into_inner()).0.forgetting;
     if left > 0 {
-        tracing::error!("pairing files: {left} device(s) are still being forgotten, the disk is slow");
+        tracing::error!("pairing files: {left} forget request(s) still running, the disk is slow");
     }
 }
 
@@ -281,8 +281,8 @@ impl Saver {
     }
 
     /// Waits for the devices that are being forgotten and then for the disk,
-    /// [`STOP_LIMIT`] at most and only the first time, and nothing of the files is kept in memory for this one any more: the
-    /// stack stops
+    /// [`STOP_LIMIT`] at most and only the first time, and nothing of the files
+    /// is kept in memory for this one any more: the stack stops
     pub fn finish(&self) {
         let limit = self.waits.lock().unwrap_or_else(|e| e.into_inner()).take();
         if let Some(limit) = limit {
@@ -815,8 +815,8 @@ mod tests {
     /// A stack that stops, and the next one that starts, but no other saver
     #[test]
     fn a_stack_waits_for_a_device_that_is_being_forgotten() {
-        let (stops, other) = (started(), started());
-        other.keeps.store(false, Ordering::Relaxed);
+        let stops = started();
+        let other = Saver::running().unwrap();
         let forgetting = Forgetting::begin();
         std::thread::scope(|s| {
             let stops = s.spawn(|| stops.finish());

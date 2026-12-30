@@ -134,8 +134,9 @@ pub(crate) struct HeldFile {
     shared: PathBuf,
     /// The one the stack holds
     held: PathBuf,
-    saver: Option<Arc<Saver>>,
+    /// Before `saver`: dropped first, so a last saver never waits for it
     _forgetting: Forgetting,
+    saver: Option<Arc<Saver>>,
 }
 
 impl HeldFile {
