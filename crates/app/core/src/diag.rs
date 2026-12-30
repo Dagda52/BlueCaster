@@ -1687,7 +1687,7 @@ fn vendor_firmware_text(note: Option<&str>) -> &'static str {
     }
 }
 
-/// One adapter for the diagnostics: name, VID:PID, driver; then, after
+/// One adapter for the diagnostics: name, VID:PID (of a USB device), driver; then, after
 /// "; ", what tells its chip when no table knows it: the driver's INF,
 /// version and provider (not WinUSB's), its filter drivers, and the
 /// vendors' driver packages on this PC that name its USB ID with the files
@@ -1696,8 +1696,8 @@ fn vendor_firmware_text(note: Option<&str>) -> &'static str {
 pub fn adapter_line(a: &crate::adapter::Adapter, packages: Option<&bt_chips::driver_package::Index>) -> String {
     use driver_info::DriverKind;
     let d = &a.device;
-    let mut s =
-        format!("{} [{:04X}:{:04X}], {}", a.display_name, d.vid, d.pid, driver_name(d.driver_kind, &d.driver.service));
+    let id = ipc::usb_id(d.vid, d.pid).map(|id| format!(" [{id}]")).unwrap_or_default();
+    let mut s = format!("{}{id}, {}", a.display_name, driver_name(d.driver_kind, &d.driver.service));
     if let Some(code) = d.problem_code {
         let _ = write!(s, ", problem code {code}");
     }
@@ -1755,6 +1755,20 @@ pub fn adapter_line(a: &crate::adapter::Adapter, packages: Option<&bt_chips::dri
         let _ = write!(s, "; {}", crate::driver_packages::summary(&f));
     }
     s
+}
+
+/// The check for updates in the Settings line. Nothing where BlueCaster has
+/// none (`offered`: Windows alone has it), whatever the setting says.
+fn updates_text(s: &Settings, offered: bool) -> String {
+    if !offered {
+        return String::new();
+    }
+    let channel = match s.update_channel() {
+        crate::update::Channel::Alpha => " (alphas too)",
+        crate::update::Channel::Beta => " (pre-releases too)",
+        crate::update::Channel::Stable => "",
+    };
+    format!(", updates {}{channel}", on_off(s.check_updates_on_startup))
 }
 
 /// Everything the "copy diagnostic info" text is made of
@@ -1924,7 +1938,7 @@ pub fn diag_text(d: &DiagInput<'_>) -> String {
     let _ = writeln!(out, "Language     : {}, theme {}", s.language, s.theme);
     let _ = writeln!(
         out,
-        "Settings     : media keys {}, reconnect {}, connect at startup {}, volume sync {}, mute output {}, auto-select {}, AFH {}, updates {}{}",
+        "Settings     : media keys {}, reconnect {}, connect at startup {}, volume sync {}, mute output {}, auto-select {}, AFH {}{}",
         on_off(s.media_keys),
         on_off(s.auto_reconnect),
         on_off(s.connect_at_startup),
@@ -1932,12 +1946,7 @@ pub fn diag_text(d: &DiagInput<'_>) -> String {
         on_off(s.mute_output),
         on_off(s.auto_codec),
         s.afh,
-        on_off(s.check_updates_on_startup),
-        match s.update_channel() {
-            crate::update::Channel::Alpha => " (alphas too)",
-            crate::update::Channel::Beta => " (pre-releases too)",
-            crate::update::Channel::Stable => "",
-        }
+        updates_text(s, cfg!(windows))
     );
     let by_hand = s.device_modes.values().filter(|m| m.no_auto_connect).count();
     if by_hand > 0 {
@@ -2176,6 +2185,16 @@ mod tests {
     use super::*;
 
     #[test]
+    fn the_check_for_updates_is_told_only_where_there_is_one() {
+        let mut s = Settings { check_updates_on_startup: true, include_prereleases: false, ..Settings::default() };
+        assert_eq!(updates_text(&s, true), ", updates on");
+        assert_eq!(updates_text(&s, false), "");
+        s.include_prereleases = true;
+        s.check_updates_on_startup = false;
+        assert_eq!(updates_text(&s, true), ", updates off (pre-releases too)");
+    }
+
+    #[test]
     fn an_adapter_line_tells_its_driver_and_filters() {
         use driver_info::{DriverInfo, DriverKind};
         let device = driver_info::usb::UsbDevice {
@@ -2243,6 +2262,12 @@ mod tests {
         assert!(!closed.contains("protocol"));
         let open = adapter_block(&a, None, None, None, Some(&facts));
         assert_eq!(open, format!("{closed}\n    Driver in use: 0.1.0.0, protocol 1.0, capabilities 0x0"));
+        // Linux's own adapter that is no USB device: no made-up USB ID
+        (a.device.vid, a.device.pid) = (0, 0);
+        a.display_name = "Bluetooth adapter (hci0)".into();
+        let line = adapter_line(&a, None);
+        assert!(line.starts_with("Bluetooth adapter (hci0), "), "{line}");
+        assert!(!line.contains("0000"), "{line}");
     }
 
     /// The adapter lines of this PC's adapters, with its driver packages.

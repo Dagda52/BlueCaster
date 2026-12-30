@@ -504,6 +504,7 @@
   "ui.default_switch_already": "Already the Windows default",
   "ui.default_switch_already_system": "Already the system default",
   "ui.default_switch_app": "When the source is one app, the Windows default output doesn't change",
+  "ui.default_switch_app_system": "When the source is one app, the system default output doesn't change",
   "capture.mute_output": "Mute Windows default output while connected",
   "capture.mute_output_hint": "The headphones keep playing.",
   "capture.volume_sync": "Windows Volume Sync",
