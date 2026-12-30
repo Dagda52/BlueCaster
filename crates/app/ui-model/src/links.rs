@@ -191,9 +191,10 @@ fn wifi_option(band: &str) -> Option<&'static str> {
 /// "TP-Link UB500 Adapter (Realtek RTL8761BU, 2357:0604)": the issue
 /// forms' adapter field, as their placeholder has it. The product name is
 /// the one Windows or the device reports (AdapterInfo::windows_name), never
-/// a name the user gave; the chip is the Realtek chip or the vendor.
+/// a name the user gave; the chip is the Realtek chip or the vendor. An
+/// adapter that is no USB device goes by its name alone.
 pub fn adapter_field(a: &ipc::AdapterInfo) -> String {
-    let id = format!("{:04X}:{:04X}", a.vid, a.pid);
+    let Some(id) = a.usb_id() else { return crate::view::adapter::adapter_name(a) };
     let chip = match (&a.realtek_chip, a.vendor.as_str()) {
         (Some(chip), _) => format!("Realtek {chip}"),
         (None, "" | "Unknown") => String::new(),
@@ -381,7 +382,7 @@ pub fn chip_report_url(r: &ChipReport) -> ChipReportLink {
     if let Some(os) = given(&r.windows).map(str::to_owned).or_else(|| windows_line(&r.info)) {
         q.set("windows", &os);
     }
-    if let Some(driver) = driver_text(&r.info, r.vid, r.pid) {
+    if let Some(driver) = driver_text(&r.info, &r.adapter, r.vid, r.pid) {
         q.set("driver", &driver);
     }
     let mut attach = true;
@@ -456,11 +457,17 @@ pub fn device_report_url(r: &DeviceReport) -> String {
 /// oem12.inf ...; vendor package ...") has after the first "; ", one item
 /// per line, then the lines of its block indented below it ("State: ...",
 /// "Firmware: ...", bluecaster_core::diag::adapter_block). None when the
-/// info has no such line or nothing to tell.
-fn driver_text(info: &str, vid: u16, pid: u16) -> Option<String> {
-    let id = format!("[{vid:04X}:{pid:04X}]");
+/// info has no such line or nothing to tell. The line of an adapter that is
+/// no USB device starts with its `name` alone.
+fn driver_text(info: &str, name: &str, vid: u16, pid: u16) -> Option<String> {
+    let id = ipc::usb_id(vid, pid).map(|id| format!("[{id}]"));
+    let named = format!("{name}, ");
+    let is_its = |l: &str| match &id {
+        Some(id) => l.contains(id),
+        None => !name.is_empty() && l.trim_start().starts_with(&named),
+    };
     let indent = |l: &str| l.len() - l.trim_start().len();
-    let mut lines = info.lines().skip_while(|l| !l.contains(&id));
+    let mut lines = info.lines().skip_while(|l| !is_its(l));
     let line = lines.next()?;
     let mut out: Vec<&str> = line.split_once("; ").map(|(_, d)| d.split("; ").collect()).unwrap_or_default();
     out.extend(lines.take_while(|l| indent(l) > indent(line) && !l.trim().is_empty()).map(str::trim));
@@ -727,8 +734,8 @@ mod tests {
             )
         );
         // An adapter without details, or not in the info
-        assert_eq!(driver_text(info, 0x0BDA, 0xA729), None);
-        assert_eq!(driver_text(info, 0x1234, 0x5678), None);
+        assert_eq!(driver_text(info, "", 0x0BDA, 0xA729), None);
+        assert_eq!(driver_text(info, "", 0x1234, 0x5678), None);
     }
 
     #[test]
@@ -761,7 +768,12 @@ mod tests {
         assert_eq!(get(&link.url, "windows"), windows);
         assert_eq!(get(&link.url, "notes").as_deref(), Some(CHIP_PROBE_PASTE_NOTE));
         // No driver details on its line: its block's lines alone
-        assert_eq!(driver_text(info, 0x8087, 0x0033).as_deref(), Some("State: enabled"));
+        assert_eq!(driver_text(info, "", 0x8087, 0x0033).as_deref(), Some("State: enabled"));
+        // No USB device: by its name
+        let info = "[Adapter]\n  Setting: x\n  Bluetooth adapter (hci1), a\n    State: other\n  \
+                    Bluetooth adapter (hci0), b\n    State: enabled\n";
+        assert_eq!(driver_text(info, "Bluetooth adapter (hci0)", 0, 0).as_deref(), Some("State: enabled"));
+        assert_eq!(driver_text(info, "", 0, 0), None);
     }
 
     #[test]
@@ -904,6 +916,17 @@ mod tests {
         assert_eq!(adapter_field(&intel), "インテル(R) ワイヤレス Bluetooth(R) (Intel, 8087:0033)");
         let bare = ipc::AdapterInfo { vendor: "Unknown".into(), realtek_chip: None, windows_name: None, ..a };
         assert_eq!(adapter_field(&bare), "2357:0604");
+        // Linux's own adapter that is no USB device: no made-up USB ID
+        let system = ipc::AdapterInfo {
+            vid: 0,
+            pid: 0,
+            display_name: "Bluetooth adapter (hci0)".into(),
+            vendor: "Unknown".into(),
+            realtek_chip: None,
+            windows_name: None,
+            ..adapter_info()
+        };
+        assert_eq!(adapter_field(&system), "Bluetooth adapter (hci0)");
         // Never the address or the instance ID
         assert!(!adapter_field(&adapter_info()).contains("E848"));
     }

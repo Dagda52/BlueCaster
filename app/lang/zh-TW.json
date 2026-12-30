@@ -504,6 +504,7 @@
   "ui.default_switch_already": "已是 Windows 預設裝置",
   "ui.default_switch_already_system": "已是系統預設裝置",
   "ui.default_switch_app": "擷取應用程式的聲音時，Windows 預設輸出不會變更",
+  "ui.default_switch_app_system": "擷取應用程式的聲音時，系統預設輸出不會變更",
   "capture.mute_output": "連線時將 Windows 預設輸出靜音",
   "capture.mute_output_hint": "耳機會繼續播放。",
   "capture.volume_sync": "Windows 音量同步",

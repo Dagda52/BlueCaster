@@ -413,7 +413,7 @@ O BlueCaster para macOS ainda não foi testado com adaptadores Bluetooth nem fon
 
 No Mac, há estas diferenças em relação ao Windows:
 
-- **Barra de menus:** O BlueCaster tem um ícone na barra de menus em vez do ícone e da janela da área de notificação. O menu mostra o status da conexão e o nível da bateria. Pelo menu, você também pode conectar ou desconectar um dispositivo, silenciar o microfone, redefinir o atraso de áudio, mudar o controle de ruído, abrir ou encerrar o BlueCaster.
+- **Barra de menus:** O BlueCaster tem um ícone na barra de menus em vez do ícone e da janela da área de notificação. O menu mostra o status da conexão e o nível da bateria. Pelo menu, você também pode conectar ou desconectar um dispositivo, silenciar o microfone, redefinir o atraso de áudio, ativar ou desativar o equalizador, mudar o controle de ruído, abrir ou encerrar o BlueCaster.
 - **Ao fechar a janela:** O áudio continua e o BlueCaster permanece no Dock. Clique no ícone do Dock para abrir a janela novamente. Para encerrar o BlueCaster, escolha **Sair do BlueCaster** ou pressione Cmd+Q.
 - **Início automático:** Ative **Configurações > Geral > Abrir ao iniciar sessão**. A janela do BlueCaster é aberta sempre que você inicia sessão no Mac.
 - **Ajustes:** Você também pode escolher **BlueCaster > Ajustes…** na barra de menus ou pressionar Cmd+, (vírgula).

@@ -504,6 +504,7 @@
   "ui.default_switch_already": "Déjà le périphérique par défaut de Windows",
   "ui.default_switch_already_system": "Déjà le périphérique par défaut du système",
   "ui.default_switch_app": "Avec une application comme source, la sortie par défaut de Windows ne change pas",
+  "ui.default_switch_app_system": "Avec une application comme source, la sortie par défaut du système ne change pas",
   "capture.mute_output": "Couper le son de la sortie par défaut de Windows pendant la connexion",
   "capture.mute_output_hint": "Le casque continue de jouer.",
   "capture.volume_sync": "Synchro du volume Windows",

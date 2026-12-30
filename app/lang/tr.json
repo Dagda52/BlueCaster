@@ -504,6 +504,7 @@
   "ui.default_switch_already": "Zaten Windows'un varsayılan cihazı",
   "ui.default_switch_already_system": "Zaten sistemin varsayılan cihazı",
   "ui.default_switch_app": "Bir uygulamanın sesi yakalanırken Windows varsayılan çıkışı değişmez",
+  "ui.default_switch_app_system": "Bir uygulamanın sesi yakalanırken sistemin varsayılan çıkışı değişmez",
   "capture.mute_output": "Bağlıyken Windows varsayılan çıkışını sessize al",
   "capture.mute_output_hint": "Ses kulaklıkta çalmaya devam eder.",
   "capture.volume_sync": "Windows ses düzeyi eşitleme",

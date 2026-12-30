@@ -1812,7 +1812,8 @@ fn adapter_infos(config_dir: &Path, settings: &CoreSettings, busy: Option<&[Stri
             // controller reported (#616: Barrot dongles of other IDs)
             let company = radio.as_ref().and_then(|r| r.manufacturer).or(remembered.company);
             let vendor = chips::vendor_with_company(a.vendor, company);
-            let display_name = if vendor == a.vendor {
+            // One that is no USB device keeps the name it has in the system
+            let display_name = if vendor == a.vendor || ipc::usb_id(vid, pid).is_none() {
                 a.display_name.clone()
             } else {
                 chips::display_name(vid, pid, a.realtek_pid, vendor)
@@ -3116,6 +3117,18 @@ fn audio_device(d: audio_capture::DeviceInfo) -> AudioDevice {
     }
 }
 
+/// Windows' outputs with their stable IDs, for [`profiles::follow_outputs`]
+fn outputs_with_stable_ids(
+    devices: &[audio_capture::DeviceInfo],
+    stable: &[session_host::devices::StableId],
+) -> Vec<profiles::Output> {
+    let stable_id = |id: &str| stable.iter().find(|s| s.id == id).map(|s| s.stable_id.clone());
+    devices
+        .iter()
+        .map(|d| profiles::Output { id: d.id.clone(), name: d.name.clone(), stable_id: stable_id(&d.id) })
+        .collect()
+}
+
 /// VB-CABLE and the Hi-Fi Cable among Windows' outputs
 fn cables(devices: &[audio_capture::DeviceInfo]) -> profiles::Cables {
     let cable = |d: &audio_capture::DeviceInfo| profiles::Cable { id: d.id.clone(), name: d.name.clone() };
@@ -3461,7 +3474,9 @@ fn tray_view(s: &Snapshot) -> TrayView {
         adapter: if cfg!(windows) { adapter_switch::offered(&s.adapter, &s.settings.adapter_id) } else { None },
         adapter_busy: false,
         eq: tray_eq(s),
-        mute_output: (s.settings.developer_mode && s.settings.volume_mixer).then_some(s.settings.mute_output),
+        // Windows' own output: nothing to mute elsewhere
+        mute_output: (cfg!(windows) && s.settings.developer_mode && s.settings.volume_mixer)
+            .then_some(s.settings.mute_output),
     }
 }
 
@@ -3565,6 +3580,7 @@ impl CoreState {
             service_mode,
             hotkeys_failed: Vec::new(),
             tray: false,
+            tray_menu: None,
             codec_catalogue: bluecaster_core::codec_catalogue::catalogue(),
             sink: None,
             le_sink: None,
@@ -3768,6 +3784,7 @@ impl CoreState {
                 Event::RateTest(v) => s.rate_test = v.clone(),
                 Event::HotkeysFailed(v) => s.hotkeys_failed = v.clone(),
                 Event::Tray(b) => s.tray = *b,
+                Event::TrayMenu(m) => s.tray_menu = Some(m.clone()),
                 // Not state: no revision
                 Event::Link(_)
                 | Event::Log(_)
@@ -3862,7 +3879,31 @@ impl CoreState {
         // of the whole state. The tray itself is told without the lock.
         let mut view = self.with_snapshot(tray_view);
         view.adapter_busy = self.adapter_switching.load(Ordering::Acquire);
+        // The window shows the menu there, in its menu bar item
+        if cfg!(target_os = "macos") {
+            self.publish_tray_menu(&view);
+        }
         (self.tray)(view);
+    }
+
+    /// The tray's menu to the clients, when it changed
+    fn publish_tray_menu(&self, view: &TrayView) {
+        let model = crate::tray_menu::tray_model(view);
+        if self.with_snapshot(|s| s.tray_menu.as_ref() != Some(&model)) {
+            // Comes back here once, with the same menu
+            self.publish(Event::TrayMenu(model));
+        }
+    }
+
+    /// tray.choose: an item of the menu the clients show. Nothing where the
+    /// core shows its tray itself.
+    fn tray_chosen(self: &Arc<Self>, id: String) {
+        if self.with_snapshot(|s| s.tray_menu.is_none()) {
+            return tracing::debug!("IPC: tray.choose without a menu of the clients");
+        }
+        let view = self.with_snapshot(tray_view);
+        let core = crate::tray_menu::ClientMenu(self.clone());
+        crate::tray_menu::tray_action(&core, &view, session_host::shell::ToCore::Menu { id });
     }
 
     /// A microphone note out of date: the message it replaced comes back
@@ -4574,8 +4615,15 @@ impl CoreState {
     /// the microphone plays into moves to the sound the rules give
     /// ([`profiles::unloop_sounds`]), and a source or microphone on a cable
     /// that is gone is chosen again ([`profiles::drop_cables`]); the names
-    /// saved follow Windows' ([`profiles::refresh_names`]).
+    /// saved follow Windows' ([`profiles::refresh_names`]). Before all of
+    /// that, a device with a new ID after a driver update is found again
+    /// ([`profiles::follow_outputs`]).
     pub fn watch_cables(&self, devices: &[audio_capture::DeviceInfo]) {
+        self.watch_outputs(devices, &session_host::devices::render_stable_ids());
+    }
+
+    /// [`CoreState::watch_cables`] with the outputs' stable IDs
+    fn watch_outputs(&self, devices: &[audio_capture::DeviceInfo], stable: &[session_host::devices::StableId]) {
         // One look at a time: two would both save the profiles
         static WATCHING: Mutex<()> = Mutex::new(());
         let _one = WATCHING.lock().unwrap_or_else(|e| e.into_inner());
@@ -4594,6 +4642,10 @@ impl CoreState {
             _ => None,
         }
         .cloned();
+        let followed = profiles::follow_outputs(&mut list, &outputs_with_stable_ids(devices, stable));
+        if followed.moved > 0 {
+            tracing::info!("audio outputs: {} profile(s) follow a device to its new ID", followed.moved);
+        }
         let default_output = default_output_for_cables(devices, &snap.stream, &list);
         // What was there before the cable came, while it settles
         let since = {
@@ -4634,7 +4686,7 @@ impl CoreState {
                 if hifi_missing { "missing" } else { "there" },
             );
         }
-        if set_up + filled + renamed > 0 {
+        if set_up + filled + renamed + followed.changed > 0 {
             let active = Some(s.last_profile.clone()).filter(|n| list.iter().any(|p| &p.name == n));
             if let Err(e) = self.save_profiles(&list, active) {
                 tracing::warn!("cables: profiles not saved: {}", e.code);
@@ -6146,6 +6198,15 @@ impl CoreState {
             if let Err(e) = r {
                 tracing::warn!("cannot save the device {address}: {e}");
             }
+        }
+        // A device just chosen: its stable ID is kept with it, for the time
+        // a driver update gives it a new ID
+        let names = |p: &CoreProfile| (p.audio_device_id.clone(), p.mic_device_id.clone());
+        if before.as_ref().map(names).unwrap_or_default() != names(&merged)
+            && let Ok(devices) = session_host::devices::render_devices()
+        {
+            let outputs = outputs_with_stable_ids(&devices, &session_host::devices::render_stable_ids());
+            profiles::follow_outputs(std::slice::from_mut(&mut merged), &outputs);
         }
         match pos {
             Some(i) => list[i] = merged,
@@ -7814,6 +7875,13 @@ impl CoreState {
             Method::HotkeyPress { action } => {
                 blocking(Box::new(move |me| {
                     me.hotkey_pressed(action);
+                    Ok(Value::Null)
+                }))
+                .await
+            }
+            Method::TrayChoose { id } => {
+                blocking(Box::new(move |me| {
+                    me.tray_chosen(id);
                     Ok(Value::Null)
                 }))
                 .await
@@ -10830,6 +10898,105 @@ mod tests {
     }
 
     #[test]
+    fn a_driver_update_keeps_the_cables_the_profile_chose() {
+        crate::os::install();
+        let dir = std::env::temp_dir().join(format!("bluecaster-state-stable-ids-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let (tx, _rx) = std::sync::mpsc::channel();
+        let options = bluecaster_core::ServiceOptions {
+            config_dir: dir.clone(),
+            hci_tcp: None,
+            capture: bt_hci::capture::HciCapture::new(),
+            afh: None,
+            usb: Default::default(),
+        };
+        let state =
+            CoreState::new(Arc::new(Service::new(options, tx)), Box::new(|_| {}), Box::new(|| {}), Box::new(|_| {}));
+        // The 16-channel cable: only chosen by hand, and "gone" to
+        // profiles::drop_cables as soon as its ID is
+        const CABLE: &str = "CABLE In 16ch (VB-Audio Virtual Cable)";
+        let chosen = CoreProfile {
+            name: "Buds".into(),
+            device_address: "C0:11:22:33:44:55".into(),
+            capture_mode: "virtual".into(),
+            audio_device_id: "{old}".into(),
+            audio_device_name: CABLE.into(),
+            ..CoreProfile::default()
+        };
+        profiles::save(&dir, &[chosen]).unwrap();
+        let look = |id: &str| {
+            let devices =
+                [render_device("{spk}", "Speakers (Realtek(R) Audio)", true), render_device(id, CABLE, false)];
+            let stable = session_host::devices::StableId { id: id.into(), stable_id: "stable".into() };
+            state.watch_outputs(&devices, &[stable]);
+            let p = profiles::load(&dir).remove(0);
+            (p.capture_mode, p.audio_device_id)
+        };
+        assert_eq!(look("{old}"), ("virtual".into(), "{old}".into()));
+        assert_eq!(look("{new}"), ("virtual".into(), "{new}".into()));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// One profile for each virtual output of this PC, followed over a real
+    /// driver update: run once before it and once after it, with the same
+    /// folder in BLUECASTER_FOLLOW_DIR (docs/virtual-audio-driver-dev.md)
+    #[cfg(windows)]
+    #[test]
+    #[ignore = "reads this PC's outputs, before and after a driver update"]
+    fn real_outputs_are_followed_over_a_driver_update() {
+        crate::os::install();
+        let dir = PathBuf::from(std::env::var_os("BLUECASTER_FOLLOW_DIR").expect("BLUECASTER_FOLLOW_DIR"));
+        std::fs::create_dir_all(&dir).unwrap();
+        let (tx, _rx) = std::sync::mpsc::channel();
+        let options = bluecaster_core::ServiceOptions {
+            config_dir: dir.clone(),
+            hci_tcp: None,
+            capture: bt_hci::capture::HciCapture::new(),
+            afh: None,
+            usb: Default::default(),
+        };
+        let state =
+            CoreState::new(Arc::new(Service::new(options, tx)), Box::new(|_| {}), Box::new(|| {}), Box::new(|_| {}));
+        let devices = session_host::devices::render_devices().unwrap();
+        let mut before = profiles::load(&dir);
+        if before.is_empty() {
+            // Each is named after its output, which tells the outputs apart
+            // without their IDs. Its microphone plays into the next one
+            let outputs: Vec<_> = devices.iter().filter(|d| d.is_virtual).collect();
+            let mics = outputs.iter().cycle().skip(1);
+            before = (outputs.iter().zip(mics).enumerate())
+                .map(|(i, (d, mic))| CoreProfile {
+                    name: d.name.clone(),
+                    device_address: format!("C0:11:22:33:44:{i:02X}"),
+                    capture_mode: "virtual".into(),
+                    audio_device_id: d.id.clone(),
+                    audio_device_name: d.name.clone(),
+                    mic_device_id: mic.id.clone(),
+                    mic_device_name: mic.name.clone(),
+                    ..CoreProfile::default()
+                })
+                .collect();
+            assert!(!before.is_empty(), "no virtual output");
+            profiles::save(&dir, &before).unwrap();
+        }
+        state.watch_cables(&devices);
+        let after = profiles::load(&dir);
+        assert_eq!(after.len(), before.len());
+        let mut moved = 0;
+        for (was, p) in before.iter().zip(&after) {
+            let named = |name: &str| devices.iter().find(|d| d.name == name).expect("the output is still there");
+            let (sound, mic) = (named(&p.name), named(&p.mic_device_name));
+            // Not assert_eq: the message would show the IDs
+            assert!(p.audio_device_id == sound.id && p.mic_device_id == mic.id, "{}: not followed", p.name);
+            assert_eq!(p.mic_device_name, was.mic_device_name, "{}", p.name);
+            assert!([sound, mic].iter().all(|d| p.stable_device_ids.contains_key(&d.id)), "{}: no stable ID", p.name);
+            moved += usize::from(was.audio_device_id != p.audio_device_id);
+        }
+        println!("{} profiles name their output; {moved} followed it to a new ID", after.len());
+    }
+
+    #[test]
     fn a_cable_installed_after_the_setup_takes_the_microphone() {
         crate::os::install();
         // issue #86: set up with a monitor's HDMI alone; VB-CABLE installed
@@ -12530,6 +12697,29 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// macOS: the window shows the tray's menu, which comes with the state
+    #[test]
+    fn the_clients_get_the_menu_when_it_changed() {
+        crate::os::install();
+        let dir = std::env::temp_dir().join(format!("bluecaster-state-tray-menu-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let state = state_in(&dir);
+        // Where the core shows its tray itself, a client chooses nothing
+        state.tray_chosen("resync".into());
+        let view = state.with_snapshot(tray_view);
+        state.publish_tray_menu(&view);
+        let (rev, snap) = state.snapshot();
+        let menu = snap.tray_menu.expect("a menu");
+        assert_eq!((menu.item_ids().next(), menu.item_ids().last()), (Some("open"), Some("exit")));
+        // The same menu again is no change
+        state.publish_tray_menu(&view);
+        assert_eq!(state.rev(), rev);
+        // Nothing streams: nothing happens, and nothing fails
+        state.tray_chosen("resync".into());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     /// The tray's items of the stream, only while they do something
     #[test]
     fn the_tray_offers_what_the_stream_has() {
@@ -12569,7 +12759,7 @@ mod tests {
         (s.settings.developer_mode, s.settings.volume_mixer) = (true, false);
         assert_eq!(tray_view(&s).mute_output, None);
         s.settings.volume_mixer = true;
-        assert_eq!(tray_view(&s).mute_output, Some(true));
+        assert_eq!(tray_view(&s).mute_output, cfg!(windows).then_some(true));
         s.settings.developer_mode = false;
         assert_eq!(tray_view(&s).mute_output, None);
         // A broadcast is no A2DP stream

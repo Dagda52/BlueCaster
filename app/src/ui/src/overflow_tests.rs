@@ -382,6 +382,24 @@ fn an_update_to_get_by_hand(cx: &mut TestAppContext) {
 /// Buttons not pressed: the first writes a file to the user's folder
 const NOT_PRESSED: [&str; 1] = ["measure-save"];
 
+/// A button or list on the page that is not among `pressed`, and its place
+fn next_button(
+    h: &mut Harness,
+    cx: &mut TestAppContext,
+    w: AnyWindowHandle,
+    pressed: &BTreeSet<String>,
+) -> Option<(String, gpui_kit::Point<gpui_kit::Pixels>)> {
+    h.on(cx, w, |window, _| {
+        let buttons = window
+            .elements()
+            .into_iter()
+            .filter(|e| matches!(e.role(), Some(Role::Button | Role::ComboBox)) && e.visible());
+        buttons
+            .filter_map(|e| Some((e.path().last()?.to_string(), e.bounds().center())))
+            .find(|(id, _)| !NOT_PRESSED.contains(&id.as_str()) && !pressed.contains(id))
+    })
+}
+
 /// What each button of `routes` opens: a dialog, a menu, a list or a part
 /// of the page. A button that shows on several screens is pressed once.
 /// `part` of `of`: the tabs of a screen with much on it, shared out.
@@ -401,17 +419,7 @@ fn press_all(cx: &mut TestAppContext, language: &str, times: usize, routes: &[Ro
                     ways.push(way.iter().cloned().chain([path]).collect());
                 }
             }
-            loop {
-                let next = h.on(cx, w, |window, _| {
-                    let buttons = window
-                        .elements()
-                        .into_iter()
-                        .filter(|e| matches!(e.role(), Some(Role::Button | Role::ComboBox)) && e.visible());
-                    buttons
-                        .filter_map(|e| Some((e.path().last()?.to_string(), e.bounds().center())))
-                        .find(|(id, _)| !NOT_PRESSED.contains(&id.as_str()) && !pressed.contains(id))
-                });
-                let Some((id, at)) = next else { break };
+            while let Some((id, at)) = next_button(&mut h, cx, w, &pressed) {
                 h.on(cx, w, |window, cx| crate::testing::click_at(window, at, cx));
                 let name = format!("{language} x{times} {} {} after {id}", WIDTHS[0], route.as_str());
                 check(&mut h, cx, w, &name, &mut all);
@@ -428,6 +436,90 @@ fn press_all(cx: &mut TestAppContext, language: &str, times: usize, routes: &[Ro
     println!("{} buttons pressed, {dialogs} dialogs", pressed.len());
     assert!(pressed.len() > 3, "the buttons were found: {pressed:?}");
     report(all);
+}
+
+/// Words for things that only Windows has
+const WINDOWS_WORDS: [&str; 5] = ["Windows", "WinUSB", "Device Manager", "Explorer", "Zadig"];
+
+/// Texts that name such a thing, made on every system but shown on Windows
+/// only
+const MADE_NOT_SHOWN: [&str; 4] = [
+    "capture.volume_indicator",
+    "ui.adapter.assign_winusb",
+    "ui.adapter.driver_winusb",
+    "ui.settings.flyout_from_win11",
+];
+
+/// No screen asks for a text about Windows on another system: each screen,
+/// its tabs and what its buttons open, with what `offers` has
+fn names_no_windows(cx: &mut TestAppContext, offers: Offers) {
+    use ui_model::i18n::for_tests::{asked, elsewhere, show};
+    show("en", 1);
+    let start = |cx: &mut TestAppContext, route: RouteName, way: &[String]| {
+        let mut s = state();
+        // What the core tells on Windows only
+        s["adapter"]["hung"] = json!(false);
+        s["v1_running"] = json!(false);
+        for a in s["adapter"]["adapters"].as_array_mut().unwrap() {
+            a["restart_needed"] = json!(false);
+        }
+        // An application as the source, which Linux has too
+        s["profiles"][0]["capture_mode"] = json!("app");
+        let (mut h, w) = open_with(cx, s, RouteName::Home, WIDTHS[0]);
+        cx.update(|cx| {
+            crate::host::set_offers(offers, cx);
+            app::navigate(route, cx);
+        });
+        // Not the screen as Windows has it, drawn until now
+        asked();
+        follow(&mut h, cx, w, way);
+        (h, w)
+    };
+    let (mut found, mut seen) = (BTreeSet::new(), BTreeSet::new());
+    let mut look = |h: &mut Harness, cx: &mut TestAppContext, w: AnyWindowHandle, place: String| {
+        h.settle(cx);
+        h.on(cx, w, |window, cx| window.render_frame(cx));
+        let about_windows = |key: &String| {
+            !MADE_NOT_SHOWN.contains(&key.as_str()) && WINDOWS_WORDS.iter().any(|word| elsewhere(key).contains(word))
+        };
+        let asked = asked();
+        found.extend(asked.iter().filter(|key| about_windows(key)).map(|key| format!("{place}: {key}")));
+        seen.extend(asked);
+    };
+    let mut pressed = BTreeSet::new();
+    for route in RouteName::ALL {
+        let (mut ways, mut known) = (vec![Vec::<String>::new()], BTreeSet::new());
+        while let Some(way) = ways.pop() {
+            let (mut h, mut w) = start(cx, route, &way);
+            look(&mut h, cx, w, format!("{} {way:?}", route.as_str()));
+            for (path, _) in tabs(&mut h, cx, w) {
+                if known.insert(path.clone()) {
+                    ways.push(way.iter().cloned().chain([path]).collect());
+                }
+            }
+            while let Some((id, at)) = next_button(&mut h, cx, w, &pressed) {
+                h.on(cx, w, |window, cx| crate::testing::click_at(window, at, cx));
+                look(&mut h, cx, w, format!("{} after {id}", route.as_str()));
+                pressed.insert(id);
+                close(&mut h, cx, w);
+                (h, w) = start(cx, route, &way);
+            }
+            close(&mut h, cx, w);
+        }
+    }
+    assert!(pressed.len() > 30, "the buttons were found: {pressed:?}");
+    assert!(seen.contains("ui.default_switch_app"), "an application is the source");
+    assert!(found.is_empty(), "texts about Windows:\n{}", found.into_iter().collect::<Vec<_>>().join("\n"));
+}
+
+#[gpui_kit::test]
+fn linux_is_told_nothing_about_windows(cx: &mut TestAppContext) {
+    names_no_windows(cx, SETUP_OFFERS[1].1);
+}
+
+#[gpui_kit::test]
+fn macos_is_told_nothing_about_windows(cx: &mut TestAppContext) {
+    names_no_windows(cx, Offers { shortcut_keys: true, ..SETUP_OFFERS[2].1 });
 }
 
 macro_rules! languages {

@@ -3,6 +3,7 @@
 //! endpoint notifications are not here yet.)
 
 use audio_capture::{CaptureError, DeviceInfo, MixFormat};
+pub use audio_devices::StableId;
 use serde::{Deserialize, Serialize};
 
 use crate::LocalHost;
@@ -19,6 +20,8 @@ pub enum Request {
     RenderDevices,
     /// Reply: as [`Request::RenderDevices`], of the capture endpoints
     CaptureDevices,
+    /// Reply: `Vec<StableId>`
+    RenderStableIds,
     /// Reply: `Option<MixFormat>`
     MixFormat { device: Option<String> },
     /// Reply: `Option<String>`
@@ -32,6 +35,9 @@ pub trait DevicesHost {
     fn render_devices(&self) -> Result<Vec<DeviceInfo>, CaptureError>;
     /// Active capture endpoints (microphones, line in), in Windows' order
     fn capture_devices(&self) -> Result<Vec<DeviceInfo>, CaptureError>;
+    /// The active render endpoints that have a stable ID, which a driver
+    /// update does not change (Windows 11 24H2 and later)
+    fn render_stable_ids(&self) -> Vec<StableId>;
     /// A render device's shared-mode format (None = the default device);
     /// None if it cannot be read
     fn mix_format(&self, device_id: Option<&str>) -> Option<MixFormat>;
@@ -46,6 +52,10 @@ impl DevicesHost for LocalHost {
 
     fn capture_devices(&self) -> Result<Vec<DeviceInfo>, CaptureError> {
         audio_capture::capture_devices()
+    }
+
+    fn render_stable_ids(&self) -> Vec<StableId> {
+        audio_devices::render_stable_ids()
     }
 
     fn mix_format(&self, device_id: Option<&str>) -> Option<MixFormat> {
@@ -80,6 +90,13 @@ impl DevicesHost for RemoteHost {
         self.call(GROUP, &Request::CaptureDevices).map_err(capture_error)
     }
 
+    fn render_stable_ids(&self) -> Vec<StableId> {
+        self.call(GROUP, &Request::RenderStableIds).unwrap_or_else(|e| {
+            tracing::warn!("session host: stable IDs not read: {e}");
+            Vec::new()
+        })
+    }
+
     fn mix_format(&self, device_id: Option<&str>) -> Option<MixFormat> {
         let request = Request::MixFormat { device: device_id.map(str::to_string) };
         self.call(GROUP, &request).unwrap_or_else(|e| {
@@ -104,6 +121,11 @@ pub fn render_devices() -> Result<Vec<DeviceInfo>, CaptureError> {
 /// [`DevicesHost::capture_devices`] of this process's host
 pub fn capture_devices() -> Result<Vec<DeviceInfo>, CaptureError> {
     crate::host().capture_devices()
+}
+
+/// [`DevicesHost::render_stable_ids`] of this process's host
+pub fn render_stable_ids() -> Vec<StableId> {
+    crate::host().render_stable_ids()
 }
 
 /// [`DevicesHost::mix_format`] of this process's host

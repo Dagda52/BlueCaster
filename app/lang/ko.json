@@ -504,6 +504,7 @@
   "ui.default_switch_already": "이미 Windows 기본 장치입니다",
   "ui.default_switch_already_system": "이미 시스템 기본 장치입니다",
   "ui.default_switch_app": "응용 프로그램 소리를 캡처할 때는 Windows 기본 출력이 바뀌지 않습니다",
+  "ui.default_switch_app_system": "응용 프로그램 소리를 캡처할 때는 시스템 기본 출력이 바뀌지 않습니다",
   "capture.mute_output": "연결 중 Windows 기본 출력 음소거",
   "capture.mute_output_hint": "헤드폰 소리는 계속 납니다.",
   "capture.volume_sync": "Windows 볼륨 동기화",

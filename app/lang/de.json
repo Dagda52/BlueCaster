@@ -504,6 +504,7 @@
   "ui.default_switch_already": "Bereits Windows-Standardgerät",
   "ui.default_switch_already_system": "Bereits Systemstandard",
   "ui.default_switch_app": "Ist eine Anwendung die Quelle, bleibt die Windows-Standardausgabe unverändert",
+  "ui.default_switch_app_system": "Ist eine Anwendung die Quelle, bleibt die System-Standardausgabe unverändert",
   "capture.mute_output": "Bei Verbindung die Windows-Standardausgabe stummschalten",
   "capture.mute_output_hint": "Die Kopfhörer spielen weiter.",
   "capture.volume_sync": "Windows-Lautstärke-Sync",
