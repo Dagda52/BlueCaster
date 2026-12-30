@@ -465,6 +465,11 @@ fn names_no_windows(cx: &mut TestAppContext, offers: Offers) {
         }
         // An application as the source, which Linux has too
         s["profiles"][0]["capture_mode"] = json!("app");
+        // A newer release without a file for the system
+        s["update"]["available"] = json!({
+            "version": "9.0.0", "url": "https://example.com", "prerelease": false, "manifest_url": "",
+            "has_build": false
+        });
         let (mut h, w) = open_with(cx, s, RouteName::Home, WIDTHS[0]);
         cx.update(|cx| {
             crate::host::set_offers(offers, cx);
@@ -509,6 +514,7 @@ fn names_no_windows(cx: &mut TestAppContext, offers: Offers) {
     }
     assert!(pressed.len() > 30, "the buttons were found: {pressed:?}");
     assert!(seen.contains("ui.default_switch_app"), "an application is the source");
+    assert!(seen.contains("ui.update.from_source"), "a newer release");
     assert!(found.is_empty(), "texts about Windows:\n{}", found.into_iter().collect::<Vec<_>>().join("\n"));
 }
 

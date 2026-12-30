@@ -1757,12 +1757,8 @@ pub fn adapter_line(a: &crate::adapter::Adapter, packages: Option<&bt_chips::dri
     s
 }
 
-/// The check for updates in the Settings line. Nothing where BlueCaster has
-/// none (`offered`: Windows alone has it), whatever the setting says.
-fn updates_text(s: &Settings, offered: bool) -> String {
-    if !offered {
-        return String::new();
-    }
+/// The check for updates in the Settings line: every system has one
+fn updates_text(s: &Settings) -> String {
     let channel = match s.update_channel() {
         crate::update::Channel::Alpha => " (alphas too)",
         crate::update::Channel::Beta => " (pre-releases too)",
@@ -1946,7 +1942,7 @@ pub fn diag_text(d: &DiagInput<'_>) -> String {
         on_off(s.mute_output),
         on_off(s.auto_codec),
         s.afh,
-        updates_text(s, cfg!(windows))
+        updates_text(s)
     );
     let by_hand = s.device_modes.values().filter(|m| m.no_auto_connect).count();
     if by_hand > 0 {
@@ -2185,13 +2181,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_check_for_updates_is_told_only_where_there_is_one() {
+    fn the_check_for_updates_is_told_with_its_channel() {
         let mut s = Settings { check_updates_on_startup: true, include_prereleases: false, ..Settings::default() };
-        assert_eq!(updates_text(&s, true), ", updates on");
-        assert_eq!(updates_text(&s, false), "");
+        assert_eq!(updates_text(&s), ", updates on");
         s.include_prereleases = true;
         s.check_updates_on_startup = false;
-        assert_eq!(updates_text(&s, true), ", updates off (pre-releases too)");
+        assert_eq!(updates_text(&s), ", updates off (pre-releases too)");
     }
 
     #[test]
