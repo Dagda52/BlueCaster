@@ -53,19 +53,17 @@ unsafe extern "C" {
     fn _set_invalid_parameter_handler(handler: usize) -> usize;
 }
 
-static LAST_SAVE: OnceLock<fn()> = OnceLock::new();
+static LAST_SAVE: OnceLock<fn() -> bool> = OnceLock::new();
 
 /// Called once a crash is reported, for files that still wait for the disk:
 /// on the thread that crashed, whatever that holds. So `save` must not wait
-/// for a lock, allocate or log, and return soon.
-pub fn set_last_save(save: fn()) {
+/// for a lock, allocate or log, and return soon. False: files are not saved.
+pub fn set_last_save(save: fn() -> bool) {
     let _ = LAST_SAVE.set(save);
 }
 
-fn last_save() {
-    if let Some(save) = LAST_SAVE.get() {
-        save();
-    }
+fn last_save() -> bool {
+    LAST_SAVE.get().is_none_or(|save| save())
 }
 
 /// How long the log writer (a background thread) gets to write what it
@@ -131,7 +129,9 @@ pub fn before_fatal_end(reason: &str) {
         "{reason}: ending the process ({})",
         if report.is_some() { "crash report written" } else { "no crash report" }
     );
-    last_save();
+    if !last_save() {
+        tracing::error!("files that waited for the disk are not saved");
+    }
     std::thread::sleep(LOG_DRAIN);
 }
 
@@ -320,7 +320,7 @@ mod tests {
         set_last_save(|| {
             // How many reports there are by now
             let reports = std::fs::read_dir(DIR.get().unwrap()).unwrap().count();
-            std::fs::write(DIR.get().unwrap().join("saved"), reports.to_string()).unwrap();
+            std::fs::write(DIR.get().unwrap().join("saved"), reports.to_string()).is_ok()
         });
         // SAFETY: none; these are the crashes under test
         unsafe {

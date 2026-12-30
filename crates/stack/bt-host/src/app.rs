@@ -15,7 +15,7 @@ use std::time::{Duration, Instant};
 use bt_api::{RemoteSeps, SetConfiguration};
 use bt_config::loader_failure;
 use bt_hci::{Controller, HciBackend};
-use bt_store::saver::Saver;
+use bt_store::saver::{Forgetting, Saver};
 use btstack_sys::consts::*;
 use btstack_sys::{AclState, App, AvdtpState, HciState, Source, Stack};
 
@@ -128,19 +128,21 @@ pub(crate) struct Setup {
 
 /// The files of one kind: the shared one with the adapters' ones beside it.
 /// The running stack changes what it holds; the others are changed on the
-/// thread of the caller, as they may have to be read from the disk.
+/// thread of the caller, as they may have to be read from the disk. A device
+/// is forgotten in them, and the stack does not stop before this is dropped.
 pub(crate) struct HeldFile {
     shared: PathBuf,
     /// The one the stack holds
     held: PathBuf,
     saver: Option<Arc<Saver>>,
+    _forgetting: Forgetting,
 }
 
 impl HeldFile {
     /// Until the adapter's address is read the stack holds the shared file
     fn new(shared: PathBuf, adapter: Option<[u8; 6]>, saver: Option<Arc<Saver>>) -> HeldFile {
         let held = adapter.map_or_else(|| shared.clone(), |local| crate::le_bond_file::adapter_file(&shared, &local));
-        HeldFile { shared, held, saver }
+        HeldFile { shared, held, saver, _forgetting: Forgetting::begin() }
     }
 
     /// Drops `addr`'s LE bonds from the files the stack does not hold

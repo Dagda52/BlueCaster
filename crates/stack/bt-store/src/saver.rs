@@ -21,6 +21,13 @@
 //! only so long ([`STOP_LIMIT`], [`SAVE_LIMIT`]). The changes still wait for
 //! the disk then, and the thread goes on with them. Until that is done
 //! everybody, also the next stack, reads them and not the older files.
+//! Queued changes survive only within the same process: when it exits while
+//! the disk hangs, they are lost. Their count is in the log.
+//!
+//! A device is forgotten in the files of every adapter, and only one of them
+//! is the running stack's. A stack that stops or starts waits for that, too
+//! ([`Forgetting`]): the next one may be another adapter's, and would keep
+//! the old key of a file it read too early.
 //!
 //! Another process may write a file so soon after this one that its time and
 //! size stay the same. So the thread reads a file that is that new once more
@@ -31,7 +38,7 @@ use std::collections::VecDeque;
 use std::io;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, TryLockError};
 use std::time::{Duration, Instant, SystemTime};
 
@@ -97,6 +104,8 @@ struct State {
     reading: Vec<PathBuf>,
     /// The thread runs
     started: bool,
+    /// How many [`Forgetting`]s there are
+    forgetting: usize,
     /// How many [`Saver`]s there are
     savers: usize,
     /// How many of them belong to a running stack. 0: nothing is kept.
@@ -183,6 +192,7 @@ static SHARED: Shared = Shared {
         number: 0,
         reading: Vec::new(),
         started: false,
+        forgetting: 0,
         savers: 0,
         keepers: 0,
         known: Vec::new(),
@@ -202,6 +212,34 @@ impl Shared {
     }
 }
 
+/// A device is being forgotten in files that the running stack does not hold.
+/// Dropped before anything waits for the disk, and never held by a stack that
+/// stops: that waits for it.
+#[must_use]
+pub struct Forgetting(());
+
+impl Forgetting {
+    pub fn begin() -> Forgetting {
+        SHARED.lock().forgetting += 1;
+        Forgetting(())
+    }
+}
+
+impl Drop for Forgetting {
+    fn drop(&mut self) {
+        SHARED.lock().forgetting -= 1;
+        SHARED.moved.notify_all();
+    }
+}
+
+fn wait_for_the_forgotten(limit: Duration) {
+    let s = SHARED.moved.wait_timeout_while(SHARED.lock(), limit, |s| s.forgetting > 0);
+    let left = s.unwrap_or_else(|e| e.into_inner()).0.forgetting;
+    if left > 0 {
+        tracing::error!("pairing files: {left} device(s) are still being forgotten, the disk is slow");
+    }
+}
+
 /// The right to hand files over: the thread runs. Everything handed over is
 /// on the disk once this is dropped, unless the disk took too long.
 pub struct Saver {
@@ -212,7 +250,9 @@ pub struct Saver {
 }
 
 impl Saver {
+    /// For a stack that starts, before it reads its files
     pub fn start() -> io::Result<Saver> {
+        wait_for_the_forgotten(SAVE_LIMIT);
         let mut s = SHARED.lock();
         if !s.started {
             std::thread::Builder::new().name("pairing-saver".into()).spawn(run)?;
@@ -240,13 +280,17 @@ impl Saver {
         settle_or_log(deadline.saturating_duration_since(Instant::now()));
     }
 
-    /// Waits for the disk, [`STOP_LIMIT`] at most and only the first time,
-    /// and nothing of the files is kept in memory for this one any more: the
+    /// Waits for the devices that are being forgotten and then for the disk,
+    /// [`STOP_LIMIT`] at most and only the first time, and nothing of the files is kept in memory for this one any more: the
     /// stack stops
     pub fn finish(&self) {
         let limit = self.waits.lock().unwrap_or_else(|e| e.into_inner()).take();
         if let Some(limit) = limit {
-            settle_or_log(limit);
+            let until = Instant::now() + limit;
+            if self.keeps.load(Ordering::Relaxed) {
+                wait_for_the_forgotten(limit);
+            }
+            self.wait_until(until);
         }
         let mut s = SHARED.lock();
         if self.keeps.swap(false, Ordering::Relaxed) {
@@ -402,14 +446,26 @@ fn settle_or_log(limit: Duration) {
     }
 }
 
-/// Waits for the disk before the process ends by a crash, once and for a
-/// short time. False: not everything was written in that time.
+/// Waits for the disk before the process ends by a crash, for a short time
+/// that begins with the first call: another thread that crashes meanwhile
+/// waits for the rest of it, and does not end the process too early. False:
+/// not everything was written in that time.
 ///
 /// It may be called by the thread that crashed, whatever that held: nothing
 /// here allocates, logs or waits for a lock.
 pub fn settle_in_a_crash() -> bool {
-    static ONCE: AtomicBool = AtomicBool::new(false);
-    ONCE.swap(true, Ordering::Relaxed) || settle_without_a_lock(CRASH_LIMIT)
+    /// In milliseconds since 1970; 0: not yet
+    static BEGAN: AtomicU64 = AtomicU64::new(0);
+    settle_without_a_lock(rest_of(CRASH_LIMIT, &BEGAN, SystemTime::now()))
+}
+
+/// What is left of `limit` since the first call. A clock set back gives the
+/// whole limit again, never more.
+fn rest_of(limit: Duration, began: &AtomicU64, now: SystemTime) -> Duration {
+    let now = now.duration_since(SystemTime::UNIX_EPOCH).map_or(1, |d| d.as_millis() as u64);
+    let began = began.compare_exchange(0, now, Ordering::Relaxed, Ordering::Relaxed).unwrap_or_else(|b| b);
+    let began = if began == 0 { now } else { began };
+    limit.saturating_sub(Duration::from_millis(now.saturating_sub(began)))
 }
 
 fn settle_without_a_lock(limit: Duration) -> bool {
@@ -754,6 +810,43 @@ mod tests {
         });
         assert_eq!(settle_within(Duration::from_secs(10)), 0);
         assert_eq!(*BY_THE_THREAD.lock().unwrap(), Some(false));
+    }
+
+    /// A stack that stops, and the next one that starts, but no other saver
+    #[test]
+    fn a_stack_waits_for_a_device_that_is_being_forgotten() {
+        let (stops, other) = (started(), started());
+        other.keeps.store(false, Ordering::Relaxed);
+        let forgetting = Forgetting::begin();
+        std::thread::scope(|s| {
+            let stops = s.spawn(|| stops.finish());
+            let starts = s.spawn(started);
+            other.finish();
+            std::thread::sleep(Duration::from_millis(200));
+            assert!(!stops.is_finished() && !starts.is_finished());
+            drop(forgetting);
+            stops.join().unwrap();
+            starts.join().unwrap();
+        });
+        // Not for longer than its limit
+        let _forgetting = Forgetting::begin();
+        let stops = {
+            let mut s = SHARED.lock();
+            s.savers += 1;
+            s.keepers += 1;
+            Saver { keeps: AtomicBool::new(true), waits: Mutex::new(Some(Duration::from_millis(20))) }
+        };
+        let began = Instant::now();
+        drop(stops);
+        assert!(began.elapsed() < Duration::from_secs(2));
+    }
+
+    #[test]
+    fn a_second_crash_waits_for_the_rest_of_the_time() {
+        let (began, limit) = (AtomicU64::new(0), Duration::from_secs(1));
+        let at = |ms| SystemTime::UNIX_EPOCH + Duration::from_millis(ms);
+        let rest = |ms| rest_of(limit, &began, at(ms)).as_millis();
+        assert_eq!([rest(5000), rest(5300), rest(6000), rest(9000), rest(4000)], [1000, 700, 0, 0, 1000]);
     }
 
     /// Changes that go on being made hold nobody up

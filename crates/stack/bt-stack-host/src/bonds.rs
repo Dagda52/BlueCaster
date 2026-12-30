@@ -28,7 +28,7 @@ use std::time::Instant;
 use bt_api::store::TlvStore;
 use bt_api::{CtkdOutcome, ImportedLeBond, LeAddr, LeBondAdded, LeKeys, addr_str};
 use bt_stack::{BdAddr, Bond, CrossFailure, PairFailure, status};
-use bt_store::saver::{SAVE_LIMIT, Saver};
+use bt_store::saver::{Forgetting, SAVE_LIMIT, Saver};
 use bt_store::{le_bond_file, le_import};
 
 use crate::keys::Keys;
@@ -408,6 +408,7 @@ impl Bonds {
 
     /// From every adapter's
     pub fn forget(&self, identity: &Addr) -> bool {
+        let forgetting = Forgetting::begin();
         self.delete(identity);
         let (files, saver) = self.with(|s| {
             let files = s.files.bonds.clone().map(|f| (s.held.clone().unwrap_or_else(|| f.clone()), f));
@@ -415,6 +416,7 @@ impl Bonds {
         });
         if let Some((held, shared)) = files {
             forget_in_others(&shared, &held, identity, saver.as_ref());
+            drop(forgetting);
             self.wait_saved();
         }
         self.is_on()

@@ -404,12 +404,13 @@ pub fn set_check_failed_hook(hook: CheckFailedHook) {
 
 /// On the BTstack thread
 fn check_failed(reason: &str) {
-    if !bt_store::saver::settle_in_a_crash() {
-        tracing::error!("the pairing files were not saved in time");
-    }
-    // A crash report that names the check
+    // A crash report that names the check: at once, the disk may hang
     if let Some(hook) = CHECK_FAILED_HOOK.get() {
         hook(reason);
+    }
+    // On Windows the hook has waited, and no time is left for this one
+    if !bt_store::saver::settle_in_a_crash() {
+        tracing::error!("the pairing files were not saved in time");
     }
 }
 
@@ -2369,11 +2370,13 @@ impl BtHost {
             }
             files
         });
-        if let Some(Some(files)) = &files {
+        let answered = files.is_some();
+        // Dropped before the wait
+        if let Some(files) = files.flatten() {
             files.forget_link_key_in_others(&addr);
         }
         self.wait_saved(until);
-        files.is_some()
+        answered
     }
 
     /// The pairing files are on the disk after this, unless that takes until
@@ -2463,10 +2466,11 @@ impl BtHost {
             for e in &entries {
                 s.le_delete_bonding(e.addr_type, &e.addr);
             }
+            let files = app.le_bond_files();
             if let Some(le) = app.le.as_mut().filter(|le| le.initialized()) {
                 le.run(s, |ctx| le::modules::csip::forget_stored(ctx, addr));
             }
-            Some(app.le_bond_files())
+            Some(files)
         });
         let Some(files) = files.flatten() else { return false };
         if let Some(files) = files {

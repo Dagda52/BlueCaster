@@ -4,7 +4,7 @@
 //! unless the disk takes too long.
 
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Condvar, Mutex, MutexGuard};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock};
 use std::time::{Duration, Instant};
 
 use bt_api::ImportedLeBond;
@@ -24,11 +24,13 @@ const SECOND: [u8; 6] = [0x00, 0xA2, 0xD0, 0, 0, 0x22];
 const FROM_WINDOWS: [u8; 6] = [0x00, 0xA2, 0xD0, 0, 0, 0x23];
 
 /// A controller that answers every command
-#[derive(Debug, Default)]
-struct Adapter;
+#[derive(Debug)]
+struct Adapter([u8; 6]);
 
-#[derive(Default)]
-struct Controller(Option<Upstream>);
+struct Controller {
+    address: [u8; 6],
+    upstream: Option<Upstream>,
+}
 
 impl TransportSource for Adapter {
     fn kind(&self) -> TransportKind {
@@ -36,7 +38,7 @@ impl TransportSource for Adapter {
     }
 
     fn backend(&self, _: UsbNeeds) -> Box<dyn HciBackend> {
-        Box::<Controller>::default()
+        Box::new(Controller { address: self.0, upstream: None })
     }
 }
 
@@ -46,12 +48,12 @@ impl HciBackend for Controller {
     }
 
     fn open(&mut self, upstream: Upstream) -> Result<(), String> {
-        self.0 = Some(upstream);
+        self.upstream = Some(upstream);
         Ok(())
     }
 
     fn close(&mut self) {
-        self.0 = None;
+        self.upstream = None;
     }
 
     fn send(&mut self, packet_type: u8, packet: &[u8]) -> bool {
@@ -64,7 +66,7 @@ impl HciBackend for Controller {
             // LE Supported (Controller)
             0x1003 => vec![0, 0, 0, 0, 0x40, 0, 0, 0],
             0x1005 => vec![0xFD, 0x03, 0, 8, 0, 0, 0],
-            0x1009 => ADAPTER.iter().rev().copied().collect(),
+            0x1009 => self.address.iter().rev().copied().collect(),
             0x0C14 => vec![0; 248],
             0x2002 => vec![0xFB, 0x00, 1],
             0x2003 => vec![0; 8],
@@ -73,7 +75,7 @@ impl HciBackend for Controller {
         };
         let mut event = vec![0x0E, ret.len() as u8 + 4, 1, packet[0], packet[1], 0];
         event.extend(ret);
-        if let Some(upstream) = &self.0 {
+        if let Some(upstream) = &self.upstream {
             upstream.deliver(EVENT, &event);
         }
         true
@@ -100,6 +102,17 @@ impl Drop for BusyDisk {
         *BUSY.0.lock().unwrap() = false;
         BUSY.1.notify_all();
     }
+}
+
+/// A thread with this name reads slowly
+const SLOW_READER: &str = "slow reader";
+const SLOW_READ: Duration = Duration::from_secs(1);
+
+fn read(path: &Path) -> std::io::Result<Vec<u8>> {
+    if std::thread::current().name() == Some(SLOW_READER) {
+        std::thread::sleep(SLOW_READ);
+    }
+    std::fs::read(path)
 }
 
 fn write(path: &Path, data: &[u8]) -> std::io::Result<()> {
@@ -131,7 +144,7 @@ impl Files {
     fn new(name: &str) -> Files {
         static TURN: Mutex<()> = Mutex::new(());
         let turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
-        secret_files::set(SecretFiles { read: |path| std::fs::read(path), write });
+        secret_files::set(SecretFiles { read, write });
         let dir = std::env::temp_dir().join(format!("bluecaster-host-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
@@ -158,12 +171,28 @@ impl Drop for Files {
 }
 
 fn start(files: &Files) -> BtHost {
+    start_on(files, ADAPTER)
+}
+
+fn start_on(files: &Files, adapter: [u8; 6]) -> BtHost {
     let mut c = HostConfig::new(A2dpSetup::default());
     c.link_key_file = Some(files.keys.clone());
     c.le_keys =
         Some(LeKeysConfig { bonds_file: files.bonds.clone(), imported_bonds_file: Some(files.imported.clone()) });
-    BtHost::start(c, Box::new(Adapter), Arc::new(LinkStats::default())).unwrap()
+    BtHost::start(c, Box::new(Adapter(adapter)), Arc::new(LinkStats::default())).unwrap()
 }
+
+const BOND: ImportedLeBond = ImportedLeBond {
+    identity_addr_type: 0,
+    identity_addr: FROM_WINDOWS,
+    irk: [7; 16],
+    ltk: [8; 16],
+    key_size: 16,
+    ediv: 0,
+    rand: [0; 8],
+    authenticated: false,
+    secure_connection: true,
+};
 
 const A_WHILE: Duration = Duration::from_millis(300);
 
@@ -173,18 +202,7 @@ fn a_pairing_is_saved_beside_the_run_loop() {
     let own = link_keys::adapter_file(&files.keys, &ADAPTER);
     let others = link_keys::adapter_file(&files.keys, &OTHER_ADAPTER);
     link_keys::store_for_adapter(&files.keys, Some(&OTHER_ADAPTER), &FIRST, &[9; 16], 4);
-    let bond = ImportedLeBond {
-        identity_addr_type: 0,
-        identity_addr: FROM_WINDOWS,
-        irk: [7; 16],
-        ltk: [8; 16],
-        key_size: 16,
-        ediv: 0,
-        rand: [0; 8],
-        authenticated: false,
-        secure_connection: true,
-    };
-    le_import::add(&files.imported, le_import::PendingLeBond { classic: FROM_WINDOWS, bond });
+    le_import::add(&files.imported, le_import::PendingLeBond { classic: FROM_WINDOWS, bond: BOND });
 
     // Not its first start: that one makes the adapter's file before it goes on
     drop(link_keys::FileLinkKeyStore::open_for_adapter(&files.keys, &ADAPTER));
@@ -311,4 +329,94 @@ fn a_disk_that_hangs_holds_nobody_up_and_loses_no_change() {
     drop(busy);
     host.shutdown();
     assert_eq!((files.key_of(&FIRST), files.key_of(&SECOND)), ([None; 2], [Some(3); 2]));
+}
+
+/// The adapter changes while a device is being forgotten, and the disk is
+/// slow: the next stack must not start with the device's old keys
+#[test]
+fn a_forgotten_device_does_not_come_back_with_another_adapter() {
+    let files = Files::new("adapter-change");
+    let host = start_on(&files, OTHER_ADAPTER);
+    assert!(host.store_link_key(FIRST, [1; 16], 4));
+    assert!(host.add_le_bond(FROM_WINDOWS, BOND).is_some());
+    host.shutdown();
+    let bonds = le_bond_file::adapter_file(&files.bonds, &OTHER_ADAPTER);
+    assert_eq!(le_bond_file::read(&bonds).unwrap().len(), 1);
+    let others = link_keys::adapter_file(&files.keys, &OTHER_ADAPTER);
+
+    let forgets: [fn(&BtHost) -> bool; 2] = [|h| h.forget_link_key(FIRST), |h| h.forget_le_bond(FROM_WINDOWS)];
+    for forget in forgets {
+        let host = start(&files);
+        std::thread::scope(|s| {
+            let slow = std::thread::Builder::new().name(SLOW_READER.into());
+            let forgets = slow.spawn_scoped(s, || forget(&host)).unwrap();
+            std::thread::sleep(A_WHILE);
+            assert!(!forgets.is_finished());
+            host.shutdown();
+            let next = start_on(&files, OTHER_ADAPTER);
+            assert!(forgets.join().unwrap());
+            // Its next change writes the whole file
+            assert!(next.store_link_key(SECOND, [2; 16], 4));
+            assert!(next.add_le_bond(SECOND, ImportedLeBond { identity_addr: SECOND, ..BOND }).is_some());
+        });
+    }
+    assert_eq!((on_disk(&others, &FIRST), on_disk(&others, &SECOND)), (None, Some(2)));
+    let left: Vec<_> = le_bond_file::read(&bonds).unwrap().iter().map(|b| b.addr).collect();
+    assert_eq!(left, [SECOND]);
+}
+
+const CHILD: &str = "BLUECASTER_CHECK_FAILED_FOLDER";
+const REPORT: &str = "report";
+
+/// Run by [`a_failed_check_is_reported_before_the_disk_is_waited_for`]
+#[test]
+#[ignore = "ends its process"]
+fn failed_check_child() {
+    static FAILED: OnceLock<(Instant, PathBuf)> = OnceLock::new();
+    unsafe extern "C" {
+        fn bluecaster_rs_assert_failed(file: *const std::ffi::c_char, line: u16) -> !;
+    }
+    let Some(dir) = std::env::var_os(CHILD).map(PathBuf::from) else { return };
+    let mut files = Files::new("failed-check");
+    // The parent removes its folder
+    std::fs::remove_dir(&files.dir).unwrap();
+    files.keys = dir.join("link_keys.txt");
+    files.bonds = dir.join("le_audio_bonds.tlv");
+    files.imported = dir.join("windows_le_keys.txt");
+    bt_host::set_check_failed_hook(|_| {
+        let (failed, dir) = FAILED.get().unwrap();
+        std::fs::write(dir.join(REPORT), failed.elapsed().as_millis().to_string()).unwrap();
+    });
+    let host = Arc::new(start(&files));
+    let busy = BusyDisk::new();
+    std::thread::spawn(move || host.store_link_key(FIRST, [1; 16], 4));
+    std::thread::sleep(A_WHILE);
+    std::thread::spawn(|| {
+        std::thread::sleep(2 * A_WHILE);
+        drop(busy);
+    });
+    FAILED.set((Instant::now(), dir)).unwrap();
+    // SAFETY: a NUL-terminated name; what BTstack calls
+    unsafe { bluecaster_rs_assert_failed(c"hci.c".as_ptr(), 683) }
+}
+
+#[test]
+fn a_failed_check_is_reported_before_the_disk_is_waited_for() {
+    let files = Files::new("failed-check-of");
+    let mut child = std::process::Command::new(std::env::current_exe().unwrap());
+    // No terminal window
+    #[cfg(windows)]
+    std::os::windows::process::CommandExt::creation_flags(&mut child, 0x0800_0000);
+    let status = child
+        .args(["--exact", "failed_check_child", "--ignored", "--nocapture"])
+        .env(CHILD, &files.dir)
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()
+        .unwrap();
+    assert!(!status.success());
+    // The disk was free 600 ms after the check
+    let reported: u64 = std::fs::read_to_string(files.dir.join(REPORT)).unwrap().parse().unwrap();
+    assert!(reported < 500, "{reported} ms");
+    assert_eq!(files.key_of(&FIRST), [Some(1); 2], "the process did not wait for the disk");
 }

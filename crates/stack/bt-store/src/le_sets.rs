@@ -14,7 +14,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use bt_api::le::LeAddr;
 
-use crate::saver::{self, Saver};
+use crate::saver::{self, Forgetting, Saver};
 
 /// The target of this module's log lines: its path from when it was in
 /// bt-host, which the diagnostics match on
@@ -125,6 +125,7 @@ pub fn forget(bond_dir: &Path, addr: [u8; 6]) -> bool {
     static ONE: Mutex<()> = Mutex::new(());
     // Dropped after the lock, which waits for the disk
     let saver = Saver::running();
+    let _forgetting = Forgetting::begin();
     let _one = ONE.lock().unwrap_or_else(PoisonError::into_inner);
     let path = bond_dir.join(FILE_NAME);
     let Ok(stored) = read_file(&path) else { return false };

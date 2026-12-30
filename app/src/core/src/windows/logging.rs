@@ -17,9 +17,7 @@ pub fn install_crash_reports(dir: &Path) {
     win_sys::crash::install(dir, "bluecaster-core", &format!("bluecaster-core {}", env!("CARGO_PKG_VERSION")));
     // The report is what tells of the crash; the pairing files get the rest
     // of the time
-    win_sys::crash::set_last_save(|| {
-        let _ = bt_store::saver::settle_in_a_crash();
-    });
+    win_sys::crash::set_last_save(bt_store::saver::settle_in_a_crash);
 }
 
 /// A panic's report; None: not written

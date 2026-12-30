@@ -12,7 +12,7 @@ use bt_api::store::LinkKeyStore;
 use bt_api::{LeAddr, addr_str};
 use bt_stack::BdAddr;
 use bt_store::link_keys::{self, FileLinkKeyStore};
-use bt_store::saver::{SAVE_LIMIT, Saver};
+use bt_store::saver::{Forgetting, SAVE_LIMIT, Saver};
 
 use crate::bonds::Bonds;
 use crate::state::{Addr, lock};
@@ -86,6 +86,7 @@ impl Keys {
         let file = self.file.as_deref();
         let own = file.zip(local).map(|(f, l)| link_keys::adapter_file(f, &l));
         let held = own.as_deref().or(file);
+        let forgetting = Forgetting::begin();
         // At once: a key stored from now on stays
         self.with(|k| {
             k.delete(&addr);
@@ -96,6 +97,7 @@ impl Keys {
         if let Some(file) = file {
             link_keys::forget_in_others(file, held, &addr, self.saver.as_ref());
         }
+        drop(forgetting);
         self.wait_saved();
     }
 }

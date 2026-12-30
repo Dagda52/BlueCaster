@@ -17,7 +17,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use bt_api::store::TlvStore;
 
-use crate::saver::{self, Saver};
+use crate::saver::{self, Forgetting, Saver};
 
 /// The target of this module's log lines: its path from when it was in
 /// bt-host, which the diagnostics match on
@@ -159,6 +159,7 @@ pub(crate) fn adapter_files_to_come(shared: &Path) -> Vec<PathBuf> {
 pub fn forget(path: &Path, addr: &[u8; 6]) -> std::io::Result<usize> {
     // Dropped last, which waits for the disk
     let saver = Saver::running();
+    let _forgetting = Forgetting::begin();
     forget_except(path, None, addr, saver.as_ref())
 }
 
@@ -166,7 +167,8 @@ pub fn forget(path: &Path, addr: &[u8; 6]) -> std::io::Result<usize> {
 /// deletes from itself) is left alone. A file that cannot be changed does
 /// not keep the bond in the files after it: every file is tried, then the
 /// first error is returned. With a `saver` its thread writes the files, and
-/// logs a write that fails.
+/// logs a write that fails. The caller has a [`Forgetting`] from before the
+/// stack deleted the bond.
 pub fn forget_except(
     path: &Path,
     held: Option<&Path>,

@@ -36,7 +36,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 use bt_api::store::LinkKeyStore;
 
-use crate::saver::{self, Saver};
+use crate::saver::{self, Forgetting, Saver};
 
 /// The target of this module's log lines: its path from when it was in
 /// bt-host, which the diagnostics match on
@@ -311,6 +311,7 @@ impl FileLinkKeyStore {
 pub fn forget(file: &Path, addr: &[u8; 6]) {
     // Dropped last, which waits for the disk
     let saver = Saver::running();
+    let _forgetting = Forgetting::begin();
     if saver.is_some() {
         read_ahead(file);
     }
@@ -335,12 +336,13 @@ pub fn forget_shared(file: &Path, held: Option<&Path>, addr: &[u8; 6], saver: Op
 
 /// The second part: the files of the other adapters, which the disk may have
 /// to be read for. Not for the stack's thread. It touches nothing that a
-/// running stack writes.
+/// running stack writes. One [`Forgetting`] covers both parts.
 pub fn forget_in_others(file: &Path, held: Option<&Path>, addr: &[u8; 6], saver: Option<&Arc<Saver>>) {
     for f in crate::le_bond_file::adapter_files_to_come(file) {
         if Some(f.as_path()) != held {
             if saver.is_some() {
-                read_ahead(&f);
+                // Into memory: nobody holds the lock while the disk is read
+                let _ = FileLinkKeyStore::load(&f);
             }
             let _one = changing();
             FileLinkKeyStore::open(&f).saved_by(saver.cloned()).drop_entry(addr);
