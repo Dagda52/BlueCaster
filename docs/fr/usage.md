@@ -291,7 +291,7 @@ En mode développeur, **Tous les appareils audio** comporte aussi un onglet **D�
 - Les paquets sont enregistrés dans `logs\bundles\` du dossier des paramètres. Les 3 plus récents sont conservés.
 
 {: .note }
-Laissez les captures HCI désactivées, sauf si on vous les a demandées. Les captures HCI conservent les adresses Bluetooth et les noms d'appareils, mais pas les clés d'association.
+Laissez les captures HCI désactivées, sauf si on vous les a demandées. Les captures HCI du paquet ne contiennent ni audio, ni adresses Bluetooth, ni noms d'appareils, ni clés d'association. Si vous incluez les captures HCI et avez utilisé **Lire les infos de la puce** en mode développeur, le paquet contient aussi ce rapport, avec l'adresse de l'adaptateur.
 
 #### Toujours enregistré {#always-recorded}
 

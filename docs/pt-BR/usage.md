@@ -291,7 +291,7 @@ No modo de desenvolvedor, **Todos os dispositivos de áudio** também tem uma gu
 - Os pacotes são salvos em `logs\bundles\` dentro da pasta de configurações. Os 3 mais recentes são mantidos.
 
 {: .note }
-Deixe as capturas HCI desativadas, a menos que alguém tenha pedido. As capturas HCI mantêm os endereços Bluetooth e os nomes dos dispositivos, mas não as chaves de pareamento.
+Deixe as capturas HCI desativadas, a menos que alguém tenha pedido. As capturas HCI do pacote não contêm áudio, endereços Bluetooth, nomes de dispositivos nem chaves de pareamento. Se você incluir as capturas HCI e tiver usado **Ler informações do chip** no modo de desenvolvedor, o pacote também conterá esse relatório, com o endereço do adaptador.
 
 #### Sempre gravado {#always-recorded}
 

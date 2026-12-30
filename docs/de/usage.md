@@ -291,7 +291,7 @@ Im Entwicklermodus hat **Alle Audiogeräte** zusätzlich die Registerkarte **Ent
 - Pakete werden in `logs\bundles\` des Einstellungsordners gespeichert. Die neuesten 3 bleiben erhalten.
 
 {: .note }
-Lassen Sie HCI-Mitschnitte aus, sofern Sie nicht darum gebeten wurden. HCI-Mitschnitte behalten Bluetooth-Adressen und Gerätenamen, aber nicht die Kopplungsschlüssel.
+Lassen Sie HCI-Mitschnitte aus, sofern Sie nicht darum gebeten wurden. Die HCI-Mitschnitte im Paket enthalten weder Audio noch Bluetooth-Adressen, Gerätenamen oder Kopplungsschlüssel. Wenn Sie HCI-Mitschnitte einschließen und im Entwicklermodus **Chip-Infos lesen** verwendet haben, enthält das Paket auch diesen Bericht mit der Adresse des Adapters.
 
 #### Ständige Aufzeichnung {#always-recorded}
 

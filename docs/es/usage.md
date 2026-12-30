@@ -291,7 +291,7 @@ En el modo de desarrollador, **Todos los dispositivos de audio** también tiene 
 - Los paquetes se guardan en `logs\bundles\` de la carpeta de configuración. Se conservan los 3 más recientes.
 
 {: .note }
-Deje las capturas HCI desactivadas salvo que se las hayan pedido. Las capturas HCI conservan las direcciones Bluetooth y los nombres de dispositivo, pero no las claves de emparejamiento.
+Deje las capturas HCI desactivadas salvo que se las hayan pedido. Las capturas HCI del paquete no contienen audio, direcciones Bluetooth, nombres de dispositivos ni claves de emparejamiento. Si incluye las capturas HCI y ha usado **Leer datos del chip** en el modo de desarrollador, el paquete también contiene ese informe, con la dirección del adaptador.
 
 #### Registro continuo {#always-recorded}
 
