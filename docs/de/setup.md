@@ -534,5 +534,5 @@ Wenn Sie Bluetooth ausschalten, werden alle Bluetooth-Geräte von Ihrem Mac getr
 
 - **Menüleiste:** Statt eines Symbols im Infobereich hat BlueCaster ein Symbol in der Menüleiste. Das Menü zeigt den Verbindungsstatus und den Akkustand. Über das Menü können Sie außerdem ein Gerät verbinden oder trennen, die Geräuschkontrolle ändern sowie BlueCaster öffnen und beenden.
 - **Fenster schließen:** Der Ton läuft weiter, und BlueCaster bleibt im Dock. Um BlueCaster zu beenden, wählen Sie **BlueCaster beenden** oder drücken Sie Cmd+Q.
-- **Updates:** Unter macOS sucht BlueCaster nicht nach Updates. Ersetzen Sie zum Aktualisieren die App durch die neue Version.
+- **Updates:** BlueCaster weist auf eine neue Version hin, kann sie aber nicht installieren. Laden Sie die neue Version von der Release-Seite herunter. Gibt es dort keine für macOS, [bauen Sie die App selbst](building#macos). Ersetzen Sie anschließend die vorhandene App.
 - **Noch nicht verfügbar:** Senden des Tons einer einzelnen App sowie die Wiedergabe- und Titeltasten der Kopfhörer.

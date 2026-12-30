@@ -402,7 +402,7 @@ Linux'ta Windows'a göre şunlar farklıdır:
 - **Çıkış kaynağı:** **Sistem varsayılanı**'nı, bir ses cihazını, bir uygulamayı veya **BlueCaster** sanal cihazını seçin. Sanal cihazı seçerseniz sesi yalnızca kulaklığınızdan duyarsınız. Sanal kablo gerekmez. Ses yakalamak için [PipeWire](setup#linux-sound) gerekir.
 - **Ses düzeyi:** **Windows ses düzeyi eşitleme** seçeneğinin adı **Sistem ses düzeyi eşitleme** olarak görünür.
 - **Kulaklık düğmeleri:** Düğmeler, o anda çalan medya oynatıcıyı veya en son kullandığınız oynatıcıyı denetler. Oynatıcının, masaüstünüzün medya denetimlerini desteklemesi gerekir.
-- **Güncelleştirmeler:** BlueCaster, Linux'ta güncelleştirmeleri denetlemez. Güncelleştirmek için yeni sürümü derleyin, ardından [paketlerini yükleyin](setup#linux-package).
+- **Güncelleştirmeler:** BlueCaster yeni sürümleri bildirir ancak yükleyemez. Yeni paketleri sürüm sayfasından indirin. Sisteminiz için paket yoksa paketleri kendiniz derleyin. Ardından [paketleri yükleyin](setup#linux-package).
 - **Ayarlar klasörü:** BlueCaster ayarlarını `~/.config/bluecaster` klasöründe saklar.
 - **Sürücüler:** Linux'ta sürücü gerekmez. Bu nedenle BlueCaster'da sürücü düğmeleri bulunmaz ve Windows'taki eşleştirmeler içe aktarılamaz.
 - **Henüz kullanılamayanlar:** Kısayol tuşları ve kulaklık mikrofonunun pencereden kullanılması. Mikrofonu kullanmak için BlueCaster'ı [komut satırından](setup#linux-microphone) çalıştırın.
@@ -421,7 +421,7 @@ Mac'te Windows'a göre şunlar farklıdır:
 - **Bildirimler:** BlueCaster ilk kez bildirim göstereceğinde macOS izninizi ister. Bildirimlere izin vermezseniz **Ayarlar** bölümünde bildirim seçenekleri görünmez. Seçiminizi **Sistem Ayarları > Bildirimler** bölümünde değiştirebilirsiniz.
 - **Çıkış kaynağı:** **Sistem varsayılanı**'nı, bir ses cihazını veya bir sanal cihazı seçin. BlueCaster tek bir uygulamanın sesini gönderemez. USB kulaklık seti gibi mikrofonu da olan bir çıkış cihazının sesini de gönderemez.
 - **Ses düzeyi:** **Windows ses düzeyi eşitleme** seçeneğinin adı **Sistem ses düzeyi eşitleme** olarak görünür.
-- **Güncelleştirmeler:** BlueCaster, macOS'ta güncelleştirmeleri denetlemez. Güncelleştirmek için uygulamayı yeni sürümle değiştirin.
+- **Güncelleştirmeler:** BlueCaster yeni sürümleri bildirir ancak yükleyemez. Yeni sürümü sürüm sayfasından indirin. macOS için bir sürüm yoksa [uygulamayı kendiniz derleyin](building#macos). Ardından eski uygulamayı yenisiyle değiştirin.
 - **Ayarlar klasörü:** BlueCaster ayarlarını `~/Library/Application Support/BlueCaster` klasöründe saklar.
 - **Sürücüler:** macOS'ta sürücü gerekmez. Bu nedenle BlueCaster'da sürücü düğmeleri bulunmaz ve Windows'taki eşleştirmeler içe aktarılamaz.
 - **Henüz kullanılamayanlar:** Tek bir uygulamanın sesini gönderme, kulaklığın oynat/duraklat ve parça düğmeleri.
@@ -900,6 +900,7 @@ BlueCaster, yeni sürümleri en fazla günde bir kez GitHub Releases'ta denetler
 - **Daha sonra**, güncelleştirmeyi bir sonraki sürüm çıkana kadar Ayarlar'da tutar.
 - **Şimdi güncelleştir** imzalı güncelleştirmeyi indirir. Bir ses cihazı bağlıysa BlueCaster cihazın bağlantısı kesilene kadar bekler. BlueCaster ardından yeni sürümü yükler ve otomatik olarak yeniden başlar.
 - Taşınabilir kopyada bunun yerine **İndirme sayfasını aç** bulunur.
+- Linux ve macOS'ta BlueCaster yeni sürümleri bildirir ancak yükleyemez.
 
 ## Sorun giderme
 

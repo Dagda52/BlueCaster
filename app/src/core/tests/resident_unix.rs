@@ -226,6 +226,52 @@ async fn a_restarted_core_waits_for_the_one_before_it() {
     assert_eq!(second.ended().code(), Some(0));
 }
 
+/// The core that keeps running asks GitHub for a newer release when it starts:
+/// once a day, and never with the setting off. Its way there is a proxy of the
+/// test's own, so nothing leaves the computer.
+#[test]
+fn the_start_looks_for_an_update_once_a_day() {
+    let proxy = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = format!("http://{}", proxy.local_addr().unwrap());
+    let (tx, asked) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        for connection in proxy.incoming().flatten() {
+            let mut line = String::new();
+            let _ = std::io::BufRead::read_line(&mut std::io::BufReader::new(connection), &mut line);
+            let _ = tx.send(line);
+        }
+    });
+    let start = |inst: &Instance| {
+        let mut command = inst.command(&["--background"]);
+        for name in ["ALL_PROXY", "HTTPS_PROXY", "https_proxy", "all_proxy"] {
+            command.env(name, &address);
+        }
+        command.env_remove("NO_PROXY").env_remove("no_proxy");
+        Core(command.stdout(Stdio::null()).stderr(Stdio::null()).spawn().expect("the core starts"))
+    };
+    let quiet = |why: &str| {
+        let line = asked.recv_timeout(Duration::from_secs(3));
+        assert!(line.is_err(), "{why}: {line:?}");
+    };
+    let inst = Instance::new("update");
+    std::fs::write(inst.dir.join("settings.json"), "{}").unwrap();
+    let core = start(&inst);
+    let line = asked.recv_timeout(WAIT).expect("a question");
+    assert!(line.starts_with("CONNECT api.github.com:443"), "{line}");
+    drop(core);
+    // The proxy gave no answer: that counts too.
+    while asked.recv_timeout(Duration::from_secs(1)).is_ok() {}
+    let text = std::fs::read_to_string(inst.dir.join("settings.json")).unwrap();
+    let saved = serde_json::from_str::<Value>(&text).unwrap()["last_update_check"].clone();
+    assert_eq!(saved.as_str().map(str::len), Some(10), "{saved}");
+    let again = start(&inst);
+    quiet("a second start on the same day");
+    drop(again);
+    let off = Instance::new("no-update");
+    let _core = start(&off);
+    quiet("the setting off");
+}
+
 /// The core's balloon arrives at a desktop of the test's own, on a D-Bus of
 /// its own: the real desktop shows nothing
 #[cfg(target_os = "linux")]

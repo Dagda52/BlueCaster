@@ -883,7 +883,7 @@ impl Setup {
                         .child(battery_low_choice(s, cx)),
                 )
             })
-            .when(offers.updates, |d| {
+            .when(offers.update_check, |d| {
                 d.child(ui::toggle(
                     "setup-check-updates",
                     t("settings.check_updates_on_startup"),
@@ -1180,12 +1180,10 @@ mod tests {
         assert_eq!(last_step_with(cx, linux, true), (true, true, 1));
     }
 
-    /// Without a release for the system, a check would find nothing
     #[gpui_kit::test]
-    fn the_update_check_is_asked_about_where_releases_are(cx: &mut TestAppContext) {
-        for (offers, there) in
-            [(Offers::WINDOWS, true), (Offers::PORTABLE, false), (Offers { updates: true, ..Offers::PORTABLE }, true)]
-        {
+    fn the_update_check_is_asked_about_where_there_is_one(cx: &mut TestAppContext) {
+        const NO_CHECK: Offers = Offers { update_check: false, ..Offers::PORTABLE };
+        for (offers, there) in [(Offers::WINDOWS, true), (Offers::PORTABLE, true), (NO_CHECK, false)] {
             let mut h = Harness::start(cx, snapshot());
             cx.update(|cx| host::set_offers(offers, cx));
             let (w, view) = h.open_sized(cx, (1000., 2400.), |window, cx| cx.new(|cx| Setup::new(window, cx)));
