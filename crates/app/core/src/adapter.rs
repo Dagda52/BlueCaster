@@ -272,9 +272,11 @@ fn known_adapter_id(vid: u16, pid: u16) -> bool {
 
 /// A USB device Windows cannot read while no adapter is on WinUSB, after a
 /// stack of BlueCaster ran on one: most likely that adapter, its chip hung
-/// (issue #86, after a crash). Only a power cycle brings it back.
+/// (issue #86, after a crash). Only a power cycle brings it back. Never on
+/// the other systems: they list no device they could not read, and the
+/// window's advice is for Windows.
 pub fn hung_adapter(unreadable: usize, winusb_present: bool, used_before: bool) -> bool {
-    unreadable > 0 && !winusb_present && used_before
+    cfg!(windows) && unreadable > 0 && !winusb_present && used_before
 }
 
 /// A stack of BlueCaster ran on an adapter of this PC at some time (it
@@ -2001,7 +2003,7 @@ mod tests {
     /// Issue #86: after a crash the MT7925 showed as an unknown USB device
     #[test]
     fn hung_adapter_only_when_ours_is_missing() {
-        assert!(hung_adapter(1, false, true));
+        assert_eq!(hung_adapter(1, false, true), cfg!(windows));
         // An adapter on WinUSB works: the unreadable device is another one
         assert!(!hung_adapter(1, true, true));
         // No adapter ever ran here: nothing to say it was ours

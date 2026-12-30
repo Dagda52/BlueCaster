@@ -997,6 +997,8 @@ fn adapter_line(a: &AdapterInfo, dim: bool, cx: &App) -> Div {
     } else {
         adapter_ids(a)
     };
+    // Nothing is known yet of an adapter that is no USB device
+    let has_ids = !ids.is_empty();
     let ids_line = div().id(ElementId::Name(format!("ids-{}", a.instance_id).into())).text_color(p.text_2).child(ids);
     let ids_line = match adapter_ids_hint(a) {
         Some(hint) => ids_line.tooltip(tip(hint)).into_any_element(),
@@ -1017,7 +1019,7 @@ fn adapter_line(a: &AdapterInfo, dim: bool, cx: &App) -> Div {
                 .min_w_0()
                 .when(dim, |d| d.opacity(0.6))
                 .child(div().font_weight(FontWeight::SEMIBOLD).child(shown_name(a, cx)))
-                .child(ids_line),
+                .when(has_ids, |d| d.child(ids_line)),
         )
         .child(tag(
             ElementId::Name(format!("support-{}", a.instance_id).into()),

@@ -412,7 +412,7 @@ BlueCaster for macOS has not been tested with real Bluetooth adapters or headpho
 
 On a Mac, the following is different from Windows:
 
-- **Menu bar:** BlueCaster has a menu bar item instead of a tray icon and flyout. The menu shows the connection status and the battery level. From the menu you can also connect or disconnect a device, mute the microphone, reset the audio delay, change noise control, open BlueCaster and quit.
+- **Menu bar:** BlueCaster has a menu bar item instead of a tray icon and flyout. The menu shows the connection status and the battery level. From the menu you can also connect or disconnect a device, mute the microphone, reset the audio delay, turn the equalizer on or off, change noise control, open BlueCaster and quit.
 - **Closing the window:** The audio continues and BlueCaster stays in the Dock. Click the Dock icon to open the window again. To stop BlueCaster, choose **Quit BlueCaster** or press Cmd+Q.
 - **Starting automatically:** Turn on **Settings > General > Start at sign-in**. The BlueCaster window opens each time you sign in to your Mac.
 - **Settings:** You can also choose **BlueCaster > Settings…** in the menu bar or press Cmd+, (comma).

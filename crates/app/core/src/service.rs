@@ -1678,7 +1678,8 @@ impl Inner {
         let transport = match &pick {
             Some(Pick::System(p)) => {
                 let (vid, pid) = p.ids;
-                tracing::info!("adapter: {vid:04X}:{pid:04X} through the system's driver, as {}", p.controller);
+                let id = ipc::usb_id(vid, pid).unwrap_or_else(|| "no USB device".into());
+                tracing::info!("adapter: {id} through the system's driver, as {}", p.controller);
                 TransportConfig::SystemController(p.controller.clone())
             }
             Some(Pick::Direct { not }) => {
