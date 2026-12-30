@@ -202,8 +202,9 @@ mod tests {
         assert_eq!(rest(&mut lost, now, 6, 2, 8), (4, 70));
         assert!(!lost.due(now + NEXT * 2));
         // All six: nothing goes out any more
-        lost.suspect(now);
-        assert_eq!(rest(&mut lost, now, 6, 0, 8), (6, 50));
+        let later = now + NEXT;
+        lost.suspect(later);
+        assert_eq!(rest(&mut lost, later, 6, 0, 8), (6, 50));
     }
 
     #[test]
