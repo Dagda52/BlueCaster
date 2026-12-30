@@ -73,7 +73,7 @@ pub use bt_api::tuning::{
     set_game_presentation_delay, set_le_side_names, set_mic_game_any_chip, set_realign_off, set_send_lead,
 };
 use bt_hci::{Controller, TransportKind, TransportSource, UsbNeeds};
-use bt_store::saver::Saver;
+use bt_store::saver::{SAVE_LIMIT, Saver};
 use btstack_sys::{AclState, Remote, Stack};
 
 use app::{HostApp, Job, Setup};
@@ -402,12 +402,9 @@ pub fn set_check_failed_hook(hook: CheckFailedHook) {
     let _ = CHECK_FAILED_HOOK.set(hook);
 }
 
-/// How long the end of the process waits for the pairing files then
-const LAST_SAVE: Duration = Duration::from_secs(1);
-
-/// On the BTstack thread, which holds nothing of the saver's here
+/// On the BTstack thread
 fn check_failed(reason: &str) {
-    if !bt_store::saver::settle_within(LAST_SAVE) {
+    if !bt_store::saver::settle_in_a_crash() {
         tracing::error!("the pairing files were not saved in time");
     }
     // A crash report that names the check
@@ -2362,23 +2359,32 @@ impl BtHost {
     /// Drops the link key and does `more` on the BTstack thread, then drops
     /// the key from the other adapters' files on this one
     fn forget_link_key_and(&self, addr: [u8; 6], more: impl FnOnce(&Stack) + Send + 'static) -> bool {
-        let files = self.call(Duration::from_secs(2), move |app, s| {
+        let until = Instant::now() + SAVE_LIMIT;
+        let files = self.call(SAVE_LIMIT, move |app, s| {
             s.drop_link_key(&addr);
             more(s);
-            app.link_key_files()
+            let files = app.link_key_files();
+            if let Some(files) = &files {
+                files.forget_link_key_in_shared(&addr);
+            }
+            files
         });
         if let Some(Some(files)) = &files {
             files.forget_link_key_in_others(&addr);
         }
-        self.wait_saved();
+        self.wait_saved(until);
         files.is_some()
     }
 
-    /// The pairing files are on the disk after this. For the calls that
-    /// change them for a user, on the caller's thread.
-    fn wait_saved(&self) {
+    /// The pairing files are on the disk after this, unless that takes until
+    /// `until`. For the calls that change them for a user, on the caller's
+    /// thread, [`SAVE_LIMIT`] after they began. With a disk that takes longer
+    /// they still say what the stack did: it has done it, and the saver's
+    /// thread writes the files once it can. As "no answer" the caller would
+    /// edit the files as well, or lose the keys it took out.
+    fn wait_saved(&self, until: Instant) {
         if let Some(saver) = &self.saver {
-            saver.wait();
+            saver.wait_until(until);
         }
     }
 
@@ -2389,7 +2395,8 @@ impl BtHost {
     /// other adapters' keys of the device stay (they may still work there).
     /// None when the stack did not answer.
     pub fn take_pairing(&self, addr: [u8; 6], classic: bool, le: bool) -> Option<PairingBackup> {
-        let taken = self.call(Duration::from_secs(2), move |app, s| {
+        let until = Instant::now() + SAVE_LIMIT;
+        let taken = self.call(SAVE_LIMIT, move |app, s| {
             let link_key = if classic { s.link_key(&addr) } else { None };
             if link_key.is_some() {
                 s.drop_link_key(&addr);
@@ -2406,7 +2413,7 @@ impl BtHost {
             );
             PairingBackup { addr, adapter: app.adapter_address(), link_key, le_bonds }
         });
-        self.wait_saved();
+        self.wait_saved(until);
         taken
     }
 
@@ -2416,7 +2423,8 @@ impl BtHost {
     /// answer, or it runs another adapter): the caller keeps the backup.
     pub fn restore_pairing(&self, backup: &PairingBackup) -> Option<usize> {
         let backup = backup.clone();
-        let back = self.call(Duration::from_secs(2), move |app, s| {
+        let until = Instant::now() + SAVE_LIMIT;
+        let back = self.call(SAVE_LIMIT, move |app, s| {
             if backup.adapter.is_some() && app.adapter_address() != backup.adapter {
                 tracing::warn!("pairing of {}: another adapter runs now, not put back", addr_str(&backup.addr));
                 return None;
@@ -2434,7 +2442,7 @@ impl BtHost {
             tracing::info!("pairing of {}: {back} key(s) put back", addr_str(&backup.addr));
             Some(back)
         });
-        self.wait_saved();
+        self.wait_saved(until);
         back.flatten()
     }
 
@@ -2443,7 +2451,8 @@ impl BtHost {
     /// stack with LE holds the bonds: the caller edits the files
     /// ([`le_bond_file::forget`], [`le_forget_stored_sirk`]).
     pub fn forget_le_bond(&self, addr: [u8; 6]) -> bool {
-        let files = self.call(Duration::from_secs(2), move |app, s| {
+        let until = Instant::now() + SAVE_LIMIT;
+        let files = self.call(SAVE_LIMIT, move |app, s| {
             if !s.le_initialized() {
                 return None;
             }
@@ -2463,7 +2472,7 @@ impl BtHost {
         if let Some(files) = files {
             files.forget_le_bond_in_others(&addr);
         }
-        self.wait_saved();
+        self.wait_saved(until);
         true
     }
 
@@ -2478,8 +2487,9 @@ impl BtHost {
     /// Windows): the device connects with it from then on. False when the
     /// stack did not answer.
     pub fn store_link_key(&self, addr: [u8; 6], key: [u8; 16], key_type: i32) -> bool {
-        let stored = self.call(Duration::from_secs(2), move |_, s| s.store_link_key(&addr, &key, key_type));
-        self.wait_saved();
+        let until = Instant::now() + SAVE_LIMIT;
+        let stored = self.call(SAVE_LIMIT, move |_, s| s.store_link_key(&addr, &key, key_type));
+        self.wait_saved(until);
         stored.is_some()
     }
 
@@ -2494,8 +2504,9 @@ impl BtHost {
     /// (see [`le_import`] while LE is off); None when the stack did not
     /// answer
     pub fn add_le_bond(&self, classic: [u8; 6], bond: ImportedLeBond) -> Option<LeBondAdded> {
-        let added = self.call(Duration::from_secs(2), move |_, s| s.add_le_bond_of_classic(&classic, &bond));
-        self.wait_saved();
+        let until = Instant::now() + SAVE_LIMIT;
+        let added = self.call(SAVE_LIMIT, move |_, s| s.add_le_bond_of_classic(&classic, &bond));
+        self.wait_saved(until);
         added
     }
 

@@ -10,7 +10,8 @@ use btstack_sys::{LeBondAdded, Stack};
 
 use crate::events::addr_str;
 
-/// After le_init: adds the waiting bonds and removes the file (a bond SM
+/// After le_init: adds the waiting bonds and removes the file once they are
+/// saved, without waiting for that (a bond SM
 /// could not take is not tried again: the device can still give its keys
 /// itself). HCI init calls this, before any audio.
 pub(crate) fn apply(stack: &Stack, file: &Path, saver: Option<&Arc<Saver>>) {
@@ -25,11 +26,5 @@ pub(crate) fn apply(stack: &Stack, file: &Path, saver: Option<&Arc<Saver>>) {
             return;
         }
     }
-    // Before their only other copy goes
-    if let Some(saver) = saver {
-        saver.wait();
-    }
-    if let Err(e) = remove(file) {
-        tracing::warn!("Windows' LE keys: cannot remove the file: {e}");
-    }
+    remove(file, saver);
 }

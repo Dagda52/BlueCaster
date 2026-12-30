@@ -409,7 +409,7 @@ mod tests {
         let saver = Arc::new(Saver::start().unwrap());
         prepare(&file);
         assert!(store(&file, CachedDb { hash: None, ..sample() }, Some(&saver)));
-        saver.wait();
+        crate::saver::settle();
         let (done, is_done) = std::sync::mpsc::channel();
         // Nobody reads or writes the file meanwhile
         let disk = lock(&DISK_LOCK);
@@ -419,7 +419,7 @@ mod tests {
             drop(disk);
             assert_eq!(stored, Ok(true));
         });
-        saver.wait();
+        crate::saver::settle();
         assert_eq!(load(&file, &sample().address), Some(sample()));
         let _ = std::fs::remove_dir_all(&dir);
     }

@@ -128,23 +128,24 @@ pub(crate) struct Setup {
 
 /// The files of one kind: the shared one with the adapters' ones beside it.
 /// The running stack changes what it holds; the others are changed on the
-/// thread of the caller, which may wait for the disk.
+/// thread of the caller, as they may have to be read from the disk.
 pub(crate) struct HeldFile {
     shared: PathBuf,
     /// The one the stack holds
     held: PathBuf,
+    saver: Option<Arc<Saver>>,
 }
 
 impl HeldFile {
     /// Until the adapter's address is read the stack holds the shared file
-    fn new(shared: PathBuf, adapter: Option<[u8; 6]>) -> HeldFile {
+    fn new(shared: PathBuf, adapter: Option<[u8; 6]>, saver: Option<Arc<Saver>>) -> HeldFile {
         let held = adapter.map_or_else(|| shared.clone(), |local| crate::le_bond_file::adapter_file(&shared, &local));
-        HeldFile { shared, held }
+        HeldFile { shared, held, saver }
     }
 
     /// Drops `addr`'s LE bonds from the files the stack does not hold
     pub fn forget_le_bond_in_others(&self, addr: &[u8; 6]) {
-        match crate::le_bond_file::forget_except(&self.shared, Some(&self.held), addr) {
+        match crate::le_bond_file::forget_except(&self.shared, Some(&self.held), addr, self.saver.as_ref()) {
             Ok(n) => tracing::debug!("LE bond forgotten: {n} more in the other adapters' files"),
             Err(e) => {
                 tracing::warn!("LE bond forgotten: another adapter's bonds file cannot be changed ({})", e.kind())
@@ -152,9 +153,16 @@ impl HeldFile {
         }
     }
 
-    /// Drops `addr`'s link key from the files the stack does not hold
+    /// Drops `addr`'s link key from the shared file, and what else is known
+    /// of the device. On the BTstack thread, with the key it holds: one
+    /// stored later stays.
+    pub fn forget_link_key_in_shared(&self, addr: &[u8; 6]) {
+        crate::link_keys::forget_shared(&self.shared, Some(&self.held), addr, self.saver.as_ref());
+    }
+
+    /// Drops `addr`'s link key from the other adapters' files
     pub fn forget_link_key_in_others(&self, addr: &[u8; 6]) {
-        crate::link_keys::forget_except(&self.shared, Some(&self.held), addr);
+        crate::link_keys::forget_in_others(&self.shared, Some(&self.held), addr, self.saver.as_ref());
     }
 }
 
@@ -2170,12 +2178,12 @@ impl HostApp {
             Some(le) => le.shared_bonds_file().map(std::path::Path::to_path_buf),
             None => self.setup.le_keys.as_ref().map(|k| k.bonds_file.clone()),
         };
-        Some(HeldFile::new(shared?, self.le_bonds_adapter))
+        Some(HeldFile::new(shared?, self.le_bonds_adapter, self.setup.saver.clone()))
     }
 
     /// The link key files, if there are any
     pub(crate) fn link_key_files(&self) -> Option<HeldFile> {
-        Some(HeldFile::new(self.setup.link_key_file.clone()?, self.link_keys_adapter))
+        Some(HeldFile::new(self.setup.link_key_file.clone()?, self.link_keys_adapter, self.setup.saver.clone()))
     }
 
     /// The adapter in use, once HCI init read its address (its link keys

@@ -355,6 +355,9 @@ fn remove(p: &Path, failures: &mut u32) {
 /// Applies `change` to the folder `config` (the core has stopped) ->
 /// files written and files that failed
 pub fn apply(config: &Path, change: &Change) -> (u32, u32) {
+    // A stack that stopped waits only so long for a busy disk. What it could
+    // not save by then must not be written over the files made here.
+    bt_store::saver::settle();
     let mut failures = 0;
     let mut written = 0;
     for name in TOP_FILES {

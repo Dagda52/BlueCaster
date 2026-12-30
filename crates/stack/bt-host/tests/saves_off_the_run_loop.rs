@@ -1,14 +1,16 @@
 //! BTstack's thread also paces the audio, so it never waits for the disk to
 //! save a pairing. Whoever changes a pairing for a user still gets an answer
-//! only once it is saved, and a stack that stopped has saved everything.
+//! only once it is saved, and a stack that stopped has saved everything,
+//! unless the disk takes too long.
 
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Condvar, Mutex};
-use std::time::Duration;
+use std::sync::{Arc, Condvar, Mutex, MutexGuard};
+use std::time::{Duration, Instant};
 
 use bt_api::ImportedLeBond;
 use bt_hci::{HciBackend, TransportKind, TransportSource, Upstream, UsbNeeds};
 use bt_host::{A2dpSetup, BtHost, HostConfig, LeKeysConfig};
+use bt_store::saver::{self, SAVE_LIMIT, STOP_LIMIT};
 use bt_store::secret_files::{self, SecretFiles};
 use bt_store::{le_bond_file, le_import, link_keys};
 use media_queue::stats::LinkStats;
@@ -103,7 +105,10 @@ impl Drop for BusyDisk {
 fn write(path: &Path, data: &[u8]) -> std::io::Result<()> {
     WRITERS.lock().unwrap().push(std::thread::current().name().unwrap_or("").to_owned());
     drop(BUSY.1.wait_while(BUSY.0.lock().unwrap(), |busy| *busy).unwrap());
-    std::fs::write(path, data)
+    // As the platform layers do it: nobody reads half a file
+    let tmp = path.with_extension("tmp");
+    std::fs::write(&tmp, data)?;
+    std::fs::rename(&tmp, path)
 }
 
 /// The first byte of the device's key, read without bt-store
@@ -114,9 +119,42 @@ fn on_disk(file: &Path, device: &[u8; 6]) -> Option<u8> {
 }
 
 struct Files {
+    dir: PathBuf,
     keys: PathBuf,
     bonds: PathBuf,
     imported: PathBuf,
+    /// BTstack runs once per process: one test at a time
+    _turn: MutexGuard<'static, ()>,
+}
+
+impl Files {
+    fn new(name: &str) -> Files {
+        static TURN: Mutex<()> = Mutex::new(());
+        let turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
+        secret_files::set(SecretFiles { read: |path| std::fs::read(path), write });
+        let dir = std::env::temp_dir().join(format!("bluecaster-host-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        Files {
+            keys: dir.join("link_keys.txt"),
+            bonds: dir.join("le_audio_bonds.tlv"),
+            imported: dir.join("windows_le_keys.txt"),
+            dir,
+            _turn: turn,
+        }
+    }
+
+    /// The adapter's link key file, and the shared one
+    fn key_of(&self, device: &[u8; 6]) -> [Option<u8>; 2] {
+        [&link_keys::adapter_file(&self.keys, &ADAPTER), &self.keys].map(|f| on_disk(f, device))
+    }
+}
+
+impl Drop for Files {
+    fn drop(&mut self) {
+        saver::settle();
+        let _ = std::fs::remove_dir_all(&self.dir);
+    }
 }
 
 fn start(files: &Files) -> BtHost {
@@ -129,18 +167,9 @@ fn start(files: &Files) -> BtHost {
 
 const A_WHILE: Duration = Duration::from_millis(300);
 
-/// BTstack runs once per process: one test
 #[test]
 fn a_pairing_is_saved_beside_the_run_loop() {
-    secret_files::set(SecretFiles { read: |path| std::fs::read(path), write });
-    let dir = std::env::temp_dir().join(format!("bluecaster-host-saves-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).unwrap();
-    let files = Files {
-        keys: dir.join("link_keys.txt"),
-        bonds: dir.join("le_audio_bonds.tlv"),
-        imported: dir.join("windows_le_keys.txt"),
-    };
+    let files = Files::new("saves");
     let own = link_keys::adapter_file(&files.keys, &ADAPTER);
     let others = link_keys::adapter_file(&files.keys, &OTHER_ADAPTER);
     link_keys::store_for_adapter(&files.keys, Some(&OTHER_ADAPTER), &FIRST, &[9; 16], 4);
@@ -157,8 +186,15 @@ fn a_pairing_is_saved_beside_the_run_loop() {
     };
     le_import::add(&files.imported, le_import::PendingLeBond { classic: FROM_WINDOWS, bond });
 
+    // Not its first start: that one makes the adapter's file before it goes on
+    drop(link_keys::FileLinkKeyStore::open_for_adapter(&files.keys, &ADAPTER));
+    let busy = BusyDisk::new();
     let host = start(&files);
     // The keys from Windows are in the adapter's file before theirs goes
+    std::thread::sleep(A_WHILE);
+    assert!(files.imported.exists());
+    drop(busy);
+    saver::settle();
     let bonds = std::fs::read(le_bond_file::adapter_file(&files.bonds, &ADAPTER)).unwrap();
     assert_eq!(le_bond_file::parse(&bonds).iter().map(|b| b.addr).collect::<Vec<_>>(), [FROM_WINDOWS]);
     assert!(!files.imported.exists());
@@ -211,5 +247,68 @@ fn a_pairing_is_saved_beside_the_run_loop() {
     assert_eq!(host.take_pairing(SECOND, true, true).unwrap().link_key, Some(([2; 16], 4)));
     drop(host);
     assert_eq!(on_disk(&own, &SECOND), None);
-    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The headphones pair again while they are being forgotten
+#[test]
+fn a_key_stored_during_a_forget_stays_in_every_file() {
+    let files = Files::new("forget");
+    let host = start(&files);
+    assert!(host.store_link_key(FIRST, [1; 16], 4));
+    std::thread::scope(|s| {
+        let busy = BusyDisk::new();
+        let forgets = s.spawn(|| host.forget_link_key(FIRST));
+        std::thread::sleep(A_WHILE);
+        let pairs = s.spawn(|| host.store_link_key(FIRST, [2; 16], 4));
+        std::thread::sleep(A_WHILE);
+        drop(busy);
+        assert!(forgets.join().unwrap() && pairs.join().unwrap());
+    });
+    assert_eq!(files.key_of(&FIRST), [Some(2); 2]);
+    // And at once
+    for key in 3..40 {
+        std::thread::scope(|s| {
+            s.spawn(|| host.forget_link_key(FIRST));
+            s.spawn(|| host.store_link_key(FIRST, [key; 16], 4));
+        });
+        let [own, shared] = files.key_of(&FIRST);
+        assert_eq!(own, shared);
+        assert_eq!(host.take_pairing(FIRST, true, false).unwrap().link_key.map(|k| k.0[0]), own);
+    }
+}
+
+/// How long a call may take beyond the limit it has for the disk
+const SPARE: Duration = Duration::from_secs(3);
+
+#[test]
+fn a_disk_that_hangs_holds_nobody_up_and_loses_no_change() {
+    let files = Files::new("hangs");
+    let host = start(&files);
+    assert!(host.store_link_key(FIRST, [1; 16], 4));
+    let busy = BusyDisk::new();
+    let within = |limit: Duration, call: &dyn Fn() -> bool| {
+        let began = Instant::now();
+        let answer = call();
+        let took = began.elapsed();
+        assert!(took >= limit && took < limit + SPARE, "{took:?}");
+        answer
+    };
+    // The stack did it, so that is the answer
+    assert!(within(SAVE_LIMIT, &|| host.store_link_key(SECOND, [2; 16], 4)));
+    assert!(within(SAVE_LIMIT, &|| host.take_pairing(FIRST, true, true).unwrap().link_key == Some(([1; 16], 4))));
+    assert!(within(SAVE_LIMIT, &|| host.forget_link_key(FIRST)));
+    assert_eq!((files.key_of(&FIRST), files.key_of(&SECOND)), ([Some(1); 2], [None; 2]));
+    within(STOP_LIMIT, &|| {
+        host.shutdown();
+        true
+    });
+    drop(host);
+    // The next stack does not start with the older files
+    let host = start(&files);
+    assert_eq!(host.take_pairing(FIRST, true, true).unwrap().link_key, None);
+    assert_eq!(host.take_pairing(SECOND, true, true).unwrap().link_key, Some(([2; 16], 4)));
+    assert!(host.store_link_key(SECOND, [3; 16], 4));
+    drop(busy);
+    host.shutdown();
+    assert_eq!((files.key_of(&FIRST), files.key_of(&SECOND)), ([None; 2], [Some(3); 2]));
 }
