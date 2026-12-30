@@ -928,6 +928,9 @@ impl VoiceLink {
                     c.start(Box::new(sink)).map(|r| (r, f))
                 }) {
                     Ok((r, f)) => {
+                        // Only BlueCaster's own cable follows
+                        let clock = r.clock();
+                        consumer.set_source_clock(Box::new(move |ppm| clock.follow(ppm)));
                         tracing::debug!(
                             "voice: uplink capture {} Hz, {} channel(s), {:?}",
                             f.sample_rate,
