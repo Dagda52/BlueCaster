@@ -1434,7 +1434,7 @@ pub fn refresh_names(list: &mut [Profile], outputs: &[Cable]) -> usize {
     changed
 }
 
-/// One of Windows' active outputs, as [`follow_outputs`] takes them
+/// One of Windows' active audio devices, as [`follow_devices`] takes them
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Output {
     pub id: String,
@@ -1452,50 +1452,64 @@ pub struct Followed {
     pub changed: usize,
 }
 
-/// The outputs the profiles name, followed over a driver update, which gives
-/// a device a new endpoint ID but keeps its stable ID. An endpoint ID that
-/// Windows still has (`outputs`: every active output) wins, and its stable ID
-/// is kept for later. One that is gone becomes the ID of the output with the
-/// stable ID kept for it. Without such an output (unplugged, or no stable ID
-/// known) the profile stays as it is.
+/// The outputs the profiles name, followed over a driver update
+/// ([`follow_devices`])
 pub fn follow_outputs(list: &mut [Profile], outputs: &[Output]) -> Followed {
     let mut followed = Followed::default();
     for p in list.iter_mut() {
-        let kept = std::mem::take(&mut p.stable_device_ids);
-        let mut now = BTreeMap::new();
-        let mut moved = false;
-        for (id, name) in [
-            (&mut p.audio_device_id, &mut p.audio_device_name),
-            (&mut p.mic_device_id, &mut p.mic_device_name),
-            (&mut p.volume_device_id, &mut p.volume_device_name),
-        ] {
-            if id.is_empty() {
-                continue;
-            }
-            let known = kept.get(id.as_str());
-            let stable = match outputs.iter().find(|o| o.id == *id) {
-                // Unread this once: the one kept is still right
-                Some(o) => o.stable_id.as_ref().or(known),
-                None => {
-                    let mut same = outputs.iter().filter(|o| known.is_some() && o.stable_id.as_ref() == known);
-                    // Two would be a guess
-                    if let (Some(o), None) = (same.next(), same.next()) {
-                        *id = o.id.clone();
-                        *name = o.name.clone();
-                        moved = true;
-                    }
-                    known
-                }
-            };
-            if let Some(stable) = stable {
-                now.insert(id.clone(), stable.clone());
-            }
-        }
-        followed.moved += usize::from(moved);
-        followed.changed += usize::from(moved || now != kept);
-        p.stable_device_ids = now;
+        let named = [
+            (&mut p.audio_device_id, Some(&mut p.audio_device_name)),
+            (&mut p.mic_device_id, Some(&mut p.mic_device_name)),
+            (&mut p.volume_device_id, Some(&mut p.volume_device_name)),
+        ];
+        let one = follow_devices(named, &mut p.stable_device_ids, outputs);
+        followed.moved += one.moved;
+        followed.changed += one.changed;
     }
     followed
+}
+
+/// The devices one saved entry names (`named`: ID and, where it is saved
+/// too, name), followed over a driver update, which gives a device a new
+/// endpoint ID but keeps its stable ID. `stable_ids`: the stable IDs saved
+/// with the entry, by endpoint ID. An endpoint ID that Windows still has
+/// (`devices`: every active one) wins, and its stable ID is kept for later.
+/// One that is gone becomes the ID of the device with the stable ID kept for
+/// it. Without such a device (unplugged, or no stable ID known) the entry
+/// stays as it is. Counts one entry.
+pub fn follow_devices<'a>(
+    named: impl IntoIterator<Item = (&'a mut String, Option<&'a mut String>)>,
+    stable_ids: &mut BTreeMap<String, String>,
+    devices: &[Output],
+) -> Followed {
+    let kept = std::mem::take(stable_ids);
+    let mut moved = false;
+    for (id, name) in named {
+        if id.is_empty() {
+            continue;
+        }
+        let known = kept.get(id.as_str());
+        let stable = match devices.iter().find(|o| o.id == *id) {
+            // Unread this once: the one kept is still right
+            Some(o) => o.stable_id.as_ref().or(known),
+            None => {
+                let mut same = devices.iter().filter(|o| known.is_some() && o.stable_id.as_ref() == known);
+                // Two would be a guess
+                if let (Some(o), None) = (same.next(), same.next()) {
+                    *id = o.id.clone();
+                    if let Some(name) = name {
+                        *name = o.name.clone();
+                    }
+                    moved = true;
+                }
+                known
+            }
+        };
+        if let Some(stable) = stable {
+            stable_ids.insert(id.clone(), stable.clone());
+        }
+    }
+    Followed { moved: usize::from(moved), changed: usize::from(moved || *stable_ids != kept) }
 }
 
 /// A source or a microphone on a cable that is gone (uninstalled; issue #86:

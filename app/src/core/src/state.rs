@@ -9,6 +9,7 @@ use std::time::{Duration, Instant};
 
 use bluecaster_core::adapter_watch::{AdapterChange, AdapterWatcher};
 use bluecaster_core::adapter_way::{Way, WaySetting};
+use bluecaster_core::auracast_last::{self, Last, SourceSide};
 use bluecaster_core::default_input::{DefaultInput, Want as InputWant};
 use bluecaster_core::diag::AudioRates;
 use bluecaster_core::eq_presets;
@@ -227,7 +228,7 @@ pub struct CoreState {
     /// The last stream.start_broadcast that started (auracast.last_start),
     /// read from its files once (the outer None: not read yet; see
     /// bluecaster_core::auracast_last)
-    last_broadcast: Mutex<Option<Option<Method>>>,
+    last_broadcast: Mutex<Option<Option<Last>>>,
     /// The source the stream played before measure.play put the test
     /// signal in its place, and the stream's profile: measure.play off
     /// gives it back to a stream of that profile
@@ -3117,7 +3118,8 @@ fn audio_device(d: audio_capture::DeviceInfo) -> AudioDevice {
     }
 }
 
-/// Windows' outputs with their stable IDs, for [`profiles::follow_outputs`]
+/// Windows' outputs (or its recording devices) with their stable IDs, for
+/// [`profiles::follow_devices`]
 fn outputs_with_stable_ids(
     devices: &[audio_capture::DeviceInfo],
     stable: &[session_host::devices::StableId],
@@ -3127,6 +3129,13 @@ fn outputs_with_stable_ids(
         .iter()
         .map(|d| profiles::Output { id: d.id.clone(), name: d.name.clone(), stable_id: stable_id(&d.id) })
         .collect()
+}
+
+/// Windows' recording devices now, with their stable IDs; none when they
+/// could not be read
+fn inputs_now() -> Vec<profiles::Output> {
+    let devices = session_host::devices::capture_devices().unwrap_or_default();
+    outputs_with_stable_ids(&devices, &session_host::devices::capture_stable_ids())
 }
 
 /// VB-CABLE and the Hi-Fi Cable among Windows' outputs
@@ -3694,17 +3703,96 @@ impl CoreState {
     /// The last broadcast started (read from its files the first time),
     /// changed by `f`; saved again when it changed (its Broadcast_Code
     /// encrypted, in a file of its own)
-    fn remember_broadcast(&self, f: impl FnOnce(&mut Option<Method>)) {
+    fn remember_broadcast(&self, f: impl FnOnce(&mut Option<Last>)) {
         let config = self.config_dir();
         let mut slot = self.last_broadcast.lock().unwrap_or_else(|e| e.into_inner());
-        let last = slot.get_or_insert_with(|| bluecaster_core::auracast_last::load(&config));
+        let last = slot.get_or_insert_with(|| auracast_last::load(&config));
         let before = last.clone();
         f(last);
         if *last != before
             && let Some(m) = last.as_ref()
-            && let Err(e) = bluecaster_core::auracast_last::save(&config, m)
+            && let Err(e) = auracast_last::save(&config, m)
         {
             tracing::warn!("Auracast: last broadcast not saved ({e})");
+        }
+    }
+
+    /// The last broadcast's source followed to its device's new ID
+    /// ([`Last::follow`]), and the broadcast that plays it with it.
+    /// `inputs`: the recording devices, read only for a source among them.
+    fn follow_broadcast(&self, outputs: &[profiles::Output], inputs: impl FnOnce() -> Vec<profiles::Output>) {
+        let mut side = None;
+        self.remember_broadcast(|last| side = last.as_ref().and_then(|l| Some(l.device()?.0)));
+        let inputs = if side == Some(SourceSide::Input) { inputs() } else { Vec::new() };
+        let mut moved = None;
+        self.remember_broadcast(|last| {
+            let Some(last) = last else { return };
+            // Another source meanwhile: its devices were not read
+            let Some((now, before)) = last.device().map(|(side, id)| (side, id.to_string())) else { return };
+            if Some(now) != side {
+                return;
+            }
+            let devices = if now == SourceSide::Input { &inputs } else { outputs };
+            if last.follow(devices).moved > 0 {
+                moved = Some((before, last.start.clone()));
+            }
+        });
+        let Some((before, Method::StreamStartBroadcast { source, source_id, source_name, .. })) = moved else { return };
+        tracing::info!("audio devices: the last broadcast's source follows its device to its new ID");
+        let plays_it = self.with_snapshot(|s| s.stream.broadcast.is_some())
+            && matches!(
+                self.service.streaming_source(),
+                Some(SourceRequest::OutputDevice { id, .. } | SourceRequest::InputDevice { id, .. }) if id == before
+            );
+        if plays_it
+            && let Ok(Some(source)) =
+                broadcast_source(&source, source_id.as_deref(), source_name.as_deref(), "auracast.set_source")
+        {
+            let taken = self.service.change_source(self.service.settings().received_source(source));
+            tracing::info!("audio devices: the broadcast takes its source's new ID: {taken}");
+        }
+    }
+
+    /// A broadcast's source just chosen: its device's stable ID is kept with
+    /// it, for the time a driver update gives the device a new ID. Reads
+    /// Windows' devices off the caller's thread, only when it is not known.
+    fn keep_broadcast_device(self: &Arc<Self>) {
+        let mut unknown = false;
+        self.remember_broadcast(|last| {
+            unknown =
+                last.as_ref().is_some_and(|l| l.device().is_some_and(|(_, id)| !l.stable_device_ids.contains_key(id)));
+        });
+        if unknown {
+            let me = self.clone();
+            tokio::task::spawn_blocking(move || {
+                if let Ok(outputs) = session_host::devices::render_devices() {
+                    let stable = session_host::devices::render_stable_ids();
+                    me.follow_broadcast(&outputs_with_stable_ids(&outputs, &stable), inputs_now);
+                }
+            });
+        }
+    }
+
+    /// The PC audio link's microphone output followed to its device's new ID
+    /// ([`CoreSettings::follow_outputs`]); the link takes it as any change of
+    /// the settings
+    fn follow_pc_link_output(&self, outputs: &[profiles::Output]) {
+        let (followed, now) = {
+            let _tx = self.service.settings_tx();
+            let mut s = self.service.settings();
+            let followed = s.follow_outputs(outputs);
+            if followed.changed == 0 {
+                return;
+            }
+            if let Err(e) = s.save(&self.config_dir()) {
+                tracing::warn!("cannot save the settings: {e}");
+            }
+            self.service.set_settings(s.clone());
+            (followed, s)
+        };
+        if followed.moved > 0 {
+            tracing::info!("audio outputs: the PC audio link's microphone output follows its device to its new ID");
+            self.publish(Event::Settings(Box::new(to_ipc_settings(&now))));
         }
     }
 
@@ -4617,9 +4705,15 @@ impl CoreState {
     /// that is gone is chosen again ([`profiles::drop_cables`]); the names
     /// saved follow Windows' ([`profiles::refresh_names`]). Before all of
     /// that, a device with a new ID after a driver update is found again
-    /// ([`profiles::follow_outputs`]).
+    /// ([`profiles::follow_outputs`]). After it, the devices saved outside
+    /// the profiles are: the last broadcast's source and the PC audio
+    /// link's microphone output.
     pub fn watch_cables(&self, devices: &[audio_capture::DeviceInfo]) {
-        self.watch_outputs(devices, &session_host::devices::render_stable_ids());
+        let stable = session_host::devices::render_stable_ids();
+        self.watch_outputs(devices, &stable);
+        let outputs = outputs_with_stable_ids(devices, &stable);
+        self.follow_broadcast(&outputs, inputs_now);
+        self.follow_pc_link_output(&outputs);
     }
 
     /// [`CoreState::watch_cables`] with the outputs' stable IDs
@@ -6851,6 +6945,14 @@ impl CoreState {
             let merged = merge_settings(&me.service.settings(), &settings);
             me.save_settings(merged)?;
         }
+        // Another microphone output for the PC audio link: its stable ID is
+        // kept with it, for the time a driver update gives it a new ID
+        if base.pc_link.mic_output != merged.pc_link.mic_output
+            && !merged.pc_link.mic_output.is_empty()
+            && let Ok(devices) = session_host::devices::render_devices()
+        {
+            me.follow_pc_link_output(&outputs_with_stable_ids(&devices, &session_host::devices::render_stable_ids()));
+        }
         if chip {
             me.reload_adapter();
         }
@@ -7765,7 +7867,11 @@ impl CoreState {
                     leave_receivers: b.leave_receivers.then_some(true),
                 };
                 self.start_broadcast(&b)?;
-                self.remember_broadcast(|last| *last = Some(asked));
+                self.remember_broadcast(|last| match last {
+                    Some(l) => l.start = asked,
+                    None => *last = Some(Last::new(asked)),
+                });
+                self.keep_broadcast_device();
                 Ok(Value::Null)
             }
             Method::StreamStop => {
@@ -8066,11 +8172,12 @@ impl CoreState {
                 if taken {
                     self.remember_broadcast(|last| {
                         if let Some(Method::StreamStartBroadcast { source: s, source_id: id, source_name: n, .. }) =
-                            last
+                            last.as_mut().map(|l| &mut l.start)
                         {
                             (*s, *id, *n) = (source_kind, source_id, source_name);
                         }
                     });
+                    self.keep_broadcast_device();
                 }
                 Ok(Value::Bool(taken))
             }
@@ -8155,7 +8262,8 @@ impl CoreState {
                 );
                 if taken {
                     self.remember_broadcast(|last| {
-                        if let Some(Method::StreamStartBroadcast { quality: q, rear_quality: r, latency: l, .. }) = last
+                        if let Some(Method::StreamStartBroadcast { quality: q, rear_quality: r, latency: l, .. }) =
+                            last.as_mut().map(|l| &mut l.start)
                         {
                             (*q, *r, *l) = (quality, rear_quality, latency);
                         }
@@ -8180,7 +8288,7 @@ impl CoreState {
             Method::AuracastLastStart => {
                 self.developer_only()?;
                 let mut last = None;
-                self.remember_broadcast(|l| last = l.clone());
+                self.remember_broadcast(|l| last = l.as_ref().map(|l| l.start.clone()));
                 Ok(json(&last))
             }
             Method::MeasureSignal => {
@@ -10935,6 +11043,65 @@ mod tests {
         };
         assert_eq!(look("{old}"), ("virtual".into(), "{old}".into()));
         assert_eq!(look("{new}"), ("virtual".into(), "{new}".into()));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_driver_update_keeps_the_broadcasts_source_and_the_pc_links_output() {
+        crate::os::install();
+        let dir = std::env::temp_dir().join(format!("bluecaster-state-follow-others-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let broadcast = |source: &str| {
+            let text = serde_json::json!({"method": "stream.start_broadcast", "params": {
+                "name": "Room", "quality": "hq", "source": source, "source_id": "{old}", "source_name": "Cable"}});
+            std::fs::write(paths::auracast_last_file(&dir), text.to_string()).unwrap();
+        };
+        let state = || {
+            let (tx, _rx) = std::sync::mpsc::channel();
+            let options = bluecaster_core::ServiceOptions {
+                config_dir: dir.clone(),
+                hci_tcp: None,
+                capture: bt_hci::capture::HciCapture::new(),
+                afh: None,
+                usb: Default::default(),
+            };
+            CoreState::new(Arc::new(Service::new(options, tx)), Box::new(|_| {}), Box::new(|| {}), Box::new(|_| {}))
+        };
+        let device = |id: &str, name: &str| profiles::Output {
+            id: id.into(),
+            name: name.into(),
+            stable_id: Some("stable".into()),
+        };
+        let source = || match auracast_last::load(&dir).unwrap().start {
+            Method::StreamStartBroadcast { source_id, source_name, .. } => (source_id.unwrap(), source_name.unwrap()),
+            m => panic!("{m:?}"),
+        };
+        // An output: the recording devices are not read for it
+        broadcast("output");
+        let s = state();
+        s.follow_broadcast(&[device("{old}", "Cable")], || panic!("read"));
+        assert_eq!(source(), ("{old}".into(), "Cable".into()));
+        s.follow_broadcast(&[device("{new}", "Cable 2")], || panic!("read"));
+        assert_eq!(source(), ("{new}".into(), "Cable 2".into()));
+        // A recording device: looked for among those alone
+        broadcast("input");
+        let s = state();
+        s.follow_broadcast(&[], || vec![device("{old}", "Cable")]);
+        s.follow_broadcast(&[device("{new}", "Output")], Vec::new);
+        assert_eq!(source(), ("{old}".into(), "Cable".into()));
+        s.follow_broadcast(&[], || vec![device("{new}", "Cable 2")]);
+        assert_eq!(source(), ("{new}".into(), "Cable 2".into()));
+
+        // The PC audio link's: saved, in force and told to the window
+        let mut settings = s.service.settings();
+        settings.pc_link.mic_output = "{old}".into();
+        s.service.set_settings(settings);
+        s.follow_pc_link_output(&[device("{old}", "Cable")]);
+        s.follow_pc_link_output(&[device("{new}", "Cable")]);
+        assert_eq!(CoreSettings::load(&dir).pc_link.mic_output, "{new}");
+        assert_eq!(s.service.settings().pc_link.mic_output, "{new}");
+        assert_eq!(s.snapshot().1.settings.pc_link.mic_output, "{new}");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

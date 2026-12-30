@@ -30,6 +30,7 @@ impl Handler for Devices {
                 }
             },
             Request::RenderStableIds => reply(LocalHost.render_stable_ids()),
+            Request::CaptureStableIds => reply(LocalHost.capture_stable_ids()),
             Request::MixFormat { device } => reply(LocalHost.mix_format(device.as_deref())),
             Request::DefaultRenderDevice => reply(LocalHost.default_render_device()),
         }
@@ -50,6 +51,11 @@ mod tests {
         assert_eq!(got, Value::Null);
         let got = h.request(serde_json::json!({"op": "render_stable_ids"})).unwrap();
         assert_eq!(serde_json::from_value::<Vec<audio_devices::StableId>>(got).unwrap(), LocalHost.render_stable_ids());
+        let got = h.request(serde_json::json!({"op": "capture_stable_ids"})).unwrap();
+        assert_eq!(
+            serde_json::from_value::<Vec<audio_devices::StableId>>(got).unwrap(),
+            LocalHost.capture_stable_ids()
+        );
         match h.request(serde_json::json!({"op": "render_devices"})) {
             Ok(list) => assert_eq!(
                 serde_json::from_value::<Vec<audio_capture::DeviceInfo>>(list).unwrap().len(),
