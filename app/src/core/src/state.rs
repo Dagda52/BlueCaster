@@ -1812,7 +1812,8 @@ fn adapter_infos(config_dir: &Path, settings: &CoreSettings, busy: Option<&[Stri
             // controller reported (#616: Barrot dongles of other IDs)
             let company = radio.as_ref().and_then(|r| r.manufacturer).or(remembered.company);
             let vendor = chips::vendor_with_company(a.vendor, company);
-            let display_name = if vendor == a.vendor {
+            // One that is no USB device keeps the name it has in the system
+            let display_name = if vendor == a.vendor || ipc::usb_id(vid, pid).is_none() {
                 a.display_name.clone()
             } else {
                 chips::display_name(vid, pid, a.realtek_pid, vendor)

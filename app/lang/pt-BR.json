@@ -504,6 +504,7 @@
   "ui.default_switch_already": "Já é o dispositivo padrão do Windows",
   "ui.default_switch_already_system": "Já é o dispositivo padrão do sistema",
   "ui.default_switch_app": "Ao capturar um aplicativo, a saída padrão do Windows não muda",
+  "ui.default_switch_app_system": "Ao capturar um aplicativo, a saída padrão do sistema não muda",
   "capture.mute_output": "Silenciar a saída padrão do Windows enquanto conectado",
   "capture.mute_output_hint": "Os fones continuam reproduzindo áudio.",
   "capture.volume_sync": "Sincronização de volume do Windows",

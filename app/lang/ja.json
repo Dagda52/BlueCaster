@@ -504,6 +504,7 @@
   "ui.default_switch_already": "すでに Windows の既定のデバイスです",
   "ui.default_switch_already_system": "すでにシステムの既定のデバイスです",
   "ui.default_switch_app": "アプリの音声をキャプチャするときは、Windows の既定の出力は変わりません",
+  "ui.default_switch_app_system": "アプリの音声をキャプチャするときは、システムの既定の出力は変わりません",
   "capture.mute_output": "接続中は Windows の既定の出力をミュートする",
   "capture.mute_output_hint": "ヘッドホンの音は止まりません。",
   "capture.volume_sync": "連動する Windows 音量",

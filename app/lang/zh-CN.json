@@ -504,6 +504,7 @@
   "ui.default_switch_already": "已是 Windows 默认设备",
   "ui.default_switch_already_system": "已是系统默认设备",
   "ui.default_switch_app": "捕获应用程序的声音时，Windows 默认输出设备不会更改",
+  "ui.default_switch_app_system": "捕获应用程序的声音时，系统默认输出设备不会更改",
   "capture.mute_output": "连接期间将 Windows 默认输出设备静音",
   "capture.mute_output_hint": "耳机会继续播放。",
   "capture.volume_sync": "Windows 音量同步",

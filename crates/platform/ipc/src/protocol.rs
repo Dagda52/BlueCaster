@@ -233,7 +233,18 @@ pub struct AdapterInfo {
     pub way: Option<AdapterWay>,
 }
 
+/// "0BDA:A729": an adapter's USB ID as every text shows it. None for an
+/// adapter that is no USB device, which has 0 for both.
+pub fn usb_id(vid: u16, pid: u16) -> Option<String> {
+    ((vid, pid) != (0, 0)).then(|| format!("{vid:04X}:{pid:04X}"))
+}
+
 impl AdapterInfo {
+    /// Its [`usb_id`]
+    pub fn usb_id(&self) -> Option<String> {
+        usb_id(self.vid, self.pid)
+    }
+
     /// BlueCaster can use it: bound to BlueCaster ([`DriverKind::usable`]) and
     /// not another kind of device
     pub fn usable(&self) -> bool {
