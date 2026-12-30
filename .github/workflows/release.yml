@@ -4,10 +4,17 @@
 # code signing service can sign the programs in between. The updater's private
 # key stays on the release machine: there, the Updater step signs the
 # downloaded installer and writes latest.json (installer/README.md).
+#
+# It also runs every night, so that a change that breaks the packages shows
+# before a release. Nothing is published, and nobody should use those files:
+# a release comes from a run started by hand. A code signing step must skip
+# the nightly run.
 name: release
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: "30 15 * * *" # 00:30 JST
   # Checks this file and the build script on a pull request that changes them
   pull_request:
     paths:
@@ -20,7 +27,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.ref }}
+  # The nightly run does not end one started by hand on the same branch
+  group: release-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -101,4 +109,4 @@ jobs:
             dist/BlueCaster-*-portable.zip
             dist/BlueCaster-*-symbols.zip
           if-no-files-found: error
-          retention-days: 30
+          retention-days: ${{ github.event_name == 'schedule' && 3 || 30 }}
