@@ -577,7 +577,8 @@ mod tests {
     struct Counts {
         frames: usize,
         silence: usize,
-        calls: usize,
+        /// When each block came
+        calls: Vec<std::time::Instant>,
         first: Vec<u8>,
     }
 
@@ -587,11 +588,11 @@ mod tests {
         fn audio(&mut self, data: &[u8], frames: usize, format: Format) {
             assert_eq!(data.len(), frames * format.bytes_per_frame());
             let mut c = self.0.lock().unwrap();
-            if c.calls == 0 {
+            if c.calls.is_empty() {
                 c.first = data.to_vec();
             }
             c.frames += frames;
-            c.calls += 1;
+            c.calls.push(std::time::Instant::now());
         }
         fn silence(&mut self, frames: usize, _format: Format) {
             self.0.lock().unwrap().silence += frames;
@@ -635,19 +636,35 @@ mod tests {
         let counts = Arc::new(Mutex::new(Counts::default()));
         let started = std::time::Instant::now();
         let running = cap.start(Box::new(TestSink(counts.clone()))).unwrap();
+        // A busy machine may take its time to run the new thread
+        while running.frames() == 0 {
+            assert!(started.elapsed() < Duration::from_secs(20), "no block");
+            thread::sleep(Duration::from_millis(5));
+        }
         thread::sleep(Duration::from_millis(500));
         assert!(!running.ended());
-        let frames = running.frames();
-        // How long it really ran: a sleep can take much longer than asked
-        let ran = started.elapsed();
+        let before = std::time::Instant::now();
+        let counted = (running.frames() / 441) as usize;
+        let read = std::time::Instant::now();
         running.stop();
         let c = counts.lock().unwrap();
-        // One more block may arrive between reading the counter and stopping
-        assert!(c.frames as u64 == frames || c.frames as u64 == frames + 441, "{} vs {frames}", c.frames);
-        // 10 ms blocks of 441 frames, one for every 10 ms it ran: about 50
-        assert_eq!(c.frames % 441, 0);
-        let due = (ran.as_millis() / 10) as i64;
-        assert!((due - 10..=due + 10).contains(&(c.calls as i64)), "{} blocks in {ran:?}", c.calls);
+        // Blocks of 10 ms, 441 frames
+        assert_eq!(c.frames, c.calls.len() * 441);
+        let until = |end| c.calls.iter().take_while(|&&at| at <= end).count();
+        let calls = &c.calls[..until(read)];
+        // The counter follows the blocks: the last one may not be in it yet
+        let came = until(before)..=calls.len();
+        assert!(came.contains(&counted) || came.contains(&(counted + 1)), "{counted} blocks counted, {came:?} came");
+        // Never faster than real time, whatever else runs
+        let due = |time: Duration| (time.as_millis() / 10) as usize;
+        let ran = read - started;
+        assert!(calls.len() <= due(ran) + 1, "{} blocks in {ran:?}", calls.len());
+        // Nor slower, but for the time in which the thread did not run: after
+        // a long pause the tone does not catch up
+        let pauses = calls.iter().zip(calls[1..].iter().chain([&read])).map(|(&from, &to)| to - from);
+        let stood: Duration = pauses.filter(|&p| p > Duration::from_millis(30)).sum();
+        let ran = read - calls[0];
+        assert!(calls.len() + due(stood) + 10 >= due(ran), "{} blocks in {ran:?}, {stood:?} of it still", calls.len());
         assert_eq!(c.silence, 0);
         // The first sample pair is sin(0) = 0 on both channels
         assert_eq!(&c.first[..8], &[0u8; 8]);

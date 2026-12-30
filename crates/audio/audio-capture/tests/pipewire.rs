@@ -541,6 +541,9 @@ fn clicks(ask: Arc<AtomicBool>, stop: Arc<AtomicBool>, written: mpsc::Sender<Ins
     let _ = stream.disconnect();
 }
 
+/// A click that has not arrived by then never will
+const LOST_AFTER: Duration = Duration::from_secs(2);
+
 /// From the moment a program writes a sample to the moment the capture's sink
 /// has it, printed
 #[test]
@@ -570,18 +573,29 @@ fn the_delay_is_short() {
             move || clicks(ask, stop, written_tx)
         });
         std::thread::sleep(Duration::from_secs(1));
-        let mut delays: Vec<Duration> = (0..20)
-            .map(|_| {
-                ask.store(true, Ordering::Release);
-                let from = written.recv_timeout(WAIT).unwrap();
-                let to = heard.recv_timeout(WAIT).unwrap();
-                std::thread::sleep(Duration::from_millis(60));
-                while heard.try_recv().is_ok() {}
-                to.saturating_duration_since(from)
-            })
-            .collect();
+        let end = Instant::now() + 2 * WAIT;
+        let (mut delays, mut lost) = (Vec::new(), 0);
+        while delays.len() < 20 {
+            assert!(Instant::now() < end, "{source:?}: {} clicks heard, {lost} lost", delays.len());
+            while heard.try_recv().is_ok() {}
+            ask.store(true, Ordering::Release);
+            let from = written.recv_timeout(WAIT).unwrap();
+            // Without a real-time priority, which CI does not have, a busy
+            // machine makes PipeWire skip a packet, and the click with it
+            let Ok(to) = heard.recv_timeout(LOST_AFTER) else {
+                lost += 1;
+                continue;
+            };
+            delays.push(to.saturating_duration_since(from));
+            std::thread::sleep(Duration::from_millis(60));
+        }
         delays.sort();
-        println!("{source:?}, low latency {low_latency}: median {:?}, longest {:?}", delays[10], delays[19]);
+        println!(
+            "{source:?}, low latency {low_latency}: median {:?}, longest {:?}, {lost} clicks lost, {} gaps",
+            delays[10],
+            delays[19],
+            running.discontinuities()
+        );
         stop.store(true, Ordering::Release);
         player.join().unwrap();
         running.stop();

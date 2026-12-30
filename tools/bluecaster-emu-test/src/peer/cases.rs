@@ -11,7 +11,7 @@ use super::client::Client;
 use super::reports::{expected_record, merge_moves};
 use super::scenario::Scenario;
 use crate::headphones::describe;
-use crate::process::{Exit, Running};
+use crate::process::{Exit, Running, wait_for};
 use crate::stage::{Outcome, Stage};
 use crate::{BLUECASTER_ADDRESS, SINK_ADDRESS, read_text, regex};
 
@@ -24,6 +24,8 @@ const HANDS_FREE_ADDRESS: &str = "00:A2:D0:00:00:03";
 const VOICE_ADAPTER: &str = "--sco-buffers 60 8";
 /// Keyboard lights BlueCaster is told to show: Num Lock and Scroll Lock
 const LIGHTS: &str = "5";
+/// How long BlueCaster may take until the stand-in can come
+const CORE_START: Duration = Duration::from_secs(60);
 /// Longer than any scenario: the core is stopped once the scenario ended
 const SHARE_SECONDS: &str = "180";
 /// Audio packets that must go out beside the keyboard and mouse
@@ -483,17 +485,14 @@ fn judge_input(log: &str, sent: Vec<String>, record: Option<&str>) -> Result<Out
     Ok(Outcome { failures, detail, skipped: None })
 }
 
-/// Of the ports that the system gives away, so that no other program is
-/// likely to take it soon
-fn free_port() -> Result<String, String> {
-    let port = std::net::TcpListener::bind("127.0.0.1:0").and_then(|l| l.local_addr());
-    port.map(|a| a.port().to_string()).map_err(|e| format!("no TCP port: {e}"))
+/// The port on which BlueCaster waits for the stand-in, by its log
+fn stand_in_port(log: &str) -> Option<u16> {
+    regex(r"the stand-in's port: (\d+)\s").captures(log)?[1].parse().ok()
 }
 
 fn share(stage: &Stage, case: &ShareCase) -> Result<Outcome, String> {
     let config = stage.out.join("config");
     let trace = stage.out.join("broker.jsonl").to_string_lossy().into_owned();
-    let tap = free_port()?;
     let device = match case.audio {
         _ if case.voice => devices_with_voice(stage, case)?,
         Some([headset, _]) => device_and_headset(stage, "device", headset)?,
@@ -502,8 +501,10 @@ fn share(stage: &Stage, case: &ShareCase) -> Result<Outcome, String> {
     let Device { mut programs, client: device, port } = device;
     let mut args = ["--cli", "--hci-tcp"].map(String::from).to_vec();
     let packets = case.voice && !case.over_usb;
-    let stand_in = if packets { format!("packets:{tap}") } else { tap.clone() };
-    args.extend([local(port), "--shared-radio-emu".into(), stand_in]);
+    // BlueCaster picks the port itself. One picked here would be free until
+    // then, and the system could give it to another program of the case.
+    let any_port = if packets { "packets:0" } else { "0" };
+    args.extend([local(port), "--shared-radio-emu".into(), any_port.into()]);
     args.extend(["--shared-radio-trace".to_string(), trace.clone()]);
     if let Some([_, options]) = case.audio {
         args.extend(["-d", SINK_ADDRESS, "-c", "sbc", "--test-tone", "--duration", SHARE_SECONDS].map(String::from));
@@ -528,8 +529,17 @@ fn share(stage: &Stage, case: &ShareCase) -> Result<Outcome, String> {
     let mut core = stage.core("bluecaster", &config, &args, &[("BLUECASTER_LOG", "debug")])?;
 
     let mut outcome = Outcome { detail: "no reports".to_string(), ..Outcome::default() };
-    let link = format!("{}:127.0.0.1:{tap}", if packets { "packets" } else { "usbip" });
-    let windows = start(stage, "windows", &link, &["--broker-trace", &trace]);
+    let log = stage.out.join("bluecaster.log");
+    let mut tap = None;
+    wait_for(CORE_START, || {
+        let ended = core.ended().is_some();
+        tap = stand_in_port(&read_text(&log));
+        (ended || tap.is_some()).then_some(())
+    });
+    let windows = tap.ok_or("BlueCaster did not share its adapter (see bluecaster.log)".to_string()).and_then(|tap| {
+        let link = format!("{}:127.0.0.1:{tap}", if packets { "packets" } else { "usbip" });
+        start(stage, "windows", &link, &["--broker-trace", &trace])
+    });
     let played = windows.and_then(|(running, windows)| {
         programs.insert(0, running);
         share_input(stage, case, &device, &windows, &mut outcome)
@@ -546,7 +556,7 @@ fn share(stage: &Stage, case: &ShareCase) -> Result<Outcome, String> {
     // Not asked to end: that would log more states after the stream's
     core.kill();
     programs.iter_mut().for_each(Running::stop);
-    let text = read_text(&stage.out.join("bluecaster.log"));
+    let text = read_text(&log);
     if text.contains(NO_SHARE) {
         return Ok(release_build(stage, "--shared-radio-emu"));
     }
@@ -892,6 +902,15 @@ mod tests {
         assert_eq!(step(0, 800), ("voice blocks with the tone: 149/150".into(), vec![]));
         assert_eq!(step(2, 800).1, ["2 voice packets came in damaged"]);
         assert_eq!(step(0, 0).1, ["no voice went out meanwhile"]);
+    }
+
+    #[test]
+    fn the_port_is_read_once_its_line_is_whole() {
+        let line = "INFO shared_radio: the stand-in's port: 33045";
+        assert_eq!(stand_in_port(&format!("starting\n{line}\nUSB/IP\n")), Some(33045));
+        // The rest of the number may still come
+        assert_eq!(stand_in_port(line), None);
+        assert_eq!(stand_in_port("USB/IP server: Address already in use (os error 98)\n"), None);
     }
 
     #[test]
