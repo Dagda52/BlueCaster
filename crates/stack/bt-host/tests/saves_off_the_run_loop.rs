@@ -374,9 +374,6 @@ const REPORT: &str = "report";
 #[ignore = "ends its process"]
 fn failed_check_child() {
     static FAILED: OnceLock<(Instant, PathBuf)> = OnceLock::new();
-    unsafe extern "C" {
-        fn bluecaster_rs_assert_failed(file: *const std::ffi::c_char, line: u16) -> !;
-    }
     let Some(dir) = std::env::var_os(CHILD).map(PathBuf::from) else { return };
     let mut files = Files::new("failed-check");
     // The parent removes its folder
@@ -397,8 +394,7 @@ fn failed_check_child() {
         drop(busy);
     });
     FAILED.set((Instant::now(), dir)).unwrap();
-    // SAFETY: a NUL-terminated name; what BTstack calls
-    unsafe { bluecaster_rs_assert_failed(c"hci.c".as_ptr(), 683) }
+    btstack_sys::fail_a_check(c"hci.c", 683)
 }
 
 #[test]
