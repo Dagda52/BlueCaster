@@ -95,9 +95,9 @@ pub fn render_devices() -> Result<Vec<DeviceInfo>, CaptureError> {
     Ok(out)
 }
 
-/// The active render endpoints that have a stable ID: all of them since
-/// Windows 11 24H2, none before. Windows gives an endpoint a new ID at every
-/// driver update; the stable ID stays.
+/// The active render endpoints that have a stable ID: none before Windows 11
+/// 24H2, and Windows does not promise one for every endpoint since. An
+/// endpoint gets a new ID at every driver update; the stable ID stays.
 pub fn render_stable_ids() -> Vec<StableId> {
     let Ok(_com) = com() else { return Vec::new() };
     let Ok(collection) = DeviceEnumerator::new().and_then(|e| e.get_device_collection(&Direction::Render)) else {

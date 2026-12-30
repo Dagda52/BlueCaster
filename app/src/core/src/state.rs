@@ -10867,6 +10867,64 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// One profile for each virtual output of this PC, followed over a real
+    /// driver update: run once before it and once after it, with the same
+    /// folder in BLUECASTER_FOLLOW_DIR (docs/virtual-audio-driver-dev.md)
+    #[cfg(windows)]
+    #[test]
+    #[ignore = "reads this PC's outputs, before and after a driver update"]
+    fn real_outputs_are_followed_over_a_driver_update() {
+        crate::os::install();
+        let dir = PathBuf::from(std::env::var_os("BLUECASTER_FOLLOW_DIR").expect("BLUECASTER_FOLLOW_DIR"));
+        std::fs::create_dir_all(&dir).unwrap();
+        let (tx, _rx) = std::sync::mpsc::channel();
+        let options = bluecaster_core::ServiceOptions {
+            config_dir: dir.clone(),
+            hci_tcp: None,
+            capture: bt_hci::capture::HciCapture::new(),
+            afh: None,
+            usb: Default::default(),
+        };
+        let state =
+            CoreState::new(Arc::new(Service::new(options, tx)), Box::new(|_| {}), Box::new(|| {}), Box::new(|_| {}));
+        let devices = session_host::devices::render_devices().unwrap();
+        let mut before = profiles::load(&dir);
+        if before.is_empty() {
+            // Each is named after its output, which tells the outputs apart
+            // without their IDs. Its microphone plays into the next one
+            let outputs: Vec<_> = devices.iter().filter(|d| d.is_virtual).collect();
+            let mics = outputs.iter().cycle().skip(1);
+            before = (outputs.iter().zip(mics).enumerate())
+                .map(|(i, (d, mic))| CoreProfile {
+                    name: d.name.clone(),
+                    device_address: format!("C0:11:22:33:44:{i:02X}"),
+                    capture_mode: "virtual".into(),
+                    audio_device_id: d.id.clone(),
+                    audio_device_name: d.name.clone(),
+                    mic_device_id: mic.id.clone(),
+                    mic_device_name: mic.name.clone(),
+                    ..CoreProfile::default()
+                })
+                .collect();
+            assert!(!before.is_empty(), "no virtual output");
+            profiles::save(&dir, &before).unwrap();
+        }
+        state.watch_cables(&devices);
+        let after = profiles::load(&dir);
+        assert_eq!(after.len(), before.len());
+        let mut moved = 0;
+        for (was, p) in before.iter().zip(&after) {
+            let named = |name: &str| devices.iter().find(|d| d.name == name).expect("the output is still there");
+            let (sound, mic) = (named(&p.name), named(&p.mic_device_name));
+            // Not assert_eq: the message would show the IDs
+            assert!(p.audio_device_id == sound.id && p.mic_device_id == mic.id, "{}: not followed", p.name);
+            assert_eq!(p.mic_device_name, was.mic_device_name, "{}", p.name);
+            assert!([sound, mic].iter().all(|d| p.stable_device_ids.contains_key(&d.id)), "{}: no stable ID", p.name);
+            moved += usize::from(was.audio_device_id != p.audio_device_id);
+        }
+        println!("{} profiles name their output; {moved} followed it to a new ID", after.len());
+    }
+
     #[test]
     fn a_cable_installed_after_the_setup_takes_the_microphone() {
         crate::os::install();

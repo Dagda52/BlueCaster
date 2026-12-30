@@ -402,8 +402,9 @@ const PKEY_AUDIO_ENDPOINT_STABLE_ID: PROPERTYKEY = PROPERTYKEY { fmtid: PKEY_Aud
 
 /// The stable ID of the render endpoint `device_id`: Windows gives an
 /// endpoint a new ID at every driver update, but keeps this one. None before
-/// Windows 11 24H2, and for an endpoint without one. COM must be initialised
-/// on the calling thread.
+/// Windows 11 24H2, and for an endpoint without one. Windows makes it when
+/// asked: the registry copy of the properties does not have it. COM must be
+/// initialised on the calling thread.
 pub fn render_stable_id(device_id: &str) -> windows::core::Result<Option<String>> {
     let device = render_device(&enumerator()?, Some(device_id))?;
     // SAFETY: plain call on a live device.
@@ -862,7 +863,7 @@ mod tests {
         assert!(hints.container_id.is_some(), "{hints:?}");
         // Windows 11 24H2 and later; it opens the same endpoint
         if let Some(stable) = render_stable_id(v.device_id()).unwrap() {
-            assert!(EndpointVolume::open(Some(&stable)).is_ok());
+            assert_eq!(EndpointVolume::open(Some(&stable)).unwrap().device_id(), v.device_id());
         }
     }
 
