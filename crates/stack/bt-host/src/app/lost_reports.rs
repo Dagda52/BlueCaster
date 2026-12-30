@@ -36,6 +36,9 @@ pub(super) struct LostReports {
     due: Option<Instant>,
     /// The media rests for it since then
     rests: Option<Instant>,
+    /// The controller's last report for the stream's link. Those for other
+    /// links, such as a second pair of headphones, do not break its silence.
+    last: Option<Instant>,
     /// The link and the packets BTstack is about to be told of
     told: Option<(u16, u16)>,
 }
@@ -49,9 +52,18 @@ impl LostReports {
         }
     }
 
-    /// The controller should have run empty and did not
+    /// The controller should have run empty and did not. Without a failed read
+    /// in this run no report is lost: then the link is bad, and what the
+    /// controller holds is really there.
     pub fn suspect(&mut self, now: Instant) {
-        self.due.get_or_insert(now + AFTER);
+        if self.failed > 0 {
+            self.due.get_or_insert(now + AFTER);
+        }
+    }
+
+    /// The controller reported packets of the stream's link
+    pub fn completed(&mut self, now: Instant) {
+        self.last = Some(now);
     }
 
     fn due(&self, now: Instant) -> bool {
@@ -74,11 +86,10 @@ impl LostReports {
         self.told.take_if(|told| *told == (handle, packets)).is_some()
     }
 
-    /// The media rests since `rest`, the last packet completed at `last`, and
-    /// `held` are left by BTstack's count. How many of those were sent before,
-    /// once the media may go on.
-    fn recount(&mut self, now: Instant, rest: Instant, last: Option<Instant>, held: u32) -> Option<u32> {
-        let silent = now.saturating_duration_since(last.map_or(rest, |last| last.max(rest)));
+    /// The media rests since `rest`, and `held` packets are left by BTstack's
+    /// count. How many of those were sent before, once the media may go on.
+    fn recount(&mut self, now: Instant, rest: Instant, held: u32) -> Option<u32> {
+        let silent = now.saturating_duration_since(self.last.map_or(rest, |last| last.max(rest)));
         if held == 0 || silent >= SILENT {
             self.due = None;
             return Some(held);
@@ -106,7 +117,7 @@ impl HostApp {
     pub(super) fn recount_tick(&mut self, stack: &Stack) {
         let Some((rest, acl)) = self.lost.rests.zip(self.media_acl) else { return };
         let held = self.media_held(stack);
-        let Some(sent) = self.lost.recount(Instant::now(), rest, self.last_completed, held) else {
+        let Some(sent) = self.lost.recount(Instant::now(), rest, held) else {
             stack.timer_start(TIMER_RECOUNT, TICK_MS);
             return;
         };
@@ -133,16 +144,19 @@ mod tests {
 
     const MS: Duration = Duration::from_millis(1);
 
+    fn after_a_failed_read() -> LostReports {
+        LostReports { failed: 1, ..Default::default() }
+    }
+
     /// A rest with `held` packets by the count, of which `real` complete, one
     /// every `each` ms. What was found, and after how many ms.
     fn rest(lost: &mut LostReports, start: Instant, held: u32, real: u32, each: u32) -> (u32, u32) {
-        let mut last = None;
         for ms in (0..).step_by(TICK_MS as usize) {
             let sent = (ms / each).min(real);
             if sent > 0 {
-                last = Some(start + MS * (sent * each));
+                lost.completed(start + MS * (sent * each));
             }
-            if let Some(found) = lost.recount(start + MS * ms, start, last, held - sent) {
+            if let Some(found) = lost.recount(start + MS * ms, start, held - sent) {
                 return (found, ms);
             }
         }
@@ -169,9 +183,20 @@ mod tests {
     }
 
     #[test]
-    fn what_never_completes_was_sent_before() {
+    fn a_bad_link_alone_is_no_lost_report() {
         let now = Instant::now();
         let mut lost = LostReports::default();
+        lost.suspect(now);
+        assert!(!lost.due(now + AFTER));
+        let mut lost = after_a_failed_read();
+        lost.suspect(now);
+        assert!(lost.due(now + AFTER));
+    }
+
+    #[test]
+    fn what_never_completes_was_sent_before() {
+        let now = Instant::now();
+        let mut lost = after_a_failed_read();
         lost.suspect(now);
         // Two of the six go out in 16 ms, and nothing comes for 50 more
         assert_eq!(rest(&mut lost, now, 6, 2, 8), (4, 70));
@@ -184,7 +209,7 @@ mod tests {
     #[test]
     fn a_controller_that_runs_empty_lost_nothing() {
         let now = Instant::now();
-        let mut lost = LostReports::default();
+        let mut lost = after_a_failed_read();
         lost.suspect(now);
         assert_eq!(rest(&mut lost, now, 6, 6, 6), (0, 40));
         assert!(!lost.due(now + NEXT * 2));
@@ -194,7 +219,7 @@ mod tests {
     #[test]
     fn a_slow_link_is_asked_again_later() {
         let now = Instant::now();
-        let mut lost = LostReports::default();
+        let mut lost = after_a_failed_read();
         lost.suspect(now);
         assert_eq!(rest(&mut lost, now, 6, 6, 40), (0, 150));
         assert!(!lost.due(now + NEXT));

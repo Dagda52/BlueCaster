@@ -1309,7 +1309,10 @@ impl HostApp {
     fn set_streaming(&mut self, on: bool) {
         if on != self.streaming {
             self.stall.reset();
-            self.lost.put_off();
+            if self.lost.counting() {
+                self.lost.put_off();
+                self.bad.rest_over();
+            }
             let completed = self.media_completed();
             if on {
                 self.esco.stream_started(Instant::now(), completed);
@@ -1563,9 +1566,13 @@ impl HostApp {
             // BTstack counted the completed packets before passing it on
             self.sample_controller_backlog(stack);
             for (handle, n) in btstack_sys::events::completed_packets(p) {
-                if !self.lost.own(handle, n) {
-                    self.count_tries(stack, now, handle, n.into());
+                if self.lost.own(handle, n) {
+                    continue;
                 }
+                if self.media_acl == Some(handle) {
+                    self.lost.completed(now);
+                }
+                self.count_tries(stack, now, handle, n.into());
             }
             self.recount_if_in_doubt(stack, now);
             self.map_waits_for_the_controller(stack);
