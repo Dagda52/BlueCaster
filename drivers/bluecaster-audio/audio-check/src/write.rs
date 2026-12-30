@@ -13,7 +13,7 @@ use audio_driver_proto::{WriteHeader, Written};
 use crate::compare::{self, Played, Recorded, examine_recording, pattern, put};
 use crate::reader::Device;
 use crate::stalls::Watch;
-use crate::wasapi::{self, Format, Options, Render, now};
+use crate::wasapi::{self, Capture, Format, Options, Render, now};
 use crate::{Outcome, at};
 
 /// The lead the test asks for, in µs, as BlueCaster does
@@ -302,6 +302,68 @@ pub fn ends(seconds: u32) -> Outcome {
         return Err("the change took too long".into());
     }
     println!("PASS: the recording changed to the writer and back");
+    Ok(())
+}
+
+/// A program plays one packet and hangs, while another one has the microphone
+/// for `seconds`. The recording has to go on when that one leaves.
+pub fn hang(seconds: u32) -> Outcome {
+    /// The cable waits 100 ms for the hanging program; the rest is for a slow PC
+    const MOST: u64 = 400;
+    let format = Format { rate: 48_000, container: 32, valid: 24, float: false };
+    let options = Options { exclusive: true, event: true, format, period: 0 };
+    let mut headset = Headset::new(&format, 0.0)?;
+    let player = at("opening the stream", Render::open(&wasapi::speaker()?, &options))?;
+    let stop = Arc::new(AtomicBool::new(false));
+    let on_stop = stop.clone();
+    let (started, ready) = channel();
+    // Everything that was recorded: when it came, and how many frames
+    let recorder = spawn(move || {
+        at("priority", wasapi::init())?;
+        let recording = at("opening the recording", Capture::open(&wasapi::microphone()?, &options))?;
+        at("start of the recording", recording.start())?;
+        let _ = started.send(());
+        let mut packets = Vec::new();
+        while !on_stop.load(Ordering::Acquire) {
+            // No event for a second is a result here
+            if recording.wait() {
+                let read = recording.read(|audio, _, _| packets.push((now(), audio.len() / format.block())));
+                at("reading the recording", read)?;
+            }
+        }
+        Ok::<_, String>(packets)
+    });
+    if ready.recv().is_err() {
+        return Err(recorder.join().map_err(|_| "the recording thread panicked")?.err().unwrap_or_default());
+    }
+    headset.begin = now();
+    for n in 0..seconds * 100 {
+        headset.write(|_| [1; 2])?;
+        if n == 20 {
+            at("write", player.write(player.buffer, |data| data.fill(0)))?;
+            at("start", player.start())?;
+        }
+    }
+    drop(headset);
+    let left = now();
+    // Long enough to see the end of a silence as long as the hang
+    sleep(Duration::from_secs(u64::from(seconds) + 3));
+    stop.store(true, Ordering::Release);
+    let end = now();
+    let packets = recorder.join().map_err(|_| "the recording thread panicked")??;
+    at("stop", player.stop())?;
+    let times: Vec<u64> = std::iter::once(left)
+        .chain(packets.iter().map(|p| p.0).filter(|&t| t > left && t < end))
+        .chain(std::iter::once(end))
+        .collect();
+    let gap = times.windows(2).map(|w| w[1] - w[0]).max().unwrap_or(0) / 10_000;
+    let heard = packets.iter().filter(|p| p.0 > left).map(|p| p.1).sum::<usize>() / 48;
+    println!("hung for {seconds} s; after the writer left, {heard} ms were recorded in {} ms", (end - left) / 10_000);
+    println!("longest time without a recorded packet: {gap} ms");
+    if gap > MOST {
+        return Err("the recording stopped when the writer left".into());
+    }
+    println!("PASS: the recording went on");
     Ok(())
 }
 

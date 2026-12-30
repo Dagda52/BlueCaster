@@ -67,6 +67,16 @@ impl Playing {
     }
 }
 
+/// The program that writes to the recording end
+#[derive(Debug)]
+struct Writing {
+    /// What [`Hold::held`] was when it began. The time catches up to this.
+    floor: u64,
+    /// How much the time catches up with at most, in ticks. What stood still
+    /// before that is given up: no audio waits for so long.
+    most: u64,
+}
+
 /// The time of one cable
 #[derive(Debug, Default)]
 pub struct Hold {
@@ -79,9 +89,8 @@ pub struct Hold {
     seen: u64,
     last: u64,
     playing: Option<Playing>,
-    /// A program writes to the recording end: what `held` was when it began.
-    /// The time catches up to this.
-    writing: Option<u64>,
+    /// A program writes to the recording end.
+    writing: Option<Writing>,
     recording: Option<PacketClock>,
     /// How many packets the recording program was told of
     reported: u64,
@@ -112,6 +121,9 @@ impl Hold {
             self.held = counter.saturating_sub(limit);
         }
         self.last = self.stop_for_the_player(counter);
+        if let Some(writing) = &mut self.writing {
+            writing.floor = writing.floor.max(self.held.saturating_sub(writing.most));
+        }
         self.last
     }
 
@@ -122,6 +134,9 @@ impl Hold {
             self.waiting = None;
             return time;
         };
+        // The time may be past the player's audio already: nobody waited for
+        // it while a program wrote. It stops where it is then.
+        let limit = limit.max(self.last);
         if time <= limit {
             self.waiting = None;
             return time;
@@ -160,7 +175,7 @@ impl Hold {
     /// How much of the time in which the cable stood still it still has to
     /// catch up with
     pub(crate) fn behind(&self) -> u64 {
-        self.writing.map_or(0, |floor| self.held.saturating_sub(floor))
+        self.writing.as_ref().map_or(0, |w| self.held.saturating_sub(w.floor))
     }
 
     /// How long a span of the time takes on the PC's clock now
@@ -185,8 +200,9 @@ impl Hold {
     }
 
     /// A program that writes to the recording end begins now, or begins anew.
-    pub(crate) fn writer_starts(&mut self) {
-        self.writing = Some(self.held);
+    /// The time catches up with `most` ticks at most.
+    pub(crate) fn writer_starts(&mut self, most: u64) {
+        self.writing = Some(Writing { floor: self.held, most });
     }
 
     pub(crate) fn writer_stops(&mut self) {
@@ -339,7 +355,7 @@ mod tests {
         // 7 ms from an earlier wait stay
         hold.time(7 * MS);
         hold.held = 7 * MS;
-        hold.writer_starts();
+        hold.writer_starts(u64::MAX);
         hold.recorder_starts(running(), 0);
         let mut last = hold.time(8 * MS) + 43_000;
         // 40 ms in which nothing ran
@@ -360,6 +376,38 @@ mod tests {
         let held = hold.held();
         hold.reported(&running(), 1000);
         assert_eq!((hold.time(1501 * MS), hold.held()), (1501 * MS - held, held));
+    }
+
+    #[test]
+    fn the_time_does_not_catch_up_with_a_night() {
+        let mut hold = Hold::default();
+        hold.writer_starts(200 * MS);
+        hold.recorder_starts(running(), 0);
+        let night = 8 * 3600 * 1000;
+        let morning = hold.time(night * MS);
+        assert_eq!(hold.behind(), 200 * MS);
+        for ms in 1..=10_000 {
+            hold.reported(&running(), u64::MAX / PACKET / FREQ);
+            hold.time((night + ms) * MS);
+        }
+        assert_eq!((hold.last - morning, hold.behind()), (10_200 * MS, 0));
+    }
+
+    /// Nobody waited for the player while a program wrote, so the time is far
+    /// past the player's audio when that program leaves
+    #[test]
+    fn the_time_stops_where_it_is_when_the_writer_leaves() {
+        let mut hold = Hold::default();
+        hold.player_starts(running());
+        hold.writer_starts(u64::MAX);
+        hold.wrote(PACKET, false);
+        assert_eq!(ask(&mut hold, 1, 60_000), 60_000 * MS);
+        hold.writer_stops();
+        // The usual patience, no more
+        assert_eq!(ask(&mut hold, 60_001, 60_050), 60_000 * MS);
+        assert!(hold.waits());
+        assert_eq!(ask(&mut hold, 60_051, 60_200), 60_100 * MS - MS);
+        assert!(!hold.waits());
     }
 
     #[test]

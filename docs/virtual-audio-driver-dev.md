@@ -245,7 +245,10 @@ microphone to the cable's speaker, as it does with every other device.
   some.
 - **After a stall:** when the cable has [waited](#cable-time) for a late recording program,
   the writes pile up. Cable time then runs 1/16 faster until the cable has caught up. Without
-  this, every stall increased the delay permanently.
+  this, every stall increased the delay permanently. The cable catches up at
+  most the length of its buffer. After the PC has slept, the rest of the wait stays.
+- **When BlueCaster stops writing:** the cable waits for the playing program again. If that
+  program hung in the meantime, cable time stops where it is for up to 100 ms, then continues.
 
 **In BlueCaster** (`audio-render`, module `cable`):
 
@@ -269,7 +272,7 @@ There is no limit on the number of cables. We compared two ways to build them:
 | Restart or rename one | Interrupts one cable | Interrupts all of them |
 | Endpoint IDs and per-app choices | Each belongs to its own device, which no other cable touches | Depend on the driver giving every pair the same name again |
 | Number and name | The instance ID and the device's name, kept by Windows | A list of our own, which can disagree with Windows |
-| Cost | About 128 KB of non-paged memory, two circuits and one hidden child device | The same without the devices |
+| Cost | About 128 KB of non-paged memory, two circuits and two hidden child devices | The same without the devices |
 | A bug in one cable | The driver is shared, so it can stop Windows either way | The same |
 
 **We choose one device per cable.** The driver then needs no list of cables:
@@ -1065,7 +1068,8 @@ the cause.
 
 1. `formats`, `cycle`, `misuse`, `access`, `abandon`, `abandon write` and `pause`.
 2. `compare` and `loop` in all 12 formats, with `event` and `timer`, and
-   `volume exclusive event 5`. `write` with 16, 24 and 32 bits, and `write-ends 15`.
+   `volume exclusive event 5`. `write` with 16, 24 and 32 bits, `write-ends 15` and
+   `write-hang 20`.
 3. `restarts exclusive event 50` and `restarts exclusive timer 50`.
 4. `loop` on two cables at the same time, while a third one is added, renamed,
    limited to one rate and removed.

@@ -82,7 +82,9 @@ const fn number(text: &str) -> u16 {
 /// Where the streams find the app's pending reads; part of the audio
 /// device's context
 pub struct Reader {
-    /// Guards `queue`, and lets one handle at a time become an owner
+    /// Guards `queue`, `owner` and `writer`. What an owner does to the cable
+    /// happens under it too, so that nothing of it comes after the handle's
+    /// end ([`Self::release`]). The cable's own lock may be taken inside.
     lock: WDFSPINLOCK,
     /// The pending reads; null while the child device is not started
     queue: UnsafeCell<WDFQUEUE>,
@@ -130,19 +132,23 @@ impl Reader {
         }
     }
 
-    /// Whether `file` reads or writes
-    fn owned_by(&self, file: WDFFILEOBJECT) -> bool {
-        !file.is_null() && [&self.owner, &self.writer].iter().any(|o| o.load(Ordering::Acquire) == file.cast())
+    /// Runs `act` if `file` reads or writes.
+    fn as_owner<R>(&self, file: WDFFILEOBJECT, act: impl FnOnce() -> R) -> Option<R> {
+        let owns =
+            || !file.is_null() && [&self.owner, &self.writer].iter().any(|o| o.load(Ordering::Acquire) == file.cast());
+        // SAFETY: the lock lives as long as the audio device, and `act` does
+        // not take it.
+        unsafe { locked(self.lock, || owns().then(act)) }
     }
 
-    /// Whether `file` has this role, which it gets if nobody has either
-    fn claim(&self, file: WDFFILEOBJECT, role: Role) -> bool {
+    /// Runs `act` if `file` has this role, which it gets if nobody has either.
+    fn claim<R>(&self, file: WDFFILEOBJECT, role: Role, act: impl FnOnce() -> R) -> Option<R> {
         let (own, other) = match role {
             Role::Reads => (&self.owner, &self.writer),
             Role::Writes => (&self.writer, &self.owner),
         };
         let file = file.cast();
-        // SAFETY: the lock lives as long as the audio device.
+        // SAFETY: as in as_owner().
         unsafe {
             locked(self.lock, || {
                 let owner = own.load(Ordering::Acquire);
@@ -150,17 +156,26 @@ impl Reader {
                 if free {
                     own.store(file, Ordering::Release);
                 }
-                free || owner == file
+                (free || owner == file).then(act)
             })
         }
     }
 
-    /// `file` was closed. What it did, if it owned the cable
-    fn release(&self, file: WDFFILEOBJECT) -> Option<Role> {
+    /// `file` was closed. Runs `end` with what it did, if it owned the cable.
+    fn release(&self, file: WDFFILEOBJECT, end: impl FnOnce(Role)) {
         let released = |owner: &AtomicPtr<c_void>| {
             owner.compare_exchange(file.cast(), null_mut(), Ordering::AcqRel, Ordering::Acquire).is_ok()
         };
-        if released(&self.owner) { Some(Role::Reads) } else { released(&self.writer).then_some(Role::Writes) }
+        // SAFETY: as in as_owner().
+        unsafe {
+            locked(self.lock, || {
+                if released(&self.owner) {
+                    end(Role::Reads);
+                } else if released(&self.writer) {
+                    end(Role::Writes);
+                }
+            });
+        }
     }
 
     /// Counts audio that no pending read took. Nothing is lost if nobody reads.
@@ -456,16 +471,21 @@ unsafe extern "C" fn evt_release_hardware(child: WDFDEVICE, _translated: WDFCMRE
 }
 
 /// The last handle of a file closed. WDF cancels the reads it left behind.
+///
+/// This is the callback for the cleanup and for the close. A request that was
+/// on its way during the cleanup can make the file the owner once more; the
+/// close comes after all of them.
 unsafe extern "C" fn evt_file_cleanup(file: WDFFILEOBJECT) {
     // SAFETY: the file belongs to the child, which is live.
     unsafe {
         let child = call_unsafe_wdf_function_binding!(WdfFileObjectGetDevice, file);
-        let Some(role) = reader_of(child).release(file) else { return };
-        if role == Role::Writes {
-            cable_of(child).end_writer();
-        }
-        // The clock it kept up with is gone
-        cable_of(child).set_rate(0);
+        reader_of(child).release(file, |role| {
+            if role == Role::Writes {
+                cable_of(child).end_writer();
+            }
+            // The clock it kept up with is gone
+            cable_of(child).set_rate(0);
+        });
     }
 }
 
@@ -476,9 +496,8 @@ unsafe extern "C" fn evt_ioctl(queue: WDFQUEUE, request: WDFREQUEST, output: usi
             // cancelable while it waits in the other queue.
             status(unsafe {
                 let child = call_unsafe_wdf_function_binding!(WdfIoQueueGetDevice, queue);
-                if reader_of(child)
-                    .claim(call_unsafe_wdf_function_binding!(WdfRequestGetFileObject, request), Role::Reads)
-                {
+                let file = call_unsafe_wdf_function_binding!(WdfRequestGetFileObject, request);
+                if reader_of(child).claim(file, Role::Reads, || ()).is_some() {
                     let pending = (*child_context(child.cast())).pending;
                     check(call_unsafe_wdf_function_binding!(WdfRequestForwardToIoQueue, request, pending))
                 } else {
@@ -567,12 +586,9 @@ unsafe fn set_rate(queue: WDFQUEUE, request: WDFREQUEST) -> Result<(), NTSTATUS>
         ))?;
         let ppb = check::rate(input.cast::<[u8; 4]>().read()).map_err(|_| STATUS_INVALID_PARAMETER)?;
         let child = call_unsafe_wdf_function_binding!(WdfIoQueueGetDevice, queue);
-        if !reader_of(child).owned_by(call_unsafe_wdf_function_binding!(WdfRequestGetFileObject, request)) {
-            return Err(STATUS_SHARING_VIOLATION);
-        }
-        cable_of(child).set_rate(ppb);
+        let file = call_unsafe_wdf_function_binding!(WdfRequestGetFileObject, request);
+        reader_of(child).as_owner(file, || cable_of(child).set_rate(ppb)).ok_or(STATUS_SHARING_VIOLATION)
     }
-    Ok(())
 }
 
 /// Takes a program's audio for the microphone.
@@ -596,10 +612,9 @@ unsafe fn write(queue: WDFQUEUE, request: WDFREQUEST, length: usize) -> Result<W
         let (header, audio) = check::write(input).map_err(refusal)?;
         let child = call_unsafe_wdf_function_binding!(WdfIoQueueGetDevice, queue);
         let file = call_unsafe_wdf_function_binding!(WdfRequestGetFileObject, request);
-        if !reader_of(child).claim(file, Role::Writes) {
-            return Err(STATUS_SHARING_VIOLATION);
-        }
-        Ok(cable_of(child).write(&header, audio))
+        reader_of(child)
+            .claim(file, Role::Writes, || cable_of(child).write(&header, audio))
+            .ok_or(STATUS_SHARING_VIOLATION)
     }
 }
 

@@ -1,6 +1,7 @@
 //! The driver's private device: the handshake, and a thread that keeps reads
 //! pending the way the app will.
 
+use std::mem::ManuallyDrop;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Sender, channel};
@@ -416,6 +417,54 @@ fn writers() -> std::result::Result<(), String> {
         return Err("a writer is still there after all handles closed".into());
     }
     println!("PASS: 200 rounds of 4 writing threads");
+    late_requests(&good)
+}
+
+/// Handles that close under threads which still write and set the rate: a
+/// request that is on its way then must not leave a writer or a rate behind
+fn late_requests(good: &[u8]) -> std::result::Result<(), String> {
+    const ROUNDS: u32 = 3_000;
+    let watcher = Device::open()?;
+    let (mut writers, mut rates, mut cut_off) = (0, 0, 0);
+    for round in 0..ROUNDS {
+        let device = Device::open()?;
+        device.write(good).map_err(|e| format!("round {round}: WRITE: {e}"))?;
+        // Until the handle is gone. Nothing else opens one meanwhile
+        let handle = device.0.0 as usize;
+        let threads: Vec<_> = (0..4)
+            .map(|n| {
+                let good = good.to_vec();
+                std::thread::spawn(move || {
+                    // Closed by the main thread
+                    let device = ManuallyDrop::new(Device(HANDLE(handle as *mut _)));
+                    let request = || if n == 3 { device.set_rate(1_000) } else { device.write(&good).map(|_| ()) };
+                    (0..100_000).find_map(|_| request().err())
+                })
+            })
+            .collect();
+        // Not at the same moment every time
+        let until = now() + u64::from(round % 100) * 50;
+        while now() < until {
+            std::hint::spin_loop();
+        }
+        drop(device);
+        for thread in threads {
+            cut_off += u32::from(thread.join().map_err(|_| "a writing thread panicked")?.is_some());
+        }
+        let status = watcher.status()?;
+        writers += u32::from(status.writer.is_some());
+        rates += u32::from(status.rate_ppb != 0);
+    }
+    if cut_off != ROUNDS * 4 {
+        return Err(format!("only {cut_off} of {} threads noticed that their handle closed", ROUNDS * 4));
+    }
+    if writers + rates > 0 {
+        return Err(format!(
+            "handles that closed under writing threads left a writer {writers} times and a rate {rates} times, \
+             in {ROUNDS} rounds"
+        ));
+    }
+    println!("PASS: {ROUNDS} handles closed under 4 threads that used them");
     Ok(())
 }
 

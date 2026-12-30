@@ -1077,7 +1077,147 @@ fn nobody_waits_for_a_player_that_is_not_heard() {
     h.write(0);
     assert!((1..50).all(|ms| h.sim.cable.hold.time(ms * MS) == ms * MS));
     h.sim.cable.end_writer();
-    assert!((50..100).any(|ms| h.sim.cable.hold.time(ms * MS) < ms * MS));
+    // Now the cable waits for it, from where the time is
+    assert!((50..100).all(|ms| h.sim.cable.hold.time(ms * MS) == 49 * MS));
+    assert!(h.sim.cable.hold.waits());
+}
+
+/// A recording goes on when the program that writes leaves, however long a
+/// playing program has been hanging by then
+#[test]
+fn a_hanging_player_does_not_silence_a_recording_after_the_writer() {
+    for seconds in [1, 60, 600] {
+        let mut h = Headset::new(DEFAULT, 0.0);
+        h.sim.play = Some(Play::new(1, 99, DEFAULT, 480, false));
+        h.sim.run_player(0);
+        h.write(0);
+        let mut recorder = Recorder::new(clock(DEFAULT, 480), DEFAULT, 2).unwrap();
+        recorder.start(0, &mut h.sim.cable);
+        let mut packets = 0;
+        let mut record = |cable: &mut Cable, from: u64, to: u64| {
+            for ms in from..to {
+                let now = cable.hold.time(ms * MS);
+                packets += u64::from(recorder.complete(now, cable).is_some());
+            }
+            std::mem::take(&mut packets)
+        };
+        let end = seconds * 1000;
+        assert_eq!(record(&mut h.sim.cable, 1, end + 1), seconds * 100);
+        h.sim.cable.end_writer();
+        // 100 ms for the player, then every packet
+        assert!((89..=90).contains(&record(&mut h.sim.cable, end + 1, end + 1001)), "{seconds}");
+    }
+}
+
+/// Whatever the programs do, and whenever somebody looks
+#[test]
+fn the_time_never_goes_back() {
+    let formats = [pcm(48_000, 16, 16), DEFAULT, pcm(44_100, 16, 16), pcm(96_000, 24, 32)];
+    let mut state = 0x1234_5678_9ABC_DEFF_u64;
+    let mut random = move |below: u64| {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        state % below
+    };
+    let mut memory = vec![0; RING];
+    for run in 0..400 {
+        let mut cable = Cable::default();
+        let mut recorders: [Option<Recorder>; 2] = [None, None];
+        let (mut counter, mut last) = (random(1 << 40), 0);
+        let (mut number, mut announced) = (0, 0);
+        for step in 0..300 {
+            counter += match random(20) {
+                0 => random(30 * 24 * 3600 * FREQ),
+                1 | 2 => random(FREQ),
+                _ => random(10 * MS),
+            };
+            let now = cable.hold.time(counter);
+            assert!(now >= last, "run {run}, step {step}: {} ticks back", last - now);
+            last = now;
+            let format = formats[random(4) as usize];
+            let recorder = &mut recorders[random(2) as usize];
+            match random(14) {
+                0..=3 => {
+                    let audio = vec![5; random(500) as usize * format.block()];
+                    let header = WriteHeader { format, target_us: random(100_001) as u32 };
+                    cable.write(now, FREQ, &mut memory, &header, &audio);
+                }
+                4 => cable.end_writer(),
+                5 => {
+                    let mut clock = clock(format, 480);
+                    clock.run(now);
+                    let buffer = if random(3) == 0 { Buffer::Looped { lead: 15 * MS } } else { Buffer::Announced };
+                    (number, announced) = (number + 1, 480 * format.block() as u64);
+                    cable.start(Player::new(number, clock, format, buffer, Protection::default(), 0, now));
+                    cable.announce(number, announced, false, Protection::default());
+                }
+                6 => {
+                    announced += announced / u64::from(number.max(1));
+                    cable.announce(number, announced, random(9) == 0, Protection::default());
+                }
+                7 => {
+                    cable.stop(number, now, &mut memory, |_, _, out| out.fill(3));
+                }
+                8 => cable.hold.set_rate(counter, random(2_000_001) as i32 - 1_000_000),
+                9 => match recorder {
+                    Some(old) if random(2) == 0 => old.stop(now, &mut cable),
+                    // Goes on where it was, if it was stopped
+                    Some(old) => old.start(now, &mut cable),
+                    None => {
+                        let mut new = Recorder::new(clock(format, 480), format, 2).unwrap();
+                        new.start(now, &mut cable);
+                        *recorder = Some(new);
+                    }
+                },
+                _ => {
+                    cable.advance(now, &mut memory, |_, _, out| out.fill(3));
+                    if let Some(recorder) = recorder {
+                        recorder.fill(now, &mut cable, &memory, |_, _, _| {});
+                        recorder.complete(now, &mut cable);
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// The program that writes was idle while the PC slept
+#[test]
+fn an_idle_writer_catches_up_with_no_more_than_the_ring() {
+    let mut h = Headset::new(DEFAULT, 0.0);
+    h.write(0);
+    h.sim.start_recording(0, DEFAULT, 480, 2);
+    let night = 8 * 3600 * FREQ;
+    let morning = h.sim.cable.hold.time(night);
+    let ring = (RING / DEFAULT.block()) as u64 * FREQ / 48_000;
+    assert_eq!(h.sim.cable.hold.behind(), ring);
+    let mut recorder = h.sim.record.take().unwrap().recorder;
+    for ms in 1..=60_000 {
+        let now = h.sim.cable.hold.time(night + ms * MS);
+        recorder.complete(now, &mut h.sim.cable);
+    }
+    let ran = h.sim.cable.hold.time(night + 60_000 * MS) - morning;
+    assert!((60_000 * MS..=60_000 * MS + ring).contains(&ran), "{ran}");
+    assert_eq!(h.sim.cable.hold.behind(), 0);
+}
+
+/// What was in the ring before the program began to write is not its audio
+#[test]
+fn a_changed_target_does_not_reach_older_audio() {
+    let mut h = Headset::new(DEFAULT, 0.0);
+    h.sim.play = Some(Play::new(1, 99, DEFAULT, 480, false));
+    h.sim.run_player(0);
+    h.sim.start_recording(0, DEFAULT, 480, 2);
+    let now = 300 * MS;
+    h.sim.run(now);
+    let begin = h.sim.cable.ring.written;
+    for target_us in [100_000, 0] {
+        let header = WriteHeader { format: DEFAULT, target_us };
+        h.sim.cable.write(now, FREQ, &mut h.sim.memory, &header, &[]);
+        assert_eq!((h.sim.cable.ring.valid, h.sim.cable.ring.run_start), (begin, begin), "{target_us}");
+    }
+    assert!(h.sim.cable.written(now).skipped > 0);
 }
 
 #[test]

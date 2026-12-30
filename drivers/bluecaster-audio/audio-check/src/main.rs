@@ -41,6 +41,7 @@ audio-check misuse
 audio-check access
 audio-check write <seconds> [<rate>:<valid bits>[:<container bits>] [<ppm> [play]]]
 audio-check write-ends <seconds>
+audio-check write-hang <seconds>
 audio-check abandon [write]
 audio-check meter <seconds>
 audio-check cycle <times>
@@ -119,6 +120,7 @@ fn main() -> ExitCode {
             write::write(seconds.parse().map_err(|_| USAGE)?, &format, ppm, play)
         }
         ["write-ends", seconds] => write::ends(seconds.parse().map_err(|_| USAGE)?),
+        ["write-hang", seconds] => write::hang(seconds.parse().map_err(|_| USAGE)?),
         ["abandon"] => reader::abandon(false),
         ["abandon", "write"] => reader::abandon(true),
         ["meter", seconds] => meter(seconds.parse().map_err(|_| USAGE)?),

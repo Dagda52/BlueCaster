@@ -2,8 +2,8 @@
 //! [`cable::Cable`] with its lock and its memory. Every device has one, in
 //! its context.
 //!
-//! Lock order: a stream's own lock first, then the cable's. The code inside
-//! runs at DISPATCH_LEVEL and only copies non-paged memory.
+//! Lock order: a stream's own lock or the reader's first, then the cable's.
+//! The code inside runs at DISPATCH_LEVEL and only copies non-paged memory.
 
 use core::cell::UnsafeCell;
 use core::ptr::{null, null_mut};

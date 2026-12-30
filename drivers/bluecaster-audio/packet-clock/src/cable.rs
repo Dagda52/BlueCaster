@@ -311,25 +311,29 @@ impl Cable {
         writer.target = wanted.max(u64::from(format.sample_rate / LEAST_TARGET)).min(quarter);
         let target = writer.target.cast_signed();
         let end = self.ring.written.cast_signed();
+        // How long the ring's audio lasts
+        let ring = writer.clock.ticks(quarter * 4 * 10_000_000 / u64::from(format.sample_rate));
         if started {
             self.ring.format = Some(format);
             writer.plays(end - target, now);
             self.ring.begin_anew(self.ring.written);
-            self.hold.writer_starts();
+            self.hold.writer_starts(ring);
         }
         let fill = end - writer.playing(now);
         // This much goes away by itself
         let catching_up = writer.clock.frames_in(self.hold.behind()).cast_signed();
         if fill < 0 {
-            self.hold.writer_starts();
+            self.hold.writer_starts(ring);
             writer.restarts = writer.restarts.saturating_add(1);
             writer.plays(end - target, now);
             self.ring.begin_anew(self.ring.written);
         } else if fill - catching_up > target * 5 / 2 || fill > 3 * quarter.cast_signed() {
-            self.hold.writer_starts();
+            self.hold.writer_starts(ring);
             writer.skipped += (fill - target).cast_unsigned();
             writer.plays(end - target, now);
-            self.ring.begin_anew(end.saturating_sub(target).max(0).cast_unsigned());
+            // A short target must not reach audio from before this program
+            let from = end.saturating_sub(target).max(0).cast_unsigned();
+            self.ring.begin_anew(from.max(self.ring.valid));
         }
         self.ring.append(memory, (audio.len() / block) as u64, |before, out| {
             out.copy_from_slice(&audio[before as usize..][..out.len()]);

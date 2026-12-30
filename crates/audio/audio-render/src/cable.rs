@@ -114,8 +114,8 @@ impl CableFeeder {
         }
     }
 
-    /// Hands over everything that is queued. Neither waits for audio nor
-    /// allocates in the long run.
+    /// Hands over everything that is queued. Does not wait for audio. The
+    /// buffers here keep their size; the device allocates for each write.
     pub fn step<C: Cable>(&mut self, cable: &mut C, queue: &mut PcmConsumer) -> Result<(), C::Error> {
         loop {
             let n = queue.pop(&mut self.mono);
@@ -152,7 +152,8 @@ impl CableFeeder {
         let first = *self.first.get_or_insert(told.restarts);
         shared.underruns.store(u64::from(told.restarts.saturating_sub(first)), Ordering::Relaxed);
         shared.dropped.store(told.skipped * u64::from(self.rate) / u64::from(self.to), Ordering::Relaxed);
-        // Just after a packet: that is where a start leaves the target
+        // Counted just after a packet, and the control keeps the target there.
+        // A start leaves one packet more
         self.correct(cable, told.fill.saturating_add_unsigned(self.frames.len() as u32), shared);
         self.follow(told.recording);
         Ok(())
