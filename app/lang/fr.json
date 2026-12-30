@@ -1089,7 +1089,7 @@
   "ui.dev.le_sink_frames": "Trames décodées",
   "ui.dev.le_sink_dropped": "Paquets abandonnés",
   "ui.dev.le_sink_concealed": "Trames masquées",
-  "ui.dev.le_sink_error": "Impossible de démarrer le récepteur LE Audio. Vérifiez que LE Audio est activé et que l'adaptateur le prend en charge.",
+  "ui.dev.le_sink_error": "Impossible de démarrer le récepteur LE Audio. Vérifiez que l'adaptateur prend en charge LE Audio et que le partage de l'adaptateur est désactivé.",
   "error.sink_adapter_unavailable": "L'adaptateur de réception n'a pas pu démarrer. Dans l'écran Adaptateur, vérifiez qu'il est branché et qu'il utilise le pilote WinUSB.",
   "error.sink_adapter_unavailable_system": "L'adaptateur de réception n'a pas pu démarrer. Dans l'écran Adaptateur, vérifiez qu'il est branché.",
   "error.sink_adapter_in_use": "Le casque utilise cet adaptateur. Choisissez un autre adaptateur pour la réception.",

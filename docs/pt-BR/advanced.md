@@ -546,7 +546,7 @@ Observações:
 
 ## Receptor A2DP {#a2dp-sink}
 
-Um celular ou outro PC transmite para o BlueCaster, e o áudio toca em uma saída do Windows.
+Um celular ou outro PC transmite para o BlueCaster, e o áudio toca no dispositivo de saída que você escolher.
 
 - Abra **Ferramentas > Escolher ferramentas** e ative **Receptor A2DP**. Depois, ative **Receber áudio** em **Ferramentas > Receptor A2DP**.
 - Por 3 minutos, outros dispositivos encontram o PC como receptor de áudio. Emparelhe e conecte pelo celular. Um dispositivo já emparelhado pode se conectar mais tarde, enquanto a ferramenta estiver ativada.
@@ -608,9 +608,9 @@ Na linha de comando: adicione `--sink-adapter <ID da instância>` a `--a2dp-sink
 
 ## Receptor LE Audio {#le-audio-sink}
 
-Um celular ou outro PC transmite para o BlueCaster por LE Audio, e o áudio toca em uma saída do Windows.
+Um celular ou outro PC transmite para o BlueCaster por LE Audio, e o áudio toca no dispositivo de saída que você escolher.
 
-- O adaptador precisa ser compatível com LE Audio (consulte [LE Audio](usage#le-audio)), e o **LE Audio** precisa estar ativado.
+- O adaptador precisa ser compatível com LE Audio (consulte [LE Audio](usage#le-audio)). A ferramenta não funciona enquanto o compartilhamento com o Windows está configurado em **Ferramentas > Periféricos**.
 - Abra **Ferramentas > Escolher ferramentas** e ative **Receptor LE Audio**. Depois, ative **Receber áudio** em **Ferramentas > Receptor LE Audio**.
 - No celular, emparelhe com **BlueCaster**. O PC fica visível enquanto a ferramenta está ativada.
 - O codec é LC3, até 48 kHz em estéreo. O celular não pode usar o microfone do PC.

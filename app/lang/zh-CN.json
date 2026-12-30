@@ -1089,7 +1089,7 @@
   "ui.dev.le_sink_frames": "已解码的帧",
   "ui.dev.le_sink_dropped": "已丢弃的数据包",
   "ui.dev.le_sink_concealed": "已补偿的帧",
-  "ui.dev.le_sink_error": "无法启动 LE Audio 接收器。请检查 LE Audio 是否已开启，以及适配器是否支持 LE Audio。",
+  "ui.dev.le_sink_error": "无法启动 LE Audio 接收器。请检查适配器是否支持 LE Audio，以及适配器共享是否已关闭。",
   "error.sink_adapter_unavailable": "用于接收的适配器无法启动。请在“适配器”页面检查该适配器是否已连接并使用 WinUSB 驱动程序。",
   "error.sink_adapter_unavailable_system": "用于接收的适配器无法启动。请在“适配器”页面检查该适配器是否已连接。",
   "error.sink_adapter_in_use": "耳机正在使用此适配器。请选择其他适配器用于接收。",

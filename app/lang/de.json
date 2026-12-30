@@ -1089,7 +1089,7 @@
   "ui.dev.le_sink_frames": "Decodierte Frames",
   "ui.dev.le_sink_dropped": "Verworfene Pakete",
   "ui.dev.le_sink_concealed": "Überbrückte Frames",
-  "ui.dev.le_sink_error": "Der LE-Audio-Sink konnte nicht gestartet werden. Prüfen Sie, ob LE Audio eingeschaltet ist und der Adapter es unterstützt.",
+  "ui.dev.le_sink_error": "Der LE-Audio-Sink konnte nicht gestartet werden. Prüfen Sie, ob der Adapter LE Audio unterstützt und die Adapterfreigabe ausgeschaltet ist.",
   "error.sink_adapter_unavailable": "Der Adapter für den Empfang konnte nicht gestartet werden. Prüfen Sie auf der Seite „Adapter“, ob er angeschlossen ist und den WinUSB-Treiber verwendet.",
   "error.sink_adapter_unavailable_system": "Der Adapter für den Empfang konnte nicht gestartet werden. Prüfen Sie auf der Seite „Adapter“, ob er angeschlossen ist.",
   "error.sink_adapter_in_use": "Die Kopfhörer verwenden diesen Adapter. Wählen Sie einen anderen Adapter für den Empfang.",

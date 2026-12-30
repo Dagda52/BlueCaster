@@ -1089,7 +1089,7 @@
   "ui.dev.le_sink_frames": "Tramas descodificadas",
   "ui.dev.le_sink_dropped": "Paquetes descartados",
   "ui.dev.le_sink_concealed": "Tramas ocultadas",
-  "ui.dev.le_sink_error": "No se pudo iniciar el receptor LE Audio. Compruebe que LE Audio esté activado y que el adaptador lo admita.",
+  "ui.dev.le_sink_error": "No se pudo iniciar el receptor LE Audio. Compruebe que el adaptador admita LE Audio y que el uso compartido del adaptador esté desactivado.",
   "error.sink_adapter_unavailable": "No se pudo iniciar el adaptador de recepción. En la pantalla Adaptador, compruebe que está conectado y que usa el controlador WinUSB.",
   "error.sink_adapter_unavailable_system": "No se pudo iniciar el adaptador de recepción. En la pantalla Adaptador, compruebe que está conectado.",
   "error.sink_adapter_in_use": "Los auriculares usan este adaptador. Elija otro adaptador para recibir.",

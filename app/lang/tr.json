@@ -1089,7 +1089,7 @@
   "ui.dev.le_sink_frames": "Kodu çözülen çerçeveler",
   "ui.dev.le_sink_dropped": "Atılan paketler",
   "ui.dev.le_sink_concealed": "Gizlenen çerçeveler",
-  "ui.dev.le_sink_error": "LE Audio alıcısı başlatılamadı. LE Audio'nun açık olduğundan ve bağdaştırıcının bunu desteklediğinden emin olun.",
+  "ui.dev.le_sink_error": "LE Audio alıcısı başlatılamadı. Bağdaştırıcının LE Audio'yu desteklediğinden ve bağdaştırıcı paylaşımının kapalı olduğundan emin olun.",
   "error.sink_adapter_unavailable": "Ses alma bağdaştırıcısı başlatılamadı. Bağdaştırıcılar ekranında bağdaştırıcının bağlı olduğunu ve WinUSB sürücüsünü kullandığını denetleyin.",
   "error.sink_adapter_unavailable_system": "Ses alma bağdaştırıcısı başlatılamadı. Bağdaştırıcılar ekranında bağdaştırıcının bağlı olduğunu denetleyin.",
   "error.sink_adapter_in_use": "Bu bağdaştırıcı kulaklık için kullanılıyor. Ses almak için başka bir bağdaştırıcı seçin.",

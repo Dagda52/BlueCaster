@@ -546,7 +546,7 @@ Notlar:
 
 ## A2DP alıcısı {#a2dp-sink}
 
-Bir telefon veya başka bir bilgisayar BlueCaster'a ses gönderir, ses de bir Windows çıkışında çalar.
+Bir telefon veya başka bir bilgisayar BlueCaster'a ses gönderir, ses de seçtiğiniz çıkış cihazında çalar.
 
 - **Araçlar > Araçları seçin** bölümünde **A2DP alıcısı** aracını açın. Ardından **Araçlar > A2DP alıcısı** içinde **Ses al** ayarını açın.
 - Diğer cihazlar 3 dakika boyunca bu bilgisayarı ses alıcısı olarak bulabilir. Telefondan eşleştirip bağlanın. Önceden eşleştirilmiş bir cihaz, araç açık olduğu sürece daha sonra da bağlanabilir.
@@ -608,9 +608,9 @@ Komut satırında: `--a2dp-sink` komutuna `--sink-adapter <örnek kimliği>` ekl
 
 ## LE Audio alıcısı {#le-audio-sink}
 
-Bir telefon veya başka bir bilgisayar BlueCaster'a LE Audio ile ses gönderir, ses de bir Windows çıkışında çalar.
+Bir telefon veya başka bir bilgisayar BlueCaster'a LE Audio ile ses gönderir, ses de seçtiğiniz çıkış cihazında çalar.
 
-- Bağdaştırıcının LE Audio'yu desteklemesi (bkz. [LE Audio](usage#le-audio)) ve **LE Audio** ayarının açık olması gerekir.
+- Bağdaştırıcının LE Audio'yu desteklemesi gerekir (bkz. [LE Audio](usage#le-audio)). **Araçlar > Çevre birimleri** bölümünde Windows ile paylaşım ayarlıyken bu araç çalışmaz.
 - **Araçlar > Araçları seçin** bölümünde **LE Audio alıcısı** aracını açın. Ardından **Araçlar > LE Audio alıcısı** içinde **Ses al** ayarını açın.
 - Telefonu **BlueCaster** ile eşleştirin. Araç açık olduğu sürece bilgisayar bulunabilir.
 - Codec LC3'tür ve en fazla 48 kHz stereo destekler. Telefon, bilgisayarın mikrofonunu kullanamaz.

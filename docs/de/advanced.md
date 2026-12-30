@@ -546,7 +546,7 @@ Hinweise:
 
 ## A2DP-Sink {#a2dp-sink}
 
-Ein Smartphone oder ein anderer PC streamt an BlueCaster, und der Ton kommt aus einer Windows-Ausgabe.
+Ein Smartphone oder ein anderer PC streamt an BlueCaster, und der Ton kommt aus dem Ausgabegerät Ihrer Wahl.
 
 - Öffnen Sie **Tools > Tools auswählen** und schalten Sie **A2DP-Sink** ein. Schalten Sie dann unter **Tools > A2DP-Sink** die Option **Audio empfangen** ein.
 - 3 Minuten lang finden andere Geräte den PC als Audioempfänger. Koppeln und verbinden Sie ihn vom Smartphone aus. Ein bereits gekoppeltes Gerät kann sich auch später verbinden, solange das Tool an ist.
@@ -608,9 +608,9 @@ Auf der Befehlszeile: Ergänzen Sie `--sink-adapter <Instanz-ID>` bei `--a2dp-si
 
 ## LE-Audio-Sink {#le-audio-sink}
 
-Ein Smartphone oder ein anderer PC streamt über LE Audio an BlueCaster, und der Ton kommt aus einer Windows-Ausgabe.
+Ein Smartphone oder ein anderer PC streamt über LE Audio an BlueCaster, und der Ton kommt aus dem Ausgabegerät Ihrer Wahl.
 
-- Der Adapter muss LE Audio unterstützen (siehe [LE Audio](usage#le-audio)), und **LE Audio** muss eingeschaltet sein.
+- Der Adapter muss LE Audio unterstützen (siehe [LE Audio](usage#le-audio)). Solange unter **Tools > Peripheriegeräte** die Freigabe an Windows eingerichtet ist, funktioniert das Tool nicht.
 - Öffnen Sie **Tools > Tools auswählen** und schalten Sie **LE-Audio-Sink** ein. Schalten Sie dann unter **Tools > LE-Audio-Sink** die Option **Audio empfangen** ein.
 - Koppeln Sie das Smartphone mit **BlueCaster**. Der PC ist sichtbar, solange das Tool an ist.
 - Der Codec ist LC3 mit bis zu 48 kHz in Stereo. Das Mikrofon des PCs kann das Smartphone nicht nutzen.

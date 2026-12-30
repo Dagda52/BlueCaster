@@ -1089,7 +1089,7 @@
   "ui.dev.le_sink_frames": "デコードしたフレーム",
   "ui.dev.le_sink_dropped": "破棄したパケット",
   "ui.dev.le_sink_concealed": "補間したフレーム",
-  "ui.dev.le_sink_error": "LE Audio シンクを開始できませんでした。LE Audio がオンで、アダプターが対応していることを確認してください。",
+  "ui.dev.le_sink_error": "LE Audio シンクを開始できませんでした。アダプターが LE Audio に対応し、アダプターの共有がオフになっていることを確認してください。",
   "error.sink_adapter_unavailable": "受信用アダプターを起動できませんでした。[アダプター] 画面で、アダプターが接続され、WinUSB ドライバーを使っているか確認してください。",
   "error.sink_adapter_unavailable_system": "受信用アダプターを起動できませんでした。[アダプター] 画面で、アダプターが接続されているか確認してください。",
   "error.sink_adapter_in_use": "このアダプターはヘッドホンで使用中です。受信用に別のアダプターを選んでください。",

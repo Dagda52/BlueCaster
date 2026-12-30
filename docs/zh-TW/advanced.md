@@ -546,7 +546,7 @@ bluecaster_decode "%APPDATA%\BlueCaster\hci_20260925_120000.pklg" -o C:\temp\che
 
 ## A2DP 接收器 {#a2dp-sink}
 
-手機或其他電腦串流至 BlueCaster，音訊則在 Windows 輸出裝置上播放。
+手機或其他電腦串流至 BlueCaster，音訊則在您選擇的輸出裝置上播放。
 
 - 開啟 **工具 > 選擇工具**，並開啟 **A2DP 接收器**。接著在 **工具 > A2DP 接收器** 中開啟 **接收音訊**。
 - 開啟後的 3 分鐘內，其他裝置可以找到這台電腦，並將其視為音訊接收器。請從手機配對並連線。已配對的裝置在工具開啟期間可隨時連線。
@@ -608,9 +608,9 @@ flowchart LR
 
 ## LE Audio 接收器 {#le-audio-sink}
 
-手機或其他電腦透過 LE Audio 串流至 BlueCaster，音訊則在 Windows 輸出裝置上播放。
+手機或其他電腦透過 LE Audio 串流至 BlueCaster，音訊則在您選擇的輸出裝置上播放。
 
-- 介面卡必須支援 LE Audio（請參閱 [LE Audio](usage#le-audio)），且 **LE Audio** 必須開啟。
+- 介面卡必須支援 LE Audio（請參閱 [LE Audio](usage#le-audio)）。在 **工具 > 周邊裝置** 中設定了與 Windows 共用時，無法使用此工具。
 - 開啟 **工具 > 選擇工具**，並開啟 **LE Audio 接收器**。接著在 **工具 > LE Audio 接收器** 中開啟 **接收音訊**。
 - 在手機上與 **BlueCaster** 配對。工具開啟期間，手機隨時都能找到這台電腦。
 - 編解碼器為 LC3，最高 48 kHz 立體聲。手機無法使用電腦的麥克風。

@@ -1089,7 +1089,7 @@
   "ui.dev.le_sink_frames": "Frames decoded",
   "ui.dev.le_sink_dropped": "Packets dropped",
   "ui.dev.le_sink_concealed": "Frames concealed",
-  "ui.dev.le_sink_error": "The LE Audio sink could not start. Check that LE Audio is on and that the adapter supports it.",
+  "ui.dev.le_sink_error": "The LE Audio sink could not start. Check that the adapter supports LE Audio and that adapter sharing is off.",
   "error.sink_adapter_unavailable": "The adapter for receiving could not start. On the Adapters screen, check that it is connected and uses the WinUSB driver.",
   "error.sink_adapter_unavailable_system": "The adapter for receiving could not start. On the Adapters screen, check that it is connected.",
   "error.sink_adapter_in_use": "The headphones use this adapter. Choose another adapter for receiving.",

@@ -546,7 +546,7 @@ bluecaster_decode "%APPDATA%\BlueCaster\hci_20260925_120000.pklg" -o C:\temp\che
 
 ## A2DP 接收器 {#a2dp-sink}
 
-手机或其他电脑向 BlueCaster 串流，音频在 Windows 输出设备上播放。
+手机或其他电脑向 BlueCaster 串流，音频在你选择的输出设备上播放。
 
 - 打开**工具 > 选择工具**，开启**A2DP 接收器**。然后在**工具 > A2DP 接收器**中开启**接收音频**。
 - 开启后的 3 分钟内，其他设备可以发现这台电脑并将其识别为音频接收器。请从手机上配对并连接。已配对的设备在工具开启期间可以随时连接。
@@ -608,9 +608,9 @@ flowchart LR
 
 ## LE Audio 接收器 {#le-audio-sink}
 
-手机或其他电脑通过 LE Audio 向 BlueCaster 串流，音频在 Windows 输出设备上播放。
+手机或其他电脑通过 LE Audio 向 BlueCaster 串流，音频在你选择的输出设备上播放。
 
-- 适配器必须支持 LE Audio（请参阅[LE Audio](usage#le-audio)），并且必须开启**LE Audio**。
+- 适配器必须支持 LE Audio（请参阅[LE Audio](usage#le-audio)）。在**工具 > 外设**中设置了与 Windows 共享时，无法使用此工具。
 - 打开**工具 > 选择工具**，开启**LE Audio 接收器**。然后在**工具 > LE Audio 接收器**中开启**接收音频**。
 - 在手机上与 **BlueCaster** 配对。工具开启期间，手机始终可以发现这台电脑。
 - 编解码器为 LC3，最高 48 kHz 立体声。手机无法使用电脑的麦克风。

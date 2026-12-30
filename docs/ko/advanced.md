@@ -546,7 +546,7 @@ bluecaster_decode "%APPDATA%\BlueCaster\hci_20260925_120000.pklg" -o C:\temp\che
 
 ## A2DP 싱크 {#a2dp-sink}
 
-휴대폰이나 다른 PC가 BlueCaster로 보낸 오디오를 Windows 출력 장치에서 재생합니다.
+휴대폰이나 다른 PC가 BlueCaster로 보낸 오디오를 선택한 출력 장치에서 재생합니다.
 
 - **도구 > 도구 선택**에서 **A2DP 싱크**를 켭니다. 그런 다음 **도구 > A2DP 싱크**에서 **오디오 받기**를 켭니다.
 - 켠 뒤 3분 동안 다른 장치에서 이 PC가 오디오 수신기로 검색됩니다. 휴대폰에서 페어링하고 연결하세요. 이미 페어링한 장치는 도구가 켜져 있는 동안 나중에도 연결할 수 있습니다.
@@ -608,9 +608,9 @@ flowchart LR
 
 ## LE Audio 싱크 {#le-audio-sink}
 
-휴대폰이나 다른 PC가 LE Audio로 BlueCaster에 보낸 오디오를 Windows 출력 장치에서 재생합니다.
+휴대폰이나 다른 PC가 LE Audio로 BlueCaster에 보낸 오디오를 선택한 출력 장치에서 재생합니다.
 
-- LE Audio를 지원하는 어댑터가 필요하며([LE Audio](usage#le-audio) 참조), **LE Audio**가 켜져 있어야 합니다.
+- LE Audio를 지원하는 어댑터가 필요합니다([LE Audio](usage#le-audio) 참조). **도구 > 주변 장치**에서 Windows와의 공유가 설정된 동안에는 이 도구를 사용할 수 없습니다.
 - **도구 > 도구 선택**에서 **LE Audio 싱크**를 켭니다. 그런 다음 **도구 > LE Audio 싱크**에서 **오디오 받기**를 켭니다.
 - 휴대폰에서 **BlueCaster**와 페어링하세요. 도구가 켜져 있는 동안 이 PC가 계속 검색됩니다.
 - 코덱은 LC3이며 최대 48 kHz 스테레오입니다. 휴대폰에서 PC의 마이크를 쓸 수는 없습니다.

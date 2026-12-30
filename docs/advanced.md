@@ -545,7 +545,7 @@ Notes:
 
 ## A2DP Sink {#a2dp-sink}
 
-A phone or another PC streams to BlueCaster, and the audio plays on a Windows output.
+A phone or another PC streams to BlueCaster, and the audio plays on the output device you choose.
 
 - Open **Tools > Choose tools** and turn on **A2DP sink**. Then turn on **Receive audio** in **Tools > A2DP sink**.
 - For 3 minutes, other devices find the PC as an audio receiver. Pair and connect from the phone. A device that paired before can connect later while the tool is on.
@@ -607,9 +607,9 @@ From the command line: add `--sink-adapter <instance ID>` to `--a2dp-sink`. The 
 
 ## LE Audio Sink {#le-audio-sink}
 
-A phone or another PC streams to BlueCaster over LE Audio, and the audio plays on a Windows output.
+A phone or another PC streams to BlueCaster over LE Audio, and the audio plays on the output device you choose.
 
-- The adapter must support LE Audio (see [LE Audio](usage#le-audio)), and **LE Audio** must be on.
+- The adapter must support LE Audio (see [LE Audio](usage#le-audio)). The tool cannot run while sharing with Windows is set up in **Tools > Peripherals**.
 - Open **Tools > Choose tools** and turn on **LE Audio sink**. Then turn on **Receive audio** in **Tools > LE Audio sink**.
 - On the phone, pair with **BlueCaster**. The PC stays discoverable while the tool is on.
 - The codec is LC3, up to 48 kHz stereo. The phone can't use the PC's microphone.
