@@ -21,6 +21,7 @@ const ADAPTER: [u8; 6] = [0x00, 0xA2, 0xD0, 0, 0, 0x11];
 const OTHER_ADAPTER: [u8; 6] = [0x00, 0xA2, 0xD0, 0, 0, 0x12];
 const FIRST: [u8; 6] = [0x00, 0xA2, 0xD0, 0, 0, 0x21];
 const SECOND: [u8; 6] = [0x00, 0xA2, 0xD0, 0, 0, 0x22];
+const THIRD: [u8; 6] = [0x00, 0xA2, 0xD0, 0, 0, 0x24];
 const FROM_WINDOWS: [u8; 6] = [0x00, 0xA2, 0xD0, 0, 0, 0x23];
 
 /// A controller that answers every command
@@ -345,7 +346,7 @@ fn a_forgotten_device_does_not_come_back_with_another_adapter() {
     let others = link_keys::adapter_file(&files.keys, &OTHER_ADAPTER);
 
     let forgets: [fn(&BtHost) -> bool; 2] = [|h| h.forget_link_key(FIRST), |h| h.forget_le_bond(FROM_WINDOWS)];
-    for forget in forgets {
+    for (forget, new) in forgets.into_iter().zip([SECOND, THIRD]) {
         let host = start(&files);
         std::thread::scope(|s| {
             let slow = std::thread::Builder::new().name(SLOW_READER.into());
@@ -356,13 +357,13 @@ fn a_forgotten_device_does_not_come_back_with_another_adapter() {
             let next = start_on(&files, OTHER_ADAPTER);
             assert!(forgets.join().unwrap());
             // Its next change writes the whole file
-            assert!(next.store_link_key(SECOND, [2; 16], 4));
-            assert!(next.add_le_bond(SECOND, ImportedLeBond { identity_addr: SECOND, ..BOND }).is_some());
+            assert!(next.store_link_key(new, [2; 16], 4));
+            assert!(next.add_le_bond(new, ImportedLeBond { identity_addr: new, ..BOND }).is_some());
         });
     }
     assert_eq!((on_disk(&others, &FIRST), on_disk(&others, &SECOND)), (None, Some(2)));
     let left: Vec<_> = le_bond_file::read(&bonds).unwrap().iter().map(|b| b.addr).collect();
-    assert_eq!(left, [SECOND]);
+    assert_eq!(left, [SECOND, THIRD]);
 }
 
 const CHILD: &str = "BLUECASTER_CHECK_FAILED_FOLDER";
