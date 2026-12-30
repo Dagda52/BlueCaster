@@ -2,6 +2,7 @@
 //! test VM, also without a desktop (over SSH). README.md of the driver,
 //! "Testing in the VM", lists the commands.
 
+mod access;
 mod compare;
 mod ids;
 mod reader;
@@ -37,6 +38,7 @@ audio-check protected copy|digital|both <as compare>
 audio-check rate exclusive|shared event|timer <seconds> <ppm>
 audio-check status <seconds>
 audio-check misuse
+audio-check access
 audio-check write <seconds> [<rate>:<valid bits>[:<container bits>] [<ppm> [play]]]
 audio-check write-ends <seconds>
 audio-check abandon [write]
@@ -105,6 +107,7 @@ fn main() -> ExitCode {
         }
         ["status", seconds] => status(seconds.parse().map_err(|_| USAGE)?),
         ["misuse"] => reader::misuse(),
+        ["access"] => access::check(),
         ["write", seconds, rest @ ..] => {
             let format = Format::parse(rest.first().unwrap_or(&"48000:16:16")).filter(|f| !f.float).ok_or(USAGE)?;
             let ppm = rest.get(1).map_or(Ok(0.0), |ppm| ppm.parse()).map_err(|_| USAGE)?;

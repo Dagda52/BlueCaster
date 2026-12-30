@@ -44,10 +44,14 @@ const fn guid((a, b, c, d): (u32, u16, u16, [u8; 8])) -> GUID {
 
 static INTERFACE: GUID = guid(INTERFACE_GUID);
 static STATUS_INTERFACE: GUID = guid(STATUS_INTERFACE_GUID);
-/// The System class: Device Manager lists the child there when it shows
-/// hidden devices
-static CLASS_SYSTEM: GUID =
-    GUID { Data1: 0x4D36_E97D, Data2: 0xE325, Data3: 0x11CE, Data4: [0xBF, 0xC1, 0x08, 0x00, 0x2B, 0xE1, 0x03, 0x18] };
+/// Setup classes of the children, which nobody installs. If a class has an
+/// access list of its own, Windows takes that one instead of the driver's:
+/// the class System has one, and it lets everyone in. One class for each, so
+/// that neither can get the other's.
+static CLASS_AUDIO: GUID =
+    GUID { Data1: 0x1004_06E9, Data2: 0xFB7D, Data3: 0x49CC, Data4: [0xA3, 0x68, 0x4A, 0xDE, 0xC7, 0xDC, 0x4D, 0x9A] };
+static CLASS_STATUS: GUID =
+    GUID { Data1: 0xA7B8_4734, Data2: 0xFCF3, Data3: 0x4AC0, Data4: [0xA6, 0xCD, 0xBB, 0x32, 0xAE, 0xB1, 0x08, 0xAB] };
 /// SYSTEM and Administrators
 static SECURITY: [u16; 27] = utf16(b"D:P(A;;GA;;;SY)(A;;GA;;;BA)");
 /// These, and reading for whoever is signed in at this PC, also over Remote
@@ -307,9 +311,9 @@ unsafe fn create_device(parent: WDFDEVICE, kind: Child) -> Result<(), NTSTATUS> 
 /// # Safety
 /// `init` comes from WdfPdoInitAllocate, at PASSIVE_LEVEL.
 unsafe fn create_child(init: &mut PWDFDEVICE_INIT, kind: Child) -> Result<WDFDEVICE, NTSTATUS> {
-    let (id, security) = match kind {
-        Child::Audio => (string(&DEVICE_ID), string(&SECURITY)),
-        Child::Status => (string(&STATUS_DEVICE_ID), string(&STATUS_SECURITY)),
+    let (id, security, class) = match kind {
+        Child::Audio => (string(&DEVICE_ID), string(&SECURITY), &CLASS_AUDIO),
+        Child::Status => (string(&STATUS_DEVICE_ID), string(&STATUS_SECURITY), &CLASS_STATUS),
     };
     let instance = string(&INSTANCE_ID);
     let mut callbacks = WDF_PNPPOWER_EVENT_CALLBACKS {
@@ -335,7 +339,7 @@ unsafe fn create_child(init: &mut PWDFDEVICE_INIT, kind: Child) -> Result<WDFDEV
     unsafe {
         check(call_unsafe_wdf_function_binding!(WdfPdoInitAssignDeviceID, *init, &id))?;
         check(call_unsafe_wdf_function_binding!(WdfPdoInitAssignInstanceID, *init, &instance))?;
-        check(call_unsafe_wdf_function_binding!(WdfPdoInitAssignRawDevice, *init, &CLASS_SYSTEM))?;
+        check(call_unsafe_wdf_function_binding!(WdfPdoInitAssignRawDevice, *init, class))?;
         check(call_unsafe_wdf_function_binding!(WdfDeviceInitAssignSDDLString, *init, &security))?;
         call_unsafe_wdf_function_binding!(WdfDeviceInitSetCharacteristics, *init, FILE_DEVICE_SECURE_OPEN, 1);
         // The status has no queue of reads and no owner to keep
