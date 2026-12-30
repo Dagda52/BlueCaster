@@ -67,6 +67,8 @@ mod watch;
 
 #[cfg(target_os = "macos")]
 pub use devices::RecordingDevice;
+#[cfg(windows)]
+pub use devices::render_stable_ids;
 #[cfg(target_os = "linux")]
 pub use devices::{
     CaptureNode, OWN_DEVICE, OWN_DEVICE_NAME, OWN_MICROPHONE, OWN_MICROPHONE_NAME, capture_node, input_node,
@@ -80,7 +82,7 @@ pub use error::APP_CAPTURE_MIN_BUILD;
 pub use error::CaptureError;
 #[cfg(not(windows))]
 pub use info::EndpointRole;
-pub use info::{DeviceInfo, MixFormat};
+pub use info::{DeviceInfo, MixFormat, StableId};
 #[cfg(target_os = "linux")]
 pub use mixer::{app_streams, playing_apps};
 pub use mixer::{mixer_apps, set_mixer_app};
@@ -91,3 +93,10 @@ pub use notify::{DeviceWatch, watch_devices};
 pub use streams::PlayingApp;
 #[cfg(windows)]
 pub use win_sys::audio_policy::EndpointRole;
+
+/// The active output devices that have a stable ID beside their ID: none on
+/// this system, whose device IDs a driver update does not change
+#[cfg(not(windows))]
+pub fn render_stable_ids() -> Vec<StableId> {
+    Vec::new()
+}
