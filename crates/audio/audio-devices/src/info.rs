@@ -32,7 +32,7 @@ pub struct DeviceInfo {
     pub capture_is_default: bool,
 }
 
-/// An output device's ID beside the one a driver update does not change
+/// An audio device's ID beside the one a driver update does not change
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct StableId {
     /// [`DeviceInfo::id`]
