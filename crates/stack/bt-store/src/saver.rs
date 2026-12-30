@@ -333,6 +333,14 @@ pub fn settle() {
     drop(SHARED.wait_while(|s| !s.changes.is_empty() || !s.writing.is_empty()));
 }
 
+/// [`settle`] before the program ends because something in it is broken: the
+/// disk may be, too. False: not everything was written in that time.
+pub fn settle_within(limit: Duration) -> bool {
+    let waits = |s: &mut State| !s.changes.is_empty() || !s.writing.is_empty();
+    let waited = SHARED.moved.wait_timeout_while(SHARED.lock(), limit, waits);
+    !waited.unwrap_or_else(|e| e.into_inner()).1.timed_out()
+}
+
 /// Begins a change on the caller's thread, after the ones that wait for the
 /// disk or are being made
 fn begin(path: &Path, content: Content) -> Doing {
@@ -423,8 +431,10 @@ fn read_disk(path: &Path, disk: Disk, generation: u64) -> io::Result<Vec<u8>> {
     data
 }
 
-/// Reads the file while nobody writes it: `read` may write it itself
-pub(crate) fn alone<R>(path: &Path, read: impl FnOnce() -> R) -> R {
+/// Reads the file while nobody writes it: `read` may write it itself, but
+/// not through this crate, which would wait for itself. What waits for the
+/// disk is written after it.
+pub fn alone<R>(path: &Path, read: impl FnOnce() -> R) -> R {
     struct Reading<'a>(&'a Path);
     impl Drop for Reading<'_> {
         fn drop(&mut self) {
@@ -593,6 +603,18 @@ mod tests {
             std::thread::sleep(Duration::from_millis(50));
         }
         assert_eq!(get(), Some(vec![2]));
+        let _ = std::fs::remove_file(&file);
+    }
+
+    #[test]
+    fn a_program_that_must_end_waits_for_the_disk_only_so_long() {
+        let (file, saver) = (temp("within"), started());
+        let busy = BusyDisk::new(&saver);
+        save(Some(&saver), &file, vec![1], to_disk);
+        assert!(!settle_within(Duration::from_millis(20)));
+        drop(busy);
+        assert!(settle_within(Duration::from_secs(10)));
+        assert_eq!(std::fs::read(&file).unwrap(), [1]);
         let _ = std::fs::remove_file(&file);
     }
 

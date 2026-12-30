@@ -73,6 +73,7 @@ pub use bt_api::tuning::{
     set_game_presentation_delay, set_le_side_names, set_mic_game_any_chip, set_realign_off, set_send_lead,
 };
 use bt_hci::{Controller, TransportKind, TransportSource, UsbNeeds};
+use bt_store::saver::Saver;
 use btstack_sys::{AclState, Remote, Stack};
 
 use app::{HostApp, Job, Setup};
@@ -354,6 +355,8 @@ pub struct BtHost {
     le: Arc<le::core::LeShared>,
     /// More headphones (developer mode): the further headphones' slots
     outputs: Arc<outputs::OutputsShared>,
+    /// Writes the pairing files; None: the BTstack thread does
+    saver: Option<Arc<Saver>>,
 }
 
 /// What this stack tells a USB transport; `voice` (HostConfig::voice): USB
@@ -397,6 +400,20 @@ static CHECK_FAILED_HOOK: std::sync::OnceLock<CheckFailedHook> = std::sync::Once
 
 pub fn set_check_failed_hook(hook: CheckFailedHook) {
     let _ = CHECK_FAILED_HOOK.set(hook);
+}
+
+/// How long the end of the process waits for the pairing files then
+const LAST_SAVE: Duration = Duration::from_secs(1);
+
+/// On the BTstack thread, which holds nothing of the saver's here
+fn check_failed(reason: &str) {
+    if !bt_store::saver::settle_within(LAST_SAVE) {
+        tracing::error!("the pairing files were not saved in time");
+    }
+    // A crash report that names the check
+    if let Some(hook) = CHECK_FAILED_HOOK.get() {
+        hook(reason);
+    }
 }
 
 fn exe_dir() -> PathBuf {
@@ -466,6 +483,12 @@ impl BtHost {
                 media::clamp_media_payload_limit(config.media_payload_limit as u32) as u32
             ),
         });
+        let saver = Saver::start()
+            .map_err(|e| {
+                tracing::warn!("no thread to save the pairing files ({e}), audio may stop while they are saved")
+            })
+            .ok()
+            .map(Arc::new);
         let (jobs_tx, jobs_rx) = mpsc::channel::<Job>();
         let (events_tx, events_rx) = mpsc::channel::<HostEvent>();
         let (remote_tx, remote_rx) = mpsc::channel::<(Remote, MediaSink)>();
@@ -511,6 +534,7 @@ impl BtHost {
             let outputs_app = outputs_shared.clone();
             let le_events = events_tx.clone();
             let hid_events = events_tx.clone();
+            let saver = saver.clone();
             std::thread::Builder::new()
                 .name("bt-runloop".into())
                 .spawn(move || {
@@ -551,10 +575,8 @@ impl BtHost {
                         a2dp,
                     } = config;
                     let failed_shared = shared.clone();
-                    // A failed BTstack check: a crash report that names it
-                    if let Some(hook) = CHECK_FAILED_HOOK.get() {
-                        btstack_sys::on_check_failed(*hook);
-                    }
+                    btstack_sys::on_check_failed(check_failed);
+                    let app_saver = saver.clone();
                     let result = btstack_sys::run(move |stack, remote| {
                         // LE Audio, keyboards and mice, or the LE keys of
                         // classic devices (SM): the controller's LE support
@@ -570,7 +592,8 @@ impl BtHost {
                         if hid.is_some() && le_audio.is_none() && !asha {
                             stack.set_address_resolution_hidden(false);
                         }
-                        let hid_engine = hid::HidEngine::new(hid.as_ref(), hid_counters_app, hid_events);
+                        let hid_engine =
+                            hid::HidEngine::new(hid.as_ref(), hid_counters_app, hid_events, app_saver.clone());
                         // HFP audio: HCI init's SCO commands (flow control,
                         // erroneous data reporting) only for a stack with voice
                         if voice {
@@ -602,6 +625,7 @@ impl BtHost {
                                 hid.as_ref().map(|_| hid_engine.clone()),
                             );
                             core.capture = capture.clone();
+                            core.saver = app_saver.clone();
                             core
                         });
                         capture.reset_tracking();
@@ -618,6 +642,7 @@ impl BtHost {
                             controller,
                             shared_radio,
                             link_key_file,
+                            saver: app_saver,
                             firmware_dir: folder,
                             realtek_pid: if controller.is_adapter() { realtek_pid } else { 0 },
                             realtek_files,
@@ -678,6 +703,11 @@ impl BtHost {
                     if result.is_err() {
                         failed_shared.update(|s| s.init_done = Some(Err(InitFailure::Busy)));
                     }
+                    // The stores are gone: nothing is handed over any more.
+                    // Here too, as nobody may wait for this thread by now.
+                    if let Some(saver) = saver {
+                        saver.finish();
+                    }
                     tracing::info!("BTstack run loop exited");
                 })
                 .map_err(|_| InitFailure::Failed)?
@@ -711,6 +741,7 @@ impl BtHost {
             hid_sink,
             le: le_shared,
             outputs: outputs_shared,
+            saver,
         };
         Ok(host)
     }
@@ -2321,14 +2352,34 @@ impl BtHost {
         // Without LE Audio the LE keys derived from the link key go with it
         // (with it they are the LE Audio device's bond, forgotten there)
         let le_keys_too = !self.le_on;
-        self.call(Duration::from_secs(2), move |app, s| {
-            s.drop_link_key(&addr);
-            app.forget_link_key_in_other_files(&addr);
+        self.forget_link_key_and(addr, move |s| {
             if le_keys_too {
                 s.delete_le_keys_of_classic(&addr);
             }
         })
-        .is_some()
+    }
+
+    /// Drops the link key and does `more` on the BTstack thread, then drops
+    /// the key from the other adapters' files on this one
+    fn forget_link_key_and(&self, addr: [u8; 6], more: impl FnOnce(&Stack) + Send + 'static) -> bool {
+        let files = self.call(Duration::from_secs(2), move |app, s| {
+            s.drop_link_key(&addr);
+            more(s);
+            app.link_key_files()
+        });
+        if let Some(Some(files)) = &files {
+            files.forget_link_key_in_others(&addr);
+        }
+        self.wait_saved();
+        files.is_some()
+    }
+
+    /// The pairing files are on the disk after this. For the calls that
+    /// change them for a user, on the caller's thread.
+    fn wait_saved(&self) {
+        if let Some(saver) = &self.saver {
+            saver.wait();
+        }
     }
 
     /// Takes the pairing keys of `addr` out of the running stack, the
@@ -2338,7 +2389,7 @@ impl BtHost {
     /// other adapters' keys of the device stay (they may still work there).
     /// None when the stack did not answer.
     pub fn take_pairing(&self, addr: [u8; 6], classic: bool, le: bool) -> Option<PairingBackup> {
-        self.call(Duration::from_secs(2), move |app, s| {
+        let taken = self.call(Duration::from_secs(2), move |app, s| {
             let link_key = if classic { s.link_key(&addr) } else { None };
             if link_key.is_some() {
                 s.drop_link_key(&addr);
@@ -2354,7 +2405,9 @@ impl BtHost {
                 le_bonds.len()
             );
             PairingBackup { addr, adapter: app.adapter_address(), link_key, le_bonds }
-        })
+        });
+        self.wait_saved();
+        taken
     }
 
     /// Puts back what [`BtHost::take_pairing`] took, where the device has
@@ -2363,7 +2416,7 @@ impl BtHost {
     /// answer, or it runs another adapter): the caller keeps the backup.
     pub fn restore_pairing(&self, backup: &PairingBackup) -> Option<usize> {
         let backup = backup.clone();
-        self.call(Duration::from_secs(2), move |app, s| {
+        let back = self.call(Duration::from_secs(2), move |app, s| {
             if backup.adapter.is_some() && app.adapter_address() != backup.adapter {
                 tracing::warn!("pairing of {}: another adapter runs now, not put back", addr_str(&backup.addr));
                 return None;
@@ -2380,8 +2433,9 @@ impl BtHost {
             }
             tracing::info!("pairing of {}: {back} key(s) put back", addr_str(&backup.addr));
             Some(back)
-        })
-        .flatten()
+        });
+        self.wait_saved();
+        back.flatten()
     }
 
     /// Drops the LE bond of the identity `addr` (and the SIRK kept with it)
@@ -2389,9 +2443,9 @@ impl BtHost {
     /// stack with LE holds the bonds: the caller edits the files
     /// ([`le_bond_file::forget`], [`le_forget_stored_sirk`]).
     pub fn forget_le_bond(&self, addr: [u8; 6]) -> bool {
-        self.call(Duration::from_secs(2), move |app, s| {
+        let files = self.call(Duration::from_secs(2), move |app, s| {
             if !s.le_initialized() {
-                return false;
+                return None;
             }
             let entries: Vec<_> = (0..s.le_device_db_max_count())
                 .filter_map(|i| s.le_device_db_info(i))
@@ -2400,31 +2454,33 @@ impl BtHost {
             for e in &entries {
                 s.le_delete_bonding(e.addr_type, &e.addr);
             }
-            app.forget_le_bond_in_other_files(&addr);
             if let Some(le) = app.le.as_mut().filter(|le| le.initialized()) {
                 le.run(s, |ctx| le::modules::csip::forget_stored(ctx, addr));
             }
-            true
-        })
-        .unwrap_or(false)
+            Some(app.le_bond_files())
+        });
+        let Some(files) = files.flatten() else { return false };
+        if let Some(files) = files {
+            files.forget_le_bond_in_others(&addr);
+        }
+        self.wait_saved();
+        true
     }
 
     /// Drops `addr`'s link key alone from the running stack and its file
     /// (one from an LE pairing, issue #86). False when the stack did not
     /// answer.
     pub fn forget_link_key_only(&self, addr: [u8; 6]) -> bool {
-        self.call(Duration::from_secs(2), move |app, s| {
-            s.drop_link_key(&addr);
-            app.forget_link_key_in_other_files(&addr);
-        })
-        .is_some()
+        self.forget_link_key_and(addr, |_| {})
     }
 
     /// Stores a link key in the running stack and its file (one taken from
     /// Windows): the device connects with it from then on. False when the
     /// stack did not answer.
     pub fn store_link_key(&self, addr: [u8; 6], key: [u8; 16], key_type: i32) -> bool {
-        self.call(Duration::from_secs(2), move |_, s| s.store_link_key(&addr, &key, key_type)).is_some()
+        let stored = self.call(Duration::from_secs(2), move |_, s| s.store_link_key(&addr, &key, key_type));
+        self.wait_saved();
+        stored.is_some()
     }
 
     /// The LE keys of the classic device `addr` (derived from its link key,
@@ -2438,7 +2494,9 @@ impl BtHost {
     /// (see [`le_import`] while LE is off); None when the stack did not
     /// answer
     pub fn add_le_bond(&self, classic: [u8; 6], bond: ImportedLeBond) -> Option<LeBondAdded> {
-        self.call(Duration::from_secs(2), move |_, s| s.add_le_bond_of_classic(&classic, &bond))
+        let added = self.call(Duration::from_secs(2), move |_, s| s.add_le_bond_of_classic(&classic, &bond));
+        self.wait_saved();
+        added
     }
 
     /// The service records `addr` lists in SDP, asked over the link the
@@ -2953,6 +3011,9 @@ impl BtHost {
             tracing::info!("the BTstack thread is still closing the Bluetooth adapter");
         } else {
             tracing::error!("the BTstack thread did not end");
+        }
+        if let Some(saver) = &self.saver {
+            saver.finish();
         }
         self.shared.update(|s| {
             s.hci_ready = false;

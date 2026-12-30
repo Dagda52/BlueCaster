@@ -200,9 +200,12 @@ pub fn create(config: &Path, dest: &Path, pairings: bool) -> Result<BackupInfo, 
             && !data.is_empty()
             && !crate::system::dpapi::is_encrypted(&data)
         {
-            // An older plain-text file: reading it encrypts it on disk
-            let _ = crate::system::dpapi::read_secret(&p);
-            data = std::fs::read(&p).unwrap_or_default();
+            // An older plain-text file: reading it encrypts it on disk. A
+            // running stack may write a newer one, which must stay.
+            data = bt_store::saver::alone(&p, || {
+                let _ = crate::system::dpapi::read_secret(&p);
+                std::fs::read(&p).unwrap_or_default()
+            });
             if !crate::system::dpapi::is_encrypted(&data) {
                 left_out += 1;
                 continue;

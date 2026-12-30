@@ -371,7 +371,11 @@ fn set_refused(shared: &Path, addr: &[u8; 6], on: bool, saver: Option<&Arc<Saver
 /// them; without an adapter in the shared file alone
 pub fn store_for_adapter(file: &Path, local: Option<&[u8; 6]>, addr: &[u8; 6], key: &[u8; 16], key_type: i32) {
     match local {
-        Some(l) => FileLinkKeyStore::open_for_adapter(file, l).put(addr, key, key_type),
+        Some(l) => {
+            // Dropped last, which waits for the disk
+            let saver = Saver::running();
+            FileLinkKeyStore::open_for_adapter(file, l).saved_by(saver.clone()).put(addr, key, key_type);
+        }
         None => store(file, addr, key, key_type),
     }
 }

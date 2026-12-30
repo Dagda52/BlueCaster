@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 
 use bt_api::store::LinkKeyStore;
 use bt_store::link_keys::{self, FileLinkKeyStore};
-use bt_store::saver::Saver;
+use bt_store::saver::{self, Saver};
 use bt_store::secret_files::{self, SecretFiles};
 
 const ADAPTER: [u8; 6] = [0xA1; 6];
@@ -20,12 +20,15 @@ const SECOND: [u8; 6] = [2; 6];
 /// As the platform layers do it: every writer of a file has the same
 /// temporary one
 fn to_disk(path: &Path, data: &[u8]) -> io::Result<()> {
+    std::thread::sleep(Duration::from_millis(SLOW_WRITES.load(Ordering::Relaxed)));
     let tmp = path.with_extension("tmp");
     std::fs::write(&tmp, data)?;
     std::thread::sleep(Duration::from_micros(300));
     std::fs::rename(&tmp, path)
 }
 
+/// How long every write takes, in milliseconds
+static SLOW_WRITES: AtomicU64 = AtomicU64::new(0);
 /// How long every read of the disk takes, in milliseconds
 static SLOW_READS: AtomicU64 = AtomicU64::new(0);
 /// How long the next read of an unencrypted file takes to encrypt it
@@ -282,4 +285,63 @@ fn encrypting_an_old_file_loses_no_new_key() {
         });
         assert_eq!((read(&file), on_disk(&file)), (vec![(FIRST, 1), (SECOND, 2)], vec![(FIRST, 1), (SECOND, 2)]));
     }
+}
+
+/// A backup encrypts the file of an old version while a stack stores a key
+#[test]
+fn a_backup_that_encrypts_an_old_file_loses_no_new_key() {
+    let _turn = turn();
+    let folder = Folder::new("backup-old-file");
+    let file = folder.keys();
+    let saver = Arc::new(Saver::start().unwrap());
+    std::fs::write(&file, format!("01-01-01-01-01-01 {} 4\n", "01".repeat(16))).unwrap();
+    // The stack read it as it was: it is a plain file again by now
+    let mut own = FileLinkKeyStore::open(&file).saved_by(Some(saver.clone()));
+    std::fs::write(&file, format!("01-01-01-01-01-01 {} 4\n", "01".repeat(16))).unwrap();
+    SLOW_ENCRYPTION.store(200, Ordering::Relaxed);
+    std::thread::scope(|s| {
+        s.spawn(|| saver::alone(&file, || from_disk(&file)));
+        while SLOW_ENCRYPTION.load(Ordering::Relaxed) != 0 {
+            std::thread::yield_now();
+        }
+        // The stack's thread does not wait for the backup
+        assert!(time_of(|| own.put(&SECOND, &[2; 16], 4)) < Duration::from_millis(100));
+    });
+    saver.wait();
+    assert_eq!((read(&file), on_disk(&file)), (vec![(FIRST, 1), (SECOND, 2)], vec![(FIRST, 1), (SECOND, 2)]));
+}
+
+/// Windows' keys are taken for an adapter while the stack of another one
+/// stores a key
+#[test]
+fn a_key_stored_while_others_are_imported_waits_for_no_write() {
+    let _turn = turn();
+    let folder = Folder::new("key-while-importing");
+    let shared = folder.keys();
+    let other = [0xB2; 6];
+    link_keys::store_for_adapter(&shared, Some(&other), &SECOND, &[2; 16], 4);
+    let saver = Arc::new(Saver::start().unwrap());
+    let mut own = FileLinkKeyStore::open_for_adapter(&shared, &ADAPTER).saved_by(Some(saver.clone()));
+    SLOW_WRITES.store(SLOW, Ordering::Relaxed);
+    let mut longest = Duration::ZERO;
+    std::thread::scope(|s| {
+        let imports = s.spawn(|| link_keys::store_for_adapter(&shared, Some(&other), &SECOND, &[3; 16], 4));
+        // Not until it is done: it waits for these as well
+        for key in 1..=15 {
+            longest = longest.max(time_of(|| own.put(&FIRST, &[key; 16], 4)));
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        imports.join().unwrap();
+        own.put(&FIRST, &[0; 16], 4);
+        saver.wait();
+    });
+    SLOW_WRITES.store(0, Ordering::Relaxed);
+    assert!(longest < AT_ONCE, "{longest:?}");
+    let sorted = |file: &Path| {
+        let mut keys = on_disk(file);
+        keys.sort();
+        keys
+    };
+    assert_eq!(sorted(&shared), [(FIRST, 0), (SECOND, 3)]);
+    assert_eq!(sorted(&link_keys::adapter_file(&shared, &other)), [(SECOND, 3)]);
 }
