@@ -116,6 +116,34 @@ jobs:
             } |
             Select-String -Pattern '\bunsafe\s*(\{|fn|impl|extern)' -List
           if ($bad) { $bad | ForEach-Object { Write-Host $_ }; exit 1 }
+      # The window on the runner's desktop, beside a core that streams. The
+      # runner has no graphics card: Windows draws with the CPU (WARP)
+      - name: bluecaster-core, the emulated headphones and the window
+        if: matrix.arch == 'x64'
+        shell: bash
+        run: |
+          cargo build --locked -p bluecaster-core-exe -p bluecaster-emu -p bluecaster-emu-headset -p bluecaster-emu-test
+          # ui-shot: the case window-picture needs it
+          cargo build --locked -p bluecaster-ui --features ui-shot
+          # Away from bluecaster-core, or the window would start that one
+          mkdir window
+          cp target/debug/bluecaster.exe window/
+      - name: bluecaster-emu-test window
+        if: matrix.arch == 'x64'
+        timeout-minutes: 10
+        shell: bash
+        run: >
+          target/debug/bluecaster-emu-test.exe "window/*"
+          --bluecaster target/debug/bluecaster-core.exe
+          --window window/bluecaster.exe
+          --out emu-out-window
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && matrix.arch == 'x64' }}
+        with:
+          name: emu-out-windows-window
+          path: emu-out-window
+          if-no-files-found: ignore
+          retention-days: 7
 
   licenses:
     # cargo-deny-action is a container action: Linux runners only
