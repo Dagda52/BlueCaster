@@ -307,7 +307,7 @@ pub const BUNDLE_NOT_ATTACHED: &str = "\u{26a0}\u{fe0f} Not attached yet";
 fn bundle_placeholder(name: &str) -> String {
     format!(
         "{BUNDLE_NOT_ATTACHED}: drag {name} into this box.\n\
-         The file's folder is open in File Explorer (check the taskbar).\n\
+         BlueCaster opened the file's folder. The folder window may be behind your browser.\n\
          If the upload fails or you'd rather keep the file private, email the file instead. \
          The address is on the maintainer's GitHub profile."
     )
@@ -347,7 +347,7 @@ pub struct ChipReport {
 /// The chip report's "What happens" field when the probe report did not
 /// fit in the link: the app put it on the clipboard (the form's own field
 /// stays empty, so GitHub asks for it)
-pub const CHIP_PROBE_PASTE_NOTE: &str = "(BlueCaster copied the probe report to the clipboard: paste it into \"Probe report\" above, or drag the probe-....json file from the Explorer window it opened.)\n\n";
+pub const CHIP_PROBE_PASTE_NOTE: &str = "(BlueCaster copied the probe report to the clipboard: paste it into \"Probe report\" above, or drag the probe-....json file from the folder that BlueCaster opened.)\n\n";
 
 /// Characters of the whole query of a chip report: GitHub refuses very long
 /// URLs (a bug report's info is cut at MAX_INFO_CHARS, plus the other fields)
@@ -458,13 +458,15 @@ pub fn device_report_url(r: &DeviceReport) -> String {
 /// per line, then the lines of its block indented below it ("State: ...",
 /// "Firmware: ...", bluecaster_core::diag::adapter_block). None when the
 /// info has no such line or nothing to tell. The line of an adapter that is
-/// no USB device starts with its `name` alone.
+/// no USB device starts with its `name` alone, and may end there.
 fn driver_text(info: &str, name: &str, vid: u16, pid: u16) -> Option<String> {
     let id = ipc::usb_id(vid, pid).map(|id| format!("[{id}]"));
-    let named = format!("{name}, ");
     let is_its = |l: &str| match &id {
         Some(id) => l.contains(id),
-        None => !name.is_empty() && l.trim_start().starts_with(&named),
+        None => {
+            let after = l.trim().strip_prefix(name).filter(|_| !name.is_empty());
+            after.is_some_and(|r| r.is_empty() || r.starts_with([',', ';']))
+        }
     };
     let indent = |l: &str| l.len() - l.trim_start().len();
     let mut lines = info.lines().skip_while(|l| !is_its(l));
@@ -653,6 +655,10 @@ mod tests {
         let bundle = get(&url, "bundle").unwrap();
         assert!(bundle.starts_with(BUNDLE_NOT_ATTACHED), "{bundle}");
         assert!(bundle.contains("bluecaster-diag-20261022_120000.zip"), "{bundle}");
+        // The same text goes out on every system
+        for text in [bundle.as_str(), CHIP_PROBE_PASTE_NOTE] {
+            assert!(!text.contains("Explorer") && !text.contains("taskbar"), "{text}");
+        }
         assert!(
             bundle.ends_with("email the file instead. The address is on the maintainer's GitHub profile."),
             "{bundle}"
@@ -774,6 +780,10 @@ mod tests {
                     Bluetooth adapter (hci0), b\n    State: enabled\n";
         assert_eq!(driver_text(info, "Bluetooth adapter (hci0)", 0, 0).as_deref(), Some("State: enabled"));
         assert_eq!(driver_text(info, "", 0, 0), None);
+        // A system that does not tell the driver
+        let info = "[Adapter]\n  Bluetooth adapter (hci0)\n    State: enabled\n";
+        assert_eq!(driver_text(info, "Bluetooth adapter (hci0)", 0, 0).as_deref(), Some("State: enabled"));
+        assert_eq!(driver_text(info, "Bluetooth adapter", 0, 0), None);
     }
 
     #[test]

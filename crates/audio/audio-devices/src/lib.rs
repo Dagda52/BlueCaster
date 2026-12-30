@@ -67,8 +67,6 @@ mod watch;
 
 #[cfg(target_os = "macos")]
 pub use devices::RecordingDevice;
-#[cfg(windows)]
-pub use devices::render_stable_ids;
 #[cfg(target_os = "linux")]
 pub use devices::{
     CaptureNode, OWN_DEVICE, OWN_DEVICE_NAME, OWN_MICROPHONE, OWN_MICROPHONE_NAME, capture_node, input_node,
@@ -77,6 +75,8 @@ pub use devices::{
     EndpointVolume, capture_devices, default_capture_device, default_render_device, mic_capture_active, mic_recorders,
     mix_format, mix_rate, paired_capture_device, render_devices, set_default_capture_device, set_default_render_device,
 };
+#[cfg(windows)]
+pub use devices::{capture_stable_ids, render_stable_ids};
 #[cfg(windows)]
 pub use error::APP_CAPTURE_MIN_BUILD;
 pub use error::CaptureError;
@@ -98,5 +98,11 @@ pub use win_sys::audio_policy::EndpointRole;
 /// this system, whose device IDs a driver update does not change
 #[cfg(not(windows))]
 pub fn render_stable_ids() -> Vec<StableId> {
+    Vec::new()
+}
+
+/// [`render_stable_ids`] of the active recording devices
+#[cfg(not(windows))]
+pub fn capture_stable_ids() -> Vec<StableId> {
     Vec::new()
 }

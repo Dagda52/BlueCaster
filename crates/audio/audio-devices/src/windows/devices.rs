@@ -99,8 +99,17 @@ pub fn render_devices() -> Result<Vec<DeviceInfo>, CaptureError> {
 /// 24H2, and Windows does not promise one for every endpoint since. An
 /// endpoint gets a new ID at every driver update; the stable ID stays.
 pub fn render_stable_ids() -> Vec<StableId> {
+    stable_ids(&Direction::Render)
+}
+
+/// [`render_stable_ids`] of the active capture endpoints
+pub fn capture_stable_ids() -> Vec<StableId> {
+    stable_ids(&Direction::Capture)
+}
+
+fn stable_ids(direction: &Direction) -> Vec<StableId> {
     let Ok(_com) = com() else { return Vec::new() };
-    let Ok(collection) = DeviceEnumerator::new().and_then(|e| e.get_device_collection(&Direction::Render)) else {
+    let Ok(collection) = DeviceEnumerator::new().and_then(|e| e.get_device_collection(direction)) else {
         return Vec::new();
     };
     let mut out = Vec::new();
@@ -108,11 +117,11 @@ pub fn render_stable_ids() -> Vec<StableId> {
     for device in &collection {
         let Ok(id) = device.and_then(|d| d.get_id()) else { continue };
         endpoints += 1;
-        if let Ok(Some(stable_id)) = audio_policy::render_stable_id(&id) {
+        if let Ok(Some(stable_id)) = audio_policy::endpoint_stable_id(&id) {
             out.push(StableId { id, stable_id });
         }
     }
-    tracing::debug!(target: LOG_TARGET, "audio devices: {} of {endpoints} render endpoints have a stable ID", out.len());
+    tracing::debug!(target: LOG_TARGET, "audio devices: {} of {endpoints} {direction} endpoints have a stable ID", out.len());
     out
 }
 
@@ -431,6 +440,12 @@ mod tests {
         assert_eq!(stable.len(), ids.len());
         let devices = render_devices().unwrap();
         assert!(ids.iter().all(|i| devices.iter().any(|d| d.id == i.id)));
+        // The recording devices, apart from the outputs
+        let inputs = capture_stable_ids();
+        let both: std::collections::HashSet<_> = ids.iter().chain(&inputs).map(|i| &i.stable_id).collect();
+        assert_eq!(both.len(), ids.len() + inputs.len());
+        let devices = capture_devices().unwrap();
+        assert!(inputs.iter().all(|i| devices.iter().any(|d| d.id == i.id)));
     }
 
     #[test]

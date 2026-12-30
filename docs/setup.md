@@ -269,7 +269,7 @@ Put files from linux-firmware, or files the log names, in the firmware folder.
 
 ### Choosing between several adapters {#choosing-between-several-adapters}
 
-BlueCaster uses the first adapter with WinUSB it finds. To use another one, press **Use this adapter** on its card on **Adapters**.
+If you chose one of several adapters in the **Setup Wizard**, BlueCaster uses that one. Otherwise, BlueCaster uses the first adapter with WinUSB it finds. To use another one, press **Use this adapter** on its card on **Adapters**.
 
 ### Broadcom details {#broadcom-details}
 

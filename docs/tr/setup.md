@@ -270,7 +270,7 @@ linux-firmware'den alınan dosyaları veya günlükte adı geçen dosyaları ür
 
 ### Birden çok bağdaştırıcı arasında seçim yapma {#choosing-between-several-adapters}
 
-BlueCaster, bulduğu ilk WinUSB bağdaştırıcısını kullanır. Başka bir bağdaştırıcıyı kullanmak için **Bağdaştırıcılar** ekranında o bağdaştırıcının kartındaki **Bu bağdaştırıcıyı kullan** düğmesine basın.
+**Kurulum sihirbazı**'nda birden çok bağdaştırıcı arasından birini seçtiyseniz BlueCaster o bağdaştırıcıyı kullanır. Aksi takdirde BlueCaster, bulduğu ilk WinUSB bağdaştırıcısını kullanır. Başka bir bağdaştırıcıyı kullanmak için **Bağdaştırıcılar** ekranında o bağdaştırıcının kartındaki **Bu bağdaştırıcıyı kullan** düğmesine basın.
 
 ### Broadcom ayrıntıları {#broadcom-details}
 

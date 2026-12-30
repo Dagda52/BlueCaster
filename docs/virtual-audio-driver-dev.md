@@ -308,15 +308,16 @@ the stable ID. Read it from the endpoint's property store, as `audio-check ids` 
 In the first three updates, each cable also kept its own volume. We did not check the
 volume in the other two.
 
-**BlueCaster's profiles keep the stable ID** beside the endpoint ID (`follow_outputs` in
-`crates/app/core/src/profiles.rs`). When an endpoint ID is gone, BlueCaster finds the
-device by its stable ID and saves the new endpoint ID. There are three limits:
+**BlueCaster's profiles store the stable ID** alongside the endpoint ID (`follow_outputs` in
+`crates/app/core/src/profiles.rs`). When an endpoint ID no longer exists, BlueCaster finds
+the device by its stable ID and saves the new endpoint ID. BlueCaster uses the same method
+(`follow_devices`) for the source of the last broadcast (`auracast_last.json`) and the PC
+audio link's microphone output (`settings.json`). There are two limits:
 
-- Following a device needs Windows 11 24H2 or later. Windows does not promise a stable ID
-  for every device.
+- Following a device requires Windows 11 24H2 or later. Even then, Windows does not
+  guarantee a stable ID for every device.
 - A BlueCaster version that stores stable IDs must have run at least once before the
   update.
-- The source of the last broadcast (`auracast_last.json`) does not follow its device yet.
 
 To test this with real cables, run the ignored test below before and after an update,
 with the same folder both times:
