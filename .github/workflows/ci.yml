@@ -448,6 +448,50 @@ jobs:
             emu-out
             emu-out-*
 
+  # The other roles on BTstack, which only Windows uses: links, several
+  # headphones, the receivers, LE Audio, broadcasts and hearing aids. Beside
+  # the short set, so that neither takes as long as the Linux job. Left to the
+  # next job: the rest of codecs and voice, stack, and the cases of hid and
+  # peer that need a debug build
+  emulator-pr-roles:
+    name: Emulator links and LE
+    if: github.event_name == 'pull_request'
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+      - name: Rust
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # The cache the full job saves after a merge; a PR only reads it
+          shared-key: emulator
+          add-job-id-key: false
+          save-if: false
+      - name: bluecaster_decode (decoder tool)
+        run: |
+          cmake -S tools/a2dp_decode -B build/a2dp_decode -A x64
+          cmake --build build/a2dp_decode --config Release
+      - name: bluecaster-core.exe
+        run: cargo build --release --locked -p bluecaster-core-exe
+      # The programs and suites as in the full job
+      - name: bluecaster-emu-test link, scan, multi, sink, receiver
+        run: |
+          cargo build --release --locked -p bluecaster-emu -p bluecaster-emu-headset -p bluecaster-emu-broadcast-sink -p bluecaster-sink -p bluecaster-emu-test
+          target/release/bluecaster-emu-test.exe "link/*" "scan/*" "multi/*" "sink/*" "receiver/*" --jobs 4 --decoder build/a2dp_decode/Release/bluecaster_decode.exe --out emu-out-rust
+      - name: bluecaster-emu-test le-audio, le-probe, auracast, le-pairing, asha
+        if: ${{ !cancelled() }}
+        run: |
+          cargo build --release --locked -p bluecaster-emu -p bluecaster-emu-headset -p bluecaster-emu-hearing-aid -p bluecaster-emu-le-headset -p bluecaster-emu-broadcast-sink -p bluecaster-lea-probe -p bluecaster-emu-test
+          target/release/bluecaster-emu-test.exe "le-audio/*" "le-probe/*" "auracast/*" "le-pairing/*" "asha/*" --jobs 4 --decoder build/a2dp_decode/Release/bluecaster_decode.exe --out emu-out-low-energy
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: emu-out-roles
+          path: emu-out-*
+
   emulator:
     name: Emulator end to end
     if: github.event_name != 'pull_request'
