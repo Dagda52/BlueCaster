@@ -402,7 +402,7 @@ Sous Linux, voici ce qui change par rapport à Windows :
 - **Source de sortie :** Choisissez **Sortie par défaut du système**, une sortie audio, une application ou le périphérique virtuel **BlueCaster**. Avec le périphérique virtuel, vous n'entendez le son que dans votre casque. Vous n'avez pas besoin de câble virtuel. La capture du son nécessite [PipeWire](setup#linux-sound).
 - **Volume :** **Synchro du volume Windows** s'appelle **Synchro du volume système**.
 - **Boutons du casque :** Les boutons contrôlent le lecteur multimédia en cours de lecture, ou le dernier utilisé. Le lecteur doit prendre en charge les commandes multimédias de votre bureau.
-- **Mises à jour :** Sous Linux, BlueCaster ne recherche pas les mises à jour. Pour le mettre à jour, compilez la nouvelle version, puis [installez ses paquets](setup#linux-package).
+- **Mises à jour :** BlueCaster vous signale les nouvelles versions, mais ne peut pas les installer. Téléchargez les nouveaux paquets sur la page des versions ou, s'il n'y en a pas pour votre système, compilez-les. Ensuite, [installez les paquets](setup#linux-package).
 - **Dossier des paramètres :** BlueCaster conserve ses paramètres dans `~/.config/bluecaster`.
 - **Pilotes :** Linux n'a besoin d'aucun pilote. BlueCaster n'affiche donc pas les boutons de pilote et ne peut pas importer les associations de Windows.
 - **Pas encore disponible :** Les raccourcis clavier, ainsi que l'utilisation du micro du casque depuis la fenêtre. Pour utiliser le micro, lancez BlueCaster en [ligne de commande](setup#linux-microphone).
@@ -421,7 +421,7 @@ Sur un Mac, voici ce qui change par rapport à Windows :
 - **Notifications :** macOS vous demande l'autorisation lorsque BlueCaster doit afficher sa première notification. Si vous refusez les notifications, les options correspondantes n'apparaissent pas dans les **Paramètres**. Vous pouvez modifier votre choix dans **Réglages Système > Notifications**.
 - **Source de sortie :** Choisissez **Sortie par défaut du système**, une sortie audio ou un périphérique virtuel. BlueCaster ne peut pas envoyer le son d'une seule application, ni celui d'un périphérique de sortie qui possède aussi un micro, comme un micro-casque USB.
 - **Volume :** **Synchro du volume Windows** s'appelle **Synchro du volume système**.
-- **Mises à jour :** Sous macOS, BlueCaster ne recherche pas les mises à jour. Pour le mettre à jour, remplacez l'application par la nouvelle version.
+- **Mises à jour :** BlueCaster vous signale les nouvelles versions, mais ne peut pas les installer. Téléchargez la nouvelle version sur la page des versions ou, s'il n'y en a pas pour macOS, [compilez-la](building#macos). Ensuite, remplacez l'ancienne application.
 - **Dossier des paramètres :** BlueCaster conserve ses paramètres dans `~/Library/Application Support/BlueCaster`.
 - **Pilotes :** macOS n'a besoin d'aucun pilote. BlueCaster n'affiche donc pas les boutons de pilote et ne peut pas importer les associations de Windows.
 - **Pas encore disponible :** L'envoi du son d'une seule application, ainsi que les boutons lecture/pause et de changement de piste du casque.
@@ -900,6 +900,7 @@ BlueCaster consulte les GitHub Releases pour trouver les nouvelles versions, au 
 - **Plus tard** laisse la mise à jour dans les Paramètres jusqu'à la sortie de la version suivante.
 - **Mettre à jour maintenant** télécharge la mise à jour signée. Si un appareil audio est connecté, BlueCaster attend sa déconnexion. BlueCaster installe ensuite la nouvelle version et redémarre automatiquement.
 - Une copie portable propose **Ouvrir la page de téléchargement** à la place.
+- Sous Linux et macOS, BlueCaster vous signale les nouvelles versions, mais ne peut pas les installer.
 
 ## Dépannage
 

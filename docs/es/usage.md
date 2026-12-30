@@ -402,7 +402,7 @@ En Linux cambia lo siguiente con respecto a Windows:
 - **Origen de salida:** Elija **Predeterminado del sistema**, un dispositivo de sonido, una aplicación o el dispositivo virtual **BlueCaster**. Con el dispositivo virtual, el sonido se oye solo en los auriculares. No necesita un cable virtual. Para capturar el sonido se necesita [PipeWire](setup#linux-sound).
 - **Volumen:** **Sincronizar volumen de Windows** se llama **Sincronizar volumen del sistema**.
 - **Botones de los auriculares:** Los botones controlan el reproductor que está sonando o el último que usó. El reproductor debe ser compatible con los controles multimedia de su escritorio.
-- **Actualizaciones:** En Linux, BlueCaster no busca actualizaciones. Para actualizarlo, compile la nueva versión e [instale sus paquetes](setup#linux-package).
+- **Actualizaciones:** BlueCaster avisa cuando hay una versión nueva, pero no puede instalarla. Descargue los paquetes nuevos desde la página de versiones o, si no los hay para su sistema, compílelos. Después, [instale los paquetes](setup#linux-package).
 - **Carpeta de configuración:** BlueCaster guarda su configuración en `~/.config/bluecaster`.
 - **Controladores:** Linux no necesita ningún controlador, así que BlueCaster no muestra los botones del controlador ni puede importar emparejamientos de Windows.
 - **Aún no disponible:** Los atajos de teclado y el uso del micrófono de los auriculares desde la ventana. Para usar el micrófono, inicie BlueCaster desde la [línea de comandos](setup#linux-microphone).
@@ -421,7 +421,7 @@ En un Mac cambia lo siguiente con respecto a Windows:
 - **Notificaciones:** macOS le pide permiso cuando BlueCaster va a mostrar la primera notificación. Si no permite las notificaciones, las opciones de notificación no aparecen en **Configuración**. Puede cambiar su elección en **Ajustes del Sistema > Notificaciones**.
 - **Origen de salida:** Elija **Predeterminado del sistema**, un dispositivo de sonido o un dispositivo virtual. BlueCaster no puede enviar el sonido de una sola aplicación ni el de un dispositivo de salida que también tenga micrófono, como unos auriculares USB con micrófono.
 - **Volumen:** **Sincronizar volumen de Windows** se llama **Sincronizar volumen del sistema**.
-- **Actualizaciones:** En macOS, BlueCaster no busca actualizaciones. Para actualizarlo, sustituya la aplicación por la nueva versión.
+- **Actualizaciones:** BlueCaster avisa cuando hay una versión nueva, pero no puede instalarla. Descargue la nueva versión desde la página de versiones o, si no la hay para macOS, [compílela](building#macos). Después, sustituya la aplicación anterior.
 - **Carpeta de configuración:** BlueCaster guarda su configuración en `~/Library/Application Support/BlueCaster`.
 - **Controladores:** macOS no necesita ningún controlador, así que BlueCaster no muestra los botones del controlador ni puede importar emparejamientos de Windows.
 - **Aún no disponible:** El envío del sonido de una sola aplicación y los botones de reproducción/pausa y de cambio de pista de los auriculares.
@@ -900,6 +900,7 @@ BlueCaster busca versiones nuevas en GitHub Releases, como máximo una vez al d�
 - **Más tarde** deja la actualización en Configuración hasta que salga la siguiente versión.
 - **Actualizar ahora** descarga la actualización firmada. Si hay un dispositivo de audio conectado, BlueCaster espera a que el dispositivo se desconecte. Después, BlueCaster instala la nueva versión y se reinicia automáticamente.
 - Una copia portable tiene en su lugar **Abrir la página de descarga**.
+- En Linux y macOS, BlueCaster avisa cuando hay una versión nueva, pero no puede instalarla.
 
 ## Solución de problemas
 

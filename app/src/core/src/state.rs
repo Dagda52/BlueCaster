@@ -2722,6 +2722,22 @@ fn connected_balloon(lang: &str, device: Option<&str>, stream: &StreamStatus) ->
     Some(BalloonRequest { title, text: lines.join("\n"), url: None })
 }
 
+/// The balloon of a newer release; a click opens its page. Without a file for
+/// this system it says what Settings says: which version, and to build it.
+fn update_balloon(lang: &str, u: &ipc::UpdateInfo, current: &str) -> BalloonRequest {
+    let tr = |key: &str, default: &str| bluecaster_core::messages::translate(lang, key, default);
+    let printf = bluecaster_core::messages::format_printf;
+    let text = if u.has_build {
+        let template = tr("update.balloon", "BlueCaster %s is available. Click here to open the download page.");
+        printf(&template, std::slice::from_ref(&u.version))
+    } else {
+        let version = tr("ui.settings.update_available", "Version %s is available (current: %s).");
+        let version = printf(&version, &[u.version.clone(), current.to_string()]);
+        format!("{version}\n{}", tr("ui.update.from_source", "To update, build the new version from source."))
+    };
+    BalloonRequest { title: tr("update.available_title", "Update Available"), text, url: Some(u.url.clone()) }
+}
+
 /// The battery level the tray icon shows as a number: while streaming, and
 /// only with Developer > Features > Battery level on the tray icon (the
 /// tooltip's battery line does not depend on it)
@@ -7440,14 +7456,7 @@ impl CoreState {
     /// opens its page (v1)
     fn announce_update(&self, u: &UpdateState) {
         let Some(a) = &u.available else { return };
-        let text = self
-            .tr("update.balloon", "BlueCaster %s is available. Click here to open the download page.")
-            .replacen("%s", &a.version, 1);
-        (self.balloon)(BalloonRequest {
-            title: self.tr("update.available_title", "Update Available"),
-            text,
-            url: Some(a.url.clone()),
-        });
+        (self.balloon)(update_balloon(&self.service.settings().language, a, &u.current_version));
     }
 
     // ---- Audio rates (flow) ------------------------------------------------
@@ -9418,6 +9427,7 @@ impl CoreState {
                     url: r.url,
                     prerelease: r.prerelease,
                     notes: r.notes,
+                    has_build: r.has_build,
                 });
                 let u = UpdateState { checking: false, available, current_version, error: None };
                 self.publish(Event::Update(u.clone()));
@@ -9979,6 +9989,31 @@ mod tests {
         let b = connected_balloon("ja", Some("WH-1000XM4"), &ldac).unwrap();
         assert_eq!(b.text, "バッテリー 80%\nLDAC\n990 kbps | 96 kHz | 24-bit | ABR");
         assert!(connected_balloon("en", Some("WH"), &StreamStatus::default()).is_none());
+    }
+
+    #[test]
+    fn the_update_balloon_says_how_to_get_it() {
+        let mut u = ipc::UpdateInfo {
+            version: "3.3.0".into(),
+            url: "https://example.com/v3.3.0".into(),
+            prerelease: false,
+            manifest_url: String::new(),
+            notes: String::new(),
+            has_build: true,
+        };
+        let b = update_balloon("en", &u, "3.2.0");
+        assert_eq!(b.title, "Update Available");
+        assert_eq!(b.text, "BlueCaster 3.3.0 is available. Click here to open the download page.");
+        assert_eq!(b.url.as_deref(), Some("https://example.com/v3.3.0"));
+        u.has_build = false;
+        let b = update_balloon("en", &u, "3.2.0");
+        assert_eq!(
+            b.text,
+            "Version 3.3.0 is available (current: 3.2.0).\nTo update, build the new version from source."
+        );
+        assert_eq!(b.url.as_deref(), Some("https://example.com/v3.3.0"));
+        let b = update_balloon("ja", &u, "3.2.0");
+        assert!(b.text.ends_with("\n更新するには、新しいバージョンをソースからビルドしてください。"), "{}", b.text);
     }
 
     #[test]

@@ -3163,6 +3163,10 @@ pub struct UpdateInfo {
     /// in-app notes); empty when it has none
     #[serde(default)]
     pub notes: String,
+    /// The release has a file for the core's system. Off Windows it may have
+    /// none, and the user has to build it.
+    #[serde(default)]
+    pub has_build: bool,
 }
 
 /// The whole state

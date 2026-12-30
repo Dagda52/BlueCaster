@@ -341,6 +341,44 @@ fn flyout(cx: &mut TestAppContext, language: &str, times: usize, all: &mut BTree
     }
 }
 
+/// A newer release where the app does not install it, in Settings and in its
+/// dialog, with a file for the system and without
+#[gpui_kit::test]
+fn an_update_to_get_by_hand(cx: &mut TestAppContext) {
+    let mut all = BTreeSet::new();
+    for (language, times) in ui_model::i18n::LANGUAGES.iter().map(|l| (l.0, 1)).chain([("de", 2)]) {
+        ui_model::i18n::for_tests::show(language, times);
+        for has_build in [true, false] {
+            let update: ipc::UpdateInfo = serde_json::from_value(json!({
+                "version": "10.10.10-beta.10.alpha.10", "url": "https://example.com", "prerelease": true,
+                "manifest_url": "", "has_build": has_build
+            }))
+            .unwrap();
+            for width in WIDTHS {
+                let place = format!("{language} x{times} {width} has_build={has_build}");
+                let mut s = state();
+                s["update"]["available"] = serde_json::to_value(&update).unwrap();
+                let (mut h, w) = open_with(cx, s, RouteName::Settings, width);
+                cx.update(|cx| crate::host::set_offers(OTHER_SYSTEM, cx));
+                cx.update(app::update_settings);
+                h.settle(cx);
+                assert!(h.on(cx, w, |window, _| window.try_find("open-download").is_some()), "{place}");
+                check(&mut h, cx, w, &format!("{place} settings"), &mut all);
+                close(&mut h, cx, w);
+
+                let (mut h, w) = open(cx, RouteName::About, width);
+                cx.update(|cx| crate::host::set_offers(OTHER_SYSTEM, cx));
+                let u = update.clone();
+                h.on(cx, w, |window, cx| crate::screens::status::open_update_dialog(u, "3.2.0".into(), window, cx));
+                assert!(h.on(cx, w, |window, cx| window.has_active_dialog(cx)), "{place}");
+                check(&mut h, cx, w, &format!("{place} dialog"), &mut all);
+                close(&mut h, cx, w);
+            }
+        }
+    }
+    report(all);
+}
+
 /// Buttons not pressed: the first writes a file to the user's folder
 const NOT_PRESSED: [&str; 1] = ["measure-save"];
 

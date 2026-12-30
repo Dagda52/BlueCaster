@@ -401,7 +401,7 @@ On Linux, the following is different from Windows:
 - **Output Source:** Choose **System default**, a sound device, an app or the virtual device **BlueCaster**. With the virtual device, you hear the sound only in your headphones. You do not need a virtual cable. Capturing sound requires [PipeWire](setup#linux-sound).
 - **Volume:** **Windows Volume Sync** is called **System Volume Sync**.
 - **Headphone buttons:** The buttons control the media player that is playing, or the one you used last. The player must support your desktop's media controls.
-- **Updates:** BlueCaster does not check for updates on Linux. To update, build the new version, then [install its packages](setup#linux-package).
+- **Updates:** BlueCaster tells you about new versions but cannot install them. Download the new packages from the release page, or build them if there are none for your system. Then [install the packages](setup#linux-package).
 - **Settings folder:** BlueCaster keeps its settings in `~/.config/bluecaster`.
 - **Drivers:** Linux needs no driver, so BlueCaster has no driver buttons and cannot import pairings from Windows.
 - **Not available yet:** Shortcut keys, and using the headphones' microphone from the window. To use the microphone, run BlueCaster from the [command line](setup#linux-microphone).
@@ -420,7 +420,7 @@ On a Mac, the following is different from Windows:
 - **Notifications:** macOS asks for your permission the first time BlueCaster needs to show a notification. If you do not allow notifications, the notification options do not appear in **Settings**. You can change your choice in **System Settings > Notifications**.
 - **Output Source:** Choose **System default**, a sound device or a virtual device. BlueCaster cannot send the sound of a single app, or of an output device that also has a microphone, such as a USB headset.
 - **Volume:** **Windows Volume Sync** is called **System Volume Sync**.
-- **Updates:** BlueCaster does not check for updates on macOS. To update, replace the app with the new version.
+- **Updates:** BlueCaster tells you about new versions but cannot install them. Download the new version from the release page, or [build it](building#macos) if there is none for macOS. Then replace the app.
 - **Settings folder:** BlueCaster keeps its settings in `~/Library/Application Support/BlueCaster`.
 - **Drivers:** macOS needs no driver, so BlueCaster has no driver buttons and cannot import pairings from Windows.
 - **Not available yet:** Sending the sound of a single app, and the headphones' play/pause and track buttons.
@@ -899,6 +899,7 @@ BlueCaster checks GitHub Releases for new versions, at most once a day (**Settin
 - **Later** keeps the update in Settings until the next version comes out.
 - **Update now** downloads the signed update. If an audio device is connected, BlueCaster waits until the device disconnects. BlueCaster then installs the new version and restarts automatically.
 - A portable copy has **Open download page** instead.
+- On Linux and macOS, BlueCaster tells you about new versions but cannot install them.
 
 ## Troubleshooting
 
