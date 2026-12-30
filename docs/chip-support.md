@@ -62,7 +62,7 @@ Steps 1 to 3 below are for Windows. On Linux and macOS, you can also read the ch
 
 1. Build BlueCaster from source on [Linux](building#linux) or [macOS](building#macos).
 2. Make sure BlueCaster can open the adapter. You do not need to install a driver.
-   - **Linux:** Install the [udev rule](setup#linux-direct), then unplug the adapter and plug it back in. The Debian package already includes this rule. The tools always open the USB adapter directly, so the helper for the system's driver is not enough.
+   - **Linux:** Install the [udev rule](setup#linux-direct), then unplug the adapter and plug it back in. The `bluecaster-core` Debian package already includes this rule. The tools always open the USB adapter directly, so the helper for the system's driver is not enough.
    - **macOS:** If the system's Bluetooth is using the adapter, [turn off Bluetooth](setup#macos-adapter).
 3. In the BlueCaster window, turn on **Developer mode** and **Chip tools and unsupported adapters** as in step 1. Then continue with [step 2](#step-2-read-what-the-chip-says-chip-probe).
 

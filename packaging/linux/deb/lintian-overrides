@@ -1,3 +1,0 @@
-# The function names stay in the programs, for crash reports
-bluecaster: unstripped-binary-or-object [usr/bin/bluecaster-core]
-bluecaster: unstripped-binary-or-object [usr/libexec/bluecaster/bluecaster-hci-open]

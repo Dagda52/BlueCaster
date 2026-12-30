@@ -15,6 +15,8 @@ const PROCESS_QUERY_LIMITED_INFORMATION: u32 = 0x1000;
 const JOB_BASIC_PROCESS_ID_LIST: i32 = 3;
 const JOB_EXTENDED_LIMIT_INFORMATION: i32 = 9;
 const JOB_LIMIT_KILL_ON_JOB_CLOSE: u32 = 0x2000;
+/// Bytes that a program's output pipe has room for: the default is one page
+const LOG_PIPE: u32 = 1024 * 1024;
 /// Without a user interface: a question would hang the test
 const CRYPTPROTECT_UI_FORBIDDEN: u32 = 1;
 
@@ -63,6 +65,7 @@ unsafe extern "system" {
     fn OpenProcess(access: u32, inherit: i32, id: u32) -> RawHandle;
     fn TerminateProcess(process: RawHandle, exit_code: u32) -> i32;
     fn QueryFullProcessImageNameW(process: RawHandle, flags: u32, name: *mut u16, size: *mut u32) -> i32;
+    fn CreatePipe(read: *mut RawHandle, write: *mut RawHandle, attributes: *const c_void, size: u32) -> i32;
     fn PeekNamedPipe(
         pipe: RawHandle,
         buffer: *mut c_void,
@@ -97,6 +100,16 @@ unsafe extern "system" {
 
 fn check(result: i32) -> io::Result<()> {
     if result == 0 { Err(io::Error::last_os_error()) } else { Ok(()) }
+}
+
+/// A pipe for a program's output
+pub fn log_pipe() -> io::Result<(io::PipeReader, io::PipeWriter)> {
+    let (mut read, mut write) = (std::ptr::null_mut(), std::ptr::null_mut());
+    // SAFETY: both handles can be written; no attributes: neither is inherited
+    check(unsafe { CreatePipe(&mut read, &mut write, std::ptr::null(), LOG_PIPE) })?;
+    // SAFETY: two new handles that nothing else owns
+    let (read, write) = unsafe { (OwnedHandle::from_raw_handle(read), OwnedHandle::from_raw_handle(write)) };
+    Ok((read.into(), write.into()))
 }
 
 /// The processes of a case, with those they start themselves: a job that

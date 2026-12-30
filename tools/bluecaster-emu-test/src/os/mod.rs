@@ -15,6 +15,6 @@ pub use linux::{ActingAs, TURN_OFF, TURN_ON, is_root, switch, take_channel, term
 #[cfg(target_os = "linux")]
 pub use unix::interrupt;
 #[cfg(not(windows))]
-pub use unix::{Connection, Group, as_user, kill, read_secret, socket, terminate};
+pub use unix::{Connection, Group, as_user, kill, log_pipe, read_secret, socket, terminate};
 #[cfg(windows)]
-pub use windows::{Connection, Group, as_user, kill, read_secret, socket, terminate};
+pub use windows::{Connection, Group, as_user, kill, log_pipe, read_secret, socket, terminate};

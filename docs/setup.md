@@ -269,7 +269,7 @@ Put files from linux-firmware, or files the log names, in the firmware folder.
 
 ### Choosing between several adapters {#choosing-between-several-adapters}
 
-BlueCaster uses the first adapter with WinUSB it finds. To use another one, press **Use this adapter** on its card on **Adapters**.
+If you chose one of several adapters in the **Setup Wizard**, BlueCaster uses that one. Otherwise, BlueCaster uses the first adapter with WinUSB it finds. To use another one, press **Use this adapter** on its card on **Adapters**.
 
 ### Broadcom details {#broadcom-details}
 
@@ -308,9 +308,14 @@ Neither way has been tested with LE Audio on real adapters yet.
 {: .warning }
 While BlueCaster is using an adapter, the system's own Bluetooth cannot use that adapter. Keyboards, mice and other devices connected through that adapter are disconnected.
 
-### Setting up with a Debian package {#linux-package}
+### Installing the Debian packages {#linux-package}
 
-On Debian and Ubuntu, a package sets up both ways at once, so you can skip the manual steps below. There is no package to download yet, but you can build one:
+On Debian and Ubuntu, two packages install BlueCaster and set up both ways at once, so you can skip the manual steps below.
+
+- **`bluecaster`:** BlueCaster's window.
+- **`bluecaster-core`:** The program that plays the audio, and the adapter setup. The window needs this package.
+
+There are no packages to download yet, but you can build them:
 
 1. Install the [build requirements](building#linux) and cargo-about:
 
@@ -318,32 +323,34 @@ On Debian and Ubuntu, a package sets up both ways at once, so you can skip the m
    cargo install cargo-about --locked
    ```
 
-2. Build BlueCaster, then the package:
+2. Build BlueCaster, then the packages:
 
    ```bash
    cargo build --release --locked -p bluecaster-core-exe -p bluecaster-hci-open
+   cargo build --release --locked -p bluecaster-ui
    sh packaging/linux/build-deb.sh
    ```
 
-3. Install the package:
+3. Install the packages:
 
    ```bash
-   sudo apt install ./target/dist/bluecaster_*.deb
+   sudo apt install ./target/dist/bluecaster_*.deb ./target/dist/bluecaster-core_*.deb
    ```
 
 4. If your adapter was already plugged in, unplug it and plug it back in.
 
-You can now run `bluecaster-core` from any folder. The package does not include BlueCaster's window yet, so BlueCaster does not appear in the app menu.
+You can now open BlueCaster from the app menu. To use the command line, run `bluecaster-core` from any folder.
 
-- **Updates:** Build and install the new package. You do not need to run any script afterwards.
-- **Uninstalling:** Run `sudo apt remove bluecaster`. Your settings and pairings are kept.
+- **Without a desktop:** Install only the `bluecaster-core` package. BlueCaster then runs in the background or from the command line.
+- **Updates:** Build and install the new packages. You do not need to run any script afterwards.
+- **Uninstalling:** Run `sudo apt remove bluecaster bluecaster-core`. Your settings and pairings are kept.
 - **Earlier manual setup:** Remove the old files with `sudo rm -rf /usr/local/libexec/bluecaster /etc/udev/rules.d/60-bluecaster.rules`.
 
 ### Starting BlueCaster when you sign in {#linux-autostart}
 
-If you installed the package, BlueCaster can run in the background from the moment you sign in. Choose one of these methods:
+If you installed the packages, BlueCaster can run in the background from the moment you sign in. Choose one of these methods:
 
-- **From the BlueCaster window:** If you built the window, turn on **Settings > General > Start at sign-in**. If **Start in the tray** is also on, only the tray icon appears. On a desktop without a system tray, the window opens instead.
+- **From the BlueCaster window:** Turn on **Settings > General > Start at sign-in**. If **Start in the tray** is also on, only the tray icon appears. On a desktop without a system tray, the window opens instead.
 
 - **With systemd:** BlueCaster also restarts automatically after a crash.
 
@@ -353,11 +360,11 @@ If you installed the package, BlueCaster can run in the background from the mome
 
   To turn this off, run `systemctl --user disable --now bluecaster.service`.
 
-- **With your desktop's autostart:** Use this if your system does not have systemd.
+- **With your desktop's autostart:** Use this if you did not install the window and your system does not have systemd.
 
   ```bash
   mkdir -p ~/.config/autostart
-  cp /usr/share/applications/io.github.seiyafunaokajp.bluecaster.desktop ~/.config/autostart/BlueCaster.desktop
+  cp /usr/share/doc/bluecaster-core/examples/BlueCaster.desktop ~/.config/autostart/
   ```
 
   To turn this off, delete `BlueCaster.desktop` from that folder.
@@ -526,5 +533,5 @@ Turning off Bluetooth disconnects all Bluetooth devices from your Mac, including
 
 - **Menu bar:** BlueCaster has a menu bar item instead of a tray icon. The menu shows the connection status and the battery level. From the menu you can also connect or disconnect a device, change noise control, open BlueCaster and quit.
 - **Closing the window:** The audio continues and BlueCaster stays in the Dock. To stop BlueCaster, choose **Quit BlueCaster** or press Cmd+Q.
-- **Updates:** BlueCaster cannot update itself on macOS. Replace the app with the new version.
+- **Updates:** BlueCaster tells you about new versions but cannot install them. Download the new version from the release page, or [build it](building#macos) if there is none for macOS. Then replace the app.
 - **Not available yet:** Sending the sound of a single app, and the headphones' play/pause and track buttons.

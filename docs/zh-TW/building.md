@@ -89,6 +89,8 @@ target/release/bluecaster-emu-pipewire cargo test -p bluecaster-core --test pipe
 
 若要在命令列中使用，請執行 `target/release/bluecaster-core --cli`。如何設定介面卡的存取權限、如何選擇要傳送的聲音，請參閱 [安裝設定](setup#linux)。
 
+若要讓 BlueCaster 出現在應用程式選單中，請建置並安裝 [Debian 套件](setup#linux-package)。
+
 ## 在 macOS 上建置 {#macos}
 
 應用程式需要 macOS 14.6 以上版本。請先安裝 Xcode 命令列工具（`xcode-select --install`）與 Rust，再進行建置：
@@ -167,6 +169,7 @@ BlueCaster/
     ├── nrf5340-hci/        Firmware that turns an nRF5340 DK into an adapter for Auracast
     ├── sign-update/        Signs the installer for in-app updates
     ├── ui-shot/            Takes screenshots of the window's screens
+    ├── check_docs.py       Checks the links and the translations of docs/
     ├── check_lang.py       Checks the language files
     ├── check_layers.py     Checks the dependencies between the crate layers
     ├── check_lproj.py      Checks the permission texts of the macOS app
@@ -179,6 +182,7 @@ BlueCaster/
 cargo fmt --all --check
 cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
+python tools/check_docs.py
 python tools/check_lang.py
 python tools/check_layers.py
 python tools/check_lproj.py

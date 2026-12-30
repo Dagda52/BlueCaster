@@ -123,6 +123,27 @@ fn subscribing_does_not_wait_for_the_disk() {
     assert!(is_saved());
 }
 
+/// The services of a device are kept on the LE Audio thread as it connects,
+/// while others may play
+#[test]
+fn keeping_services_does_not_wait_for_the_disk() {
+    use_plain_files();
+    let folder = Folder::new("services-busy-disk");
+    let fake = Fake::new(Behaviour { le: true, ..paired() });
+    let audio = Some(LeAudio { bond_dir: Some(folder.0.clone()), ..LeAudio::default() });
+    let le = Some(LeSetup { files: BondFiles::default(), audio, asha: false, cross_keys: false });
+    let host = try_start(&fake, HostConfig { le, ..config() }).unwrap();
+    assert_eq!(host.add_le_bond(HEADPHONES, bond(EARBUD_KEY)), Some(LeBondAdded::Added));
+    let file = folder.0.join(bt_store::le_gatt_cache::FILE_NAME);
+    let kept = || bt_store::le_gatt_cache::service_uuids(&file, &bt_api::addr_str(&EARBUD));
+    let busy = BusyDisk::new(&folder);
+    host.le_connect_with_keys(ADDR, WAIT).unwrap();
+    assert!(kept().is_some_and(|k| !k.is_empty()) && !file.exists());
+    drop(busy);
+    drop(host);
+    assert!(file.exists() && kept().is_some());
+}
+
 /// Without LE Audio
 #[test]
 fn a_hearing_aid_is_connected_once_and_told_why_not() {
@@ -133,10 +154,15 @@ fn a_hearing_aid_is_connected_once_and_told_why_not() {
     assert_eq!(host.add_le_bond(HEADPHONES, bond(EARBUD_KEY)), Some(LeBondAdded::Added));
     let link = LeLinkParams { interval: 16, latency: 10, supervision_timeout: 100 };
     fake.world().earbud.fails = 1;
-    let (why, status) = host.le_connect_hearing_aid(ADDR, "", WAIT, link).unwrap_err();
+    let (why, status) = host.le_connect_hearing_aid(ADDR, "", WAIT, WAIT, link).unwrap_err();
     assert!(why.contains("(0x3e)") && status == 0x3E, "{why}");
     assert_eq!(fake.world().earbud.fails, 0);
-    let id = host.le_connect_hearing_aid(ADDR, "", WAIT, link).unwrap();
+    // Gone from the address it was seen at
+    fake.world().earbud.away = true;
+    let gone = host.le_connect_hearing_aid(ADDR, "", Duration::from_millis(300), WAIT, link);
+    assert_eq!(gone, Err((LE_NO_LINK.to_string(), 0)));
+    fake.world().earbud.away = false;
+    let id = host.le_connect_hearing_aid(ADDR, "", WAIT, WAIT, link).unwrap();
     assert!(host.asha_prepare_link(id) && host.asha_link_interval(id).is_some());
 
     assert!(!host.le_request_volume(3) && host.le_remote_volume().is_none());

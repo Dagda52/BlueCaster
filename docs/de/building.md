@@ -89,6 +89,8 @@ target/release/bluecaster-emu-pipewire cargo test -p bluecaster-core --test pipe
 
 Wenn Sie BlueCaster stattdessen über die Befehlszeile verwenden möchten, starten Sie `target/release/bluecaster-core --cli`. Die [Einrichtung](setup#linux) erklärt, wie Sie den Zugriff auf den Adapter einrichten und auswählen, was gesendet wird.
 
+Damit BlueCaster im App-Menü erscheint, bauen und installieren Sie die [Debian-Pakete](setup#linux-package).
+
 ## Unter macOS bauen {#macos}
 
 Die App benötigt macOS 14.6 oder neuer. Installieren Sie die Befehlszeilenwerkzeuge von Xcode (`xcode-select --install`) und Rust und bauen Sie dann:
@@ -167,6 +169,7 @@ BlueCaster/
     ├── nrf5340-hci/        Firmware that turns an nRF5340 DK into an adapter for Auracast
     ├── sign-update/        Signs the installer for in-app updates
     ├── ui-shot/            Takes screenshots of the window's screens
+    ├── check_docs.py       Checks the links and the translations of docs/
     ├── check_lang.py       Checks the language files
     ├── check_layers.py     Checks the dependencies between the crate layers
     ├── check_lproj.py      Checks the permission texts of the macOS app
@@ -179,6 +182,7 @@ BlueCaster/
 cargo fmt --all --check
 cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
+python tools/check_docs.py
 python tools/check_lang.py
 python tools/check_layers.py
 python tools/check_lproj.py

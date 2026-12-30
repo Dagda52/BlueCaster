@@ -33,7 +33,7 @@ use crate::theme::ActivePalette as _;
 /// Exit after no window has been open this long
 const HIDDEN_EXIT_AFTER: Duration = Duration::from_secs(180);
 /// The main window's size during the first-run setup (logical pixels)
-const SETUP_WIDTH: f32 = 760.;
+pub const SETUP_WIDTH: f32 = 760.;
 const SETUP_HEIGHT: f32 = 640.;
 const MAIN_WIDTH: f32 = 960.;
 const MAIN_HEIGHT: f32 = 640.;

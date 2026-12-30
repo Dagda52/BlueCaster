@@ -89,6 +89,8 @@ target/release/bluecaster-emu-pipewire cargo test -p bluecaster-core --test pipe
 
 명령줄에서 사용하려면 `target/release/bluecaster-core --cli`를 실행하세요. 어댑터 접근 설정과 보낼 소리 선택은 [설치 가이드](setup#linux)에서 설명합니다.
 
+앱 메뉴에 BlueCaster를 표시하려면 [Debian 패키지](setup#linux-package)를 빌드해서 설치하세요.
+
 ## macOS에서 빌드하기 {#macos}
 
 앱에는 macOS 14.6 이상이 필요합니다. Xcode 명령줄 도구(`xcode-select --install`)와 Rust를 설치한 다음 빌드하세요.
@@ -167,6 +169,7 @@ BlueCaster/
     ├── nrf5340-hci/        Firmware that turns an nRF5340 DK into an adapter for Auracast
     ├── sign-update/        Signs the installer for in-app updates
     ├── ui-shot/            Takes screenshots of the window's screens
+    ├── check_docs.py       Checks the links and the translations of docs/
     ├── check_lang.py       Checks the language files
     ├── check_layers.py     Checks the dependencies between the crate layers
     ├── check_lproj.py      Checks the permission texts of the macOS app
@@ -179,6 +182,7 @@ BlueCaster/
 cargo fmt --all --check
 cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
+python tools/check_docs.py
 python tools/check_lang.py
 python tools/check_layers.py
 python tools/check_lproj.py

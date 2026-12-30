@@ -68,6 +68,7 @@ use bt_chips::probe::ProbeReport;
 use bt_chips::{broadcom_voice, mtk_command, quirks};
 use bt_hci::{Controller, TransportKind, TransportSource};
 use bt_stack::{Canceller, Fault, LocalEndpoint, Refusal, Setup, Stack, StartError, Tuning, VoiceError};
+use bt_store::saver::Saver;
 use hid_types::HidCounters;
 use media_queue::LinkStats;
 
@@ -97,6 +98,7 @@ pub struct StackHost {
     shared: Arc<Shared>,
     keys: Keys,
     bonds: Bonds,
+    saver: Option<Arc<Saver>>,
     devices: Arc<le::Devices>,
     /// The LE Audio thread, which hearing aids, keyboards and mice need too.
     /// None: no LE devices are asked for, only classic devices' LE keys.
@@ -250,7 +252,13 @@ impl StackHost {
         let voice_over_usb = over_usb && voice || shares_radio && transport.carries_sco();
         let (events, events_out) = mpsc::channel();
         let shared = Arc::new(Shared::new(events.clone(), stats.clone()));
-        let keys = Keys::new(link_key_file);
+        let saver = Saver::start()
+            .map_err(|e| {
+                tracing::warn!("no thread to save the pairing files ({e}), audio may stop while they are saved")
+            })
+            .ok()
+            .map(Arc::new);
+        let keys = Keys::new(link_key_file, saver.clone());
         let le_audio = le.as_ref().is_some_and(|le| le.audio.is_some());
         let asha = le.as_ref().is_some_and(|le| le.asha);
         let hid_le = le.is_some() && hid.is_some();
@@ -267,13 +275,15 @@ impl StackHost {
             tracing::info!("LE keys: initializing (SM, bonds)");
         }
         let cross_keys = le.as_ref().is_some_and(|le| le.cross_keys);
-        let (bonds, audio) = le.map(|le| (Bonds::new(le.files, cross_keys), le.audio)).unwrap_or_default();
+        let (bonds, audio) =
+            le.map(|le| (Bonds::new(le.files, cross_keys, saver.clone()), le.audio)).unwrap_or_default();
         let (inputs, told) = mpsc::channel();
         let devices = Arc::<le::Devices>::default();
         let hid_counters = Arc::<HidCounters>::default();
         let hid = hid.map(|c| {
             let stores = (bonds.clone(), keys.clone());
-            hid::Keyboards::new(c, hid_counters.clone(), shared.clone(), stores, capture.clone(), devices.clone())
+            let (counters, saver) = (hid_counters.clone(), saver.clone());
+            hid::Keyboards::new(c, counters, shared.clone(), stores, saver, capture.clone(), devices.clone())
         });
         let setup = Setup {
             config: bt_stack::Config {
@@ -336,6 +346,7 @@ impl StackHost {
             let start = le_audio::Start {
                 stack: stack.clone(),
                 bonds: bonds.clone(),
+                saver: saver.clone(),
                 capture,
                 local_name,
                 media_keys: shared.media_keys.clone(),
@@ -361,6 +372,7 @@ impl StackHost {
             shared,
             keys,
             bonds,
+            saver,
             devices,
             voice: voice::Settings::new(voice),
             le_audio,
@@ -410,7 +422,10 @@ impl StackHost {
         if let Some(hid) = &self.hid {
             hid.join();
         }
-        self.bonds.wait_saved();
+        // The threads that change files are gone
+        if let Some(saver) = &self.saver {
+            saver.finish();
+        }
         self.shared.update(|s| s.end_stream());
         *lock(&self.last) = None;
     }

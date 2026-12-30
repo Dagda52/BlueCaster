@@ -258,12 +258,12 @@ jobs:
       - name: bluecaster-core
         run: cargo build --release --locked -p bluecaster-core-exe
       - name: bluecaster-emu-test codecs
-        # Emulated headphones. The last two capture what another program plays
-        # in a PipeWire session of the test's own
+        # Emulated headphones. sbc-system-sound and sbc-own-device capture what
+        # another program plays in a PipeWire session of the test's own
         run: |
           cargo build --release --locked -p bluecaster-emu -p bluecaster-emu-headset -p bluecaster-emu-test
-          target/release/bluecaster-emu-test codecs/sbc codecs/aac codecs/sbc-system-sound codecs/sbc-own-device \
-            --decoder build/a2dp_decode/bluecaster_decode --out emu-out-codecs
+          target/release/bluecaster-emu-test "codecs/*" \
+            --jobs 4 --decoder build/a2dp_decode/bluecaster_decode --out emu-out-codecs
       - name: bluecaster-emu-test b2b, receiver, le-probe
         # Two copies of the core on the virtual adapters, the measuring
         # receiver, which decodes what it has a library for, and the LE Audio
@@ -275,22 +275,20 @@ jobs:
           target/release/bluecaster-emu-test "b2b/*" "receiver/*" "le-probe/*" --out emu-out-b2b
       - name: bluecaster-emu-test link, scan, voice, le-audio, le-pairing, asha, stack
         # BlueCaster's own Bluetooth stack: the Windows jobs run these suites
-        # on BTstack, except stack. The case left out sometimes passes only
-        # when run again. So do some of codecs, multi and auracast
-        # (docs/emu-test-dev.md)
+        # on BTstack, except stack
         if: ${{ !cancelled() }}
         run: |
           cargo build --release --locked -p bluecaster-emu -p bluecaster-emu-headset -p bluecaster-emu-hearing-aid -p bluecaster-emu-le-headset -p bluecaster-emu-test
           cargo build --release --locked -p bt-stack-host --example host_smoke
           target/release/bluecaster-emu-test "link/*" "scan/*" "voice/*" "le-audio/*" "le-pairing/*" "asha/*" "stack/*" \
-            --except asha-new-address \
             --jobs 4 --decoder build/a2dp_decode/bluecaster_decode --out emu-out-roles
-      - name: bluecaster-emu-test sink
-        # The A2DP sink tool, with its child process on a second controller
+      - name: bluecaster-emu-test sink, multi, auracast
+        # The A2DP sink tool, with its child process on a second controller;
+        # several headphones at once; broadcasts
         if: ${{ !cancelled() }}
         run: |
           cargo build --release --locked -p bluecaster-emu -p bluecaster-emu-headset -p bluecaster-emu-broadcast-sink -p bluecaster-emu-test
-          target/release/bluecaster-emu-test "sink/*" \
+          target/release/bluecaster-emu-test "sink/*" "multi/*" "auracast/*" \
             --jobs 4 --decoder build/a2dp_decode/bluecaster_decode --out emu-out-sink
       - name: bluecaster-emu-test hid
         # Emulated keyboards and mice, one case at a time
@@ -377,6 +375,23 @@ jobs:
           --bluecaster target/debug/bluecaster-core
           --window window/bluecaster
           --out emu-out-window
+      - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
+        with:
+          tool: cargo-about@0.8.2
+      - name: Debian packages
+        # From the debug builds above: whether they can be built and installed,
+        # and the installed window finds the installed core
+        timeout-minutes: 15
+        run: |
+          sudo apt-get install -y desktop-file-utils appstream
+          desktop-file-validate packaging/linux/*.desktop
+          appstreamcli validate --no-net packaging/linux/*.metainfo.xml
+          cargo build --locked -p bluecaster-hci-open
+          sh packaging/linux/build-deb.sh --bin-dir target/debug
+          sudo apt-get install -y --no-install-recommends ./target/dist/*.deb
+          xvfb-run -a -s "-screen 0 1280x1024x24" \
+            target/debug/bluecaster-emu-test window/window-starts-core \
+            --bluecaster /usr/bin/bluecaster-core --window /usr/bin/bluecaster --out emu-out-window/installed
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:

@@ -270,7 +270,7 @@ Los archivos de linux-firmware, o los que indica el registro, van en la carpeta 
 
 ### Elegir entre varios adaptadores {#choosing-between-several-adapters}
 
-BlueCaster usa el primer adaptador con WinUSB que encuentra. Para usar otro, pulse **Usar este adaptador** en su tarjeta, en la pantalla **Adaptador**.
+Si eligió uno de varios adaptadores en el **Asistente de configuración**, BlueCaster usa ese. De lo contrario, BlueCaster usa el primer adaptador con WinUSB que encuentra. Para usar otro, pulse **Usar este adaptador** en su tarjeta, en la pantalla **Adaptador**.
 
 ### Detalles de Broadcom {#broadcom-details}
 
@@ -309,9 +309,14 @@ Ninguna de las dos formas se ha probado todavía con LE Audio en adaptadores rea
 {: .warning }
 Mientras BlueCaster usa un adaptador, el Bluetooth del sistema no puede usar ese adaptador. Los teclados, ratones y demás dispositivos conectados a través de ese adaptador se desconectan.
 
-### Preparar el equipo con un paquete Debian {#linux-package}
+### Instalar los paquetes Debian {#linux-package}
 
-En Debian y Ubuntu, un paquete prepara las dos formas a la vez, así que puede omitir los pasos manuales que siguen. Todavía no hay ningún paquete para descargar, pero puede crearlo usted:
+En Debian y Ubuntu, dos paquetes instalan BlueCaster y preparan las dos formas a la vez, así que puede omitir los pasos manuales que siguen.
+
+- **`bluecaster`:** La ventana de BlueCaster.
+- **`bluecaster-core`:** El programa que reproduce el audio, además de la preparación del adaptador. La ventana necesita este paquete.
+
+Todavía no hay paquetes para descargar, pero puede crearlos usted:
 
 1. Instale los [requisitos de compilación](building#linux) y cargo-about:
 
@@ -319,32 +324,34 @@ En Debian y Ubuntu, un paquete prepara las dos formas a la vez, así que puede o
    cargo install cargo-about --locked
    ```
 
-2. Compile BlueCaster y, después, cree el paquete:
+2. Compile BlueCaster y, después, cree los paquetes:
 
    ```bash
    cargo build --release --locked -p bluecaster-core-exe -p bluecaster-hci-open
+   cargo build --release --locked -p bluecaster-ui
    sh packaging/linux/build-deb.sh
    ```
 
-3. Instale el paquete:
+3. Instale los paquetes:
 
    ```bash
-   sudo apt install ./target/dist/bluecaster_*.deb
+   sudo apt install ./target/dist/bluecaster_*.deb ./target/dist/bluecaster-core_*.deb
    ```
 
 4. Si el adaptador ya estaba conectado, desconéctelo y vuelva a conectarlo.
 
-Ahora puede ejecutar `bluecaster-core` desde cualquier carpeta. El paquete todavía no incluye la ventana de BlueCaster, por lo que BlueCaster no aparece en el menú de aplicaciones.
+Ahora puede abrir BlueCaster desde el menú de aplicaciones. Para usar la línea de comandos, ejecute `bluecaster-core` desde cualquier carpeta.
 
-- **Actualizaciones:** Cree e instale el paquete nuevo. Después no hace falta ejecutar ningún script.
-- **Desinstalación:** Ejecute `sudo apt remove bluecaster`. Su configuración y sus emparejamientos se conservan.
+- **Sin escritorio:** Instale solo el paquete `bluecaster-core`. Así, BlueCaster se ejecuta en segundo plano o desde la línea de comandos.
+- **Actualizaciones:** Cree e instale los paquetes nuevos. No hace falta ejecutar ningún script al terminar.
+- **Desinstalación:** Ejecute `sudo apt remove bluecaster bluecaster-core`. Su configuración y sus emparejamientos se conservan.
 - **Instalación manual anterior:** Elimine los archivos antiguos con `sudo rm -rf /usr/local/libexec/bluecaster /etc/udev/rules.d/60-bluecaster.rules`.
 
 ### Iniciar BlueCaster al iniciar sesión {#linux-autostart}
 
-Si instaló el paquete, BlueCaster puede ejecutarse en segundo plano desde que inicia sesión. Elija uno de estos métodos:
+Si instaló los paquetes, BlueCaster puede ejecutarse en segundo plano desde que inicia sesión. Elija uno de estos métodos:
 
-- **Desde la ventana de BlueCaster:** Si compiló la ventana, active **Configuración > General > Abrir al iniciar sesión**. Si también está activado **Iniciar en la bandeja**, solo aparece el icono de la bandeja. En un escritorio sin bandeja del sistema, se abre la ventana en su lugar.
+- **Desde la ventana de BlueCaster:** Active **Configuración > General > Abrir al iniciar sesión**. Si también está activado **Iniciar en la bandeja**, solo aparece el icono de la bandeja. En un escritorio sin bandeja del sistema, se abre la ventana en su lugar.
 
 - **Con systemd:** BlueCaster también se reinicia automáticamente si se bloquea.
 
@@ -354,11 +361,11 @@ Si instaló el paquete, BlueCaster puede ejecutarse en segundo plano desde que i
 
   Para desactivarlo, ejecute `systemctl --user disable --now bluecaster.service`.
 
-- **Con el inicio automático de su escritorio:** Use este método si su sistema no tiene systemd.
+- **Con el inicio automático de su escritorio:** Use este método si no instaló la ventana y su sistema no tiene systemd.
 
   ```bash
   mkdir -p ~/.config/autostart
-  cp /usr/share/applications/io.github.seiyafunaokajp.bluecaster.desktop ~/.config/autostart/BlueCaster.desktop
+  cp /usr/share/doc/bluecaster-core/examples/BlueCaster.desktop ~/.config/autostart/
   ```
 
   Para desactivarlo, elimine `BlueCaster.desktop` de esa carpeta.
@@ -527,5 +534,5 @@ Al desactivar el Bluetooth, se desconectan del Mac todos los dispositivos Blueto
 
 - **Barra de menús:** BlueCaster tiene un icono en la barra de menús en lugar del icono de la bandeja. El menú muestra el estado de la conexión y el nivel de batería. Desde el menú también puede conectar o desconectar un dispositivo, cambiar el control de ruido, abrir BlueCaster o salir de la aplicación.
 - **Al cerrar la ventana:** El audio continúa y BlueCaster permanece en el Dock. Para detener BlueCaster, elija **Salir de BlueCaster** o pulse Cmd+Q.
-- **Actualizaciones:** En macOS, BlueCaster no puede actualizarse solo. Sustituya la aplicación por la nueva versión.
+- **Actualizaciones:** BlueCaster avisa cuando hay una versión nueva, pero no puede instalarla. Descargue la nueva versión desde la página de versiones o, si no la hay para macOS, [compílela](building#macos). Después, sustituya la aplicación anterior.
 - **Aún no disponible:** El envío del sonido de una sola aplicación y los botones de reproducción/pausa y de cambio de pista de los auriculares.

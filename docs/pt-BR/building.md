@@ -89,6 +89,8 @@ Abra a janela com `target/release/bluecaster`. Fechar a janela não interrompe o
 
 Para usar o BlueCaster pela linha de comando, execute `target/release/bluecaster-core --cli`. O [guia de instalação](setup#linux) explica como configurar o acesso ao adaptador e escolher o que enviar.
 
+Para que o BlueCaster apareça no menu de aplicativos, crie e instale os [pacotes Debian](setup#linux-package).
+
 ## Compilar no macOS {#macos}
 
 O aplicativo requer o macOS 14.6 ou posterior. Instale as ferramentas de linha de comando do Xcode (`xcode-select --install`) e o Rust e depois compile:
@@ -167,6 +169,7 @@ BlueCaster/
     ├── nrf5340-hci/        Firmware que transforma um nRF5340 DK em um adaptador para Auracast
     ├── sign-update/        Assina o instalador para as atualizações no aplicativo
     ├── ui-shot/            Faz capturas das telas da janela
+    ├── check_docs.py       Verifica os links da documentação e as traduções
     ├── check_lang.py       Verifica os arquivos de idioma
     ├── check_layers.py     Verifica as dependências entre as camadas de crates
     ├── check_lproj.py      Verifica os textos de permissão do aplicativo para macOS
@@ -179,6 +182,7 @@ BlueCaster/
 cargo fmt --all --check
 cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
+python tools/check_docs.py
 python tools/check_lang.py
 python tools/check_layers.py
 python tools/check_lproj.py

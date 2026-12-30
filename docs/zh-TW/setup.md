@@ -270,7 +270,7 @@ Windows 透過這張介面卡配對的耳機，可以沿用原本的配對。
 
 ### 在多張介面卡之間選擇 {#choosing-between-several-adapters}
 
-BlueCaster 會使用找到的第一張使用 WinUSB 的介面卡。若要使用另一張，請在 **介面卡** 畫面中該介面卡的卡片上按 **使用此介面卡**。
+如果您在 **設定精靈** 中從多張介面卡裡選了一張，BlueCaster 就會使用該介面卡；否則會使用找到的第一張 WinUSB 介面卡。若要使用另一張，請在 **介面卡** 畫面中該介面卡的卡片上按 **使用此介面卡**。
 
 ### Broadcom 詳細資訊 {#broadcom-details}
 
@@ -309,9 +309,14 @@ BlueCaster 會使用找到的第一張使用 WinUSB 的介面卡。若要使用�
 {: .warning }
 BlueCaster 使用介面卡期間，系統本身的藍牙無法使用這張介面卡。透過這張介面卡連線的鍵盤、滑鼠與其他裝置都會中斷連線。
 
-### 使用 Debian 套件進行設定 {#linux-package}
+### 安裝 Debian 套件 {#linux-package}
 
-在 Debian 與 Ubuntu 上，一個套件就能同時準備好兩種方式，因此可以略過下方的手動步驟。目前還沒有可供下載的套件，但您可以自行建置：
+在 Debian 與 Ubuntu 上，安裝兩個套件就能裝好 BlueCaster，並同時準備好兩種方式，因此可以略過下方的手動步驟。
+
+- **`bluecaster`**：BlueCaster 的視窗。
+- **`bluecaster-core`**：播放聲音的程式，並負責設定介面卡。若要使用視窗，必須安裝此套件。
+
+目前還沒有可供下載的套件，但您可以自行建置：
 
 1. 安裝[建置所需的軟體](building#linux)與 cargo-about：
 
@@ -323,28 +328,30 @@ BlueCaster 使用介面卡期間，系統本身的藍牙無法使用這張介面
 
    ```bash
    cargo build --release --locked -p bluecaster-core-exe -p bluecaster-hci-open
+   cargo build --release --locked -p bluecaster-ui
    sh packaging/linux/build-deb.sh
    ```
 
 3. 安裝套件：
 
    ```bash
-   sudo apt install ./target/dist/bluecaster_*.deb
+   sudo apt install ./target/dist/bluecaster_*.deb ./target/dist/bluecaster-core_*.deb
    ```
 
 4. 如果介面卡原本就已插入，請拔下再重新插入。
 
-現在您可以在任何資料夾中執行 `bluecaster-core`。套件中還不包含 BlueCaster 的視窗，因此 BlueCaster 不會出現在應用程式選單中。
+現在您可以從應用程式選單開啟 BlueCaster。若要使用命令列，可在任何資料夾中執行 `bluecaster-core`。
 
+- **沒有桌面環境**：只安裝 `bluecaster-core` 套件。BlueCaster 會在背景或命令列中執行。
 - **更新**：建置並安裝新的套件。之後不需要執行任何指令碼。
-- **解除安裝**：執行 `sudo apt remove bluecaster`。您的設定與配對資訊會保留。
+- **解除安裝**：執行 `sudo apt remove bluecaster bluecaster-core`。您的設定與配對資訊會保留。
 - **先前手動設定過**：請使用 `sudo rm -rf /usr/local/libexec/bluecaster /etc/udev/rules.d/60-bluecaster.rules` 移除舊檔案。
 
 ### 登入時啟動 BlueCaster {#linux-autostart}
 
 如果您安裝了套件，BlueCaster 可以從您登入時起在背景執行。請選擇下列其中一種方法：
 
-- **使用 BlueCaster 視窗**：如果您建置了視窗程式，請開啟 **設定 > 一般 > 登入時啟動**。如果同時開啟 **在系統匣中啟動**，則只會顯示系統匣圖示。桌面沒有系統匣時，會改為開啟視窗。
+- **使用 BlueCaster 視窗**：開啟 **設定 > 一般 > 登入時啟動**。如果同時開啟 **在系統匣中啟動**，則只會顯示系統匣圖示。桌面沒有系統匣時，會改為開啟視窗。
 
 - **使用 systemd**：BlueCaster 當機後也會自動重新啟動。
 
@@ -354,11 +361,11 @@ BlueCaster 使用介面卡期間，系統本身的藍牙無法使用這張介面
 
   若要關閉此功能，請執行 `systemctl --user disable --now bluecaster.service`。
 
-- **使用桌面環境的自動啟動功能**：如果系統沒有 systemd，請使用此方法。
+- **使用桌面環境的自動啟動功能**：如果沒有安裝視窗程式，且系統沒有 systemd，請使用此方法。
 
   ```bash
   mkdir -p ~/.config/autostart
-  cp /usr/share/applications/io.github.seiyafunaokajp.bluecaster.desktop ~/.config/autostart/BlueCaster.desktop
+  cp /usr/share/doc/bluecaster-core/examples/BlueCaster.desktop ~/.config/autostart/
   ```
 
   若要關閉此功能，請從該資料夾刪除 `BlueCaster.desktop`。
@@ -527,5 +534,5 @@ macOS 可能會要求下列權限：
 
 - **選單列**：BlueCaster 會在選單列顯示圖示，而不是系統匣圖示。選單中會顯示連線狀態與電池電量。您也可以從選單連接裝置或中斷連線、切換噪音控制模式，以及開啟或結束 BlueCaster。
 - **關閉視窗**：聲音會繼續播放，BlueCaster 也會留在 Dock 中。若要停止 BlueCaster，請選擇**結束 BlueCaster** 或按下 Cmd+Q。
-- **更新**：在 macOS 上，BlueCaster 無法自動更新。請以新版本取代應用程式。
+- **更新**：BlueCaster 會通知您有新版本，但無法在應用程式內安裝。請從發行頁面下載新版本。如果沒有 macOS 版本，請[自行建置](building#macos)。最後，以新版本取代原有的應用程式。
 - **尚未支援**：傳送單一應用程式的聲音，以及耳機的播放/暫停按鈕與切換曲目按鈕。

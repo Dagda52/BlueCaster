@@ -761,7 +761,7 @@ Everything is stored in the settings folder: `%APPDATA%\BlueCaster` on Windows, 
 | `adapters\driver\<instance id>.json` | The previous driver of each adapter whose driver BlueCaster changed |
 | `firmware\` | Firmware files (`*.bin`, `*.hcd`, `ibt-*`; Intel's also in `firmware\intel\`, as linux-firmware lays them out); files earlier versions kept loose in the settings folder are moved there |
 | `logs\<YYYY-MM-DD>\core.log`, `ui.log`, `driver.log` | The logs of the core, the window and the driver helper, one folder per day (UTC); not masked |
-| `hci_<date>_<time>.pklg` | HCI captures you start yourself (Diagnostics). They keep the pairing keys, so diagnostic bundles leave them out |
+| `hci_<date>_<time>.pklg` | HCI captures you start yourself (Diagnostics). Diagnostic bundles include only masked captures: no audio, addresses, names, pairing keys, or keyboard and mouse input |
 | `logs\hci\*.pklg` | HCI captures: the flight recorder's, written when a stream fails or a connection is lost (the newest 10) |
 | `logs\probe\` | Chip probe and chip script reports (the newest 10) |
 | `logs\crash\` | Crash reports: a text file per crash, on Windows also a minidump (`*.dmp`) (the newest 5 per program) |
@@ -787,7 +787,7 @@ Everything is stored in the settings folder: `%APPDATA%\BlueCaster` on Windows, 
   - Only the developer tool `tools/a2dp_decode` is built with CMake.
 - **TypeScript types** for third-party tools: `cargo test -p ipc export_bindings` generates TypeScript types of the IPC protocol from the Rust types into `crates/platform/ipc/bindings`.
 - **Language files** (`app/lang/*.json`): the window and the core's tray menu both use them.
-- **Release**: `installer/build-release.ps1` makes the installer (Inno Setup, `installer/BlueCaster.iss`), the portable zip, the symbols zip and the updater manifest. On macOS, `packaging/macos/build-bundle.sh` makes the app bundle and the `.dmg`. See [Building](building).
+- **Release**: `installer/build-release.ps1` makes the installer (Inno Setup, `installer/BlueCaster.iss`), the portable zip, the symbols zip and the updater manifest. On macOS, `packaging/macos/build-bundle.sh` makes the app bundle and the `.dmg`. On Linux, `packaging/linux/build-deb.sh` makes two Debian packages: `bluecaster-core` with the core and its helper, and `bluecaster` with the window. A computer without a desktop needs only `bluecaster-core`. See [Building](building).
 
 ## Important Considerations
 

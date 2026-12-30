@@ -56,7 +56,8 @@ impl TransportConfig {
 }
 
 /// The loopback port where a program takes the virtual controller in place of
-/// an operating system, and how (`--shared-radio-emu`)
+/// an operating system, and how (`--shared-radio-emu`). 0: a free one, which
+/// the log tells
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StandIn {
     /// Over USB/IP, as Windows does

@@ -270,7 +270,7 @@ linux-firmware에서 가져온 파일이나 로그에 표시된 파일은 펌웨
 
 ### 여러 어댑터 중에서 고르기 {#choosing-between-several-adapters}
 
-BlueCaster는 WinUSB가 설치된 어댑터 중 처음 찾은 어댑터를 사용합니다. 다른 어댑터를 쓰려면 **어댑터** 화면에서 그 어댑터 카드의 **이 어댑터 사용**을 누르세요.
+**설정 마법사**에서 여러 어댑터 중 하나를 선택했다면 BlueCaster는 그 어댑터를 사용합니다. 선택하지 않았다면 WinUSB가 설치된 어댑터 중 처음 찾은 어댑터를 사용합니다. 다른 어댑터를 쓰려면 **어댑터** 화면에서 그 어댑터 카드의 **이 어댑터 사용**을 누르세요.
 
 ### Broadcom 자세히 {#broadcom-details}
 
@@ -309,9 +309,14 @@ Linux에서는 드라이버를 설치할 필요가 없습니다. BlueCaster는 �
 {: .warning }
 BlueCaster가 어댑터를 사용하는 동안에는 시스템의 Bluetooth가 그 어댑터를 쓸 수 없습니다. 그 어댑터로 연결된 키보드, 마우스 등의 장치는 연결이 끊어집니다.
 
-### Debian 패키지로 설정 {#linux-package}
+### Debian 패키지 설치 {#linux-package}
 
-Debian과 Ubuntu에서는 패키지 하나로 두 방법을 한 번에 설정할 수 있으므로 아래의 수동 단계를 건너뛰어도 됩니다. 아직 다운로드할 수 있는 패키지는 없지만 직접 빌드할 수 있습니다.
+Debian과 Ubuntu에서는 패키지 두 개로 BlueCaster를 설치하고 두 방법을 한 번에 설정할 수 있으므로 아래의 수동 단계를 건너뛰어도 됩니다.
+
+- **`bluecaster`:** BlueCaster 창입니다.
+- **`bluecaster-core`:** 소리를 재생하는 프로그램으로, 어댑터 설정도 함께 처리합니다. 창을 사용하려면 이 패키지가 필요합니다.
+
+아직 다운로드할 수 있는 패키지는 없지만 직접 빌드할 수 있습니다.
 
 1. [빌드 요구 사항](building#linux)과 cargo-about을 설치합니다.
 
@@ -323,28 +328,30 @@ Debian과 Ubuntu에서는 패키지 하나로 두 방법을 한 번에 설정할
 
    ```bash
    cargo build --release --locked -p bluecaster-core-exe -p bluecaster-hci-open
+   cargo build --release --locked -p bluecaster-ui
    sh packaging/linux/build-deb.sh
    ```
 
 3. 패키지를 설치합니다.
 
    ```bash
-   sudo apt install ./target/dist/bluecaster_*.deb
+   sudo apt install ./target/dist/bluecaster_*.deb ./target/dist/bluecaster-core_*.deb
    ```
 
 4. 어댑터가 이미 꽂혀 있었다면 뽑았다가 다시 꽂습니다.
 
-이제 어느 폴더에서나 `bluecaster-core`를 실행할 수 있습니다. 패키지에는 아직 BlueCaster 창이 들어 있지 않으므로 앱 메뉴에는 표시되지 않습니다.
+이제 앱 메뉴에서 BlueCaster를 열 수 있습니다. 명령줄에서 사용하려면 어느 폴더에서나 `bluecaster-core`를 실행하세요.
 
+- **데스크톱 환경이 없는 경우:** `bluecaster-core` 패키지만 설치하세요. BlueCaster가 백그라운드나 명령줄에서 실행됩니다.
 - **업데이트:** 새 패키지를 빌드해서 설치하세요. 그 뒤에 스크립트를 실행할 필요는 없습니다.
-- **제거:** `sudo apt remove bluecaster`를 실행하세요. 설정과 페어링은 그대로 남습니다.
+- **제거:** `sudo apt remove bluecaster bluecaster-core`를 실행하세요. 설정과 페어링은 그대로 남습니다.
 - **이전에 수동으로 설정한 경우:** `sudo rm -rf /usr/local/libexec/bluecaster /etc/udev/rules.d/60-bluecaster.rules`로 이전 파일을 삭제하세요.
 
 ### 로그인할 때 BlueCaster 시작 {#linux-autostart}
 
 패키지를 설치했다면 로그인할 때부터 BlueCaster를 백그라운드에서 실행할 수 있습니다. 다음 방법 중 하나를 선택하세요.
 
-- **BlueCaster 창 사용:** 창을 빌드했다면 **설정 > 일반 > 로그인 시 실행**을 켜세요. **트레이에서 시작**도 켜면 트레이 아이콘만 표시됩니다. 시스템 트레이가 없는 데스크톱에서는 대신 창이 열립니다.
+- **BlueCaster 창 사용:** **설정 > 일반 > 로그인 시 실행**을 켜세요. **트레이에서 시작**도 켜면 트레이 아이콘만 표시됩니다. 시스템 트레이가 없는 데스크톱에서는 대신 창이 열립니다.
 
 - **systemd 사용:** 충돌이 발생해도 BlueCaster가 자동으로 다시 시작됩니다.
 
@@ -354,11 +361,11 @@ Debian과 Ubuntu에서는 패키지 하나로 두 방법을 한 번에 설정할
 
   끄려면 `systemctl --user disable --now bluecaster.service`를 실행하세요.
 
-- **데스크톱의 자동 시작 사용:** 시스템에 systemd가 없으면 이 방법을 사용하세요.
+- **데스크톱의 자동 시작 사용:** 창을 설치하지 않았고 시스템에 systemd도 없으면 이 방법을 사용하세요.
 
   ```bash
   mkdir -p ~/.config/autostart
-  cp /usr/share/applications/io.github.seiyafunaokajp.bluecaster.desktop ~/.config/autostart/BlueCaster.desktop
+  cp /usr/share/doc/bluecaster-core/examples/BlueCaster.desktop ~/.config/autostart/
   ```
 
   끄려면 이 폴더에서 `BlueCaster.desktop`을 삭제하세요.
@@ -527,5 +534,5 @@ Bluetooth를 끄면 키보드와 마우스를 포함한 모든 Bluetooth 장치�
 
 - **메뉴 막대:** 트레이 아이콘 대신 메뉴 막대에 아이콘이 표시됩니다. 메뉴에는 연결 상태와 배터리 잔량이 표시됩니다. 메뉴에서 장치를 연결하거나 연결을 끊고, 소음 제어를 변경하고, BlueCaster를 열거나 종료할 수도 있습니다.
 - **창을 닫을 때:** 소리는 계속 재생되고 BlueCaster는 Dock에 남아 있습니다. BlueCaster를 종료하려면 **BlueCaster 종료**를 선택하거나 Cmd+Q를 누르세요.
-- **업데이트:** macOS에서는 BlueCaster가 스스로 업데이트할 수 없습니다. 앱을 새 버전으로 교체하세요.
+- **업데이트:** BlueCaster가 새 버전을 알려 주지만 설치하지는 못합니다. 릴리스 페이지에서 새 버전을 다운로드하세요. macOS용이 없으면 [직접 빌드](building#macos)하세요. 그런 다음 기존 앱을 새 버전으로 교체하세요.
 - **아직 지원되지 않는 기능:** 앱 하나의 소리만 보내기, 헤드폰의 재생/일시 정지 버튼과 곡 이동 버튼.

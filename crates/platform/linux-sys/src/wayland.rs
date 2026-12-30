@@ -5,14 +5,21 @@
 //! of a process. This speaks to the compositor on the toolkit's connection,
 //! through a queue of its own: the toolkit's events stay the toolkit's.
 //!
+//! Also asks before the toolkit starts whether the compositor has what the
+//! toolkit needs ([`usable`]).
+//!
 //! Tested with a compositor of the tests' own. Not yet tried on a real one.
 
+use std::ffi::OsString;
 use std::fmt;
+use std::os::unix::net::UnixStream;
+use std::path::{Path, PathBuf};
 
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle, RawDisplayHandle, RawWindowHandle};
 use wayland_backend::client::{Backend, ObjectId};
 use wayland_client::globals::{GlobalListContents, registry_queue_init};
 use wayland_client::protocol::wl_registry::{self, WlRegistry};
+use wayland_client::protocol::wl_seat::WlSeat;
 use wayland_client::protocol::wl_surface::WlSurface;
 use wayland_client::{Connection, Dispatch, Proxy, QueueHandle, delegate_noop};
 use wayland_protocols::xdg::activation::v1::client::xdg_activation_v1::XdgActivationV1;
@@ -86,10 +93,42 @@ pub fn activate(window: &(impl HasWindowHandle + HasDisplayHandle), token: &str)
     connection.flush().map_err(|_| NotAsked::Connection)
 }
 
+/// The oldest wl_seat the toolkit takes
+const SEAT_VERSION: u32 = 5;
+
+/// Whether the window can open on the compositor of the session (`display`:
+/// `WAYLAND_DISPLAY`): it answers and has a seat, a keyboard and pointer. The
+/// toolkit panics without either. True when another program handed over its
+/// connection (`WAYLAND_SOCKET`): only one can use that.
+pub fn usable(display: &Path) -> bool {
+    if std::env::var_os("WAYLAND_SOCKET").is_some() {
+        return true;
+    }
+    let socket = socket_path(display, std::env::var_os("XDG_RUNTIME_DIR"));
+    socket.and_then(|path| UnixStream::connect(path).ok()).is_some_and(has_seat)
+}
+
+/// The compositor's socket: `display` is its path, or its name in the
+/// session's folder
+fn socket_path(display: &Path, runtime_dir: Option<OsString>) -> Option<PathBuf> {
+    if display.is_absolute() {
+        return Some(display.to_owned());
+    }
+    runtime_dir.filter(|dir| !dir.is_empty()).map(|dir| Path::new(&dir).join(display))
+}
+
+fn has_seat(compositor: UnixStream) -> bool {
+    let Ok(connection) = Connection::from_socket(compositor) else { return false };
+    let Ok((globals, _queue)) = registry_queue_init::<Nothing>(&connection) else { return false };
+    globals.contents().with_list(|list| {
+        let mut seats = list.iter().filter(|g| g.interface == WlSeat::interface().name).peekable();
+        seats.peek().is_some() && seats.all(|g| g.version >= SEAT_VERSION)
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use std::ffi::c_void;
-    use std::os::unix::net::UnixStream;
     use std::ptr::NonNull;
     use std::sync::Arc;
     use std::sync::atomic::{AtomicBool, Ordering};
@@ -103,7 +142,7 @@ mod tests {
     };
     use wayland_client::protocol::wl_compositor::WlCompositor;
     use wayland_protocols::xdg::activation::v1::server as activation;
-    use wayland_server::protocol::{wl_compositor, wl_region, wl_surface};
+    use wayland_server::protocol::{wl_compositor, wl_region, wl_seat, wl_surface};
     use wayland_server::{Client, DataInit, Display, DisplayHandle as Server, GlobalDispatch, New, Resource};
 
     use super::*;
@@ -131,6 +170,7 @@ mod tests {
     }
     global!(wl_compositor::WlCompositor);
     global!(activation::xdg_activation_v1::XdgActivationV1);
+    global!(wl_seat::WlSeat);
 
     macro_rules! requests {
         ($object:ty, |$its:ident, $request:ident, $init:ident| $does:expr) => {
@@ -160,6 +200,7 @@ mod tests {
     });
     requests!(wl_surface::WlSurface, |_its, _request, _init| ());
     requests!(wl_region::WlRegion, |_its, _request, _init| ());
+    requests!(wl_seat::WlSeat, |_its, _request, _init| ());
     requests!(activation::xdg_activation_v1::XdgActivationV1, |its, request, init| match request {
         activation::xdg_activation_v1::Request::Activate { token, surface } => {
             its.0.send((token, surface.id().protocol_id())).unwrap();
@@ -275,6 +316,59 @@ mod tests {
         let Some(desktop) = Desktop::start(false) else { return };
         assert_eq!(activate(&desktop, "token"), Err(NotAsked::NoProtocol));
         assert!(desktop.connection.protocol_error().is_none());
+    }
+
+    /// [`has_seat`] of a compositor with a seat of this version; None: it has
+    /// none
+    fn seat(version: Option<u32>) -> bool {
+        let (ours, theirs) = UnixStream::pair().unwrap();
+        let (tx, _rx) = channel();
+        let stop = Arc::new(AtomicBool::new(false));
+        let stops = stop.clone();
+        let thread = std::thread::spawn(move || {
+            let mut display = Display::<Compositor>::new().unwrap();
+            let mut server = display.handle();
+            server.create_global::<Compositor, wl_compositor::WlCompositor, ()>(4, ());
+            if let Some(version) = version {
+                server.create_global::<Compositor, wl_seat::WlSeat, ()>(version, ());
+            }
+            server.insert_client(theirs, Arc::new(())).unwrap();
+            let mut compositor = Compositor(tx);
+            while !stops.load(Ordering::Acquire) {
+                display.dispatch_clients(&mut compositor).unwrap();
+                display.flush_clients().unwrap();
+                std::thread::sleep(Duration::from_millis(2));
+            }
+        });
+        let found = has_seat(ours);
+        stop.store(true, Ordering::Release);
+        thread.join().unwrap();
+        found
+    }
+
+    #[test]
+    fn a_compositor_needs_a_seat_the_toolkit_takes() {
+        let (ours, _theirs) = UnixStream::pair().unwrap();
+        if Connection::from_socket(ours).is_err() {
+            eprintln!("skipped: no libwayland here");
+            return;
+        }
+        assert!(seat(Some(SEAT_VERSION)));
+        assert!(!seat(Some(SEAT_VERSION - 1)));
+        assert!(!seat(None));
+        // One that hangs up
+        let (ours, theirs) = UnixStream::pair().unwrap();
+        drop(theirs);
+        assert!(!has_seat(ours));
+    }
+
+    #[test]
+    fn the_socket_is_a_path_or_a_name_in_the_sessions_folder() {
+        let path = |display: &str, dir: Option<&str>| socket_path(Path::new(display), dir.map(OsString::from));
+        assert_eq!(path("wayland-0", Some("/run/user/1000")), Some("/run/user/1000/wayland-0".into()));
+        assert_eq!(path("/tmp/wl", None), Some("/tmp/wl".into()));
+        assert_eq!(path("wayland-0", None), None);
+        assert_eq!(path("wayland-0", Some("")), None);
     }
 
     #[test]

@@ -18,8 +18,10 @@ use gpui_kit::{
 use serde_json::{Value, json};
 
 use crate::app::{self, RouteName};
+use crate::offers::Offers;
 use crate::shell::MainWindow;
 use crate::testing::{Answer, Harness};
+use crate::windows::SETUP_WIDTH;
 
 /// The smallest and the default window; tall, so that a whole page shows
 const WIDTHS: [f32; 2] = [780., 960.];
@@ -250,26 +252,74 @@ fn walk(cx: &mut TestAppContext, language: &str, times: usize) {
     report(all);
 }
 
+/// What the setup shows on each system. The texts are those of the system the
+/// tests run on.
+const SETUP_OFFERS: [(&str, Offers); 3] = [
+    ("windows", Offers::WINDOWS),
+    ("linux", Offers { desktop_tray: true, system_adapters: true, menu_bar: false, ..OTHER_SYSTEM }),
+    ("macos", Offers { desktop_tray: false, system_adapters: false, menu_bar: true, ..OTHER_SYSTEM }),
+];
+const OTHER_SYSTEM: Offers = Offers { autostart: true, notifications: true, ..Offers::PORTABLE };
+
 /// The setup's steps, in its own window's width. While version 1 runs it
 /// tells so and goes no further than the driver.
 fn setup(cx: &mut TestAppContext, language: &str, times: usize, all: &mut BTreeSet<String>) {
-    for v1 in [true, false] {
-        let mut s = state();
-        s["v1_running"] = json!(v1);
-        let (mut h, w) = open_with(cx, s, RouteName::Home, 760.);
-        cx.update(|cx| app::state(cx).update(cx, |s, cx| s.set_setup_active(true, cx)));
-        for step in 1..=4 {
-            check(&mut h, cx, w, &format!("{language} x{times} 760 setup step {step} v1={v1}"), all);
-            if step < 4 {
-                h.on(cx, w, |window, cx| window.click("setup-next", cx));
+    for (system, offers) in SETUP_OFFERS {
+        for v1 in [true, false] {
+            let mut s = state();
+            s["v1_running"] = json!(v1);
+            s["tray"] = json!(true);
+            let (mut h, w) = open_with(cx, s, RouteName::Home, SETUP_WIDTH);
+            cx.update(|cx| {
+                crate::host::set_offers(offers, cx);
+                app::state(cx).update(cx, |s, cx| s.set_setup_active(true, cx));
+            });
+            for step in 1..=4 {
+                let place = format!("{language} x{times} {SETUP_WIDTH} setup on {system} step {step} v1={v1}");
+                check(&mut h, cx, w, &place, all);
+                all.extend(h.on(cx, w, |window, _| squeezed_header(window)).map(|o| format!("{place}: {o}")));
+                if step < 4 {
+                    h.on(cx, w, |window, cx| window.click("setup-next", cx));
+                }
             }
+            if !v1 {
+                let last = h.on(cx, w, |window, _| window.find_all("setup-finish").len());
+                assert_eq!(last, 1, "the setup's last step");
+            }
+            close(&mut h, cx, w);
         }
-        if !v1 {
-            let last = h.on(cx, w, |window, _| window.find_all("setup-finish").len());
-            assert_eq!(last, 1, "the setup's last step");
-        }
+        // Without an adapter
+        let mut s = state();
+        s["adapter"] = json!({"status": "ready", "adapters": []});
+        let (mut h, w) = open_with(cx, s, RouteName::Home, SETUP_WIDTH);
+        cx.update(|cx| {
+            crate::host::set_offers(offers, cx);
+            app::state(cx).update(cx, |s, cx| s.set_setup_active(true, cx));
+        });
+        check(&mut h, cx, w, &format!("{language} x{times} {SETUP_WIDTH} setup on {system}, no adapter"), all);
         close(&mut h, cx, w);
     }
+}
+
+/// The setup's title and the text below it wrap at the end of their row, not
+/// in a column as narrow as the title
+fn squeezed_header(window: &Window) -> Option<String> {
+    /// The icon beside them, with its gap
+    const ICON: f32 = 48.;
+    let scale = window.scale_factor();
+    let lines = window.painted_underlines();
+    let lines: Vec<(f32, f32, f32)> = lines
+        .iter()
+        .map(|u| (u.bounds.top().0 / scale, u.bounds.left().0 / scale, u.bounds.right().0 / scale))
+        .collect();
+    let left = lines.iter().min_by(|a, b| a.0.total_cmp(&b.0)).expect("the setup's title").1;
+    let header: Vec<_> = lines.iter().filter(|l| (l.1 - left).abs() < 1.).collect();
+    // The page has the same margin on both sides
+    let room = SETUP_WIDTH - (left - ICON) - left;
+    let widest = header.iter().map(|l| l.2 - left).fold(0., f32::max);
+    // Title and text on a line each, or a line that no word more fits on
+    (header.len() > 2 && widest < room * 0.6)
+        .then(|| format!("the header has {} lines, at most {widest:.0} of {room:.0} wide", header.len()))
 }
 
 /// The flyout while it streams and after an error
@@ -291,8 +341,64 @@ fn flyout(cx: &mut TestAppContext, language: &str, times: usize, all: &mut BTree
     }
 }
 
+/// A newer release where the app does not install it, in Settings and in its
+/// dialog, with a file for the system and without
+#[gpui_kit::test]
+fn an_update_to_get_by_hand(cx: &mut TestAppContext) {
+    let mut all = BTreeSet::new();
+    for (language, times) in ui_model::i18n::LANGUAGES.iter().map(|l| (l.0, 1)).chain([("de", 2)]) {
+        ui_model::i18n::for_tests::show(language, times);
+        for has_build in [true, false] {
+            let update: ipc::UpdateInfo = serde_json::from_value(json!({
+                "version": "10.10.10-beta.10.alpha.10", "url": "https://example.com", "prerelease": true,
+                "manifest_url": "", "has_build": has_build
+            }))
+            .unwrap();
+            for width in WIDTHS {
+                let place = format!("{language} x{times} {width} has_build={has_build}");
+                let mut s = state();
+                s["update"]["available"] = serde_json::to_value(&update).unwrap();
+                let (mut h, w) = open_with(cx, s, RouteName::Settings, width);
+                cx.update(|cx| crate::host::set_offers(OTHER_SYSTEM, cx));
+                cx.update(app::update_settings);
+                h.settle(cx);
+                assert!(h.on(cx, w, |window, _| window.try_find("open-download").is_some()), "{place}");
+                check(&mut h, cx, w, &format!("{place} settings"), &mut all);
+                close(&mut h, cx, w);
+
+                let (mut h, w) = open(cx, RouteName::About, width);
+                cx.update(|cx| crate::host::set_offers(OTHER_SYSTEM, cx));
+                let u = update.clone();
+                h.on(cx, w, |window, cx| crate::screens::status::open_update_dialog(u, "3.2.0".into(), window, cx));
+                assert!(h.on(cx, w, |window, cx| window.has_active_dialog(cx)), "{place}");
+                check(&mut h, cx, w, &format!("{place} dialog"), &mut all);
+                close(&mut h, cx, w);
+            }
+        }
+    }
+    report(all);
+}
+
 /// Buttons not pressed: the first writes a file to the user's folder
 const NOT_PRESSED: [&str; 1] = ["measure-save"];
+
+/// A button or list on the page that is not among `pressed`, and its place
+fn next_button(
+    h: &mut Harness,
+    cx: &mut TestAppContext,
+    w: AnyWindowHandle,
+    pressed: &BTreeSet<String>,
+) -> Option<(String, gpui_kit::Point<gpui_kit::Pixels>)> {
+    h.on(cx, w, |window, _| {
+        let buttons = window
+            .elements()
+            .into_iter()
+            .filter(|e| matches!(e.role(), Some(Role::Button | Role::ComboBox)) && e.visible());
+        buttons
+            .filter_map(|e| Some((e.path().last()?.to_string(), e.bounds().center())))
+            .find(|(id, _)| !NOT_PRESSED.contains(&id.as_str()) && !pressed.contains(id))
+    })
+}
 
 /// What each button of `routes` opens: a dialog, a menu, a list or a part
 /// of the page. A button that shows on several screens is pressed once.
@@ -313,17 +419,7 @@ fn press_all(cx: &mut TestAppContext, language: &str, times: usize, routes: &[Ro
                     ways.push(way.iter().cloned().chain([path]).collect());
                 }
             }
-            loop {
-                let next = h.on(cx, w, |window, _| {
-                    let buttons = window
-                        .elements()
-                        .into_iter()
-                        .filter(|e| matches!(e.role(), Some(Role::Button | Role::ComboBox)) && e.visible());
-                    buttons
-                        .filter_map(|e| Some((e.path().last()?.to_string(), e.bounds().center())))
-                        .find(|(id, _)| !NOT_PRESSED.contains(&id.as_str()) && !pressed.contains(id))
-                });
-                let Some((id, at)) = next else { break };
+            while let Some((id, at)) = next_button(&mut h, cx, w, &pressed) {
                 h.on(cx, w, |window, cx| crate::testing::click_at(window, at, cx));
                 let name = format!("{language} x{times} {} {} after {id}", WIDTHS[0], route.as_str());
                 check(&mut h, cx, w, &name, &mut all);
@@ -340,6 +436,103 @@ fn press_all(cx: &mut TestAppContext, language: &str, times: usize, routes: &[Ro
     println!("{} buttons pressed, {dialogs} dialogs", pressed.len());
     assert!(pressed.len() > 3, "the buttons were found: {pressed:?}");
     report(all);
+}
+
+/// Words for things that only Windows has
+const WINDOWS_WORDS: [&str; 5] = ["Windows", "WinUSB", "Device Manager", "Explorer", "Zadig"];
+
+/// Texts that name such a thing, made on every system but shown on Windows
+/// only
+const MADE_NOT_SHOWN: [&str; 4] = [
+    "capture.volume_indicator",
+    "ui.adapter.assign_winusb",
+    "ui.adapter.driver_winusb",
+    "ui.settings.flyout_from_win11",
+];
+
+/// No screen asks for a text about Windows on another system: each screen,
+/// its tabs and what its buttons open, with what `offers` has
+fn names_no_windows(cx: &mut TestAppContext, offers: Offers) {
+    use ui_model::i18n::for_tests::{asked, elsewhere, show};
+    show("en", 1);
+    let start = |cx: &mut TestAppContext, route: RouteName, way: &[String]| {
+        let mut s = state();
+        // What the core tells on Windows only
+        s["adapter"]["hung"] = json!(false);
+        s["v1_running"] = json!(false);
+        for a in s["adapter"]["adapters"].as_array_mut().unwrap() {
+            a["restart_needed"] = json!(false);
+        }
+        // The settings file is a copy of one from Windows
+        s["settings"]["volume_mixer"] = json!(true);
+        s["settings"]["mute_output"] = json!(true);
+        s["settings"]["hotkeys"] = json!({"mute_output": "ctrl+alt+m"});
+        // An application as the source, which Linux has too
+        s["profiles"][0]["capture_mode"] = json!("app");
+        // A newer release without a file for the system
+        s["update"]["available"] = json!({
+            "version": "9.0.0", "url": "https://example.com", "prerelease": false, "manifest_url": "",
+            "has_build": false
+        });
+        let (mut h, w) = open_with(cx, s, RouteName::Home, WIDTHS[0]);
+        cx.update(|cx| {
+            crate::host::set_offers(offers, cx);
+            app::navigate(route, cx);
+        });
+        // Not the screen as Windows has it, drawn until now
+        asked();
+        follow(&mut h, cx, w, way);
+        (h, w)
+    };
+    let (mut found, mut seen) = (BTreeSet::new(), BTreeSet::new());
+    let mut look = |h: &mut Harness, cx: &mut TestAppContext, w: AnyWindowHandle, place: String| {
+        h.settle(cx);
+        h.on(cx, w, |window, cx| window.render_frame(cx));
+        let about_windows = |key: &String| {
+            !MADE_NOT_SHOWN.contains(&key.as_str()) && WINDOWS_WORDS.iter().any(|word| elsewhere(key).contains(word))
+        };
+        let asked = asked();
+        found.extend(asked.iter().filter(|key| about_windows(key)).map(|key| format!("{place}: {key}")));
+        seen.extend(asked);
+    };
+    let mut pressed = BTreeSet::new();
+    for route in RouteName::ALL {
+        let (mut ways, mut known) = (vec![Vec::<String>::new()], BTreeSet::new());
+        while let Some(way) = ways.pop() {
+            let (mut h, mut w) = start(cx, route, &way);
+            look(&mut h, cx, w, format!("{} {way:?}", route.as_str()));
+            for (path, _) in tabs(&mut h, cx, w) {
+                if known.insert(path.clone()) {
+                    ways.push(way.iter().cloned().chain([path]).collect());
+                }
+            }
+            while let Some((id, at)) = next_button(&mut h, cx, w, &pressed) {
+                h.on(cx, w, |window, cx| crate::testing::click_at(window, at, cx));
+                look(&mut h, cx, w, format!("{} after {id}", route.as_str()));
+                pressed.insert(id);
+                close(&mut h, cx, w);
+                (h, w) = start(cx, route, &way);
+            }
+            close(&mut h, cx, w);
+        }
+    }
+    assert!(pressed.len() > 30, "the buttons were found: {pressed:?}");
+    assert!(seen.contains("ui.default_switch_app"), "an application is the source");
+    assert!(seen.contains("ui.update.from_source"), "a newer release");
+    for key in ["ui.nav.mixer", "ui.mixer.apps", "capture.mute_output"] {
+        assert!(!seen.contains(key), "the volume mixer: {key}");
+    }
+    assert!(found.is_empty(), "texts about Windows:\n{}", found.into_iter().collect::<Vec<_>>().join("\n"));
+}
+
+#[gpui_kit::test]
+fn linux_is_told_nothing_about_windows(cx: &mut TestAppContext) {
+    names_no_windows(cx, SETUP_OFFERS[1].1);
+}
+
+#[gpui_kit::test]
+fn macos_is_told_nothing_about_windows(cx: &mut TestAppContext) {
+    names_no_windows(cx, Offers { shortcut_keys: true, ..SETUP_OFFERS[2].1 });
 }
 
 macro_rules! languages {

@@ -6,16 +6,56 @@
 //! an address, a key or the contents of a packet.
 
 use std::fmt::Write as _;
-use std::fs::File;
-use std::io::Write as _;
+#[cfg(debug_assertions)]
+use std::io::Write;
+use std::sync::mpsc::Sender;
+use std::thread::JoinHandle;
 use std::time::Instant;
 
 use super::broker::{LINK_COMMANDS, u16_at};
 
+/// The file, written on a thread of its own. The broker is locked while it
+/// adds a line, and a disk can hold up a single write for hundreds of
+/// milliseconds: every packet of both sides would wait. Dropped, the file is
+/// written to its end.
+struct Lines {
+    queue: Option<Sender<String>>,
+    thread: Option<JoinHandle<()>>,
+}
+
+impl Lines {
+    #[cfg(debug_assertions)]
+    fn start(mut file: impl Write + Send + 'static) -> std::io::Result<Self> {
+        let (queue, lines) = std::sync::mpsc::channel::<String>();
+        let thread = std::thread::Builder::new().name("broker-trace".into()).spawn(move || {
+            for line in lines {
+                let _ = file.write_all(line.as_bytes());
+            }
+        })?;
+        Ok(Self { queue: Some(queue), thread: Some(thread) })
+    }
+
+    /// Never waits for the disk
+    fn add(&self, line: String) {
+        if let Some(queue) = &self.queue {
+            let _ = queue.send(line);
+        }
+    }
+}
+
+impl Drop for Lines {
+    fn drop(&mut self) {
+        self.queue = None;
+        if let Some(thread) = self.thread.take() {
+            let _ = thread.join();
+        }
+    }
+}
+
 /// Off by default: every call returns at once then
 #[derive(Default)]
 pub(crate) struct Trace {
-    to: Option<(File, Instant)>,
+    to: Option<(Lines, Instant)>,
     /// The line being written; empty between two packets
     line: String,
     outputs: usize,
@@ -28,7 +68,12 @@ pub(crate) struct Trace {
 impl Trace {
     #[cfg(debug_assertions)]
     pub(crate) fn to_file(path: &std::path::Path) -> std::io::Result<Self> {
-        Ok(Self { to: Some((File::create(path)?, Instant::now())), ..Self::default() })
+        Self::to_writer(std::fs::File::create(path)?)
+    }
+
+    #[cfg(debug_assertions)]
+    fn to_writer(file: impl Write + Send + 'static) -> std::io::Result<Self> {
+        Ok(Self { to: Some((Lines::start(file)?, Instant::now())), ..Self::default() })
     }
 
     /// `from` sent `packet` (none: the broker acts by itself)
@@ -71,7 +116,7 @@ impl Trace {
     /// or not. What the broker does by itself is written only when it sent
     /// something: it looks once a second.
     pub(crate) fn end(&mut self, answered: Option<bool>) {
-        let Some((file, _)) = &mut self.to else { return };
+        let Some((lines, _)) = &self.to else { return };
         if self.outputs == 0 && !self.packet && self.decisions.is_empty() {
             self.line.clear();
             return;
@@ -85,8 +130,7 @@ impl Trace {
                 write!(self.line, ",\"virtual_controller\":\"{}\"", if answered { "answered" } else { "no answer" });
         }
         self.line.push_str("}\n");
-        let _ = file.write_all(self.line.as_bytes());
-        self.line.clear();
+        lines.add(std::mem::take(&mut self.line));
     }
 }
 
@@ -166,6 +210,8 @@ fn describe(line: &mut String, p: &[u8]) {
 
 #[cfg(test)]
 mod tests {
+    use std::io::Write;
+
     use super::*;
 
     fn described(p: &[u8]) -> String {
@@ -222,6 +268,40 @@ mod tests {
         assert_eq!(lines.len(), 2);
         assert!(lines[0].contains("\"out\":[{\"to\":\"windows\",\"kind\":\"event\""));
         assert!(lines[1].ends_with("\"out\":[],\"virtual_controller\":\"no answer\"}"));
+    }
+
+    /// A disk whose first write waits until it is let go
+    struct Stuck {
+        go: std::sync::mpsc::Receiver<()>,
+        file: std::sync::Arc<std::sync::Mutex<Vec<u8>>>,
+    }
+
+    impl Write for Stuck {
+        fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+            // Let go for good once the sender is dropped
+            let _ = self.go.recv();
+            self.file.lock().unwrap().write(bytes)
+        }
+
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    /// The test would hang if a packet waited for the disk
+    #[test]
+    fn a_stuck_disk_holds_up_no_packet() {
+        let (let_go, go) = std::sync::mpsc::channel();
+        let file = std::sync::Arc::<std::sync::Mutex<Vec<u8>>>::default();
+        let mut t = Trace::to_writer(Stuck { go, file: file.clone() }).unwrap();
+        for _ in 0..100 {
+            t.begin("windows", Some(&[1, 3, 0x0C, 0]));
+            t.end(None);
+        }
+        assert!(file.lock().unwrap().is_empty());
+        drop(let_go);
+        drop(t);
+        assert_eq!(file.lock().unwrap().iter().filter(|&&b| b == b'\n').count(), 100);
     }
 
     #[test]

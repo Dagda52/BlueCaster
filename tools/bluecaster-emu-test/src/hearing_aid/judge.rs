@@ -184,7 +184,9 @@ fn judge_links(case: &HearingAidCase, left: &Left, failures: &mut Vec<String>) {
     says(case.behavior.drops_first(), again, "look for the hearing aid again after the dropped link");
     says(case.behavior.private(), "found by its HiSyncId", "find the hearing aid by its HiSyncId");
     says(case.behavior.private(), "paired and bonded (identity key received", "say that it got the identity key");
-    if case.behavior == Behavior::NewAddress {
+    let gone = "no answer where it was seen (try 1), looking for the hearing aid again";
+    says(case.behavior == Behavior::LateNewAddress, gone, "look for the hearing aid again after no answer");
+    if matches!(case.behavior, Behavior::NewAddress | Behavior::LateNewAddress) {
         let new = regex(r"(?m)^asha: left new address (\S+)$").captures(aids).map(|c| c[1].to_string());
         if new.is_none_or(|new| new == *address) {
             failures.push("the hearing aid did not take a new address after the scan".into());

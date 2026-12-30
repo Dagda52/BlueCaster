@@ -88,6 +88,8 @@ Open the window with `target/release/bluecaster`. Closing the window does not st
 
 To use BlueCaster from the command line instead, run `target/release/bluecaster-core --cli`. The [setup guide](setup#linux) explains how to set up adapter access and choose what to send.
 
+To add BlueCaster to the app menu, build and install the [Debian packages](setup#linux-package).
+
 ## Building on macOS {#macos}
 
 The app requires macOS 14.6 or later. Install Xcode's command line tools (`xcode-select --install`) and Rust, then build:
@@ -166,6 +168,7 @@ BlueCaster/
     ├── nrf5340-hci/        Firmware that turns an nRF5340 DK into an adapter for Auracast
     ├── sign-update/        Signs the installer for in-app updates
     ├── ui-shot/            Takes screenshots of the window's screens
+    ├── check_docs.py       Checks the links and the translations of docs/
     ├── check_lang.py       Checks the language files
     ├── check_layers.py     Checks the dependencies between the crate layers
     ├── check_lproj.py      Checks the permission texts of the macOS app
@@ -178,6 +181,7 @@ BlueCaster/
 cargo fmt --all --check
 cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
+python tools/check_docs.py
 python tools/check_lang.py
 python tools/check_layers.py
 python tools/check_lproj.py

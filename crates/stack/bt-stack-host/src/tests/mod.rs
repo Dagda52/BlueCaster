@@ -12,7 +12,7 @@ mod voice;
 
 use std::path::PathBuf;
 use std::sync::atomic::Ordering;
-use std::sync::{Condvar, Mutex};
+use std::sync::{Condvar, Mutex, MutexGuard};
 use std::time::Duration;
 
 use bt_api::{
@@ -858,13 +858,21 @@ impl Drop for Folder {
 /// The folder whose files no write gets to for now
 static BUSY_DISK: (Mutex<Option<PathBuf>>, Condvar) = (Mutex::new(None), Condvar::new());
 
-/// While it is there
-struct BusyDisk;
+/// While it is there. The thread that saves files is stuck from the start.
+struct BusyDisk {
+    _saver: Arc<Saver>,
+    /// One test at a time
+    _turn: MutexGuard<'static, ()>,
+}
 
 impl BusyDisk {
     fn new(folder: &Folder) -> BusyDisk {
+        static TURN: Mutex<()> = Mutex::new(());
+        let turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
         *BUSY_DISK.0.lock().unwrap() = Some(folder.0.clone());
-        BusyDisk
+        let saver = Arc::new(Saver::start().unwrap());
+        bt_store::le_sets::save(&folder.0.join("busy"), &[], Some(&saver));
+        BusyDisk { _saver: saver, _turn: turn }
     }
 }
 
@@ -883,7 +891,10 @@ fn use_plain_files() {
         write: |path, data| {
             let busy = |folder: &mut Option<PathBuf>| folder.as_ref().is_some_and(|f| path.starts_with(f));
             let _free = BUSY_DISK.1.wait_while(BUSY_DISK.0.lock().unwrap(), busy).unwrap();
-            std::fs::write(path, data)
+            // Others read it meanwhile
+            let tmp = path.with_extension("tmp");
+            std::fs::write(&tmp, data)?;
+            std::fs::rename(&tmp, path)
         },
     });
 }
@@ -909,6 +920,27 @@ fn keys_are_kept_in_the_adapters_file() {
     host.shutdown();
     let host: Arc<dyn Host> = Arc::new(start(&fake));
     assert!(host.take_pairing(HEADPHONES, true, true).unwrap().is_empty());
+}
+
+/// A pairing's key is stored on the stack's thread, which other headphones'
+/// audio needs meanwhile
+#[test]
+fn a_pairing_does_not_wait_for_the_disk() {
+    let folder = Folder::new("pairing-busy-disk");
+    use_plain_files();
+    let shared = folder.0.join("link_keys.txt");
+    let fake = Fake::new(paired());
+    let host = try_start(&fake, HostConfig { link_key_file: Some(shared.clone()), ..config() }).unwrap();
+    let host: Arc<dyn Host> = Arc::new(host);
+    let keys = || std::fs::read_to_string(&shared).unwrap_or_default().lines().filter(|l| !l.starts_with('#')).count();
+    let busy = BusyDisk::new(&folder);
+    play(&*host);
+    // The core knows the key, the disk does not
+    assert_eq!(bt_store::link_keys::entries_for_adapter(&shared, None).len(), 1);
+    assert_eq!(keys(), 0);
+    drop(busy);
+    host.shutdown();
+    assert_eq!(keys(), 1);
 }
 
 #[test]

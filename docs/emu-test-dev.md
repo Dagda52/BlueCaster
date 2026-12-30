@@ -71,16 +71,13 @@ The workflow `ci` runs these suites:
 |---|---|---|
 | Emulator short set (Windows) | Pull requests | Some cases of `codecs` and `voice`, all of `b2b`, `hid` and `peer` |
 | Emulator end to end (Windows) | Pushes to the main branches, nightly, manual runs | Every suite that runs on Windows |
-| Check (Linux) | Pull requests, pushes to the main branches, nightly, manual runs | Four cases of `codecs`, all of `b2b`, `receiver`, `le-probe`, `link`, `scan`, `voice`, `le-audio`, `le-pairing`, `stack`, `sink`, `hid` and `peer`, most of `asha` |
+| Check (Linux) | Pull requests, pushes to the main branches, nightly, manual runs | All of `codecs`, `b2b`, `receiver`, `le-probe`, `link`, `scan`, `voice`, `le-audio`, `le-pairing`, `asha`, `stack`, `sink`, `multi`, `auracast`, `hid` and `peer`, except the cases that need Windows |
 
 On Windows, all suites except `stack` use BTstack. On Linux, all suites use
 BlueCaster's own Bluetooth stack.
 
-The Linux job skips the remaining `codecs` cases, the `asha-new-address` case,
-and all of `multi` and `auracast`.
-Some of these cases pass only on a retry. CI does not
-run the suites `usb`, `hci-socket` and `share-linux`, which need a virtual
-machine.
+CI does not run the suites `usb`, `hci-socket` and `share-linux`, which need
+a virtual machine.
 
 The `macos` workflow runs `codecs/sbc` and the `window` suite on a Mac. This
 workflow only runs when you start it manually. For pull requests, `ci` checks
@@ -98,6 +95,25 @@ not slow down when the PC is busy. BlueCaster runs at normal priority.
 
 If a program is still running 5 seconds after its case ends, the case fails and
 the result names the program.
+
+### Audio that starts late {#late-start}
+
+When the test tone starts, or resumes after a voice connection, `bluecaster.log`
+shows how long each audio thread took to handle its first audio:
+
+```
+test tone: first block 0.4 ms after the start (running 0.2, priority 0.2 ms)
+encode thread: first audio 0.7 ms after the start (running 0.2, priority 0.2, set up 0.2, waiting 0.1 ms)
+```
+
+The values in parentheses are the time spent on each step:
+
+- **running:** the operating system starts the new thread. If all CPU cores are
+  busy, this can take more than 200 ms, for any program. Repeat the case on an idle PC.
+- **priority:** the thread asks for a higher priority. On Linux, the thread
+  waits up to 50 ms for RealtimeKit, then continues without an answer.
+- **set up:** the encode thread prepares its buffers.
+- **waiting:** the encode thread waits for audio from the source.
 
 ## The emulated headphones
 
@@ -214,8 +230,10 @@ A case fails if BlueCaster sends audio data too late for its interval. Heavy
 load on the PC can cause this. If a case fails only for this reason and
 `--jobs` is 1, the runner retries it once.
 
-A busy hard disk can also cause late audio data, because every program in a case
-writes logs and captures. Put the `--out` folder on an SSD.
+A busy disk can hold up a single write for a second or more. BlueCaster does not
+wait for the disk while it streams: the runner writes BlueCaster's log file, and
+separate threads write the captures and the trace of the shared adapter. The
+emulated devices still write their own files, so put the `--out` folder on an SSD.
 
 ## The emulated Auracast receiver
 

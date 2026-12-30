@@ -270,7 +270,7 @@ Les fichiers issus de linux-firmware ou indiqués dans le journal vont dans le d
 
 ### Choisir parmi plusieurs adaptateurs {#choosing-between-several-adapters}
 
-BlueCaster utilise le premier adaptateur avec WinUSB qu'il trouve. Pour en utiliser un autre, cliquez sur **Utiliser cet adaptateur** sur sa carte, sur l'écran **Adaptateur**.
+Si vous avez choisi un adaptateur parmi plusieurs dans l'**Assistant de configuration**, BlueCaster l'utilise. Sinon, il utilise le premier adaptateur avec WinUSB qu'il trouve. Pour en utiliser un autre, cliquez sur **Utiliser cet adaptateur** sur sa carte, sur l'écran **Adaptateur**.
 
 ### Détails Broadcom {#broadcom-details}
 
@@ -309,9 +309,14 @@ Aucune des deux façons n'a encore été testée avec LE Audio sur de vrais adap
 {: .warning }
 Tant que BlueCaster utilise un adaptateur, le Bluetooth du système ne peut pas utiliser cet adaptateur. Les claviers, souris et autres appareils connectés via cet adaptateur sont déconnectés.
 
-### Installer avec un paquet Debian {#linux-package}
+### Installer les paquets Debian {#linux-package}
 
-Sous Debian et Ubuntu, un paquet prépare les deux façons en une seule fois. Vous pouvez alors ignorer les étapes manuelles ci-dessous. Il n'y a pas encore de paquet à télécharger, mais vous pouvez le créer :
+Sous Debian et Ubuntu, deux paquets installent BlueCaster et préparent les deux façons en une seule fois. Vous pouvez alors ignorer les étapes manuelles ci-dessous.
+
+- **`bluecaster` :** La fenêtre de BlueCaster.
+- **`bluecaster-core` :** Le programme qui lit le son, ainsi que la configuration de l'adaptateur. La fenêtre a besoin de ce paquet.
+
+Il n'y a pas encore de paquets à télécharger, mais vous pouvez les créer :
 
 1. Installez les [prérequis de compilation](building#linux) et cargo-about :
 
@@ -319,32 +324,34 @@ Sous Debian et Ubuntu, un paquet prépare les deux façons en une seule fois. Vo
    cargo install cargo-about --locked
    ```
 
-2. Compilez BlueCaster, puis créez le paquet :
+2. Compilez BlueCaster, puis créez les paquets :
 
    ```bash
    cargo build --release --locked -p bluecaster-core-exe -p bluecaster-hci-open
+   cargo build --release --locked -p bluecaster-ui
    sh packaging/linux/build-deb.sh
    ```
 
-3. Installez le paquet :
+3. Installez les paquets :
 
    ```bash
-   sudo apt install ./target/dist/bluecaster_*.deb
+   sudo apt install ./target/dist/bluecaster_*.deb ./target/dist/bluecaster-core_*.deb
    ```
 
 4. Si votre adaptateur était déjà branché, débranchez-le, puis rebranchez-le.
 
-Vous pouvez maintenant lancer `bluecaster-core` depuis n'importe quel dossier. Le paquet ne contient pas encore la fenêtre de BlueCaster : BlueCaster n'apparaît donc pas dans le menu des applications.
+Vous pouvez maintenant ouvrir BlueCaster depuis le menu des applications. Pour utiliser la ligne de commande, lancez `bluecaster-core` depuis n'importe quel dossier.
 
-- **Mises à jour :** Créez et installez le nouveau paquet. Vous n'avez aucun script à exécuter ensuite.
-- **Désinstallation :** Exécutez `sudo apt remove bluecaster`. Vos paramètres et vos associations sont conservés.
+- **Sans bureau :** Installez uniquement le paquet `bluecaster-core`. BlueCaster s'exécute alors en arrière-plan ou en ligne de commande.
+- **Mises à jour :** Créez et installez les nouveaux paquets. Vous n'avez aucun script à exécuter ensuite.
+- **Désinstallation :** Exécutez `sudo apt remove bluecaster bluecaster-core`. Vos paramètres et vos associations sont conservés.
 - **Installation manuelle antérieure :** Supprimez les anciens fichiers avec `sudo rm -rf /usr/local/libexec/bluecaster /etc/udev/rules.d/60-bluecaster.rules`.
 
 ### Démarrer BlueCaster à l'ouverture de session {#linux-autostart}
 
-Si vous avez installé le paquet, BlueCaster peut s'exécuter en arrière-plan dès l'ouverture de votre session. Choisissez l'une de ces méthodes :
+Si vous avez installé les paquets, BlueCaster peut s'exécuter en arrière-plan dès l'ouverture de votre session. Choisissez l'une de ces méthodes :
 
-- **Depuis la fenêtre de BlueCaster :** Si vous avez compilé la fenêtre, activez **Paramètres > Général > Lancer à l'ouverture de session**. Si **Démarrer dans la zone de notification** est aussi activé, seule l'icône de la zone de notification apparaît. Sur un bureau sans zone de notification, la fenêtre s'ouvre à la place.
+- **Depuis la fenêtre de BlueCaster :** Activez **Paramètres > Général > Lancer à l'ouverture de session**. Si **Démarrer dans la zone de notification** est aussi activé, seule l'icône de la zone de notification apparaît. Sur un bureau sans zone de notification, la fenêtre s'ouvre à la place.
 
 - **Avec systemd :** BlueCaster redémarre aussi automatiquement après un plantage.
 
@@ -354,11 +361,11 @@ Si vous avez installé le paquet, BlueCaster peut s'exécuter en arrière-plan d
 
   Pour désactiver ce démarrage, exécutez `systemctl --user disable --now bluecaster.service`.
 
-- **Avec le démarrage automatique de votre bureau :** Utilisez cette méthode si votre système n'a pas systemd.
+- **Avec le démarrage automatique de votre bureau :** Utilisez cette méthode si vous n'avez pas installé la fenêtre et que votre système n'a pas systemd.
 
   ```bash
   mkdir -p ~/.config/autostart
-  cp /usr/share/applications/io.github.seiyafunaokajp.bluecaster.desktop ~/.config/autostart/BlueCaster.desktop
+  cp /usr/share/doc/bluecaster-core/examples/BlueCaster.desktop ~/.config/autostart/
   ```
 
   Pour désactiver ce démarrage, supprimez `BlueCaster.desktop` de ce dossier.
@@ -527,5 +534,5 @@ Désactiver le Bluetooth déconnecte tous les appareils Bluetooth de votre Mac, 
 
 - **Barre des menus :** BlueCaster a une icône dans la barre des menus au lieu de l'icône de zone de notification. Le menu affiche l'état de la connexion et le niveau de batterie. Il permet aussi de connecter ou déconnecter un appareil, de changer de mode de contrôle du bruit, d'ouvrir BlueCaster et de le quitter.
 - **Fermeture de la fenêtre :** Le son continue et BlueCaster reste dans le Dock. Pour arrêter BlueCaster, choisissez **Quitter BlueCaster** ou appuyez sur Cmd+Q.
-- **Mises à jour :** BlueCaster ne peut pas se mettre à jour lui-même sous macOS. Remplacez l'application par la nouvelle version.
+- **Mises à jour :** BlueCaster vous signale les nouvelles versions, mais ne peut pas les installer. Téléchargez la nouvelle version sur la page des versions ou, s'il n'y en a pas pour macOS, [compilez-la](building#macos). Ensuite, remplacez l'ancienne application.
 - **Pas encore disponible :** L'envoi du son d'une seule application, ainsi que les boutons lecture/pause et de changement de piste du casque.

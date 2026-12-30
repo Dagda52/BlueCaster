@@ -228,11 +228,62 @@ fn the_update_notice_opens_the_updates_tab_of_a_new_settings(cx: &mut TestAppCon
     assert_eq!(tab(&view, cx), Tab::Updates);
 }
 
+/// Without a check for updates there is no Updates tab, not even when
+/// something asks for it
+#[gpui_kit::test]
+fn a_system_without_an_update_check_shows_no_updates(cx: &mut TestAppContext) {
+    let (mut h, w, view) = open(cx, json!({}));
+    let rows = ["check-update", "check-updates", "include-prereleases"];
+    const NO_CHECK: Offers = Offers { update_check: false, ..Offers::PORTABLE };
+    for (offers, there) in [(Offers::WINDOWS, true), (Offers::PORTABLE, true), (NO_CHECK, false)] {
+        cx.update(|cx| host::set_offers(offers, cx));
+        select(&mut h, cx, &view, Tab::General);
+        assert_eq!(Tab::Updates.offered(&offers), there);
+        cx.update(app::update_settings);
+        h.settle(cx);
+        assert_eq!(tab(&view, cx), if there { Tab::Updates } else { Tab::General });
+        for id in rows {
+            assert_eq!(shows(&mut h, cx, w, id), there, "{id}");
+        }
+    }
+    assert!(h.calls("app.check_update").is_empty());
+}
+
+/// Where the app does not install an update, the release's page is the way:
+/// to download it or, without a file for the system, to build it
+#[gpui_kit::test]
+fn an_update_the_app_does_not_install_leads_to_its_page(cx: &mut TestAppContext) {
+    let mut s = snapshot();
+    s["update"]["available"] = json!({
+        "version": "9.0.0", "url": "https://example.com", "prerelease": false, "manifest_url": ""
+    });
+    for (offers, has_build, button, from_source) in [
+        (Offers::WINDOWS, true, "ui.settings.open_download", false),
+        // A core from before `has_build`
+        (Offers::WINDOWS, false, "ui.settings.open_download", false),
+        (Offers::PORTABLE, true, "ui.settings.open_download", false),
+        (Offers::PORTABLE, false, "ui.update.open_releases", true),
+    ] {
+        s["update"]["available"]["has_build"] = has_build.into();
+        let mut h = Harness::start(cx, s.clone());
+        cx.update(|cx| host::set_offers(offers, cx));
+        // An installed copy on Windows
+        cx.update(|cx| host::state(cx).update(cx, |s, _| s.update = UpdatePhase::Idle));
+        let (w, view) = h.open_sized(cx, (1000., 1400.), |window, cx| cx.new(|cx| Settings::new(window, cx)));
+        select(&mut h, cx, &view, Tab::Updates);
+        assert_eq!(shows(&mut h, cx, w, "install-update"), offers.update_install);
+        let label = h.on(cx, w, |window, _| window.find("open-download").label().map(|l| l.to_string()));
+        assert_eq!(label, Some(t(button)));
+        let u = serde_json::from_value(s["update"]["available"].clone()).unwrap();
+        let text = cx.read(|cx| update_text(&u, &UpdatePhase::Idle, cx));
+        assert_eq!(text, if from_source { t("ui.update.from_source") } else { String::new() });
+    }
+}
+
 /// Without a tray, start with the system, notifications and shortcut keys:
 /// no row for them
 #[gpui_kit::test]
 fn a_system_without_a_tray_shows_no_tray_settings(cx: &mut TestAppContext) {
-    use crate::offers::Offers;
     const NOTHING: Offers = Offers { autostart: false, notifications: false, ..Offers::PORTABLE };
     let (mut h, w, view) = open(cx, json!({}));
     let rows =
@@ -252,7 +303,6 @@ fn a_system_without_a_tray_shows_no_tray_settings(cx: &mut TestAppContext) {
 /// nothing else could show
 #[gpui_kit::test]
 fn a_start_at_sign_in_without_a_tray_has_no_start_in_the_tray(cx: &mut TestAppContext) {
-    use crate::offers::Offers;
     let (mut h, w, view) = open(cx, json!({}));
     cx.update(|cx| host::set_offers(Offers { autostart: true, ..Offers::PORTABLE }, cx));
     select(&mut h, cx, &view, Tab::General);
@@ -265,7 +315,6 @@ fn a_start_at_sign_in_without_a_tray_has_no_start_in_the_tray(cx: &mut TestAppCo
 /// Linux has notifications without a tray: only their rows show
 #[gpui_kit::test]
 fn notifications_need_no_tray(cx: &mut TestAppContext) {
-    use crate::offers::Offers;
     let (mut h, w, view) = open(cx, json!({}));
     cx.update(|cx| host::set_offers(Offers { notifications: true, ..Offers::PORTABLE }, cx));
     select(&mut h, cx, &view, Tab::Advanced);
@@ -281,7 +330,6 @@ fn notifications_need_no_tray(cx: &mut TestAppContext) {
 /// which the core tells of. No flyout, and no text that names Windows.
 #[gpui_kit::test]
 fn the_tray_settings_follow_the_desktops_tray(cx: &mut TestAppContext) {
-    use crate::offers::Offers;
     const LINUX: Offers = Offers { desktop_tray: true, autostart: true, ..Offers::PORTABLE };
     let (mut h, w, view) = open(cx, json!({}));
     cx.update(|cx| host::set_offers(LINUX, cx));
