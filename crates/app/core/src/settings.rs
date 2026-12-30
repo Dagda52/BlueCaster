@@ -1036,9 +1036,11 @@ impl Settings {
         self.debug_mode && self.dev_features.afh_blend
     }
 
-    /// Whether a stream mutes the default output device
+    /// Whether a stream mutes the default output device. The switch is the
+    /// volume mixer's, which only Windows has: elsewhere the values of a
+    /// settings file copied from there stay as they are and do nothing.
     pub fn mutes_output(&self) -> bool {
-        self.mute_output && self.volume_mixer && self.debug_mode
+        cfg!(windows) && self.mute_output && self.volume_mixer && self.debug_mode
     }
 
     /// BlueCaster may connect the device at `address` by itself: at startup,

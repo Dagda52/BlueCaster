@@ -270,7 +270,7 @@ Dateien aus linux-firmware oder aus dem Protokoll gehören in den Firmware-Ordne
 
 ### Zwischen mehreren Adaptern wählen {#choosing-between-several-adapters}
 
-BlueCaster verwendet den ersten Adapter mit WinUSB, den es findet. Um einen anderen zu verwenden, klicken Sie auf der Seite **Adapter** auf seiner Karte auf **Diesen Adapter verwenden**.
+Haben Sie im **Einrichtungsassistenten** einen von mehreren Adaptern ausgewählt, verwendet BlueCaster diesen. Andernfalls verwendet BlueCaster den ersten Adapter mit WinUSB, den es findet. Um einen anderen zu verwenden, klicken Sie auf der Seite **Adapter** auf seiner Karte auf **Diesen Adapter verwenden**.
 
 ### Details zu Broadcom {#broadcom-details}
 

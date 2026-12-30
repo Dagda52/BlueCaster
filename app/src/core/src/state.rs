@@ -1739,7 +1739,7 @@ fn with_memo(
 /// the adapters a stack has open (Service::adapters_in_use); None opens
 /// no adapter to read its address (the read-only tests on a PC)
 fn adapter_infos(config_dir: &Path, settings: &CoreSettings, busy: Option<&[String]>) -> (Vec<AdapterInfo>, bool) {
-    use bluecaster_core::adapter::Known;
+    use bluecaster_core::adapter::{Known, Which};
     let radios = crate::system::bt_radios::radios();
     let (adapters, unreadable) = bluecaster_core::adapter::scan(false, settings.adapter_filter_on());
     // What this PC's driver packages tell of each (once they are read)
@@ -1767,22 +1767,21 @@ fn adapter_infos(config_dir: &Path, settings: &CoreSettings, busy: Option<&[Stri
     let radios: Vec<Option<crate::system::bt_radios::WindowsRadio>> = adapters
         .iter()
         .map(|a| {
-            let (vid, pid, id) = (a.device.vid, a.device.pid, a.device.instance_id.as_str());
-            let radio = windows_radio(&radios, id)?;
+            let which = Which::of(&a.device);
+            let radio = windows_radio(&radios, which.instance_id)?;
             if let Some(address) = &radio.address {
-                bluecaster_core::adapter::save_address(config_dir, vid, pid, id, address);
+                bluecaster_core::adapter::save_address(config_dir, which, address);
             }
-            let address = radio.address.clone().or_else(|| before.of(vid, pid, id, alone(a)).address);
+            let address = radio.address.clone().or_else(|| before.of(which, alone(a)).address);
             bluecaster_core::adapter::save_windows_radio(
                 config_dir,
-                vid,
-                pid,
+                which,
                 address.as_deref(),
                 &radio.name,
                 radio.hci_version,
             );
             if let Some(c) = radio.manufacturer {
-                bluecaster_core::adapter::save_company(config_dir, vid, pid, address.as_deref(), c);
+                bluecaster_core::adapter::save_company(config_dir, which, address.as_deref(), c);
             }
             Some(radio)
         })
@@ -1803,11 +1802,11 @@ fn adapter_infos(config_dir: &Path, settings: &CoreSettings, busy: Option<&[Stri
             let address = radio
                 .as_ref()
                 .and_then(|r| r.address.clone())
-                .or_else(|| known.of(vid, pid, &a.device.instance_id, alone(a)).address)
+                .or_else(|| known.of(Which::of(&a.device), alone(a)).address)
                 .or_else(|| bluecaster_core::adapter::serial_address(a.vendor, &a.device.instance_id));
             // This adapter's own values once its address is known, else its
             // model's (issue #786)
-            let remembered = known.with_address(vid, pid, address);
+            let remembered = known.with_address(Which::of(&a.device), address);
             // A chip its USB ID does not tell, by the company ID its
             // controller reported (#616: Barrot dongles of other IDs)
             let company = radio.as_ref().and_then(|r| r.manufacturer).or(remembered.company);
@@ -3474,10 +3473,14 @@ fn tray_view(s: &Snapshot) -> TrayView {
         adapter: if cfg!(windows) { adapter_switch::offered(&s.adapter, &s.settings.adapter_id) } else { None },
         adapter_busy: false,
         eq: tray_eq(s),
-        // Windows' own output: nothing to mute elsewhere
-        mute_output: (cfg!(windows) && s.settings.developer_mode && s.settings.volume_mixer)
-            .then_some(s.settings.mute_output),
+        mute_output: volume_mixer_on(&s.settings).then_some(s.settings.mute_output),
     }
+}
+
+/// The volume mixer, whose switch the output mute is: only Windows has it.
+/// Elsewhere what a settings file copied from there says is left alone.
+fn volume_mixer_on(s: &Settings) -> bool {
+    cfg!(windows) && s.developer_mode && s.volume_mixer
 }
 
 /// The profile of the device in use
@@ -7126,7 +7129,7 @@ impl CoreState {
     /// again, as it does there.
     pub(crate) fn mute_output(self: &Arc<Self>, muted: Option<bool>, who: &str) {
         let (_, s) = self.snapshot();
-        if !(s.settings.developer_mode && s.settings.volume_mixer) {
+        if !volume_mixer_on(&s.settings) {
             tracing::info!("{who}: the volume mixer is off");
             return;
         }

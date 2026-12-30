@@ -463,6 +463,10 @@ fn names_no_windows(cx: &mut TestAppContext, offers: Offers) {
         for a in s["adapter"]["adapters"].as_array_mut().unwrap() {
             a["restart_needed"] = json!(false);
         }
+        // The settings file is a copy of one from Windows
+        s["settings"]["volume_mixer"] = json!(true);
+        s["settings"]["mute_output"] = json!(true);
+        s["settings"]["hotkeys"] = json!({"mute_output": "ctrl+alt+m"});
         // An application as the source, which Linux has too
         s["profiles"][0]["capture_mode"] = json!("app");
         // A newer release without a file for the system
@@ -515,6 +519,9 @@ fn names_no_windows(cx: &mut TestAppContext, offers: Offers) {
     assert!(pressed.len() > 30, "the buttons were found: {pressed:?}");
     assert!(seen.contains("ui.default_switch_app"), "an application is the source");
     assert!(seen.contains("ui.update.from_source"), "a newer release");
+    for key in ["ui.nav.mixer", "ui.mixer.apps", "capture.mute_output"] {
+        assert!(!seen.contains(key), "the volume mixer: {key}");
+    }
     assert!(found.is_empty(), "texts about Windows:\n{}", found.into_iter().collect::<Vec<_>>().join("\n"));
 }
 

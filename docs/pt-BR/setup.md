@@ -270,7 +270,7 @@ Coloque na pasta de firmware os arquivos do linux-firmware ou os arquivos indica
 
 ### Escolher entre vários adaptadores {#choosing-between-several-adapters}
 
-O BlueCaster usa o primeiro adaptador com WinUSB que encontra. Para usar outro, clique em **Usar este adaptador** no cartão desse adaptador, na tela **Adaptadores**.
+Se você escolheu um entre vários adaptadores no **Assistente de configuração**, o BlueCaster usa esse adaptador. Caso contrário, o BlueCaster usa o primeiro adaptador com WinUSB que encontra. Para usar outro, clique em **Usar este adaptador** no cartão desse adaptador, na tela **Adaptadores**.
 
 ### Detalhes da Broadcom {#broadcom-details}
 

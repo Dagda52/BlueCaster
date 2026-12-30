@@ -270,7 +270,7 @@ Los archivos de linux-firmware, o los que indica el registro, van en la carpeta 
 
 ### Elegir entre varios adaptadores {#choosing-between-several-adapters}
 
-BlueCaster usa el primer adaptador con WinUSB que encuentra. Para usar otro, pulse **Usar este adaptador** en su tarjeta, en la pantalla **Adaptador**.
+Si eligió uno de varios adaptadores en el **Asistente de configuración**, BlueCaster usa ese. De lo contrario, BlueCaster usa el primer adaptador con WinUSB que encuentra. Para usar otro, pulse **Usar este adaptador** en su tarjeta, en la pantalla **Adaptador**.
 
 ### Detalles de Broadcom {#broadcom-details}
 

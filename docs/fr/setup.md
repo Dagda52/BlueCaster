@@ -270,7 +270,7 @@ Les fichiers issus de linux-firmware ou indiqués dans le journal vont dans le d
 
 ### Choisir parmi plusieurs adaptateurs {#choosing-between-several-adapters}
 
-BlueCaster utilise le premier adaptateur avec WinUSB qu'il trouve. Pour en utiliser un autre, cliquez sur **Utiliser cet adaptateur** sur sa carte, sur l'écran **Adaptateur**.
+Si vous avez choisi un adaptateur parmi plusieurs dans l'**Assistant de configuration**, BlueCaster l'utilise. Sinon, il utilise le premier adaptateur avec WinUSB qu'il trouve. Pour en utiliser un autre, cliquez sur **Utiliser cet adaptateur** sur sa carte, sur l'écran **Adaptateur**.
 
 ### Détails Broadcom {#broadcom-details}
 
