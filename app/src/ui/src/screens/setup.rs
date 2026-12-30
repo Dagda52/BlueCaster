@@ -20,6 +20,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
+use gpui_kit::TestSupportExt as _;
 use gpui_kit::component::radio::Radio;
 use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::component::spinner::Spinner;
@@ -36,16 +37,19 @@ use ui_model::i18n::t;
 use ui_model::links::{LINKS, firmware_url};
 use ui_model::profile::device_key;
 use ui_model::t;
+use ui_model::view::adapter::health_line;
 use ui_model::view::setup::{
-    DEVICE_STEP, HEADING_KEYS, LAST, STEP_KEYS, after_assign, can_next, chosen_adapter, classic_entries, driver_plan,
-    firmware_to_download, heading_shown, losing_devices, paired_label, scan_resumes, stream_running, supported_first,
+    DEVICE_STEP, LAST, after_assign, can_next, chosen_adapter, classic_entries, driver_plan, firmware_to_download,
+    heading_key, heading_shown, losing_devices, paired_label, scan_resumes, step_keys, stream_running, supported_first,
     turns_startup_on,
 };
 
 use crate::app::{self, RouteName};
 use crate::core::Core;
 use crate::host;
-use crate::screens::adapter::{adapter_ids, adapter_ids_hint, adapter_supported, driver_text, shown_name, tag};
+use crate::screens::adapter::{
+    adapter_ids, adapter_ids_hint, adapter_supported, driver_text, no_adapter_banner, shown_name, tag,
+};
 use crate::screens::settings::{battery_low_choice, theme_choice};
 use crate::theme::{self, ActivePalette as _};
 use crate::ui::cable_notes::cable_notes;
@@ -245,11 +249,7 @@ impl Setup {
         let adapters = &snap.adapter.adapters;
         let chosen = self.adapter(cx).map(|a| a.instance_id);
         let list = if adapters.is_empty() {
-            (!snap.adapter.hung).then(|| {
-                let body = div().child(t("ui.adapter.none_hint")).into_any_element();
-                ui::banner(BannerKind::Warn, Some(t("firmware.no_adapters").into()), Some(body), None, None, cx)
-                    .into_any_element()
-            })
+            (!snap.adapter.hung).then(|| no_adapter_banner(cx))
         } else {
             let rows = supported_first(adapters).into_iter().enumerate().map(|(i, a)| {
                 let on = chosen.as_deref() == Some(a.instance_id.as_str());
@@ -292,15 +292,26 @@ impl Setup {
                     .into_any_element(),
             )
         };
-        div().flex().flex_col().gap(theme::S4).children(adapter_hung(cx)).children(list).child(
-            div().flex().child(
-                ui::button("setup-refresh", t("ui.adapter.refresh"), ButtonKind::Default)
-                    .icon(icon(IconName::ArrowSync))
-                    .loading(self.refreshing)
-                    .disabled(self.refreshing)
-                    .on_click(cx.listener(|this, _, _, cx| this.refresh(cx))),
-            ),
-        )
+        let taken = host::offers(cx).system_adapters && !adapters.is_empty();
+        div()
+            .flex()
+            .flex_col()
+            .gap(theme::S4)
+            .when(taken, |d| {
+                let hint = ui::hint(t("ui.setup.adapter_taken"), cx);
+                d.child(div().id("setup-adapter-taken").test_support().child(hint))
+            })
+            .children(adapter_hung(cx))
+            .children(list)
+            .child(
+                div().flex().child(
+                    ui::button("setup-refresh", t("ui.adapter.refresh"), ButtonKind::Default)
+                        .icon(icon(IconName::ArrowSync))
+                        .loading(self.refreshing)
+                        .disabled(self.refreshing)
+                        .on_click(cx.listener(|this, _, _, cx| this.refresh(cx))),
+                ),
+            )
     }
 
     // ---- Step 2: driver and firmware ----------------------------------------------
@@ -312,7 +323,7 @@ impl Setup {
     // manual way.
 
     fn start(&mut self, a: AdapterInfo, window: &mut Window, cx: &mut Context<Self>) {
-        if a.driver.usable() {
+        if a.driver.usable() || !host::offers(cx).adapter_drivers {
             return self.set_up(a, cx);
         }
         self.driver.checking = true;
@@ -366,7 +377,7 @@ impl Setup {
         self.driver.failed = None;
         self.driver.slow = false;
         let visit = self.visit;
-        let assign = (!a.driver.usable()).then(|| {
+        let assign = driver_plan(&a, host::offers(cx).adapter_drivers).needs_driver.then(|| {
             self.driver.phase = Phase::Driver;
             // WinUSB, or BlueCaster's own driver once developer mode has it on
             let method = ui_model::view::adapter::assign_method(app::core(cx).read(cx).snap().map(|s| &s.settings));
@@ -421,7 +432,15 @@ impl Setup {
     fn step_driver(&self, a: Option<AdapterInfo>, v1: bool, cx: &mut Context<Self>) -> Div {
         let p = *cx.palette();
         let Some(a) = a else { return ui::muted(t("firmware.no_adapters"), cx) };
-        let plan = driver_plan(&a);
+        let drivers = host::offers(cx).adapter_drivers;
+        let plan = driver_plan(&a, drivers);
+        // Without a driver to switch, what keeps the adapter from working
+        let refused = (!drivers)
+            .then(|| match health_line(&a, false) {
+                Some(line) => Some(line.text),
+                None => (!a.usable()).then(|| t("error.btstack_not_supported")),
+            })
+            .flatten();
         let d = &self.driver;
         let files = a.firmware_files.join(", ");
         let body = if d.phase != Phase::Idle {
@@ -494,9 +513,10 @@ impl Setup {
                     .child(ui::hint(t("ui.setup.auto_advanced"), cx))
                     .into_any_element(),
             )
-        } else if !plan.manual_firmware {
+        } else if !plan.manual_firmware && refused.is_none() {
             Some(
                 ui::banner(BannerKind::Good, Some(t("ui.setup.driver_ok").into()), None, None, None, cx)
+                    .test_support()
                     .into_any_element(),
             )
         } else {
@@ -579,6 +599,9 @@ impl Setup {
                         .child(t("ui.setup.unsupported_note")),
                 )
             })
+            .children(
+                refused.map(|why| ui::banner(BannerKind::Warn, Some(why.into()), None, None, None, cx).test_support()),
+            )
             .children(body)
             .children(failed)
             .when(d.slow && plan.needs_firmware, |x| {
@@ -880,7 +903,8 @@ impl Setup {
 
     fn stepper(&self, cx: &App) -> Div {
         let p = *cx.palette();
-        div().flex().gap(theme::S2).children(STEP_KEYS.iter().enumerate().map(|(i, key)| {
+        let keys = step_keys(host::offers(cx).adapter_drivers);
+        div().flex().gap(theme::S2).children(keys.into_iter().enumerate().map(|(i, key)| {
             let (on, done) = (i == self.step, i < self.step);
             let (line, color) = if on {
                 (p.accent_fill, p.text)
@@ -1068,6 +1092,9 @@ impl Render for Setup {
                                 div()
                                     .flex()
                                     .flex_col()
+                                    // The rest of the row: by its own size
+                                    // it is only as wide as the title
+                                    .flex_1()
                                     .min_w_0()
                                     .child(
                                         div()
@@ -1090,7 +1117,7 @@ impl Render for Setup {
                                     div()
                                         .font_family(theme::FONT_DISPLAY)
                                         .font_weight(FontWeight::SEMIBOLD)
-                                        .child(t(HEADING_KEYS[self.step])),
+                                        .child(t(heading_key(self.step, host::offers(cx).system_adapters))),
                                 )
                             })
                             .child(body),
@@ -1104,7 +1131,7 @@ impl Render for Setup {
 #[cfg(test)]
 mod tests {
     use gpui_kit::TestAppContext;
-    use gpui_kit::test::TestWindowExt as _;
+    use gpui_kit::test::{TestQueryExt as _, TestWindowExt as _};
 
     use super::*;
     use crate::offers::Offers;
@@ -1165,6 +1192,72 @@ mod tests {
             let shown = h.on(cx, w, |window, _| window.try_find("setup-check-updates").is_some());
             assert_eq!(shown, there);
         }
+    }
+
+    /// The names and ids in a setup with `adapters`, on its first or second
+    /// step
+    fn words(cx: &mut TestAppContext, offers: Offers, adapters: serde_json::Value, step: usize) -> Vec<String> {
+        let mut state = snapshot();
+        state["adapter"]["adapters"] = adapters;
+        let mut h = Harness::start(cx, state);
+        cx.update(|cx| host::set_offers(offers, cx));
+        let (w, view) = h.open_sized(cx, (1000., 2400.), |window, cx| cx.new(|cx| Setup::new(window, cx)));
+        h.on(cx, w, |window, cx| view.update(cx, |v, cx| v.go(step, window, cx)));
+        h.settle(cx);
+        h.on(cx, w, |window, _| {
+            let elements = window.elements();
+            let names = elements.iter().filter_map(|e| e.label().map(|l| l.to_string()));
+            names.chain(elements.iter().filter_map(|e| e.path().last().map(|id| id.to_string()))).collect()
+        })
+    }
+
+    const LINUX: Offers = Offers { system_adapters: true, ..Offers::PORTABLE };
+    const MACOS: Offers = Offers { system_adapters: false, ..Offers::PORTABLE };
+
+    /// Linux takes the computer's built-in adapter, so nothing is said
+    /// against it, but what else is connected through it goes
+    #[gpui_kit::test]
+    fn a_built_in_adapter_will_do_where_the_systems_driver_runs_it(cx: &mut TestAppContext) {
+        let has = |words: &[String], key: &str| words.contains(&t(key));
+        let none = words(cx, LINUX, serde_json::json!([]), 0);
+        assert!(has(&none, "error.adapter_none") && !has(&none, "firmware.no_adapters"), "{none:?}");
+        for offers in [Offers::WINDOWS, MACOS] {
+            let none = words(cx, offers, serde_json::json!([]), 0);
+            assert!(has(&none, "firmware.no_adapters") && !has(&none, "error.adapter_none"), "{none:?}");
+        }
+        for (offers, told) in [(LINUX, true), (MACOS, false), (Offers::WINDOWS, false)] {
+            let words = words(cx, offers, serde_json::json!([adapter("winusb")]), 0);
+            assert_eq!(words.contains(&"setup-adapter-taken".to_owned()), told, "{words:?}");
+        }
+    }
+
+    fn adapter(driver: &str) -> serde_json::Value {
+        serde_json::json!({
+            "instance_id": "A", "vid": 1, "pid": 2, "display_name": "Adapter", "device_name": "Adapter",
+            "vendor": "", "driver": driver, "driver_service": "", "realtek_chip": null, "firmware_present": null,
+            "firmware_files": []
+        })
+    }
+
+    /// Only Windows has a driver to switch; elsewhere the step says why the
+    /// adapter cannot be used
+    #[gpui_kit::test]
+    fn the_driver_is_switched_on_windows_only(cx: &mut TestAppContext) {
+        let has = |words: &[String], key: &str| words.contains(&t(key));
+        let mut refused = adapter("winusb");
+        let message = serde_json::json!({"key": "error.adapter_helper_missing", "args": []});
+        refused["health"] = serde_json::json!({"issue": "problem", "message": message, "fix": null});
+        for offers in [LINUX, MACOS] {
+            let other = words(cx, offers, serde_json::json!([adapter("other")]), 1);
+            assert!(has(&other, "error.btstack_not_supported"), "{other:?}");
+            assert!(!has(&other, "ui.setup.auto_button") && !has(&other, "ui.setup.driver_ok"), "{other:?}");
+            let refused = words(cx, offers, serde_json::json!([refused.clone()]), 1);
+            assert!(has(&refused, "error.adapter_helper_missing") && !has(&refused, "ui.setup.driver_ok"));
+            let ready = words(cx, offers, serde_json::json!([adapter("winusb")]), 1);
+            assert!(has(&ready, "ui.setup.driver_ok"), "{ready:?}");
+        }
+        let other = words(cx, Offers::WINDOWS, serde_json::json!([adapter("other")]), 1);
+        assert!(has(&other, "ui.setup.auto_button"), "{other:?}");
     }
 
     /// macOS: a window at every sign-in is the user's choice

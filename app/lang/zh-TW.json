@@ -1848,6 +1848,7 @@
   "ui.setup.step_device": "尋找音訊裝置",
   "ui.setup.adapter_intro": "請選擇 Windows 未使用的受支援藍牙介面卡：",
   "ui.setup.adapter_intro_system": "請選擇系統未使用的受支援藍牙介面卡：",
+  "ui.setup.adapter_taken": "透過所選介面卡連線的鍵盤、滑鼠和其他裝置將中斷連線。",
   "ui.setup.supported": "支援",
   "ui.setup.unsupported_note": "BlueCaster 無法使用部分 Qualcomm 和 MediaTek 介面卡。請選擇其他介面卡，例如 Realtek 的。",
   "ui.setup.driver_ok": "介面卡已可供 BlueCaster 使用",

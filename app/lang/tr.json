@@ -1848,6 +1848,7 @@
   "ui.setup.step_device": "Ses cihazlarınızı bulun",
   "ui.setup.adapter_intro": "Windows'un kullanmadığı, desteklenen bir Bluetooth bağdaştırıcısı seçin:",
   "ui.setup.adapter_intro_system": "Sistemin kullanmadığı, desteklenen bir Bluetooth bağdaştırıcısı seçin:",
+  "ui.setup.adapter_taken": "Seçtiğiniz bağdaştırıcıya bağlı klavye, fare ve diğer cihazların bağlantısı kesilir.",
   "ui.setup.supported": "Destekleniyor",
   "ui.setup.unsupported_note": "BlueCaster bazı Qualcomm ve MediaTek bağdaştırıcılarını kullanamaz. Realtek gibi başka bir bağdaştırıcı seçin.",
   "ui.setup.driver_ok": "Bağdaştırıcı BlueCaster için hazır",

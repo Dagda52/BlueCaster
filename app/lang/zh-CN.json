@@ -1848,6 +1848,7 @@
   "ui.setup.step_device": "查找音频设备",
   "ui.setup.adapter_intro": "请选择 Windows 未在使用的受支持蓝牙适配器：",
   "ui.setup.adapter_intro_system": "请选择系统未在使用的受支持蓝牙适配器：",
+  "ui.setup.adapter_taken": "通过所选适配器连接的键盘、鼠标和其他设备将断开连接。",
   "ui.setup.supported": "支持",
   "ui.setup.unsupported_note": "BlueCaster 无法使用部分 Qualcomm 和 MediaTek 适配器。请选择其他适配器，例如 Realtek 适配器。",
   "ui.setup.driver_ok": "适配器已可供 BlueCaster 使用",

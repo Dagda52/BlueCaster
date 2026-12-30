@@ -18,8 +18,10 @@ use gpui_kit::{
 use serde_json::{Value, json};
 
 use crate::app::{self, RouteName};
+use crate::offers::Offers;
 use crate::shell::MainWindow;
 use crate::testing::{Answer, Harness};
+use crate::windows::SETUP_WIDTH;
 
 /// The smallest and the default window; tall, so that a whole page shows
 const WIDTHS: [f32; 2] = [780., 960.];
@@ -250,26 +252,74 @@ fn walk(cx: &mut TestAppContext, language: &str, times: usize) {
     report(all);
 }
 
+/// What the setup shows on each system. The texts are those of the system the
+/// tests run on.
+const SETUP_OFFERS: [(&str, Offers); 3] = [
+    ("windows", Offers::WINDOWS),
+    ("linux", Offers { desktop_tray: true, system_adapters: true, menu_bar: false, ..OTHER_SYSTEM }),
+    ("macos", Offers { desktop_tray: false, system_adapters: false, menu_bar: true, ..OTHER_SYSTEM }),
+];
+const OTHER_SYSTEM: Offers = Offers { autostart: true, notifications: true, ..Offers::PORTABLE };
+
 /// The setup's steps, in its own window's width. While version 1 runs it
 /// tells so and goes no further than the driver.
 fn setup(cx: &mut TestAppContext, language: &str, times: usize, all: &mut BTreeSet<String>) {
-    for v1 in [true, false] {
-        let mut s = state();
-        s["v1_running"] = json!(v1);
-        let (mut h, w) = open_with(cx, s, RouteName::Home, 760.);
-        cx.update(|cx| app::state(cx).update(cx, |s, cx| s.set_setup_active(true, cx)));
-        for step in 1..=4 {
-            check(&mut h, cx, w, &format!("{language} x{times} 760 setup step {step} v1={v1}"), all);
-            if step < 4 {
-                h.on(cx, w, |window, cx| window.click("setup-next", cx));
+    for (system, offers) in SETUP_OFFERS {
+        for v1 in [true, false] {
+            let mut s = state();
+            s["v1_running"] = json!(v1);
+            s["tray"] = json!(true);
+            let (mut h, w) = open_with(cx, s, RouteName::Home, SETUP_WIDTH);
+            cx.update(|cx| {
+                crate::host::set_offers(offers, cx);
+                app::state(cx).update(cx, |s, cx| s.set_setup_active(true, cx));
+            });
+            for step in 1..=4 {
+                let place = format!("{language} x{times} {SETUP_WIDTH} setup on {system} step {step} v1={v1}");
+                check(&mut h, cx, w, &place, all);
+                all.extend(h.on(cx, w, |window, _| squeezed_header(window)).map(|o| format!("{place}: {o}")));
+                if step < 4 {
+                    h.on(cx, w, |window, cx| window.click("setup-next", cx));
+                }
             }
+            if !v1 {
+                let last = h.on(cx, w, |window, _| window.find_all("setup-finish").len());
+                assert_eq!(last, 1, "the setup's last step");
+            }
+            close(&mut h, cx, w);
         }
-        if !v1 {
-            let last = h.on(cx, w, |window, _| window.find_all("setup-finish").len());
-            assert_eq!(last, 1, "the setup's last step");
-        }
+        // Without an adapter
+        let mut s = state();
+        s["adapter"] = json!({"status": "ready", "adapters": []});
+        let (mut h, w) = open_with(cx, s, RouteName::Home, SETUP_WIDTH);
+        cx.update(|cx| {
+            crate::host::set_offers(offers, cx);
+            app::state(cx).update(cx, |s, cx| s.set_setup_active(true, cx));
+        });
+        check(&mut h, cx, w, &format!("{language} x{times} {SETUP_WIDTH} setup on {system}, no adapter"), all);
         close(&mut h, cx, w);
     }
+}
+
+/// The setup's title and the text below it wrap at the end of their row, not
+/// in a column as narrow as the title
+fn squeezed_header(window: &Window) -> Option<String> {
+    /// The icon beside them, with its gap
+    const ICON: f32 = 48.;
+    let scale = window.scale_factor();
+    let lines = window.painted_underlines();
+    let lines: Vec<(f32, f32, f32)> = lines
+        .iter()
+        .map(|u| (u.bounds.top().0 / scale, u.bounds.left().0 / scale, u.bounds.right().0 / scale))
+        .collect();
+    let left = lines.iter().min_by(|a, b| a.0.total_cmp(&b.0)).expect("the setup's title").1;
+    let header: Vec<_> = lines.iter().filter(|l| (l.1 - left).abs() < 1.).collect();
+    // The page has the same margin on both sides
+    let room = SETUP_WIDTH - (left - ICON) - left;
+    let widest = header.iter().map(|l| l.2 - left).fold(0., f32::max);
+    // Title and text on a line each, or a line that no word more fits on
+    (header.len() > 2 && widest < room * 0.6)
+        .then(|| format!("the header has {} lines, at most {widest:.0} of {room:.0} wide", header.len()))
 }
 
 /// The flyout while it streams and after an error
