@@ -47,7 +47,8 @@ static STATUS_INTERFACE: GUID = guid(STATUS_INTERFACE_GUID);
 /// Setup classes of the children, which nobody installs. If a class has an
 /// access list of its own, Windows takes that one instead of the driver's:
 /// the class System has one, and it lets everyone in. One class for each, so
-/// that neither can get the other's.
+/// that neither can get the other's. Windows keeps the driver's list with the
+/// class from then on, so another list needs another GUID.
 static CLASS_AUDIO: GUID =
     GUID { Data1: 0x1004_06E9, Data2: 0xFB7D, Data3: 0x49CC, Data4: [0xA3, 0x68, 0x4A, 0xDE, 0xC7, 0xDC, 0x4D, 0x9A] };
 static CLASS_STATUS: GUID =

@@ -404,8 +404,10 @@ time. Every cable therefore has a second private device with its own interface
   list of its own, Windows uses that one instead. Up to protocol 2.2, both private devices
   were in the class System, whose list lets everyone in. Any user could therefore read
   the audio of a cable. Each device now has a class of its own. `audio-check access` shows
-  the access list that Windows really uses, and fails if it is wrong. After the last
-  cable is removed, an entry for each class stays in the registry, without any settings.
+  the access list that Windows really uses, and fails if it is wrong.
+- **A new access list needs a new class GUID.** Windows saves the driver's list with the
+  class when it first creates the device, and keeps it after the last cable is removed. A
+  later driver version with another list and the same GUID would still get the old list.
 - **Open the device only briefly.** While it is open, Windows cannot remove or update
   the cable without a restart. Our programs close it after each answer.
 
