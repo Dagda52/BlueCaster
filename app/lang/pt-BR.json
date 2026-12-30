@@ -1830,7 +1830,7 @@
   "ui.update.failed": "Não foi possível instalar a atualização (%s). Baixe o instalador na página da versão.",
   "ui.update.portable": "Esta é uma cópia portátil. Obtenha a nova versão na página da versão.",
   "ui.update.unsigned": "Esta compilação não pode ser atualizada automaticamente. Obtenha a nova versão na página da versão.",
-  "ui.update.manual": "Baixe a nova versão e substitua a atual.",
+  "ui.update.from_source": "Para atualizar, compile a nova versão a partir do código-fonte.",
   "ui.update.open_releases": "Abrir página da versão",
   "ui.settings.advanced": "Avançado",
   "ui.settings.developer_mode": "Modo de desenvolvedor",

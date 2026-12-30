@@ -402,7 +402,7 @@ Unter Linux ist Folgendes anders als unter Windows:
 - **Ausgabequelle:** Wählen Sie **Systemstandard**, ein Soundgerät, eine App oder das virtuelle Gerät **BlueCaster**. Mit dem virtuellen Gerät hören Sie den Ton nur über die Kopfhörer. Ein virtuelles Kabel brauchen Sie nicht. Für die Tonaufnahme ist [PipeWire](setup#linux-sound) erforderlich.
 - **Lautstärke:** **Windows-Lautstärke-Sync** heißt hier **Systemlautstärke-Sync**.
 - **Tasten am Kopfhörer:** Die Tasten steuern den Mediaplayer, der gerade spielt, oder den zuletzt verwendeten. Der Player muss die Mediensteuerung Ihres Desktops unterstützen.
-- **Updates:** Unter Linux sucht BlueCaster nicht nach Updates. Bauen Sie zum Aktualisieren die neue Version und [installieren Sie deren Pakete](setup#linux-package).
+- **Updates:** BlueCaster weist auf eine neue Version hin, kann sie aber nicht installieren. Laden Sie die neuen Pakete von der Release-Seite herunter. Gibt es dort keine für Ihr System, bauen Sie die Pakete selbst. Anschließend [installieren Sie die Pakete](setup#linux-package).
 - **Einstellungsordner:** BlueCaster speichert seine Einstellungen in `~/.config/bluecaster`.
 - **Treiber:** Linux braucht keinen Treiber. Deshalb hat BlueCaster dort keine Treiber-Schaltflächen und kann keine Kopplungen aus Windows importieren.
 - **Noch nicht verfügbar:** Tastenkombinationen und die Nutzung des Kopfhörermikrofons über das Fenster. Um das Mikrofon zu nutzen, starten Sie BlueCaster über die [Befehlszeile](setup#linux-microphone).
@@ -421,7 +421,7 @@ Auf dem Mac ist Folgendes anders als unter Windows:
 - **Mitteilungen:** macOS fragt nach Ihrer Erlaubnis, sobald BlueCaster die erste Mitteilung anzeigen möchte. Wenn Sie Mitteilungen nicht erlauben, fehlen die Optionen dafür in den **Einstellungen**. Ihre Auswahl können Sie unter **Systemeinstellungen > Mitteilungen** ändern.
 - **Ausgabequelle:** Wählen Sie **Systemstandard**, ein Soundgerät oder ein virtuelles Gerät. Den Ton einer einzelnen App kann BlueCaster nicht senden, ebenso wenig den Ton eines Ausgabegeräts, das auch ein Mikrofon hat, zum Beispiel eines USB-Headsets.
 - **Lautstärke:** **Windows-Lautstärke-Sync** heißt hier **Systemlautstärke-Sync**.
-- **Updates:** Unter macOS sucht BlueCaster nicht nach Updates. Ersetzen Sie zum Aktualisieren die App durch die neue Version.
+- **Updates:** BlueCaster weist auf eine neue Version hin, kann sie aber nicht installieren. Laden Sie die neue Version von der Release-Seite herunter. Gibt es dort keine für macOS, [bauen Sie die App selbst](building#macos). Ersetzen Sie anschließend die vorhandene App.
 - **Einstellungsordner:** BlueCaster speichert seine Einstellungen in `~/Library/Application Support/BlueCaster`.
 - **Treiber:** macOS braucht keinen Treiber. Deshalb gibt es keine Treiberschaltflächen, und Kopplungen aus Windows lassen sich nicht übernehmen.
 - **Noch nicht verfügbar:** Senden des Tons einer einzelnen App sowie die Wiedergabe- und Titeltasten der Kopfhörer.
@@ -900,6 +900,7 @@ BlueCaster prüft GitHub Releases höchstens einmal am Tag auf neue Versionen (*
 - Mit **Später** bleibt das Update bis zur nächsten Version in den Einstellungen verfügbar.
 - **Jetzt aktualisieren** lädt das signierte Update herunter. Ist ein Audiogerät verbunden, wartet BlueCaster, bis das Gerät getrennt ist. Dann installiert BlueCaster die neue Version und startet automatisch neu.
 - Eine portable Kopie bietet stattdessen **Download-Seite öffnen**.
+- Unter Linux und macOS weist BlueCaster auf eine neue Version hin, kann sie aber nicht installieren.
 
 ## Fehlerbehebung
 
