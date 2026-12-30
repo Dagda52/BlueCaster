@@ -435,8 +435,8 @@ bluecaster_decode "%APPDATA%\BlueCaster\hci_20260925_120000.pklg" -o C:\temp\che
 | 编解码器 | 检查内容 | 输出 |
 |:------|:----------------|:-------|
 | SBC、SBC XQ、FastStream、AAC、aptX、aptX HD、aptX LL、Opus、Opus 05、SSC | 使用参考解码器完整解码；帧参数与配置是否一致；媒体负载标头中的帧数 | 可供试听的 `<prefix>.<n>.<codec>.wav` |
-| LDAC | 仅检查帧头（同步字、采样率、声道模式、帧长度）、帧数和比特率。不存在开源的 LDAC 解码器 | 仅报告 |
-| LHDC V5 | 仅检查帧头（媒体负载标头中的帧数、序列号）和比特率。不存在开源解码器 | 仅报告 |
+| LDAC | 仅检查帧头（同步字、采样率、声道模式、帧长度）、帧数和比特率。`bluecaster_decode` 没有 LDAC 解码器 | 仅报告 |
+| LHDC V5 | 仅检查帧头（媒体负载标头中的帧数、序列号）和比特率。`bluecaster_decode` 没有 LHDC V5 解码器 | 仅报告 |
 | aptX Adaptive | 仅检查其自身的 RTP 标头（采样计数时间戳、延迟模式）和编解码器数据包标头。不存在开源解码器 | 仅报告 |
 
 - `bluecaster_decode --le-audio` 对 LE Audio 捕获（通过 CIS 传输的 LC3）进行同样的检查。
@@ -452,7 +452,7 @@ bluecaster_decode "%APPDATA%\BlueCaster\hci_20260925_120000.pklg" -o C:\temp\che
 
 **诊断 > 无线**会绘制适配器为该链路报告的信道图（Read AFH Channel Map）。即使电脑没有 Wi-Fi，也能看出链路在哪里受到干扰。
 
-- 红色信道是适配器自身的 AFH 排除的信道。
+- 红色信道是适配器自身的 AFH 排除的信道。在 RTL8761BU 适配器上以固定的 900 或 1000 kbps 使用 LHDC V5 时，BlueCaster 还会排除数据包持续传输失败的信道。
 - 某个 Wi-Fi 信道宽度的大部分为红色时，选项卡会指出该信道。
 - BlueCaster 要求适配器避开的信道（“自动”或“手动”，请参阅[避开 Wi-Fi 信道](usage#avoid-wifi)）带有边框。
 

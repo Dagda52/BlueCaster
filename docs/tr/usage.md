@@ -291,7 +291,7 @@ Geliştirici modunda **Tüm ses cihazları** bölümünde bir de **Geliştirici*
 - Paketler ayarlar klasöründeki `logs\bundles\` klasörüne kaydedilir. En yeni 3 paket saklanır.
 
 {: .note }
-Sizden istenmedikçe HCI yakalamalarını kapalı bırakın. HCI yakalamaları Bluetooth adreslerini ve cihaz adlarını içerir, ancak eşleştirme anahtarlarını içermez.
+Sizden istenmedikçe HCI yakalamalarını kapalı bırakın. Paketteki HCI yakalamaları ses, Bluetooth adresi, cihaz adı veya eşleştirme anahtarı içermez. HCI yakalamalarını eklerseniz ve geliştirici modunda **Yonga bilgilerini oku** seçeneğini kullandıysanız pakette bağdaştırıcının adresini içeren bu rapor da bulunur.
 
 #### Her zaman kaydedilenler {#always-recorded}
 

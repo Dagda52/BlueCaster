@@ -435,8 +435,8 @@ bluecaster_decode "%APPDATA%\BlueCaster\hci_20260925_120000.pklg" -o C:\temp\che
 | 코덱 | 검사 내용 | 출력 |
 |:-----|:----------|:-----|
 | SBC, SBC XQ, FastStream, AAC, aptX, aptX HD, aptX LL, Opus, Opus 05, SSC | 참조 디코더로 전체 디코딩, 프레임 파라미터와 구성 비교, 미디어 페이로드 헤더의 프레임 수 | 들어 볼 수 있는 `<prefix>.<n>.<codec>.wav` |
-| LDAC | 프레임 헤더만(동기 워드, 샘플링 속도, 채널 모드, 프레임 길이), 프레임 수, 비트레이트. 오픈 소스 LDAC 디코더는 존재하지 않음 | 보고서만 |
-| LHDC V5 | 프레임 헤더만(미디어 페이로드 헤더의 프레임 수, 시퀀스 번호), 비트레이트. 오픈 소스 디코더는 존재하지 않음 | 보고서만 |
+| LDAC | 프레임 헤더만(동기 워드, 샘플링 속도, 채널 모드, 프레임 길이), 프레임 수, 비트레이트. `bluecaster_decode`에는 LDAC 디코더가 없음 | 보고서만 |
+| LHDC V5 | 프레임 헤더만(미디어 페이로드 헤더의 프레임 수, 시퀀스 번호), 비트레이트. `bluecaster_decode`에는 LHDC V5 디코더가 없음 | 보고서만 |
 | aptX Adaptive | 자체 RTP 헤더(샘플 수 타임스탬프, 지연 모드)와 코덱 패킷 헤더만. 오픈 소스 디코더는 존재하지 않음 | 보고서만 |
 
 - `bluecaster_decode --le-audio`는 LE Audio 캡처(CIS를 통한 LC3)에 대해 같은 검사를 합니다.
@@ -452,7 +452,7 @@ bluecaster_decode "%APPDATA%\BlueCaster\hci_20260925_120000.pklg" -o C:\temp\che
 
 **진단 > 무선**은 어댑터가 링크에 대해 보고하는 채널 맵(Read AFH Channel Map)을 그립니다. 따라서 Wi-Fi가 없는 PC에서도 링크가 어디서 간섭을 받는지 볼 수 있습니다.
 
-- 빨간 채널은 어댑터 자체의 AFH가 뺀 채널입니다.
+- 빨간 채널은 어댑터 자체의 AFH가 뺀 채널입니다. RTL8761BU 어댑터에서 LHDC V5를 900 또는 1000 kbps로 고정하면, 패킷 전송이 계속 실패하는 채널도 BlueCaster가 제외합니다.
 - Wi-Fi 채널 폭의 대부분이 빨가면 탭에 그 채널 이름이 표시됩니다.
 - BlueCaster가 어댑터에 피하도록 요청한 채널(자동 또는 수동, [Wi-Fi 채널 피하기](usage#avoid-wifi) 참조)에는 테두리가 그려집니다.
 

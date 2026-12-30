@@ -435,8 +435,8 @@ L'outil suit la signalisation AVDTP (SET_CONFIGURATION / RECONFIGURE, et son acc
 | Codec | Ce qui est vérifié | Sortie |
 |:------|:-------------------|:-------|
 | SBC, SBC XQ, FastStream, AAC, aptX, aptX HD, aptX LL, Opus, Opus 05, SSC | Décodage complet avec les décodeurs de référence ; paramètres des trames par rapport à la configuration ; nombre de trames dans l'en-tête de charge utile média | `<prefix>.<n>.<codec>.wav` à écouter |
-| LDAC | En-têtes de trame uniquement (mot de synchronisation, fréquence d'échantillonnage, mode de canal, longueur de trame), nombre de trames, débit. Il n'existe aucun décodeur LDAC open source | Rapport uniquement |
-| LHDC V5 | En-têtes de trame uniquement (nombre de trames dans l'en-tête de charge utile média, numéros de séquence), débit. Il n'existe aucun décodeur open source | Rapport uniquement |
+| LDAC | En-têtes de trame uniquement (mot de synchronisation, fréquence d'échantillonnage, mode de canal, longueur de trame), nombre de trames, débit. `bluecaster_decode` ne contient pas de décodeur LDAC | Rapport uniquement |
+| LHDC V5 | En-têtes de trame uniquement (nombre de trames dans l'en-tête de charge utile média, numéros de séquence), débit. `bluecaster_decode` ne contient pas de décodeur LHDC V5 | Rapport uniquement |
 | aptX Adaptive | Son propre en-tête RTP (horodatage en nombre d'échantillons, mode de latence) et l'en-tête de paquet du codec uniquement. Il n'existe aucun décodeur open source | Rapport uniquement |
 
 - `bluecaster_decode --le-audio` fait de même pour une capture LE Audio (LC3 sur CIS).
@@ -452,7 +452,7 @@ Cela montre ce que BlueCaster a envoyé, et que ces données sont valides pour l
 
 **Diagnostic > Radio** dessine la carte des canaux que l'adaptateur indique pour la liaison (Read AFH Channel Map). Vous voyez où la liaison rencontre des interférences, même sur un PC sans Wi-Fi.
 
-- Les canaux en rouge sont ceux que l'AFH de l'adaptateur a écartés.
+- Les canaux en rouge sont ceux que l'AFH de l'adaptateur a écartés. Avec LHDC V5 à un débit fixe de 900 ou 1000 kbps sur un adaptateur RTL8761BU, BlueCaster écarte aussi les canaux où des paquets échouent sans cesse.
 - Quand la plus grande partie d'un canal Wi-Fi est rouge, l'onglet indique ce canal.
 - Les canaux que BlueCaster a demandé à l'adaptateur d'éviter (Auto ou Manuel, voir [Éviter les canaux Wi-Fi](usage#avoid-wifi)) sont encadrés.
 

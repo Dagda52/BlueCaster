@@ -435,8 +435,8 @@ bluecaster_decode "%APPDATA%\BlueCaster\hci_20260925_120000.pklg" -o C:\temp\che
 | 編解碼器 | 檢查內容 | 輸出 |
 |:------|:----------------|:-------|
 | SBC, SBC XQ, FastStream, AAC, aptX, aptX HD, aptX LL, Opus, Opus 05, SSC | 以參考解碼器完整解碼；比對訊框參數與組態；媒體酬載標頭中的訊框數 | 可試聽的 `<prefix>.<n>.<codec>.wav` |
-| LDAC | 僅訊框標頭（同步字、取樣率、聲道模式、訊框長度）、訊框數、位元率。目前沒有開放原始碼的 LDAC 解碼器 | 僅報告 |
-| LHDC V5 | 僅訊框標頭（媒體酬載標頭中的訊框數、序號）、位元率。目前沒有開放原始碼的解碼器 | 僅報告 |
+| LDAC | 僅訊框標頭（同步字、取樣率、聲道模式、訊框長度）、訊框數、位元率。`bluecaster_decode` 沒有 LDAC 解碼器 | 僅報告 |
+| LHDC V5 | 僅訊框標頭（媒體酬載標頭中的訊框數、序號）、位元率。`bluecaster_decode` 沒有 LHDC V5 解碼器 | 僅報告 |
 | aptX Adaptive | 僅其本身的 RTP 標頭（樣本數時間戳記、延遲模式）與編解碼器封包標頭。目前沒有開放原始碼的解碼器 | 僅報告 |
 
 - `bluecaster_decode --le-audio` 會對 LE Audio 擷取（透過 CIS 傳送的 LC3）進行相同的檢查。
@@ -452,7 +452,7 @@ bluecaster_decode "%APPDATA%\BlueCaster\hci_20260925_120000.pklg" -o C:\temp\che
 
 **診斷 > 無線電** 會繪製介面卡為該連結回報的通道圖（Read AFH Channel Map）。即使電腦沒有 Wi-Fi，也能看出連結在哪裡受到干擾。
 
-- 紅色通道是介面卡本身的 AFH 排除的通道。
+- 紅色通道是介面卡本身的 AFH 排除的通道。在 RTL8761BU 介面卡上以固定的 900 或 1000 kbps 使用 LHDC V5 時，BlueCaster 也會排除封包持續傳輸失敗的通道。
 - 若某個 Wi-Fi 通道寬度的大部分都是紅色，分頁會指出該通道。
 - BlueCaster 要求介面卡避開的通道（自動或手動，請參閱 [避開 Wi-Fi 通道](usage#avoid-wifi)）會加上外框。
 

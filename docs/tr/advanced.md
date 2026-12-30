@@ -435,8 +435,8 @@ Araç, AVDTP sinyalleşmesini izler (SET_CONFIGURATION / RECONFIGURE ve kulaklı
 | Codec | Denetlenenler | Çıktı |
 |:------|:--------------|:------|
 | SBC, SBC XQ, FastStream, AAC, aptX, aptX HD, aptX LL, Opus, Opus 05, SSC | Başvuru kod çözücüleriyle tam kod çözme; yapılandırmaya göre çerçeve parametreleri; medya yükü başlığındaki çerçeve sayısı | Dinlemek için `<prefix>.<n>.<codec>.wav` |
-| LDAC | Yalnızca çerçeve başlıkları (eşitleme sözcüğü, örnekleme hızı, kanal modu, çerçeve uzunluğu), çerçeve sayısı, bit hızı. Açık kaynaklı bir LDAC kod çözücüsü yoktur | Yalnızca rapor |
-| LHDC V5 | Yalnızca çerçeve başlıkları (medya yükü başlığındaki çerçeve sayısı, sıra numaraları), bit hızı. Açık kaynaklı bir kod çözücü yoktur | Yalnızca rapor |
+| LDAC | Yalnızca çerçeve başlıkları (eşitleme sözcüğü, örnekleme hızı, kanal modu, çerçeve uzunluğu), çerçeve sayısı, bit hızı. `bluecaster_decode` LDAC kod çözücüsü içermez | Yalnızca rapor |
+| LHDC V5 | Yalnızca çerçeve başlıkları (medya yükü başlığındaki çerçeve sayısı, sıra numaraları), bit hızı. `bluecaster_decode` LHDC V5 kod çözücüsü içermez | Yalnızca rapor |
 | aptX Adaptive | Yalnızca kendi RTP başlığı (örnek sayısına dayalı zaman damgası, gecikme modu) ve codec paket başlığı. Açık kaynaklı bir kod çözücü yoktur | Yalnızca rapor |
 
 - `bluecaster_decode --le-audio`, bir LE Audio yakalaması (CIS üzerinden LC3) için aynısını yapar.
@@ -452,7 +452,7 @@ Rapor, BlueCaster'ın ne gönderdiğini ve gönderilen verinin anlaşılan codec
 
 **Tanılama > Radyo**, bağdaştırıcının bağlantı için bildirdiği kanal haritasını çizer (Read AFH Channel Map). Böylece Wi-Fi'si olmayan bir bilgisayarda bile bağlantının nerede parazitle karşılaştığını görebilirsiniz.
 
-- Kırmızı kanallar, bağdaştırıcının kendi AFH'sinin dışarıda bıraktığı kanallardır.
+- Kırmızı kanallar, bağdaştırıcının kendi AFH'sinin dışarıda bıraktığı kanallardır. RTL8761BU bağdaştırıcısında LHDC V5 sabit 900 veya 1000 kbps ile kullanılırken BlueCaster, paketlerin sürekli başarısız olduğu kanalları da dışarıda bırakır.
 - Bir Wi-Fi kanalının genişliğinin büyük kısmı kırmızıysa sekme o kanalın adını verir.
 - BlueCaster'ın bağdaştırıcıdan kaçınmasını istediği kanalların (Otomatik veya El ile, bkz. [Wi-Fi kanallarından kaçınma](usage#avoid-wifi)) çevresi çizilir.
 

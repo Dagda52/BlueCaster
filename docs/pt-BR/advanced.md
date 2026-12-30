@@ -435,8 +435,8 @@ A ferramenta acompanha a sinalização AVDTP (SET_CONFIGURATION / RECONFIGURE e 
 | Codec | O que é verificado | Saída |
 |:------|:-------------------|:------|
 | SBC, SBC XQ, FastStream, AAC, aptX, aptX HD, aptX LL, Opus, Opus 05, SSC | Decodificação completa com os decodificadores de referência; parâmetros do quadro em relação à configuração; número de quadros no cabeçalho da carga útil de mídia | `<prefix>.<n>.<codec>.wav` para ouvir |
-| LDAC | Apenas os cabeçalhos de quadro (palavra de sincronização, taxa de amostragem, modo de canal, tamanho do quadro), número de quadros, taxa de bits. Não existe decodificador LDAC de código aberto | Apenas relatório |
-| LHDC V5 | Apenas os cabeçalhos de quadro (número de quadros no cabeçalho da carga útil de mídia, números de sequência), taxa de bits. Não existe decodificador de código aberto | Apenas relatório |
+| LDAC | Apenas os cabeçalhos de quadro (palavra de sincronização, taxa de amostragem, modo de canal, tamanho do quadro), número de quadros, taxa de bits. O `bluecaster_decode` não tem decodificador LDAC | Apenas relatório |
+| LHDC V5 | Apenas os cabeçalhos de quadro (número de quadros no cabeçalho da carga útil de mídia, números de sequência), taxa de bits. O `bluecaster_decode` não tem decodificador LHDC V5 | Apenas relatório |
 | aptX Adaptive | Apenas o cabeçalho RTP próprio do codec (carimbo de data/hora por contagem de amostras, modo de latência) e o cabeçalho de pacote do codec. Não existe decodificador de código aberto | Apenas relatório |
 
 - `bluecaster_decode --le-audio` faz o mesmo com uma captura de LE Audio (LC3 sobre CIS).
@@ -452,7 +452,7 @@ Isso mostra o que o BlueCaster enviou e que os dados são válidos para o codec 
 
 **Diagnóstico > Rádio** desenha o mapa de canais que o adaptador informa para a conexão (Read AFH Channel Map). A guia mostra onde a conexão sofre interferência, mesmo em um PC sem Wi-Fi.
 
-- Os canais em vermelho são os que o próprio AFH do adaptador deixou de fora.
+- Os canais em vermelho são os que o próprio AFH do adaptador deixou de fora. Com LHDC V5 a 900 ou 1000 kbps fixos em um adaptador RTL8761BU, o BlueCaster também deixa de fora os canais em que os pacotes falham repetidamente.
 - Quando a maior parte da largura de um canal Wi-Fi está em vermelho, a guia indica esse canal.
 - Os canais que o BlueCaster pediu ao adaptador para evitar (Automático ou Manual; consulte [Evitar canais Wi-Fi](usage#avoid-wifi)) aparecem com contorno.
 
